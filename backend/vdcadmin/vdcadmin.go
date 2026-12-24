@@ -7,10 +7,11 @@
 //
 //   - A vDC is only deleted when its pool is known to be empty, and only after
 //     its networks, its zone, its backup storage and its pool are gone from
-//     Proxmox. Node goes on after any failure and forgets what is left. The
-//     bindings to Backup Servers go last, not first.
+//     Proxmox. Node goes on after any failure and forgets what is left.
 //   - Everything is checked before the first change in Proxmox, and an undo
 //     deletes only what this request made.
+//   - A new vDC never gets the pool of another one, or a zone that VLANs or an
+//     EVPN zone use. Node takes what is there, and deletes it with the vDC.
 //   - Changing the shared bridges takes admin.settings on every route.
 //   - A policy is only taken away when its storage could be read.
 //   - The routes for Backup Servers ask for the provider tenant, and a binding

@@ -210,6 +210,15 @@ func (p *plan) check(ctx context.Context, k *api.Kit) error {
 	case !inPool:
 		return bad("Connection %s is not in the provider pool — vDCs can only be created on provider-pool connections", p.connection)
 	}
+	// "a-b" with "c" and "a" with "b-c" give the same name.
+	var owner string
+	err = k.DB.QueryRow(ctx, `SELECT name FROM vdcs WHERE connection_id = $1 AND pve_pool_name = $2`, p.connection, p.pool()).Scan(&owner)
+	if err == nil {
+		return conflict(`The pool "%s" belongs to vDC "%s" already. Choose another slug.`, p.pool(), owner)
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
 	if err := p.wishes.check(ctx, k, p.connection, ""); err != nil {
 		return failed(http.StatusInternalServerError, "", err)
 	}
@@ -228,7 +237,8 @@ func (p *plan) check(ctx context.Context, k *api.Kit) error {
 		return nil
 	}
 	used := func(name string) (used bool, err error) {
-		err = k.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM vdcs WHERE connection_id = $1 AND sdn_zone_name = $2)`, p.connection, name).Scan(&used)
+		err = k.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM vdcs WHERE connection_id = $1 AND sdn_zone_name = $2) OR EXISTS (SELECT FROM sdn_vlan_zones WHERE connection_id = $1 AND zone_name = $2)
+			OR EXISTS (SELECT FROM sdn_evpn_zones WHERE zone_name = $2)`, p.connection, name).Scan(&used)
 		return used, err
 	}
 	if p.zone != "" {

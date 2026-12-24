@@ -122,8 +122,10 @@ func open(file []byte, passphrase string) (o opened, err error) {
 	if how["name"] != "scrypt" || !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6 && ok7) {
 		return o, errInvalid
 	}
-	// A forged file must not make the server use up its memory.
-	if n < 2 || n > 1<<20 || n&(n-1) != 0 || r < 1 || r > 16 || p < 1 || p > 4 {
+	// A forged file must not make the server use up its memory. Node takes some
+	// that need 2 GiB, but never writes them.
+	const most = 256 << 20
+	if n < 2 || n > 1<<20 || n&(n-1) != 0 || r < 1 || r > 16 || p < 1 || p > 4 || 128*n*r > most {
 		return o, errInvalid
 	}
 	key, err := scrypt.Key([]byte(passphrase), unbase64(salt), n, r, p, keySize)

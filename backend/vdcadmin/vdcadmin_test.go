@@ -14,6 +14,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
 const lost = "lost" // the change is made, but the answer never comes
@@ -420,4 +421,43 @@ func TestNames(t *testing.T) {
 	if name := long.storageName(); len(name) != 40 || !strings.HasPrefix(name, "pbs-tenanta") {
 		t.Error(name)
 	}
+}
+
+// A pool or a zone of somebody else must not become the vDC's: its guests would
+// mix, and deleting the vDC would delete them.
+func TestCreateTaken(t *testing.T) {
+	k, s := stage(t)
+	apitest.Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme-lab', 'acme-lab', 'Lab', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v2', 'acme-lab', 'c1', 'Theirs', 'x', 'vdc-acme-lab-x')`,
+		`INSERT INTO sdn_vlan_zones (id, connection_id, bridge, zone_name) VALUES ('l', 'c1', 'vmbr0', 'vl0')`,
+		`INSERT INTO sdn_evpn_zones (id, name, zone_name, vrf_vxlan, vni_start, vni_end) VALUES ('e', 'Shared', 'evz', 7000, 7001, 7009)`)
+	for change, want := range map[string]int{`"slug": "lab-x"`: http.StatusConflict, `"sdnZoneName": "vl0"`: http.StatusInternalServerError, `"sdnZoneName": "evz"`: http.StatusInternalServerError} {
+		if err := create(apitest.Call(t, k, strings.TrimSuffix(newVDC, "}")+", "+change+"}")); status(err) != want {
+			t.Errorf("%s: %v", change, err)
+		}
+	}
+	expect(t, "taken", s)
+}
+
+// A zone that is synced while its vDC is deleted must not come back.
+func TestSyncGone(t *testing.T) {
+	k, s := stage(t)
+	apitest.Exec(t, k, theVDC)
+	deleting, done := make(chan bool), make(chan error, 1)
+	s.answer("GET /cluster/sdn/zones/za", refusal("sdn 'za' does not exist"))
+	err := vdcnet.Alone(t.Context(), k, func() error {
+		go func() { close(deleting); done <- syncZone(apitest.Call(t, k, "", "id", "v1")) }()
+		<-deleting
+		time.Sleep(50 * time.Millisecond)
+		_, err := k.DB.Exec(t.Context(), `DELETE FROM vdcs`)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; status(err) != http.StatusNotFound {
+		t.Errorf("synced: %v", err)
+	}
+	expect(t, "sync", s)
 }

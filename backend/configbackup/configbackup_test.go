@@ -195,6 +195,14 @@ func TestLimits(t *testing.T) {
 	}
 }
 
+func TestForgedEffort(t *testing.T) {
+	for _, how := range []string{`"N": 1048576, "r": 16, "p": 1`, `"N": 1024, "r": 0, "p": 1`, `"N": 1024, "r": 8, "p": 0`, `"N": 0, "r": 8, "p": 1`, `"N": -2, "r": 8, "p": 1`, `"N": 1, "r": 8, "p": 1`} {
+		if _, err := open([]byte(`{"format": "proxcenter-config-backup", "version": 1, "kdf": {"name": "scrypt", "salt": "AAAA", `+how+`}, "iv": "AAAA", "tag": "AAAA", "data": "AAAA"}`), pass); !errors.Is(err, errInvalid) {
+			t.Errorf("%s: %v", how, err)
+		}
+	}
+}
+
 func TestOrder(t *testing.T) {
 	parents := map[string][]string{"a": {"c", "x"}, "b": {"b", "a"}, "c": {"b"}}
 	if got := ordered([]string{"a", "b", "c", "d"}, parents); !slices.Equal(got, []string{"b", "c", "a", "d"}) {

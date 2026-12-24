@@ -120,6 +120,10 @@ func showZone(c *api.Call) error {
 
 // syncZone writes the zone of a vDC again, or makes it when it is gone.
 func syncZone(c *api.Call) error {
+	return vdcnet.Alone(context.WithoutCancel(c.Context()), c.Kit, func() error { return syncAlone(c) })
+}
+
+func syncAlone(c *api.Call) error {
 	ctx, pve, v, err := open(c)
 	if err != nil {
 		return err

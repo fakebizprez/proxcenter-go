@@ -10,7 +10,9 @@
 //     first visitor could then set up the server as a new one.
 //   - The row in the audit log is part of the restore, and an export is only
 //     handed out once it is written down.
-//   - A file with numbers that scrypt cannot take is invalid. Node crashes.
+//   - A file with numbers that scrypt cannot take is invalid. Node crashes. So
+//     is one whose key needs more than 256 MiB to make.
+//   - Large numbers keep all their digits.
 package configbackup
 
 import (
