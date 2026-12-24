@@ -136,6 +136,7 @@ func NewLab(t testing.TB) *Lab {
 		}
 	}
 	addKeys(t, pool)
+	holdJobs(t, pool)
 	pool.Reset() // a template must have no connection
 	return &Lab{server: server, template: name}
 }
@@ -181,6 +182,16 @@ func addKeys(t testing.TB, pool *pgxpool.Pool) {
 	}
 }
 
+// holdJobs holds the leases of the jobs that read clusters by themselves, or
+// their calls land in whatever step runs when a side is half a minute old.
+func holdJobs(t testing.TB, pool *pgxpool.Pool) {
+	t.Helper()
+	if _, err := pool.Exec(context.Background(), `INSERT INTO scheduler_leases (name, holder, expires_at)
+		SELECT unnest(ARRAY['gpu-usage-sampler', 'vdc-moves']), 'harness', '2100-01-01'`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func environment(extra ...string) []string {
 	return append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TZ=UTC", "NEXT_TELEMETRY_DISABLED=1"}, extra...)
 }
@@ -215,8 +226,9 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 				stop()
 			}
 		})
+	} else {
+		s.configure() // not twice: the front already reads the settings
 	}
-	s.configure()
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
 
