@@ -1,9 +1,11 @@
 package harness
 
 import (
+	"context"
 	"maps"
 	"strings"
 	"testing"
+	"time"
 )
 
 func init() {
@@ -89,7 +91,19 @@ func pvStorages(_ testing.TB, s *Side) {
 }
 
 func pvDeployReady(more ...func(testing.TB, *Side)) func(testing.TB, *Side) {
-	return pvReady(append([]func(testing.TB, *Side){tnSQL(pvImagesSQL...), pvTokens, pvStorages}, more...)...)
+	return pvReady(append([]func(testing.TB, *Side){tnSQL(pvImagesSQL...), pvTokens, pvStorages, pvDeployed}, more...)...)
+}
+
+// pvDeployed lets the deployment of a step end before the next one starts.
+func pvDeployed(_ testing.TB, s *Side) {
+	s.mask.learn = func() {
+		for start := time.Now(); time.Since(start) < 20*time.Second; time.Sleep(50 * time.Millisecond) {
+			var open int
+			if s.DB.QueryRow(context.Background(), `SELECT count(*) FROM deployments WHERE status NOT IN ('completed', 'failed') AND created_at > now() AT TIME ZONE 'UTC' - interval '1 minute'`).Scan(&open) != nil || open == 0 {
+				return
+			}
+		}
+	}
 }
 
 // pvOut deploys an image. more are fields of the body; one that starts with "hw."
