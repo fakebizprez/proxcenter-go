@@ -127,7 +127,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The backup metrics of a virtual datacenter tenant count backups of unknown owner in the provider's root namespace. | Closed in `backend/inventory`. |
 | A container without `cores` counts as one processor against a quota, although it may use all. | Closed in `backend/provision`: it counts as all processors of its node. Taking the number away counts too. |
 | The EFI and TPM disks of a deployment do not count against the storage quota. | Closed in `backend/templates`. |
-| A provider's migration into a tenant's virtual datacenter is not held to its quota. | Open. |
+| A provider's migration into a tenant's virtual datacenter is not held to its quota. | Closed in `backend/moves`: a copy to another cluster must fit in the datacenter it joins, and land on one of its nodes. A migration inside a cluster stays in its datacenter. |
 | Removing a network card with `delete` leaves its address reserved. | Closed in `backend/provision`. |
 | Deleting an EVPN zone while someone adds a cluster to it can leave the zone in Proxmox without a row. | Closed in `backend/vdcnet`: only one change of a zone runs at a time. |
 | Someone with a grant on one connection could trust or forget SSH host keys of others. | Closed in `backend/hostkeys`. |
