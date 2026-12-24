@@ -11,6 +11,10 @@
 //     permission of the route count. In Node any grant on a pool does.
 //   - The choice of a host for a new guest names the connection: a user whose
 //     grants are all elsewhere is refused.
+//   - A storage is not removed when the list of nodes cannot be read, unless the
+//     caller insists. Node then takes it for unused.
+//   - A change to a storage or pool that has begun goes on when the caller
+//     leaves, with its undo steps and its audit row.
 package clusters
 
 import (
@@ -62,6 +66,17 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/connections/{id}/rrd/batch", map[string]api.Route{http.MethodPost: {Do: graphs, NoAudit: "Metrics query (POST for a large body)"}})
 	read("replicable-vms", replicable)
 	read("replication-storages", replicationStorages)
+
+	k.Path("/api/v1/connections/{id}/storage", map[string]api.Route{
+		http.MethodGet:  {Do: listStorages, Token: "storage-connection-list"},
+		http.MethodPost: {Do: addStorage, Token: "storage-attach-pbs", Audit: &audit.Route{Category: "storage", ResourceType: "storage", ResourceParam: "id"}},
+	})
+	one := &audit.Route{Category: "storage", ResourceType: "storage", ResourceParam: "storage"}
+	k.Path("/api/v1/connections/{id}/storage/{storage}", map[string]api.Route{
+		http.MethodGet:    {Do: readStorage, Token: "storage-config-read"},
+		http.MethodPut:    {Do: changeStorage, Token: "storage-update", Audit: one},
+		http.MethodDelete: {Do: removeStorage, Token: "storage-detach", Audit: one},
+	})
 
 	rows := &audit.Route{Category: "connections", ResourceType: "pool", ResourceParam: "id"}
 	k.Path("/api/v1/connections/{id}/pools", map[string]api.Route{

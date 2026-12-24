@@ -2,6 +2,7 @@ package clusters
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -167,6 +168,7 @@ func poolWrite(c *api.Call, pool any) (cluster, string, error) {
 		return cluster{}, "", api.Refuse(http.StatusBadRequest, "Invalid pool id")
 	}
 	k, err := load(c)
+	k.ctx = context.WithoutCancel(k.ctx) // a change goes on when the caller leaves
 	return k, name, err
 }
 
@@ -217,8 +219,30 @@ func refusalStatus(err error) int {
 
 var refusalForm = regexp.MustCompile(`(?s)^PVE [0-9]+ [^:]*: (.*)$`)
 
-// reason is what Proxmox said, without the address and the JSON around it.
+// reason is what Proxmox said, without the address and the JSON around it. The
+// texts for the fields of the request are joined with between.
 func reason(err error, between string) string {
+	return said(err, func(fields [][2]string) string {
+		texts := []string{}
+		for _, f := range fields {
+			texts = append(texts, f[1])
+		}
+		return strings.Join(texts, between)
+	})
+}
+
+// reasonByField is reason with the name of each field.
+func reasonByField(err error) string {
+	return said(err, func(fields [][2]string) string {
+		texts := []string{}
+		for _, f := range fields {
+			texts = append(texts, f[0]+": "+f[1])
+		}
+		return strings.Join(texts, " ")
+	})
+}
+
+func said(err error, join func([][2]string) string) string {
 	raw := err.Error()
 	m := refusalForm.FindStringSubmatch(raw)
 	if m == nil {
@@ -232,7 +256,7 @@ func reason(err error, between string) string {
 		return raw
 	}
 	var parts []string
-	for _, part := range []string{body.Message, strings.Join(inOrder(body.Errors), between)} {
+	for _, part := range []string{body.Message, join(inOrder(body.Errors))} {
 		if part != "" {
 			parts = append(parts, part)
 		}
@@ -243,20 +267,22 @@ func reason(err error, between string) string {
 	return raw
 }
 
-// inOrder returns the texts of a JSON object in the order they were sent.
-func inOrder(object json.RawMessage) (values []string) {
+// inOrder returns the keys and texts of a JSON object in the order they were
+// sent.
+func inOrder(object json.RawMessage) (pairs [][2]string) {
 	d := json.NewDecoder(bytes.NewReader(object))
 	if t, err := d.Token(); err != nil || t != json.Delim('{') {
 		return nil
 	}
 	for d.More() {
 		var v any
-		if _, err := d.Token(); err != nil || d.Decode(&v) != nil {
-			return values
+		key, err := d.Token()
+		if err != nil || d.Decode(&v) != nil {
+			return pairs
 		}
-		values = append(values, loose.Text(v))
+		pairs = append(pairs, [2]string{text(key), loose.Text(v)})
 	}
-	return values
+	return pairs
 }
 
 // readBody reads a body, and takes one that is not an object for an empty one.

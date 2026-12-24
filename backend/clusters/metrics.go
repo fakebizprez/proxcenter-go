@@ -282,7 +282,10 @@ func formatBytes(n float64) string {
 	if n == 0 || math.IsNaN(n) {
 		return "0 B"
 	}
-	i := min(int(math.Floor(math.Log(n)/math.Log(1024))), 5)
+	if n < 0 {
+		return "NaN undefined" // as Node shows it
+	}
+	i := max(0, min(int(math.Floor(math.Log(n)/math.Log(1024))), 5))
 	s := strconv.FormatFloat(n/math.Pow(1024, float64(i)), 'f', 2, 64)
 	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".") + " " + []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}[i]
 }

@@ -196,8 +196,9 @@ const (
 )
 
 // cnOdd adds a server at {{odd}} that gives any status and body, which the
-// stand-in for Proxmox cannot. answers is "METHOD /path" to status and body, and
-// what is not named gets 404. It lists a node.
+// stand-in for Proxmox cannot. answers is "METHOD /path" to status and body, with
+// "#name" after it for a form that begins with the storage of that name. What is
+// not named gets 404. It lists a node.
 func cnOdd(answers map[string]cnAnswer) func(testing.TB, *Side) {
 	return func(t testing.TB, s *Side) {
 		var (
@@ -211,6 +212,9 @@ func cnOdd(answers map[string]cnAnswer) func(testing.TB, *Side) {
 			calls = append(calls, encode(obj{"method": r.Method, "path": path, "query": r.URL.Query(), "authorization": r.Header.Get("Authorization"), "body": string(body)}))
 			mu.Unlock()
 			a, ok := answers[r.Method+" "+path+"?"+r.URL.RawQuery]
+			if form, _, _ := strings.Cut(string(body), "&"); !ok && strings.HasPrefix(form, "storage=") {
+				a, ok = answers[r.Method+" "+path+"#"+strings.TrimPrefix(form, "storage=")]
+			}
 			if !ok {
 				a, ok = answers[r.Method+" "+path]
 			}
@@ -240,6 +244,7 @@ func cnOdd(answers map[string]cnAnswer) func(testing.TB, *Side) {
 			return taken
 		})
 		s.mask.hide(strings.TrimPrefix(server.URL, "https://"), "<odd host>")
+		s.mask.hide("&port="+s.PBS.URL[strings.LastIndex(s.PBS.URL, ":")+1:], "&port=<pbs port>")
 	}
 }
 
