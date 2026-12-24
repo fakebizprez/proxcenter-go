@@ -1,0 +1,1822 @@
+{
+ "written": [
+  {
+   "name": "plain",
+   "url": "/api/v1/g/100?dry=1&x=y&x=z",
+   "params": {
+    "type": "qemu",
+    "vmid": "100"
+   },
+   "body": "{\"name\":\"web-01\",\"password\":\"hunter2\",\"nested\":{\"token\":\"abc\",\"keep\":1}}",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "qemu",
+    "resource_id": "100",
+    "resource_name": "web-01",
+    "details": "{\"query\":{\"x\":\"z\",\"dry\":\"1\"},\"route\":\"/api/v1/g/100\",\"method\":\"POST\",\"params\":{\"type\":\"qemu\",\"vmid\":\"100\"},\"request\":{\"name\":\"web-01\",\"nested\":{\"keep\":1,\"token\":\"[redacted]\"},\"password\":\"[redacted]\"},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "container",
+   "params": {
+    "type": "lxc",
+    "vmid": "200"
+   },
+   "body": "{}",
+   "status": 409,
+   "answer": "{\"error\":\"locked\",\"message\":\"other\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "containers",
+    "resource_type": "lxc",
+    "resource_id": "200",
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{\"type\":\"lxc\",\"vmid\":\"200\"},\"request\":{},\"httpStatus\":409}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": "locked",
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "id from the body",
+   "body": "{\"vmid\":200,\"name\":42}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": "200",
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"name\":42,\"vmid\":200},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "large id",
+   "body": "{\"vmid\":1e21,\"name\":\"é\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": "1e+21",
+    "resource_name": "é",
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"name\":\"é\",\"vmid\":1e+21},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "list id",
+   "body": "{\"vmid\":[1,\"a\",null,true,[2,null,3],{}],\"name\":\"\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": "1/a/null/true/2,,3/[object Object]",
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"name\":\"\",\"vmid\":[1,\"a\",null,true,[2,null,3],{}]},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "infinite id",
+   "body": "{\"vmid\":1e999,\"n\":-1e999,\"z\":-0,\"small\":1e-7,\"big\":12345678901234567890}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"n\":null,\"z\":0,\"big\":12345678901234567000,\"vmid\":null,\"small\":1e-7},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "put",
+   "method": "PUT",
+   "body": "[1,2.50,{\"secret\":\"x\"}]",
+   "url": "/api/v1/x",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "update",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"PUT\",\"params\":{},\"request\":[1,2.5,{\"secret\":\"[redacted]\"}],\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "patch",
+   "method": "PATCH",
+   "body": "null",
+   "url": "/api/v1/x",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "update",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"PATCH\",\"params\":{},\"request\":null,\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "delete",
+   "method": "DELETE",
+   "url": "/api/v1/x",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "delete",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"DELETE\",\"params\":{},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "text body",
+   "body": "\"\\u2028 <b>\"",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":\"  <b>\",\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "bad body",
+   "body": "{bad}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "BOM",
+   "body": "﻿{\"a\":1}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"a\":1},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "not JSON",
+   "body": "{\"a\":1}",
+   "type": "text/plain",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "JSON with a charset",
+   "body": "{\"a\":1}",
+   "type": "Application/JSON; charset=utf-8",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"a\":1},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "body omitted",
+   "spec": {
+    "category": "security",
+    "action": "update",
+    "omitRequestBody": true
+   },
+   "body": "{\"role\":\"r\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "update",
+    "category": "security",
+    "resource_type": null,
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "longest request",
+   "body": "{\"a\":\" \\\"\\n\\b\\u0001😀zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"a\":\" \\\"\\n\\b\\u0001😀zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "request too long",
+   "body": "{\"a\":\" \\\"\\n\\b\\u0001😀zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":200,\"requestTruncated\":true}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "long once, short redacted",
+   "body": "{\"apiKey\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"apiKey\":\"[redacted]\"},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "keys",
+   "body": "{\"0\":\"v\",\"password\":\"v\",\"passwd\":\"v\",\"passphrase\":\"v\",\"PassWord\":\"v\",\"passwordId\":\"v\",\"secret\":\"v\",\"secretName\":\"v\",\"secret_id\":\"v\",\"clientSecretId\":\"v\",\"token\":\"v\",\"tokenId\":\"v\",\"tokenPrefix\":\"v\",\"token_count\":\"v\",\"apiKey\":\"v\",\"api_key\":\"v\",\"api-key\":\"v\",\"privateKey\":\"v\",\"private_key_path\":\"v\",\"keyPem\":\"v\",\"hmac\":\"v\",\"credentials\":\"v\",\"credentialType\":\"v\",\"authorization\":\"v\",\"cookie\":\"v\",\"otp\":\"v\",\"totpEnabled\":\"v\",\"openaiKey\":\"v\",\"anthropicKey\":\"v\",\"sshKeyEnc\":\"v\",\"key_encrypted\":\"v\",\"key\":\"v\",\"keys\":\"v\",\"settingKey\":\"v\",\"cache_key\":\"v\",\"licenseKey\":\"v\",\"publicKey\":\"v\",\"fingerprint\":\"v\",\"keyFingerprint\":\"v\",\"kubeconfig\":\"v\",\"talosConfig\":\"v\",\"kubeconfigPath\":\"v\",\"keyring\":\"v\",\"keyringPath\":\"v\",\"yaml\":\"v\",\"manifest\":\"v\",\"values\":\"v\",\"values_yaml\":\"v\",\"valuesContent\":\"v\",\"valuesFile\":\"v\",\"user\":\"v\",\"passExpiresAt\":\"v\",\"tokenExpireAt\":\"v\",\"monkey\":\"v\",\"notes\":\"v\",\"__proto__x\":\"v\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"0\":\"v\",\"key\":\"v\",\"otp\":\"[redacted]\",\"hmac\":\"[redacted]\",\"keys\":\"v\",\"user\":\"v\",\"yaml\":\"[redacted]\",\"notes\":\"v\",\"token\":\"[redacted]\",\"apiKey\":\"[redacted]\",\"cookie\":\"[redacted]\",\"keyPem\":\"[redacted]\",\"monkey\":\"[redacted]\",\"passwd\":\"[redacted]\",\"secret\":\"[redacted]\",\"values\":\"[redacted]\",\"api-key\":\"[redacted]\",\"api_key\":\"[redacted]\",\"keyring\":\"[redacted]\",\"tokenId\":\"v\",\"PassWord\":\"[redacted]\",\"manifest\":\"[redacted]\",\"password\":\"[redacted]\",\"cache_key\":\"v\",\"openaiKey\":\"[redacted]\",\"publicKey\":\"[redacted]\",\"secret_id\":\"[redacted]\",\"sshKeyEnc\":\"[redacted]\",\"__proto__x\":\"v\",\"kubeconfig\":\"[redacted]\",\"licenseKey\":\"[redacted]\",\"passphrase\":\"[redacted]\",\"passwordId\":\"v\",\"privateKey\":\"[redacted]\",\"secretName\":\"v\",\"settingKey\":\"v\",\"valuesFile\":\"v\",\"credentials\":\"[redacted]\",\"fingerprint\":\"v\",\"keyringPath\":\"v\",\"talosConfig\":\"[redacted]\",\"tokenPrefix\":\"v\",\"token_count\":\"v\",\"totpEnabled\":\"v\",\"values_yaml\":\"[redacted]\",\"anthropicKey\":\"[redacted]\",\"authorization\":\"[redacted]\",\"key_encrypted\":\"[redacted]\",\"passExpiresAt\":\"v\",\"tokenExpireAt\":\"v\",\"valuesContent\":\"[redacted]\",\"clientSecretId\":\"[redacted]\",\"credentialType\":\"v\",\"keyFingerprint\":\"v\",\"kubeconfigPath\":\"v\",\"private_key_path\":\"v\"},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "masked values",
+   "body": "{\"token\":null,\"secret\":\"\",\"password\":0,\"otp\":false,\"credentials\":{\"a\":1},\"apiKey\":[1]}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"request\":{\"otp\":\"[redacted]\",\"token\":null,\"apiKey\":\"[redacted]\",\"secret\":\"\",\"password\":\"[redacted]\",\"credentials\":\"[redacted]\"},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "odd query",
+   "url": "/api/v1/a%20b/c?password=p&a+b=c+d&e=%zz&f=%C3%A9&g=%ff&&h&=i&token=&j=1;k=2&l=%",
+   "body": "{}",
+   "method": "POST",
+   "status": 200,
+   "answer": "{\"ok\":true}",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{\"\":\"i\",\"e\":\"%zz\",\"f\":\"é\",\"g\":\"�\",\"h\":\"\",\"j\":\"1;k=2\",\"l\":\"%\",\"a b\":\"c d\",\"token\":\"\",\"password\":\"[redacted]\"},\"route\":\"/api/v1/a%20b/c\",\"method\":\"POST\",\"params\":{},\"request\":{},\"httpStatus\":200}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "success",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "message",
+   "status": 502,
+   "answer": "{\"message\":\"Upstream said no\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":502}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": "Upstream said no",
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "error is an object",
+   "status": 500,
+   "answer": "{\"error\":{\"code\":1}}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "error is empty",
+   "status": 500,
+   "answer": "{\"error\":\"\",\"message\":\"m\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "error is null",
+   "status": 500,
+   "answer": "null",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "long error",
+   "status": 500,
+   "answer": "{\"error\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀",
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "cut emoji",
+   "status": 500,
+   "answer": "{\"error\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx�",
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "text error",
+   "status": 500,
+   "answer": "nope",
+   "answerType": "text/plain",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": {
+    "user_id": null,
+    "user_email": null,
+    "action": "create",
+    "category": "vms",
+    "resource_type": "guest",
+    "resource_id": null,
+    "resource_name": null,
+    "details": "{\"query\":{},\"route\":\"/api/v1/x\",\"method\":\"POST\",\"params\":{},\"httpStatus\":500}",
+    "ip_address": null,
+    "user_agent": null,
+    "status": "failure",
+    "error_message": null,
+    "tenant_id": "default",
+    "api_token_id": null,
+    "api_token_name": null,
+    "api_token_prefix": null,
+    "service_account_name": null
+   }
+  },
+  {
+   "name": "401",
+   "status": 401,
+   "answer": "{\"error\":\"Unauthorized\"}",
+   "url": "/api/v1/x",
+   "method": "POST",
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": null
+  },
+  {
+   "name": "304",
+   "status": 304,
+   "url": "/api/v1/x",
+   "method": "POST",
+   "answer": null,
+   "spec": {
+    "category": "vms",
+    "resourceType": "guest",
+    "resourceParam": "vmid",
+    "resourceTypeParam": "type",
+    "resourceBodyField": "vmid",
+    "resourceNameBodyField": "name"
+   },
+   "row": null
+  }
+ ],
+ "seed": [
+  {
+   "id": "a",
+   "action": "start",
+   "email": "Ann@example.test",
+   "name": "50% off",
+   "details": "{\"b\": 1.0, \"10\": 2, \"9\": 3, \"a\": 1e21, \"c\": [0.10, -0.0], \"d\": \"\\u2028<é>\"}"
+  },
+  {
+   "id": "b",
+   "action": "stop",
+   "email": "bob@example.test",
+   "name": "a_b",
+   "details": "null"
+  },
+  {
+   "id": "c",
+   "action": "start",
+   "email": null,
+   "name": "aXb\\",
+   "details": null
+  },
+  {
+   "id": "d",
+   "action": "delete",
+   "email": "ann@example.test",
+   "name": null,
+   "details": "[]"
+  }
+ ],
+ "read": [
+  {
+   "filter": {},
+   "page": {
+    "data": [
+     {
+      "id": "d",
+      "timestamp": "2026-01-04T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "ann@example.test",
+      "action": "delete",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": null,
+      "details": "[]",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 4,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "action": "start"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 2,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "limit": 2,
+    "offset": 1
+   },
+   "page": {
+    "data": [
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 4,
+     "limit": 2,
+     "offset": 1
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "ann"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "d",
+      "timestamp": "2026-01-04T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "ann@example.test",
+      "action": "delete",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": null,
+      "details": "[]",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 1,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "Ann"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 1,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "%"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "d",
+      "timestamp": "2026-01-04T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "ann@example.test",
+      "action": "delete",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": null,
+      "details": "[]",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 4,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "a_b"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 2,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "50%o"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 1,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "\\"
+   },
+   "page": {
+    "data": [],
+    "meta": {
+     "total": 0,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "b\\"
+   },
+   "page": {
+    "data": [],
+    "meta": {
+     "total": 0,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "search": "sta"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 2,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "startDate": "2026-01-02"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "d",
+      "timestamp": "2026-01-04T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "ann@example.test",
+      "action": "delete",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": null,
+      "details": "[]",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 3,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "endDate": "2026-01-02T00:00:00.000Z"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     },
+     {
+      "id": "a",
+      "timestamp": "2026-01-01T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "Ann@example.test",
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "50% off",
+      "details": "{\"9\":3,\"10\":2,\"a\":1e+21,\"b\":1,\"c\":[0.1,0],\"d\":\" <é>\"}",
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 2,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "startDate": "2026-01-02T00:00:00.001Z",
+    "endDate": "2026-01-03T01:00+01:00"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "c",
+      "timestamp": "2026-01-03T00:00:00.000Z",
+      "user_id": null,
+      "user_email": null,
+      "action": "start",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "aXb\\",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 1,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "startDate": "x"
+   },
+   "page": null
+  },
+  {
+   "filter": {
+    "status": "failure"
+   },
+   "page": {
+    "data": [],
+    "meta": {
+     "total": 0,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  },
+  {
+   "filter": {
+    "category": "vms",
+    "action": "stop"
+   },
+   "page": {
+    "data": [
+     {
+      "id": "b",
+      "timestamp": "2026-01-02T00:00:00.000Z",
+      "user_id": null,
+      "user_email": "bob@example.test",
+      "action": "stop",
+      "category": "vms",
+      "resource_type": null,
+      "resource_id": null,
+      "resource_name": "a_b",
+      "details": null,
+      "ip_address": null,
+      "user_agent": null,
+      "status": "success",
+      "error_message": null,
+      "tenant_id": "default",
+      "api_token_id": null,
+      "api_token_name": null,
+      "api_token_prefix": null,
+      "service_account_name": null
+     }
+    ],
+    "meta": {
+     "total": 1,
+     "limit": 100,
+     "offset": 0
+    }
+   }
+  }
+ ]
+}

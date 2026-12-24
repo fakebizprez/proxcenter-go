@@ -1,0 +1,2741 @@
+{
+ "ppk": [
+  {
+   "text": "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: none\r\nComment: test key\r\nPublic-Lines: 6\r\nAAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+i\r\nUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0S\r\npmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo\r\n1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK\r\n1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYH\r\nzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z\r\nPrivate-Lines: 14\r\nAAABAAR7FZsXwzJ48fsz66ey1dLJ186Vo/yvZdmQav9neEbKJZn2bWhgRpE20QIp\r\nCCQAddfyZyu8SwINnDn4fVsSoJUMRUCH0y+zslLnMPRJR/Q9SvXECiV1AMXWErz7\r\nGqs8EaU9+XD4C1ha1Qd1nadZkVID+D1Qy/8jLZaipTzdaWWsfagKJYjqRP0kt2eH\r\nqSVn+ZyDlQKww05gxXwA269476AOz2Min5Z+1z1SVwK7xZOmUTfxmu5dpO97jxyZ\r\nj4GoKu5aEcd1tsj/NIiqarfQexPrYZh+jezegfSQ3MBuy3rnvoIZ19FwJkflKNMA\r\nD5z+yy8VT40yt5aboVVmSqSzvd0AAACBAPrm3rAb2Mvr+8QPsYp4Kp8Oh0srHq91\r\nyHkqxjuJJwtDoGEol5U+LoOz/c0v/U79fhB96vaVeiaciY+BtjNm3/bOKWIop6Se\r\nzcaiyUPfvMfMz+4UzgO4kfGbEzpvgMpxaFHya7A2cghOO91V/bAnejPyP1au3y6+\r\ncm+fA02f0TJVAAAAgQDFEVVyCfGz39UmdK9uPtzbyTQpvM/SkFZBmQV5ls6wQcDm\r\nyO3fQY8jcmVNFumi/UqG2noTg716LPwZ8FvWuucnnxDZlJor3dTU0/6HQ5nhamXE\r\nZRJgPVsZ1TGvI90ptrcupDP8DVNOvDG5LxJcaEgeOcH554wCTFnThvDrp+rDdQAA\r\nAIAlgN8u8GYl6eTwiBSlEQyqkWN1tW6k13zm5f3JEPjtOPz3qHT1RGtyBz4dkas1\r\ny/Qv2HwTP/HCwZb0fRnnV6UGKaE+SwBig3rugvxarDeppxNWNpiV9ukcK0NZFfUY\r\nVCrEqokjbXnL57ako/4bHU7r7gv5yRjZ0oevDW2aBb0xXg==\r\nPrivate-MAC: 919bd2fb3ae1aa6f0fa1cb498fb3f607aa0cf07a\r\n",
+   "passphrase": "",
+   "public": "AAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+iUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0Spmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYHzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z"
+  },
+  {
+   "text": "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: aes256-cbc\r\nComment: test key\r\nPublic-Lines: 6\r\nAAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+i\r\nUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0S\r\npmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo\r\n1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK\r\n1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYH\r\nzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z\r\nPrivate-Lines: 14\r\nP8ChWCUunGeH8jvTDFD6bGqsn/MpuwCArQhTpRBRECOwuShHRmXMqkRGT728bpmv\r\nMEVhk2sVWd8NGSyCaLIYlguFuLQajumVSgPyJVVIx0cuWTvrFXI9xn3V/wO1HiCE\r\nTRvMHCMSNeEJQw6YZMjHHpUdcIXyh4+zQPa6m7f6yz/3hKwsOB0v4qz5eawYKL8w\r\nSMxm20zrDkweTNrJipS/pbGiKDHsxVGfrs6GJP9VrOCo+isR4QpJvxq+6seQaDJb\r\nX5WwUKqaM/F67vum806c24LD10+D/wwkZ9gYCYgwsPFXjFxXEnpr9dBMaIpq6Z5/\r\n4GyvVznCoRRfVmqx2CqJKwaX6mHpx8HYG4LWQRl9n5/Dbz0BHm6+L5HrrV9OY8bW\r\nz84eozGHMj+9becnVQzPOn0hY6B/V6VYl1VF/I13v4vdrpQ5cmGGXssB9HZ1wJ3s\r\neBU6NrzzIuAL2FBDMoiotzfGecXn02FLv/15jyveVdgdQPeBuUPF6+iKRjyFl0/P\r\ntIMgHRMqok5UYBLObygvGoB2ISa+awtUPlgpH9IFhHzjT9UtDahdGweg7EimqAOe\r\nCNAyhAnK/hdLKJVfHuvaJV3PBHNURnxXmzzOt0IqiIGRl64PIyJQX9tICAt87laK\r\n4HUr273hSKjsraoixLqzxQm74kFtsMlvHkvTfeztXAXZYKT0PBgBI5ehmBbsgnjf\r\nVRG9JNj05j0Eg9Hw6uGnYClWtr4IKyH4NYxzggW1NkrbkRPeGPvcrGbQACfGwwfv\r\n1HpEHzX/IYm5UPfHv92eKj8ezhxuF8l1LGXjA2RPKYe6QhA2d3nAmVEGoSVDCzgX\r\ncoskqws8ooop1wNE0pscgphGhkEagxDInGTMGgncSpLWPeUt0K72IBpoAD1W1UIB\r\nPrivate-MAC: 5f9938f9bdcfe79322b63026894b4b4815dc212e\r\n",
+   "passphrase": "ppk-pass",
+   "public": "AAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+iUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0Spmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYHzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z"
+  }
+ ],
+ "ppkErrors": [
+  {
+   "passphrase": "",
+   "text": "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: aes256-cbc\r\nComment: test key\r\nPublic-Lines: 6\r\nAAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+i\r\nUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0S\r\npmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo\r\n1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK\r\n1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYH\r\nzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z\r\nPrivate-Lines: 14\r\nP8ChWCUunGeH8jvTDFD6bGqsn/MpuwCArQhTpRBRECOwuShHRmXMqkRGT728bpmv\r\nMEVhk2sVWd8NGSyCaLIYlguFuLQajumVSgPyJVVIx0cuWTvrFXI9xn3V/wO1HiCE\r\nTRvMHCMSNeEJQw6YZMjHHpUdcIXyh4+zQPa6m7f6yz/3hKwsOB0v4qz5eawYKL8w\r\nSMxm20zrDkweTNrJipS/pbGiKDHsxVGfrs6GJP9VrOCo+isR4QpJvxq+6seQaDJb\r\nX5WwUKqaM/F67vum806c24LD10+D/wwkZ9gYCYgwsPFXjFxXEnpr9dBMaIpq6Z5/\r\n4GyvVznCoRRfVmqx2CqJKwaX6mHpx8HYG4LWQRl9n5/Dbz0BHm6+L5HrrV9OY8bW\r\nz84eozGHMj+9becnVQzPOn0hY6B/V6VYl1VF/I13v4vdrpQ5cmGGXssB9HZ1wJ3s\r\neBU6NrzzIuAL2FBDMoiotzfGecXn02FLv/15jyveVdgdQPeBuUPF6+iKRjyFl0/P\r\ntIMgHRMqok5UYBLObygvGoB2ISa+awtUPlgpH9IFhHzjT9UtDahdGweg7EimqAOe\r\nCNAyhAnK/hdLKJVfHuvaJV3PBHNURnxXmzzOt0IqiIGRl64PIyJQX9tICAt87laK\r\n4HUr273hSKjsraoixLqzxQm74kFtsMlvHkvTfeztXAXZYKT0PBgBI5ehmBbsgnjf\r\nVRG9JNj05j0Eg9Hw6uGnYClWtr4IKyH4NYxzggW1NkrbkRPeGPvcrGbQACfGwwfv\r\n1HpEHzX/IYm5UPfHv92eKj8ezhxuF8l1LGXjA2RPKYe6QhA2d3nAmVEGoSVDCzgX\r\ncoskqws8ooop1wNE0pscgphGhkEagxDInGTMGgncSpLWPeUt0K72IBpoAD1W1UIB\r\nPrivate-MAC: 5f9938f9bdcfe79322b63026894b4b4815dc212e\r\n",
+   "out": "Encrypted PPK private key detected, but no passphrase given"
+  },
+  {
+   "passphrase": "wrong",
+   "text": "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: aes256-cbc\r\nComment: test key\r\nPublic-Lines: 6\r\nAAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+i\r\nUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0S\r\npmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo\r\n1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK\r\n1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYH\r\nzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z\r\nPrivate-Lines: 14\r\nP8ChWCUunGeH8jvTDFD6bGqsn/MpuwCArQhTpRBRECOwuShHRmXMqkRGT728bpmv\r\nMEVhk2sVWd8NGSyCaLIYlguFuLQajumVSgPyJVVIx0cuWTvrFXI9xn3V/wO1HiCE\r\nTRvMHCMSNeEJQw6YZMjHHpUdcIXyh4+zQPa6m7f6yz/3hKwsOB0v4qz5eawYKL8w\r\nSMxm20zrDkweTNrJipS/pbGiKDHsxVGfrs6GJP9VrOCo+isR4QpJvxq+6seQaDJb\r\nX5WwUKqaM/F67vum806c24LD10+D/wwkZ9gYCYgwsPFXjFxXEnpr9dBMaIpq6Z5/\r\n4GyvVznCoRRfVmqx2CqJKwaX6mHpx8HYG4LWQRl9n5/Dbz0BHm6+L5HrrV9OY8bW\r\nz84eozGHMj+9becnVQzPOn0hY6B/V6VYl1VF/I13v4vdrpQ5cmGGXssB9HZ1wJ3s\r\neBU6NrzzIuAL2FBDMoiotzfGecXn02FLv/15jyveVdgdQPeBuUPF6+iKRjyFl0/P\r\ntIMgHRMqok5UYBLObygvGoB2ISa+awtUPlgpH9IFhHzjT9UtDahdGweg7EimqAOe\r\nCNAyhAnK/hdLKJVfHuvaJV3PBHNURnxXmzzOt0IqiIGRl64PIyJQX9tICAt87laK\r\n4HUr273hSKjsraoixLqzxQm74kFtsMlvHkvTfeztXAXZYKT0PBgBI5ehmBbsgnjf\r\nVRG9JNj05j0Eg9Hw6uGnYClWtr4IKyH4NYxzggW1NkrbkRPeGPvcrGbQACfGwwfv\r\n1HpEHzX/IYm5UPfHv92eKj8ezhxuF8l1LGXjA2RPKYe6QhA2d3nAmVEGoSVDCzgX\r\ncoskqws8ooop1wNE0pscgphGhkEagxDInGTMGgncSpLWPeUt0K72IBpoAD1W1UIB\r\nPrivate-MAC: 5f9938f9bdcfe79322b63026894b4b4815dc212e\r\n",
+   "out": "PPK private key integrity check failed -- bad passphrase?"
+  },
+  {
+   "passphrase": "",
+   "text": "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: none\r\nComment: other\r\nPublic-Lines: 6\r\nAAAAB3NzaC1yc2EAAAADAQABAAABAQDBJKZwu55TdCgnftUgZYF1gvg6gF6ueR+i\r\nUP+s5snI7bLuSIw5I1XMoEY1WoKUlGyrnZOeMjd7T/up+ABDWNueUVj3d8sM9Y0S\r\npmog5poRBPVjYhsNOoHDDOhBFBNrj7rZrDx+QCz3mNnQX9MJwsvcIP0A1X7t+KEo\r\n1ATM6Mta7KkPyPmtidO6/C61VKrv4EsmDySjFZWX2PiazElZtHKSUehW4oF4RzoK\r\n1EAaf6vhXoHAyRbVgE30Pw79BdYVp/TMnKgQvefl/oDIa4El7Pk7qi/k+WUHNxYH\r\nzdAEsO8RqzJhVgmQTksxHb67ba9DZkAF1tnUIZqVcwcdFErYpL/Z\r\nPrivate-Lines: 14\r\nAAABAAR7FZsXwzJ48fsz66ey1dLJ186Vo/yvZdmQav9neEbKJZn2bWhgRpE20QIp\r\nCCQAddfyZyu8SwINnDn4fVsSoJUMRUCH0y+zslLnMPRJR/Q9SvXECiV1AMXWErz7\r\nGqs8EaU9+XD4C1ha1Qd1nadZkVID+D1Qy/8jLZaipTzdaWWsfagKJYjqRP0kt2eH\r\nqSVn+ZyDlQKww05gxXwA269476AOz2Min5Z+1z1SVwK7xZOmUTfxmu5dpO97jxyZ\r\nj4GoKu5aEcd1tsj/NIiqarfQexPrYZh+jezegfSQ3MBuy3rnvoIZ19FwJkflKNMA\r\nD5z+yy8VT40yt5aboVVmSqSzvd0AAACBAPrm3rAb2Mvr+8QPsYp4Kp8Oh0srHq91\r\nyHkqxjuJJwtDoGEol5U+LoOz/c0v/U79fhB96vaVeiaciY+BtjNm3/bOKWIop6Se\r\nzcaiyUPfvMfMz+4UzgO4kfGbEzpvgMpxaFHya7A2cghOO91V/bAnejPyP1au3y6+\r\ncm+fA02f0TJVAAAAgQDFEVVyCfGz39UmdK9uPtzbyTQpvM/SkFZBmQV5ls6wQcDm\r\nyO3fQY8jcmVNFumi/UqG2noTg716LPwZ8FvWuucnnxDZlJor3dTU0/6HQ5nhamXE\r\nZRJgPVsZ1TGvI90ptrcupDP8DVNOvDG5LxJcaEgeOcH554wCTFnThvDrp+rDdQAA\r\nAIAlgN8u8GYl6eTwiBSlEQyqkWN1tW6k13zm5f3JEPjtOPz3qHT1RGtyBz4dkas1\r\ny/Qv2HwTP/HCwZb0fRnnV6UGKaE+SwBig3rugvxarDeppxNWNpiV9ukcK0NZFfUY\r\nVCrEqokjbXnL57ako/4bHU7r7gv5yRjZ0oevDW2aBb0xXg==\r\nPrivate-MAC: 919bd2fb3ae1aa6f0fa1cb498fb3f607aa0cf07a\r\n",
+   "out": "PPK private key integrity check failed"
+  }
+ ],
+ "constants": {
+  "hwmon": "grep -H . /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input 2>/dev/null || true",
+  "sshfs": "which sshfs",
+  "hostname": "hostname",
+  "shortHostname": "hostname -s",
+  "echoOk": "echo ok",
+  "reboot": "nohup bash -c 'sleep 1 && \u0000sudo\u0000reboot' > /dev/null 2>&1 &",
+  "upgrade": "echo RUNNING | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; \u0000sudo\u0000rm -f /var/log/proxcenter-upgrade.log; nohup bash -c '\nset -o pipefail; export DEBIAN_FRONTEND=noninteractive\n(\u0000sudo\u0000apt-get update 2>&1 && \u0000sudo\u0000env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade 2>&1) 2>&1 | \u0000sudo\u0000tee -a /var/log/proxcenter-upgrade.log > /dev/null\nif [ $? -eq 0 ]; then echo COMPLETED | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; else echo FAILED | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; fi\n' > /dev/null 2>&1 &",
+  "upgradeReboot": "echo RUNNING | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; \u0000sudo\u0000rm -f /var/log/proxcenter-upgrade.log; nohup bash -c '\nset -o pipefail; export DEBIAN_FRONTEND=noninteractive\n(\u0000sudo\u0000apt-get update 2>&1 && \u0000sudo\u0000env DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade 2>&1) 2>&1 | \u0000sudo\u0000tee -a /var/log/proxcenter-upgrade.log > /dev/null\nif [ $? -eq 0 ]; then if { test -f /var/run/reboot-required || { L=$(ls /boot/vmlinuz-* 2>/dev/null | sed \"s|^/boot/vmlinuz-||\" | sort -V | tail -n 1); [ -n \"$L\" ] && [ \"$L\" != \"$(uname -r)\" ]; }; }; then echo REBOOTING | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; sleep 2; \u0000sudo\u0000reboot || echo COMPLETED | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; else echo COMPLETED | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; fi; else echo FAILED | \u0000sudo\u0000tee /var/log/proxcenter-upgrade.status > /dev/null; fi\n' > /dev/null 2>&1 &",
+  "upgradeStatus": "S=$(cat /var/log/proxcenter-upgrade.status 2>/dev/null || echo UNKNOWN); if [ \"$S\" = REBOOTING ] && [ $(( $(date +%s) - $(stat -c %Y /var/log/proxcenter-upgrade.status) )) -gt $(cut -d. -f1 /proc/uptime) ]; then S=COMPLETED; fi; echo \"$S\"; echo '---SEPARATOR---'; cat /var/log/proxcenter-upgrade.log 2>/dev/null; echo '---SEPARATOR---'; if { test -f /var/run/reboot-required || { L=$(ls /boot/vmlinuz-* 2>/dev/null | sed \"s|^/boot/vmlinuz-||\" | sort -V | tail -n 1); [ -n \"$L\" ] && [ \"$L\" != \"$(uname -r)\" ]; }; }; then echo YES; else echo NO; fi"
+ },
+ "unlock": [
+  {
+   "kind": "qemu",
+   "id": "100",
+   "out": "\u0000sudo\u0000qm unlock 100"
+  },
+  {
+   "kind": "lxc",
+   "id": "100",
+   "out": "\u0000sudo\u0000pct unlock 100"
+  },
+  {
+   "kind": "qemu",
+   "id": "999999999",
+   "out": "\u0000sudo\u0000qm unlock 999999999"
+  },
+  {
+   "kind": "lxc",
+   "id": "999999999",
+   "out": "\u0000sudo\u0000pct unlock 999999999"
+  }
+ ],
+ "screenshot": [
+  {
+   "in": "100",
+   "out": "trap '\u0000sudo\u0000rm -f /tmp/pxc-screen-100.ppm' EXIT; \u0000sudo\u0000pvesh create /nodes/localhost/qemu/100/monitor --command 'screendump /tmp/pxc-screen-100.ppm' > /dev/null 2>&1 && \u0000sudo\u0000base64 -w0 /tmp/pxc-screen-100.ppm"
+  },
+  {
+   "in": "4321",
+   "out": "trap '\u0000sudo\u0000rm -f /tmp/pxc-screen-4321.ppm' EXIT; \u0000sudo\u0000pvesh create /nodes/localhost/qemu/4321/monitor --command 'screendump /tmp/pxc-screen-4321.ppm' > /dev/null 2>&1 && \u0000sudo\u0000base64 -w0 /tmp/pxc-screen-4321.ppm"
+  }
+ ],
+ "maintenance": [
+  {
+   "node": "pve1",
+   "enable": true,
+   "out": "\u0000sudo\u0000ha-manager crm-command node-maintenance enable pve1"
+  },
+  {
+   "node": "pve1",
+   "enable": false,
+   "out": "\u0000sudo\u0000ha-manager crm-command node-maintenance disable pve1"
+  },
+  {
+   "node": "node.example.com",
+   "enable": true,
+   "out": "\u0000sudo\u0000ha-manager crm-command node-maintenance enable node.example.com"
+  },
+  {
+   "node": "node.example.com",
+   "enable": false,
+   "out": "\u0000sudo\u0000ha-manager crm-command node-maintenance disable node.example.com"
+  }
+ ],
+ "vmid": [
+  {
+   "in": "100",
+   "out": "100"
+  },
+  {
+   "in": "1",
+   "out": "1"
+  },
+  {
+   "in": "999999999",
+   "out": "999999999"
+  },
+  {
+   "in": "1000000000",
+   "error": "vmid out of range: 1000000000"
+  },
+  {
+   "in": "99999999999999999999",
+   "error": "vmid out of range: 99999999999999999999"
+  },
+  {
+   "in": "0",
+   "error": "Invalid vmid: \"0\""
+  },
+  {
+   "in": "0100",
+   "error": "Invalid vmid: \"0100\""
+  },
+  {
+   "in": "-1",
+   "error": "Invalid vmid: \"-1\""
+  },
+  {
+   "in": "",
+   "error": "Invalid vmid: \"\""
+  },
+  {
+   "in": "100.5",
+   "error": "Invalid vmid: \"100.5\""
+  },
+  {
+   "in": "1e3",
+   "error": "Invalid vmid: \"1e3\""
+  },
+  {
+   "in": "100; rm -rf /",
+   "error": "Invalid vmid: \"100; rm -rf /\""
+  },
+  {
+   "in": "$(whoami)",
+   "error": "Invalid vmid: \"$(whoami)\""
+  },
+  {
+   "in": "100 200",
+   "error": "Invalid vmid: \"100 200\""
+  },
+  {
+   "in": "100abc",
+   "error": "Invalid vmid: \"100abc\""
+  },
+  {
+   "in": "100\n",
+   "error": "Invalid vmid: \"100\\n\""
+  },
+  {
+   "in": " 100",
+   "error": "Invalid vmid: \" 100\""
+  },
+  {
+   "in": "１００",
+   "error": "Invalid vmid: \"１００\""
+  }
+ ],
+ "node": [
+  {
+   "in": "pve1",
+   "out": "pve1"
+  },
+  {
+   "in": "node-01",
+   "out": "node-01"
+  },
+  {
+   "in": "proxmox.example.com",
+   "out": "proxmox.example.com"
+  },
+  {
+   "in": "a",
+   "out": "a"
+  },
+  {
+   "in": "node_alpha",
+   "out": "node_alpha"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "error": "Invalid node name: \"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\""
+  },
+  {
+   "in": "",
+   "error": "Invalid node name: \"\""
+  },
+  {
+   "in": "-node",
+   "error": "Invalid node name: \"-node\""
+  },
+  {
+   "in": ".node",
+   "error": "Invalid node name: \".node\""
+  },
+  {
+   "in": "_node",
+   "error": "Invalid node name: \"_node\""
+  },
+  {
+   "in": "node;ls",
+   "error": "Invalid node name: \"node;ls\""
+  },
+  {
+   "in": "node$(id)",
+   "error": "Invalid node name: \"node$(id)\""
+  },
+  {
+   "in": "node|cat",
+   "error": "Invalid node name: \"node|cat\""
+  },
+  {
+   "in": "node&whoami",
+   "error": "Invalid node name: \"node&whoami\""
+  },
+  {
+   "in": "node`id`",
+   "error": "Invalid node name: \"node`id`\""
+  },
+  {
+   "in": "node\nls",
+   "error": "Invalid node name: \"node\\nls\""
+  },
+  {
+   "in": "node ls",
+   "error": "Invalid node name: \"node ls\""
+  },
+  {
+   "in": "node\n",
+   "error": "Invalid node name: \"node\\n\""
+  },
+  {
+   "in": "n'x",
+   "error": "Invalid node name: \"n'x\""
+  },
+  {
+   "in": "n\"x",
+   "error": "Invalid node name: \"n\\\"x\""
+  },
+  {
+   "in": "n\\x",
+   "error": "Invalid node name: \"n\\\\x\""
+  },
+  {
+   "in": "a/b",
+   "error": "Invalid node name: \"a/b\""
+  },
+  {
+   "in": "storage/../etc",
+   "error": "Invalid node name: \"storage/../etc\""
+  },
+  {
+   "in": "vmbr0",
+   "out": "vmbr0"
+  },
+  {
+   "in": "eth0.100",
+   "out": "eth0.100"
+  },
+  {
+   "in": "n<x>",
+   "error": "Invalid node name: \"n<x>\""
+  },
+  {
+   "in": "é",
+   "error": "Invalid node name: \"é\""
+  },
+  {
+   "in": " ",
+   "error": "Invalid node name: \" \""
+  },
+  {
+   "in": "\u0000sudo\u0000",
+   "error": "Invalid node name: \"\\u0000sudo\\u0000\""
+  },
+  {
+   "in": "\u0001\t",
+   "error": "Invalid node name: \"\\u0001\\t\""
+  }
+ ],
+ "storage": [
+  {
+   "in": "pve1",
+   "out": "pve1"
+  },
+  {
+   "in": "node-01",
+   "out": "node-01"
+  },
+  {
+   "in": "proxmox.example.com",
+   "out": "proxmox.example.com"
+  },
+  {
+   "in": "a",
+   "out": "a"
+  },
+  {
+   "in": "node_alpha",
+   "out": "node_alpha"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "error": "Invalid storage name: \"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\""
+  },
+  {
+   "in": "",
+   "error": "Invalid storage name: \"\""
+  },
+  {
+   "in": "-node",
+   "error": "Invalid storage name: \"-node\""
+  },
+  {
+   "in": ".node",
+   "error": "Invalid storage name: \".node\""
+  },
+  {
+   "in": "_node",
+   "error": "Invalid storage name: \"_node\""
+  },
+  {
+   "in": "node;ls",
+   "error": "Invalid storage name: \"node;ls\""
+  },
+  {
+   "in": "node$(id)",
+   "error": "Invalid storage name: \"node$(id)\""
+  },
+  {
+   "in": "node|cat",
+   "error": "Invalid storage name: \"node|cat\""
+  },
+  {
+   "in": "node&whoami",
+   "error": "Invalid storage name: \"node&whoami\""
+  },
+  {
+   "in": "node`id`",
+   "error": "Invalid storage name: \"node`id`\""
+  },
+  {
+   "in": "node\nls",
+   "error": "Invalid storage name: \"node\\nls\""
+  },
+  {
+   "in": "node ls",
+   "error": "Invalid storage name: \"node ls\""
+  },
+  {
+   "in": "node\n",
+   "error": "Invalid storage name: \"node\\n\""
+  },
+  {
+   "in": "n'x",
+   "error": "Invalid storage name: \"n'x\""
+  },
+  {
+   "in": "n\"x",
+   "error": "Invalid storage name: \"n\\\"x\""
+  },
+  {
+   "in": "n\\x",
+   "error": "Invalid storage name: \"n\\\\x\""
+  },
+  {
+   "in": "a/b",
+   "error": "Invalid storage name: \"a/b\""
+  },
+  {
+   "in": "storage/../etc",
+   "error": "Invalid storage name: \"storage/../etc\""
+  },
+  {
+   "in": "vmbr0",
+   "out": "vmbr0"
+  },
+  {
+   "in": "eth0.100",
+   "out": "eth0.100"
+  },
+  {
+   "in": "n<x>",
+   "error": "Invalid storage name: \"n<x>\""
+  },
+  {
+   "in": "é",
+   "error": "Invalid storage name: \"é\""
+  },
+  {
+   "in": " ",
+   "error": "Invalid storage name: \" \""
+  },
+  {
+   "in": "\u0000sudo\u0000",
+   "error": "Invalid storage name: \"\\u0000sudo\\u0000\""
+  },
+  {
+   "in": "\u0001\t",
+   "error": "Invalid storage name: \"\\u0001\\t\""
+  }
+ ],
+ "bridge": [
+  {
+   "in": "pve1",
+   "out": "pve1"
+  },
+  {
+   "in": "node-01",
+   "out": "node-01"
+  },
+  {
+   "in": "proxmox.example.com",
+   "out": "proxmox.example.com"
+  },
+  {
+   "in": "a",
+   "out": "a"
+  },
+  {
+   "in": "node_alpha",
+   "out": "node_alpha"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "in": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "error": "Invalid bridge name: \"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\""
+  },
+  {
+   "in": "",
+   "error": "Invalid bridge name: \"\""
+  },
+  {
+   "in": "-node",
+   "error": "Invalid bridge name: \"-node\""
+  },
+  {
+   "in": ".node",
+   "error": "Invalid bridge name: \".node\""
+  },
+  {
+   "in": "_node",
+   "error": "Invalid bridge name: \"_node\""
+  },
+  {
+   "in": "node;ls",
+   "error": "Invalid bridge name: \"node;ls\""
+  },
+  {
+   "in": "node$(id)",
+   "error": "Invalid bridge name: \"node$(id)\""
+  },
+  {
+   "in": "node|cat",
+   "error": "Invalid bridge name: \"node|cat\""
+  },
+  {
+   "in": "node&whoami",
+   "error": "Invalid bridge name: \"node&whoami\""
+  },
+  {
+   "in": "node`id`",
+   "error": "Invalid bridge name: \"node`id`\""
+  },
+  {
+   "in": "node\nls",
+   "error": "Invalid bridge name: \"node\\nls\""
+  },
+  {
+   "in": "node ls",
+   "error": "Invalid bridge name: \"node ls\""
+  },
+  {
+   "in": "node\n",
+   "error": "Invalid bridge name: \"node\\n\""
+  },
+  {
+   "in": "n'x",
+   "error": "Invalid bridge name: \"n'x\""
+  },
+  {
+   "in": "n\"x",
+   "error": "Invalid bridge name: \"n\\\"x\""
+  },
+  {
+   "in": "n\\x",
+   "error": "Invalid bridge name: \"n\\\\x\""
+  },
+  {
+   "in": "a/b",
+   "error": "Invalid bridge name: \"a/b\""
+  },
+  {
+   "in": "storage/../etc",
+   "error": "Invalid bridge name: \"storage/../etc\""
+  },
+  {
+   "in": "vmbr0",
+   "out": "vmbr0"
+  },
+  {
+   "in": "eth0.100",
+   "out": "eth0.100"
+  },
+  {
+   "in": "n<x>",
+   "error": "Invalid bridge name: \"n<x>\""
+  },
+  {
+   "in": "é",
+   "error": "Invalid bridge name: \"é\""
+  },
+  {
+   "in": " ",
+   "error": "Invalid bridge name: \" \""
+  },
+  {
+   "in": "\u0000sudo\u0000",
+   "error": "Invalid bridge name: \"\\u0000sudo\\u0000\""
+  },
+  {
+   "in": "\u0001\t",
+   "error": "Invalid bridge name: \"\\u0001\\t\""
+  }
+ ],
+ "path": [
+  {
+   "in": "/",
+   "out": "/"
+  },
+  {
+   "in": "/var/lib/vz",
+   "out": "/var/lib/vz"
+  },
+  {
+   "in": "/etc/pve/qemu-server/100.conf",
+   "out": "/etc/pve/qemu-server/100.conf"
+  },
+  {
+   "in": "/a/../b",
+   "out": "/a/../b"
+  },
+  {
+   "in": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "in": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "error": "Invalid absolute path: \"/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+  },
+  {
+   "in": "var",
+   "error": "Invalid absolute path: \"var\""
+  },
+  {
+   "in": "./x",
+   "error": "Invalid absolute path: \"./x\""
+  },
+  {
+   "in": "",
+   "error": "Invalid absolute path: \"\""
+  },
+  {
+   "in": "/tmp/'; rm -rf /; '",
+   "error": "Invalid absolute path: \"/tmp/'; rm -rf /; '\""
+  },
+  {
+   "in": "/tmp/$(id)",
+   "error": "Invalid absolute path: \"/tmp/$(id)\""
+  },
+  {
+   "in": "/tmp/a b",
+   "error": "Invalid absolute path: \"/tmp/a b\""
+  },
+  {
+   "in": "/tmp/a\n",
+   "error": "Invalid absolute path: \"/tmp/a\\n\""
+  }
+ ],
+ "quote": [
+  {
+   "in": "",
+   "out": "''"
+  },
+  {
+   "in": "plain",
+   "out": "'plain'"
+  },
+  {
+   "in": "it's",
+   "out": "'it'\\''s'"
+  },
+  {
+   "in": "'",
+   "out": "''\\'''"
+  },
+  {
+   "in": "''",
+   "out": "''\\'''\\'''"
+  },
+  {
+   "in": "a'b'c \"d\" $(id) `id` \\ ; | & > <",
+   "out": "'a'\\''b'\\''c \"d\" $(id) `id` \\ ; | & > <'"
+  },
+  {
+   "in": "line\nbreak",
+   "out": "'line\nbreak'"
+  },
+  {
+   "in": "-rf",
+   "out": "'-rf'"
+  }
+ ],
+ "sudo": {
+  "marked": "\u0000sudo\u0000qm unlock 100 && \u0000sudo\u0000pct unlock 101",
+  "account": "sudo -n qm unlock 100 && sudo -n pct unlock 101",
+  "root": "qm unlock 100 && pct unlock 101",
+  "wrapped": [
+   {
+    "in": "",
+    "out": "sudo sh -c ''"
+   },
+   {
+    "in": "plain",
+    "out": "sudo sh -c 'plain'"
+   },
+   {
+    "in": "it's",
+    "out": "sudo sh -c 'it'\\''s'"
+   },
+   {
+    "in": "'",
+    "out": "sudo sh -c ''\\'''"
+   },
+   {
+    "in": "''",
+    "out": "sudo sh -c ''\\'''\\'''"
+   },
+   {
+    "in": "a'b'c \"d\" $(id) `id` \\ ; | & > <",
+    "out": "sudo sh -c 'a'\\''b'\\''c \"d\" $(id) `id` \\ ; | & > <'"
+   },
+   {
+    "in": "line\nbreak",
+    "out": "sudo sh -c 'line\nbreak'"
+   },
+   {
+    "in": "-rf",
+    "out": "sudo sh -c '-rf'"
+   }
+  ]
+ },
+ "sudoRules": [
+  {
+   "target": "10.42.0.2:6343",
+   "pinned": true,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"10\\.42\\.0\\.2:6343\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"10.42.0.2:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": false,
+     "refused": "-- --id=@s create sflow target=\"203.0.113.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s"
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"10.42.0.2:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_n 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"203.0.113.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  },
+  {
+   "target": "[fd00::2]:6343",
+   "pinned": true,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"\\[fd00::2\\]:6343\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"[fd00::2]:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": false,
+     "refused": "-- --id=@s create sflow target=\"203.0.113.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s"
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"[fd00::2]:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_n 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"203.0.113.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  },
+  {
+   "target": "collector.lab:6343",
+   "pinned": true,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"collector\\.lab:6343\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"collector.lab:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": false,
+     "refused": "-- --id=@s create sflow target=\"203.0.113.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s"
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"collector.lab:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_n 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"203.0.113.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  },
+  {
+   "target": "",
+   "pinned": false,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"[A-Za-z0-9.:-]+:[0-9]+\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"10.0.0.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": true,
+     "why": "No sFlow collector is saved in Network Flows yet, so the rule admits any address: the first 128 bytes of the sampled guest packets could leave the cluster. Configure sFlow once, then regenerate this file to pin the collector."
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"10.0.0.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  },
+  {
+   "target": "10.0.0.1:6343'; id",
+   "pinned": false,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"[A-Za-z0-9.:-]+:[0-9]+\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"10.0.0.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": true,
+     "why": "No sFlow collector is saved in Network Flows yet, so the rule admits any address: the first 128 bytes of the sampled guest packets could leave the cluster. Configure sFlow once, then regenerate this file to pin the collector."
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"10.0.0.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  },
+  {
+   "target": "a b",
+   "pinned": false,
+   "rules": [
+    {
+     "id": "ui-guest-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/qm",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-ct-unlock",
+     "profile": "node-ops",
+     "path": "/usr/sbin/pct",
+     "args": "^unlock [0-9]+$",
+     "usedBy": "Operations > Container > Unlock",
+     "example": "unlock 100"
+    },
+    {
+     "id": "ui-console-thumbnail",
+     "profile": "node-ops",
+     "path": "/usr/bin/pvesh",
+     "args": "^create /nodes/localhost/qemu/[0-9]+/monitor --command screendump /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "create /nodes/localhost/qemu/100/monitor --command screendump /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/base64",
+     "args": "^-w0 /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-w0 /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-console-thumbnail-cleanup",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /tmp/pxc-screen-[0-9]+\\.ppm$",
+     "usedBy": "Inventory > VM console thumbnail",
+     "example": "-f /tmp/pxc-screen-100.ppm"
+    },
+    {
+     "id": "ui-ha-node-maintenance",
+     "profile": "node-ops",
+     "path": "/usr/sbin/ha-manager",
+     "args": "^crm-command node-maintenance (enable|disable) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Infrastructure > Node > Maintenance",
+     "example": "crm-command node-maintenance enable probe"
+    },
+    {
+     "id": "ui-ceph-host-flag",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd (set|unset)-group (noout|noin|nodown|noup) [A-Za-z0-9][A-Za-z0-9.-]*$",
+     "usedBy": "Ceph > Flags per host, Node > Maintenance > Ceph noout",
+     "example": "osd set-group noout probe"
+    },
+    {
+     "id": "ui-ceph-ok-to-stop",
+     "profile": "node-ops",
+     "path": "/usr/bin/ceph",
+     "args": "^osd ok-to-stop [0-9]+( [0-9]+)* -f json$",
+     "usedBy": "Node > Maintenance > Ceph ok-to-stop precheck",
+     "example": "osd ok-to-stop 0 -f json"
+    },
+    {
+     "id": "ui-node-reboot",
+     "profile": "node-ops",
+     "path": "/usr/sbin/reboot",
+     "args": "",
+     "usedBy": "Infrastructure > Node > Reboot, Upgrade with reboot",
+     "example": ""
+    },
+    {
+     "id": "ui-node-apt-update",
+     "profile": "node-ops",
+     "path": "/usr/bin/apt-get",
+     "args": "^update$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "update"
+    },
+    {
+     "id": "ui-node-apt-upgrade",
+     "profile": "node-ops",
+     "path": "/usr/bin/env",
+     "args": "^DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade$",
+     "usedBy": "Infrastructure > Node > Upgrade",
+     "example": "DEBIAN_FRONTEND=noninteractive /usr/bin/apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold dist-upgrade"
+    },
+    {
+     "id": "ui-node-upgrade-files",
+     "profile": "node-ops",
+     "path": "/usr/bin/tee",
+     "args": "^(-a )?/var/log/proxcenter-upgrade\\.(status|log)$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-a /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-node-upgrade-log-reset",
+     "profile": "node-ops",
+     "path": "/usr/bin/rm",
+     "args": "^-f /var/log/proxcenter-upgrade\\.log$",
+     "usedBy": "Infrastructure > Node > Upgrade (status and log files)",
+     "example": "-f /var/log/proxcenter-upgrade.log"
+    },
+    {
+     "id": "ui-sflow-guest-macs",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\^net( (/etc/pve/nodes/[A-Za-z0-9][A-Za-z0-9.-]*/(qemu-server|lxc)/[0-9]+\\.conf|/etc/pve/nodes/\\*/(qemu-server|lxc)/\\*\\.conf))+$",
+     "usedBy": "Network Flows > Agents > Guest MAC map",
+     "example": "-H ^net /etc/pve/nodes/probe/qemu-server/100.conf"
+    },
+    {
+     "id": "ui-green-rapl",
+     "profile": "node-ops",
+     "path": "/usr/bin/grep",
+     "args": "^-H \\. /proc/uptime( /sys/class/powercap/intel-rapl(:[0-9]+)+/(name|energy_uj|max_energy_range_uj))+$",
+     "usedBy": "Resources > Green IT (measured CPU and memory power)",
+     "example": "-H . /proc/uptime /sys/class/powercap/intel-rapl:0/name /sys/class/powercap/intel-rapl:0/energy_uj /sys/class/powercap/intel-rapl:0/max_energy_range_uj",
+     "sensitive": true,
+     "why": "Reads the CPU energy counters as root, which the kernel keeps from other accounts since CVE-2020-8694 (PLATYPUS): a stolen key could sample the power of the node to attack its cryptography. Leave the rule out to keep the Green IT figures estimated."
+    },
+    {
+     "id": "ui-sflow-read",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^(list-br|--version|list sflow)$",
+     "usedBy": "Network Flows > Agents, drift probe",
+     "example": "list-br"
+    },
+    {
+     "id": "ui-sflow-configure",
+     "profile": "node-ops",
+     "path": "/usr/bin/ovs-vsctl",
+     "args": "^-- --id=@s create sflow target=\"[A-Za-z0-9.:-]+:[0-9]+\"( agent=\"[0-9A-Fa-f.:]+\")? header=128 sampling=(6[4-9]|[7-9][0-9]|[1-9][0-9]{2,9}) polling=[0-9]+ -- set Bridge [A-Za-z0-9_.-]+ sflow=@s$",
+     "usedBy": "Network Flows > Configure sFlow",
+     "example": "-- --id=@s create sflow target=\"10.0.0.1:6343\" header=128 sampling=512 polling=30 -- set Bridge vmbr0 sflow=@s",
+     "sensitive": true,
+     "why": "No sFlow collector is saved in Network Flows yet, so the rule admits any address: the first 128 bytes of the sampled guest packets could leave the cluster. Configure sFlow once, then regenerate this file to pin the collector."
+    },
+    {
+     "id": "ui-cis-sshd",
+     "profile": "node-ops",
+     "path": "/usr/sbin/sshd",
+     "args": "^-T$",
+     "usedBy": "Compliance > CIS hardening (effective sshd configuration)",
+     "example": "-T"
+    },
+    {
+     "id": "ui-cis-apparmor",
+     "profile": "node-ops",
+     "path": "/usr/sbin/aa-status",
+     "args": "^--json$",
+     "usedBy": "Compliance > CIS hardening (AppArmor)",
+     "example": "--json"
+    },
+    {
+     "id": "ui-cis-fail2ban",
+     "profile": "node-ops",
+     "path": "/usr/bin/fail2ban-client",
+     "args": "^status$",
+     "usedBy": "Compliance > CIS hardening (fail2ban)",
+     "example": "status"
+    },
+    {
+     "id": "ui-ceph-install",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^install --version (squid|tentacle) --repository (enterprise|no-subscription|manual)$",
+     "usedBy": "Ceph > Deploy Ceph (package install)",
+     "example": "install --version tentacle --repository no-subscription",
+     "sensitive": true,
+     "why": "Installs the Ceph packages from a Proxmox repository and writes its apt source: a stolen key could install them on a node that should not run Ceph."
+    },
+    {
+     "id": "ui-ceph-osd-create",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd create /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --db_dev_size [1-9][0-9]*)?)?( --wal_dev /dev/[A-Za-z0-9][A-Za-z0-9/_-]*( --wal_dev_size [1-9][0-9]*)?)?( --encrypted 1)?( --crush-device-class [a-z0-9_-]+)?$",
+     "usedBy": "Ceph > OSD > Create OSD",
+     "example": "osd create /dev/sdb",
+     "sensitive": true,
+     "why": "Creating an OSD wipes the disk it is given: a stolen key could erase any unused disk of the node."
+    },
+    {
+     "id": "ui-ceph-osd-destroy",
+     "profile": "ceph-provisioning",
+     "path": "/usr/bin/pveceph",
+     "args": "^osd destroy [0-9]+( --cleanup 1)?$",
+     "usedBy": "Ceph > OSD > Destroy OSD",
+     "example": "osd destroy 3 --cleanup 1",
+     "sensitive": true,
+     "why": "Destroying an OSD removes it and its data from the cluster: a stolen key could take OSDs away, down to data loss once fewer copies remain than min_size."
+    },
+    {
+     "id": "ui-cis-find",
+     "profile": "node-ops",
+     "path": "/usr/bin/find",
+     "args": "^/ -xdev -type f (\\( -perm -4000 -o -perm -2000 \\)|-perm -0002 ! -path /proc/\\* ! -path /sys/\\* ! -path /tmp/\\* ! -path /var/tmp/\\*) -print$",
+     "usedBy": "Compliance > CIS hardening (SUID and world-writable files)",
+     "example": "/ -xdev -type f ( -perm -4000 -o -perm -2000 ) -print"
+    }
+   ],
+   "check": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'ui-guest-unlock' '/usr/sbin/qm' 'unlock' '100'\npxc_r 'ui-ct-unlock' '/usr/sbin/pct' 'unlock' '100'\npxc_r 'ui-console-thumbnail' '/usr/bin/pvesh' 'create' '/nodes/localhost/qemu/100/monitor' '--command' 'screendump' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-read' '/usr/bin/base64' '-w0' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-console-thumbnail-cleanup' '/usr/bin/rm' '-f' '/tmp/pxc-screen-100.ppm'\npxc_r 'ui-ha-node-maintenance' '/usr/sbin/ha-manager' 'crm-command' 'node-maintenance' 'enable' 'probe'\npxc_r 'ui-ceph-host-flag' '/usr/bin/ceph' 'osd' 'set-group' 'noout' 'probe'\npxc_r 'ui-ceph-ok-to-stop' '/usr/bin/ceph' 'osd' 'ok-to-stop' '0' '-f' 'json'\npxc_r 'ui-node-reboot' '/usr/sbin/reboot'\npxc_r 'ui-node-apt-update' '/usr/bin/apt-get' 'update'\npxc_r 'ui-node-apt-upgrade' '/usr/bin/env' 'DEBIAN_FRONTEND=noninteractive' '/usr/bin/apt-get' '-y' '-o' 'Dpkg::Options::=--force-confdef' '-o' 'Dpkg::Options::=--force-confold' 'dist-upgrade'\npxc_r 'ui-node-upgrade-files' '/usr/bin/tee' '-a' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-node-upgrade-log-reset' '/usr/bin/rm' '-f' '/var/log/proxcenter-upgrade.log'\npxc_r 'ui-sflow-guest-macs' '/usr/bin/grep' '-H' '^net' '/etc/pve/nodes/probe/qemu-server/100.conf'\npxc_r 'ui-green-rapl' '/usr/bin/grep' '-H' '.' '/proc/uptime' '/sys/class/powercap/intel-rapl:0/name' '/sys/class/powercap/intel-rapl:0/energy_uj' '/sys/class/powercap/intel-rapl:0/max_energy_range_uj'\npxc_r 'ui-sflow-read' '/usr/bin/ovs-vsctl' 'list-br'\npxc_r 'ui-sflow-configure' '/usr/bin/ovs-vsctl' '--' '--id=@s' 'create' 'sflow' 'target=\"10.0.0.1:6343\"' 'header=128' 'sampling=512' 'polling=30' '--' 'set' 'Bridge' 'vmbr0' 'sflow=@s'\npxc_r 'ui-cis-sshd' '/usr/sbin/sshd' '-T'\npxc_r 'ui-cis-apparmor' '/usr/sbin/aa-status' '--json'\npxc_r 'ui-cis-fail2ban' '/usr/bin/fail2ban-client' 'status'\npxc_r 'ui-ceph-install' '/usr/bin/pveceph' 'install' '--version' 'tentacle' '--repository' 'no-subscription'\npxc_r 'ui-ceph-osd-create' '/usr/bin/pveceph' 'osd' 'create' '/dev/sdb'\npxc_r 'ui-ceph-osd-destroy' '/usr/bin/pveceph' 'osd' 'destroy' '3' '--cleanup' '1'\npxc_r 'ui-cis-find' '/usr/bin/find' '/' '-xdev' '-type' 'f' '(' '-perm' '-4000' '-o' '-perm' '-2000' ')' '-print'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'"
+  }
+ ],
+ "quotedRules": [
+  {
+   "id": "q",
+   "profile": "node-ops",
+   "path": "/usr/bin/x",
+   "args": "^x$",
+   "usedBy": "Q",
+   "example": "target=\"x\"  it's",
+   "refused": "$(id) 'z"
+  },
+  {
+   "id": "none",
+   "profile": "node-ops",
+   "path": "/usr/bin/y",
+   "args": "^$",
+   "usedBy": "N"
+  }
+ ],
+ "quotedCheck": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r 'q' '/usr/bin/x' 'target=\"x\"' 'it'\\''s'\npxc_n 'q' '/usr/bin/x' '$(id)' ''\\''z'\npxc_r pxc-migrations '/bin/sh' '-c' 'true'",
+ "emptyCheck": "command -v sudo >/dev/null 2>&1 || { echo PXC_SUDO_VERSION:none; exit 0; }\necho \"PXC_SUDO_VERSION:$(sudo -V 2>/dev/null | head -n1)\"\nsudo -n -l >/dev/null 2>&1 || { echo PXC_SUDO_NORIGHTS; exit 0; }\nsudo -n -l 2>/dev/null | grep -q 'env_keep.*DEBIAN_FRONTEND' && echo PXC_OPEN:pxc-env-keep\npxc_r() { pxc_id=$1; shift; if [ ! -x \"$1\" ]; then echo \"PXC_RULE:$pxc_id:na\"; elif sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_RULE:$pxc_id:yes\"; else echo \"PXC_RULE:$pxc_id:no\"; fi; }\npxc_n() { pxc_id=$1; shift; if [ -x \"$1\" ] && sudo -n -l \"$@\" >/dev/null 2>&1; then echo \"PXC_OPEN:$pxc_id\"; fi; }\npxc_r pxc-migrations '/bin/sh' '-c' 'true'",
+ "sudoOutput": [
+  {
+   "in": "PXC_SUDO_VERSION:none",
+   "out": {
+    "status": "missing",
+    "version": null,
+    "profiles": {}
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.9.16p2\nPXC_SUDO_NORIGHTS",
+   "out": {
+    "status": "no-rights",
+    "version": "Sudo version 1.9.16p2",
+    "profiles": {}
+   }
+  },
+  {
+   "in": "",
+   "out": {
+    "status": "ok",
+    "version": null,
+    "profiles": {}
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:\nPXC_RULE:ui-guest-unlock:yes",
+   "out": {
+    "status": "ok",
+    "version": null,
+    "profiles": {
+     "node-ops": {
+      "checked": 1,
+      "missing": []
+     }
+    }
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.9.5p2\nPXC_RULE:ui-guest-unlock:no",
+   "out": {
+    "status": "too-old",
+    "version": "Sudo version 1.9.5p2",
+    "profiles": {
+     "node-ops": {
+      "checked": 1,
+      "missing": [
+       {
+        "id": "ui-guest-unlock",
+        "usedBy": "Operations > VM > Unlock, cross-cluster migration > Unlock the source"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.9.10\r\nPXC_RULE:ui-guest-unlock:yes",
+   "out": {
+    "status": "ok",
+    "version": "Sudo version 1.9.10",
+    "profiles": {
+     "node-ops": {
+      "checked": 1,
+      "missing": []
+     }
+    }
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.10.0",
+   "out": {
+    "status": "ok",
+    "version": "Sudo version 1.10.0",
+    "profiles": {}
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo 11.9.16 x 1.2.3",
+   "out": {
+    "status": "ok",
+    "version": "Sudo 11.9.16 x 1.2.3",
+    "profiles": {}
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:odd",
+   "out": {
+    "status": "ok",
+    "version": "odd",
+    "profiles": {}
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.9.16p2\nPXC_RULE:ui-guest-unlock:yes\nPXC_RULE:ui-ceph-host-flag:na\nPXC_RULE:ui-ceph-osd-create:no\nPXC_RULE:pxc-migrations:no\nPXC_OPEN:ui-sflow-configure\nPXC_OPEN:pxc-env-keep",
+   "out": {
+    "status": "ok",
+    "version": "Sudo version 1.9.16p2",
+    "profiles": {
+     "node-ops": {
+      "checked": 1,
+      "missing": []
+     },
+     "ceph-provisioning": {
+      "checked": 1,
+      "missing": [
+       {
+        "id": "ui-ceph-osd-create",
+        "usedBy": "Ceph > OSD > Create OSD"
+       }
+      ]
+     },
+     "migrations": {
+      "checked": 1,
+      "missing": [
+       {
+        "id": "pxc-migrations",
+        "usedBy": "Migrations"
+       }
+      ]
+     }
+    },
+    "tooOpen": [
+     {
+      "id": "ui-sflow-configure",
+      "usedBy": "Network Flows > Configure sFlow"
+     },
+     {
+      "id": "pxc-env-keep",
+      "usedBy": "env_keep DEBIAN_FRONTEND"
+     }
+    ]
+   }
+  },
+  {
+   "in": "PXC_SUDO_VERSION:Sudo version 1.9.16p2\nPXC_OPEN:ui-sflow-configure\nPXC_OPEN:pxc-env-keep\nPXC_RULE:pxc-migrations:yes",
+   "out": {
+    "status": "ok",
+    "version": "Sudo version 1.9.16p2",
+    "profiles": {
+     "migrations": {
+      "checked": 1,
+      "missing": []
+     }
+    }
+   }
+  }
+ ],
+ "pveProfiles": [
+  "node-ops",
+  "site-recovery",
+  "migrations"
+ ],
+ "pbsProfiles": [
+  "pbs-ops"
+ ],
+ "sudoRefusals": [
+  {
+   "error": "sudo: a password is required",
+   "wrapped": true,
+   "out": "sudo refused the command: this operation runs a whole script as root and needs the migrations sudo profile (NOPASSWD: ALL), see Settings > SSH commands"
+  },
+  {
+   "error": "sudo: a password is required",
+   "wrapped": false,
+   "out": "sudo: a password is required"
+  },
+  {
+   "error": "sudo: a terminal is required to read the password",
+   "wrapped": true,
+   "out": "sudo refused the command: this operation runs a whole script as root and needs the migrations sudo profile (NOPASSWD: ALL), see Settings > SSH commands"
+  },
+  {
+   "error": "sudo: a terminal is required to read the password",
+   "wrapped": false,
+   "out": "sudo: a terminal is required to read the password"
+  },
+  {
+   "error": "sudo: sorry, user bob is not allowed to execute",
+   "wrapped": true,
+   "out": "sudo refused the command: this operation runs a whole script as root and needs the migrations sudo profile (NOPASSWD: ALL), see Settings > SSH commands"
+  },
+  {
+   "error": "sudo: sorry, user bob is not allowed to execute",
+   "wrapped": false,
+   "out": "sudo: sorry, user bob is not allowed to execute"
+  },
+  {
+   "error": "sorry",
+   "wrapped": true,
+   "out": "sorry"
+  },
+  {
+   "error": "sorry",
+   "wrapped": false,
+   "out": "sorry"
+  }
+ ],
+ "address": [
+  {
+   "in": "10.42.0.250",
+   "out": true
+  },
+  {
+   "in": "192.168.1.1",
+   "out": true
+  },
+  {
+   "in": "pve1",
+   "out": true
+  },
+  {
+   "in": "pve1.lab.example",
+   "out": true
+  },
+  {
+   "in": "bastion-01.example.net.",
+   "out": true
+  },
+  {
+   "in": "2001:db8::1",
+   "out": true
+  },
+  {
+   "in": "fe80::1",
+   "out": true
+  },
+  {
+   "in": "::ffff:10.0.0.1",
+   "out": true
+  },
+  {
+   "in": "  10.0.0.1  ",
+   "out": true
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "   ",
+   "out": false
+  },
+  {
+   "in": "10.42.0.250 evil",
+   "out": false
+  },
+  {
+   "in": "ssh://10.42.0.250",
+   "out": false
+  },
+  {
+   "in": "10.42.0.250/24",
+   "out": false
+  },
+  {
+   "in": "root@10.42.0.250",
+   "out": false
+  },
+  {
+   "in": "10.42.0.250:2222",
+   "out": false
+  },
+  {
+   "in": "$(id)",
+   "out": false
+  },
+  {
+   "in": "a..b",
+   "out": false
+  },
+  {
+   "in": "-pve1",
+   "out": false
+  },
+  {
+   "in": "pve1-",
+   "out": false
+  },
+  {
+   "in": "256.1.1.1",
+   "out": false
+  },
+  {
+   "in": "2001:db8:::1",
+   "out": false
+  },
+  {
+   "in": "1:2:3:4:5:6:7:8:9",
+   "out": false
+  },
+  {
+   "in": "host name",
+   "out": false
+  },
+  {
+   "in": "pve1;reboot",
+   "out": false
+  },
+  {
+   "in": "::",
+   "out": true
+  },
+  {
+   "in": "::1",
+   "out": true
+  },
+  {
+   "in": "1::2::3",
+   "out": false
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": true
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": false
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.abcdefghi",
+   "out": true
+  },
+  {
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.abcdefghij",
+   "out": false
+  },
+  {
+   "in": "01.2.3.4",
+   "out": false
+  },
+  {
+   "in": "1.2.3",
+   "out": true
+  },
+  {
+   "in": "a_b",
+   "out": false
+  }
+ ],
+ "hostname": [
+  {
+   "in": "https://10.0.0.1:8006",
+   "out": "10.0.0.1"
+  },
+  {
+   "in": "https://PVE.example.com:8006/x",
+   "out": "pve.example.com"
+  },
+  {
+   "in": "https://[fd00::1]:8006",
+   "out": "fd00::1"
+  },
+  {
+   "in": "pve1:8006",
+   "out": "pve1"
+  },
+  {
+   "in": "10.0.0.1:8006",
+   "out": "10.0.0.1"
+  },
+  {
+   "in": "10.0.0.1",
+   "out": "10.0.0.1"
+  },
+  {
+   "in": "fd00::1",
+   "out": "fd00::1"
+  },
+  {
+   "in": "[fd00::1]:22",
+   "out": "fd00::1"
+  },
+  {
+   "in": "[fd00::1]",
+   "out": "fd00::1"
+  },
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": " pve2 ",
+   "out": "pve2"
+  },
+  {
+   "in": "not a url",
+   "out": "not a url"
+  },
+  {
+   "in": "https://u:p@h.lab:1/",
+   "out": "h.lab"
+  }
+ ],
+ "privateIP": [
+  {
+   "in": "10.0.0.1",
+   "out": true
+  },
+  {
+   "in": "172.15.0.1",
+   "out": false
+  },
+  {
+   "in": "172.16.0.1",
+   "out": true
+  },
+  {
+   "in": "172.32.0.1",
+   "out": false
+  },
+  {
+   "in": "192.168.4.4",
+   "out": true
+  },
+  {
+   "in": "100.64.0.1",
+   "out": true
+  },
+  {
+   "in": "100.128.0.1",
+   "out": false
+  },
+  {
+   "in": "127.0.0.1",
+   "out": true
+  },
+  {
+   "in": "169.254.1.1",
+   "out": true
+  },
+  {
+   "in": "0.0.0.0",
+   "out": true
+  },
+  {
+   "in": "8.8.8.8",
+   "out": false
+  },
+  {
+   "in": "203.0.113.10",
+   "out": false
+  },
+  {
+   "in": "::1",
+   "out": true
+  },
+  {
+   "in": "::",
+   "out": true
+  },
+  {
+   "in": "ff02::1",
+   "out": true
+  },
+  {
+   "in": "fe80::1%eth0",
+   "out": true
+  },
+  {
+   "in": "fd00::1",
+   "out": true
+  },
+  {
+   "in": "[fd00::1]",
+   "out": true
+  },
+  {
+   "in": "2001:db8::1",
+   "out": false
+  },
+  {
+   "in": "::ffff:10.0.0.5",
+   "out": true
+  },
+  {
+   "in": "::ffff:0a00:0005",
+   "out": true
+  },
+  {
+   "in": "::FFFF:8.8.8.8",
+   "out": false
+  },
+  {
+   "in": "pve1",
+   "out": false
+  },
+  {
+   "in": "",
+   "out": false
+  },
+  {
+   "in": "10.0.0.256",
+   "out": false
+  },
+  {
+   "in": "010.0.0.1",
+   "out": false
+  },
+  {
+   "in": " 10.0.0.1 ",
+   "out": true
+  }
+ ],
+ "networks": [
+  {
+   "in": [],
+   "out": ""
+  },
+  {
+   "in": [
+    {
+     "iface": "lo",
+     "address": "127.0.0.1"
+    }
+   ],
+   "out": ""
+  },
+  {
+   "in": [
+    {
+     "iface": "eno1",
+     "address": "10.0.0.2"
+    },
+    {
+     "iface": "vmbr0",
+     "address": "10.0.0.3"
+    },
+    {
+     "iface": "mgmt",
+     "address": "10.0.0.4",
+     "gateway": "10.0.0.1"
+    }
+   ],
+   "out": "10.0.0.4"
+  },
+  {
+   "in": [
+    {
+     "iface": "eno1",
+     "address": "10.0.0.2"
+    },
+    {
+     "iface": "vmbr1",
+     "address": "10.0.0.5"
+    },
+    {
+     "iface": "vmbr0",
+     "address": "10.0.0.3"
+    }
+   ],
+   "out": "10.0.0.3"
+  },
+  {
+   "in": [
+    {
+     "iface": "vmbr0.4000",
+     "address": "10.9.0.2"
+    },
+    {
+     "iface": "vmbr1",
+     "address": "10.0.0.5"
+    }
+   ],
+   "out": "10.0.0.5"
+  },
+  {
+   "in": [
+    {
+     "iface": "vmbr0.4000",
+     "address": "10.9.0.2"
+    },
+    {
+     "iface": "x",
+     "type": "OVSBridge",
+     "address": "10.0.0.6"
+    }
+   ],
+   "out": "10.0.0.6"
+  },
+  {
+   "in": [
+    {
+     "iface": "vmbr0.4000",
+     "address": "10.9.0.2"
+    },
+    {
+     "iface": "y",
+     "address": "10.0.0.6",
+     "gateway6": "fe80::1"
+    }
+   ],
+   "out": "10.0.0.6"
+  },
+  {
+   "in": [
+    {
+     "iface": "vmbr0.4000",
+     "address": "10.9.0.2"
+    }
+   ],
+   "out": "10.9.0.2"
+  }
+ ],
+ "endpoint": [
+  {
+   "host": " PVE1.Lab ",
+   "port": 22,
+   "out": "pve1.lab:22",
+   "text": " PVE1.Lab :22"
+  },
+  {
+   "host": "[FE80::1]",
+   "port": 2222,
+   "out": "fe80::1:2222",
+   "text": "[[FE80::1]]:2222"
+  },
+  {
+   "host": "10.0.0.1",
+   "port": 0,
+   "out": "10.0.0.1:22",
+   "text": "10.0.0.1"
+  },
+  {
+   "host": "10.0.0.1",
+   "port": -4,
+   "out": "10.0.0.1:22",
+   "text": "10.0.0.1"
+  },
+  {
+   "host": "  ",
+   "port": 22,
+   "out": "",
+   "text": "  :22"
+  },
+  {
+   "host": "fd00::1",
+   "port": 22,
+   "out": "fd00::1:22",
+   "text": "[fd00::1]:22"
+  }
+ ],
+ "keys": [
+  {
+   "in": "AAAAC3NzaC1lZDI1NTE5cGF5bG9hZA==",
+   "type": "ssh-ed25519",
+   "fingerprint": "SHA256:4gaLkOWcT7PBjHLhDPDlr/+RgmMflA0g45Sp7IlfTeA",
+   "hex": "e2068b90e59c4fb3c18c72e10cf0e5afff9182631f940d20e394a9ec895f4de0"
+  },
+  {
+   "in": "AAAAB3NzaC1yc2F4",
+   "type": "ssh-rsa",
+   "fingerprint": "SHA256:maKL7xgXtzG5x+/EIzL4kZohAaiqfAeOoLUyvrflfkw",
+   "hex": "99a28bef1817b731b9c7efc42332f8919a2101a8aa7c078ea0b532beb7e57e4c"
+  },
+  {
+   "in": "AAA=",
+   "type": "unknown",
+   "fingerprint": "SHA256:lqKW0iTyhcZ77pPDD4owkVfw2qNdxbh+QQt4YwoJz8c",
+   "hex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+  },
+  {
+   "in": "AAAAYwE=",
+   "type": "unknown",
+   "fingerprint": "SHA256:c9aEG6YIbnbuVMHs3LVyd3iRqGpP64MuyHmYtlejK08",
+   "hex": "73d6841ba6086e76ee54c1ecdcb572777891a86a4feb832ec87998b657a32b4f"
+  },
+  {
+   "in": "AAAAAAE=",
+   "type": "unknown",
+   "fingerprint": "SHA256:FfLxpDOfXyoxO5UBXK2BJNBUoXGsLzHPUp3afPtqOLQ",
+   "hex": "15f2f1a4339f5f2a313b95015cad8124d054a171ac2f31cf529dda7cfb6a38b4"
+  }
+ ],
+ "hostKeyMessages": [
+  {
+   "state": "mismatch",
+   "out": "SSH host key of pve1:22 changed: it presented ssh-ed25519 SHA256:x, which is not the trusted key. Refusing to connect. If the host was reinstalled, confirm the new key in Settings > SSH commands > Host keys, or from the SSH test of the connection."
+  },
+  {
+   "state": "unconfirmed",
+   "out": "SSH host key of pve1:22 is not confirmed: it presented ssh-ed25519 SHA256:x. Confirm this fingerprint from the SSH test of the connection, or in Settings > SSH commands > Host keys, and retry."
+  }
+ ],
+ "targetErrors": [
+  {
+   "host": "10.0.0.5",
+   "reason": "",
+   "out": "Could not reach node 'pve1' at 10.0.0.5:22 over SSH. That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "10.0.0.5",
+   "reason": "  ",
+   "out": "Could not reach node 'pve1' at 10.0.0.5:22 over SSH. That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "10.0.0.5",
+   "reason": "connect ETIMEDOUT 10.0.0.5:22",
+   "out": "Could not reach node 'pve1' at 10.0.0.5:22 over SSH (connect ETIMEDOUT 10.0.0.5:22). That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "10.0.0.5",
+   "reason": "All configured authentication methods failed",
+   "out": "All configured authentication methods failed"
+  },
+  {
+   "host": "10.0.0.5",
+   "reason": "SSH connection timeout (30s)",
+   "out": "Could not reach node 'pve1' at 10.0.0.5:22 over SSH (SSH connection timeout (30s)). That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "203.0.113.9",
+   "reason": "",
+   "out": "Failed to reach node 'pve1' at 203.0.113.9:22 over SSH."
+  },
+  {
+   "host": "203.0.113.9",
+   "reason": "  ",
+   "out": "Failed to reach node 'pve1' at 203.0.113.9:22 over SSH."
+  },
+  {
+   "host": "203.0.113.9",
+   "reason": "connect ETIMEDOUT 10.0.0.5:22",
+   "out": "connect ETIMEDOUT 10.0.0.5:22"
+  },
+  {
+   "host": "203.0.113.9",
+   "reason": "All configured authentication methods failed",
+   "out": "All configured authentication methods failed"
+  },
+  {
+   "host": "203.0.113.9",
+   "reason": "SSH connection timeout (30s)",
+   "out": "SSH connection timeout (30s)"
+  },
+  {
+   "host": "fd00::1",
+   "reason": "",
+   "out": "Could not reach node 'pve1' at [fd00::1]:22 over SSH. That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "fd00::1",
+   "reason": "  ",
+   "out": "Could not reach node 'pve1' at [fd00::1]:22 over SSH. That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "fd00::1",
+   "reason": "connect ETIMEDOUT 10.0.0.5:22",
+   "out": "Could not reach node 'pve1' at [fd00::1]:22 over SSH (connect ETIMEDOUT 10.0.0.5:22). That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  },
+  {
+   "host": "fd00::1",
+   "reason": "All configured authentication methods failed",
+   "out": "All configured authentication methods failed"
+  },
+  {
+   "host": "fd00::1",
+   "reason": "SSH connection timeout (30s)",
+   "out": "Could not reach node 'pve1' at [fd00::1]:22 over SSH (SSH connection timeout (30s)). That looks like a private address, not reachable from ProxCenter (e.g. the node is behind NAT). Set an SSH address override for this node to the address you reach it on."
+  }
+ ],
+ "refusals": [
+  {
+   "op": "",
+   "reason": "no-operation",
+   "out": {
+    "success": false,
+    "error": "ProxCenter refused this SSH command (operation none): the command names no operation.",
+    "code": "SSH_COMMAND_REFUSED"
+   }
+  },
+  {
+   "op": "nope",
+   "reason": "unknown-operation",
+   "out": {
+    "success": false,
+    "error": "ProxCenter refused this SSH command (operation nope): the operation is not in the catalog.",
+    "code": "SSH_COMMAND_REFUSED"
+   }
+  },
+  {
+   "op": "guest.unlock",
+   "reason": "shape",
+   "out": {
+    "success": false,
+    "error": "ProxCenter refused this SSH command (operation guest.unlock): the command is not a shape of its operation.",
+    "code": "SSH_COMMAND_REFUSED"
+   }
+  }
+ ]
+}

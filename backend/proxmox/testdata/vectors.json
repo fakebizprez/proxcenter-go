@@ -1,0 +1,3349 @@
+{
+ "requests": [
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/version",
+   "raw": "GET /api2/json/version HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/nodes/pve1/qemu/100/config?current=1&x=a b",
+   "raw": "GET /api2/json/nodes/pve1/qemu/100/config?current=1&x=a%20b HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/x/'q'?a='b'",
+   "raw": "GET /api2/json/x/'q'?a=%27b%27 HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a/../b/./c",
+   "raw": "GET /api2/json/b/c HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a/%2e%2E/b/%2e",
+   "raw": "GET /api2/json/b/ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a/..",
+   "raw": "GET /api2/json/ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a/.",
+   "raw": "GET /api2/json/a/ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a//b/",
+   "raw": "GET /api2/json/a//b/ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a\\b?c\\d",
+   "raw": "GET /api2/json/a/b?c\\d HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a\"b<c>`{d}|^[e]?a\"b<c>`{d}|^[e]",
+   "raw": "GET /api2/json/a%22b%3Cc%3E%60%7Bd%7D|%5E[e]?a%22b%3Cc%3E`{d}|^[e] HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/é/ü?é=ü",
+   "raw": "GET /api2/json/%C3%A9/%C3%BC?%C3%A9=%C3%BC HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a#frag",
+   "raw": "GET /api2/json/a HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a?b#frag",
+   "raw": "GET /api2/json/a?b HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a?b?c",
+   "raw": "GET /api2/json/a?b?c HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a%zz%",
+   "raw": "GET /api2/json/a%zz% HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a\tb\nc",
+   "raw": "GET /api2/json/abc HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a ",
+   "raw": "GET /api2/json/a HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "?type=vm",
+   "raw": "GET /api2/json?type=vm HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "",
+   "raw": "GET /api2/json HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/..",
+   "raw": "GET /api2/ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/../../../x",
+   "raw": "GET /x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/a;b=c,d:@&=+$!*()~",
+   "raw": "GET /api2/json/a;b=c,d:@&=+$!*()~ HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/nodes/pve1/storage/lo%20cal%3Aiso%2Fa'b(1)!*~%C3%A9.iso?x=a'b%20c",
+   "raw": "GET /api2/json/nodes/pve1/storage/lo%20cal%3Aiso%2Fa'b(1)!*~%C3%A9.iso?x=a%27b%20c HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "GET",
+   "path": "/ab\u0001?\u0001",
+   "raw": "GET /api2/json/a%7Fb%01?%7F HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 146\r\n\r\nname=a+b%26c%3Dd%2Be%25f*g-h.i_j%7Ek%21l%27%28m%29&net0=virtio%3DBC%3A24%2Cbridge%3Dvmbr0&ssh=ssh-rsa+AA%2B%2F%3D+%C3%A9%F0%9F%98%80%0A&z=&a=1&a=2"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "text": "a=1&b=2",
+   "type": "application/x-www-form-urlencoded",
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "text": "memory=4096",
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 11\r\n\r\nmemory=4096"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "text": "",
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "POST",
+   "path": "/x",
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "POST",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 2\r\n\r\n{}"
+  },
+  {
+   "client": "pbs",
+   "method": "POST",
+   "path": "/x",
+   "json": {
+    "b": "<é&>",
+    "a": [
+     1,
+     true,
+     null
+    ]
+   },
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 31\r\n\r\n{\"b\":\"<é&>\",\"a\":[1,true,null]}"
+  },
+  {
+   "client": "pve",
+   "method": "PUT",
+   "path": "/x",
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "PUT",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 146\r\n\r\nname=a+b%26c%3Dd%2Be%25f*g-h.i_j%7Ek%21l%27%28m%29&net0=virtio%3DBC%3A24%2Cbridge%3Dvmbr0&ssh=ssh-rsa+AA%2B%2F%3D+%C3%A9%F0%9F%98%80%0A&z=&a=1&a=2"
+  },
+  {
+   "client": "pve",
+   "method": "PUT",
+   "path": "/x",
+   "text": "a=1&b=2",
+   "type": "application/x-www-form-urlencoded",
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"
+  },
+  {
+   "client": "pve",
+   "method": "PUT",
+   "path": "/x",
+   "text": "memory=4096",
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 11\r\n\r\nmemory=4096"
+  },
+  {
+   "client": "pve",
+   "method": "PUT",
+   "path": "/x",
+   "text": "",
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "PUT",
+   "path": "/x",
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\ncontent-length: 0\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "PUT",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 2\r\n\r\n{}"
+  },
+  {
+   "client": "pbs",
+   "method": "PUT",
+   "path": "/x",
+   "json": {
+    "b": "<é&>",
+    "a": [
+     1,
+     true,
+     null
+    ]
+   },
+   "raw": "PUT /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 31\r\n\r\n{\"b\":\"<é&>\",\"a\":[1,true,null]}"
+  },
+  {
+   "client": "pve",
+   "method": "DELETE",
+   "path": "/x",
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pve",
+   "method": "DELETE",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 146\r\n\r\nname=a+b%26c%3Dd%2Be%25f*g-h.i_j%7Ek%21l%27%28m%29&net0=virtio%3DBC%3A24%2Cbridge%3Dvmbr0&ssh=ssh-rsa+AA%2B%2F%3D+%C3%A9%F0%9F%98%80%0A&z=&a=1&a=2"
+  },
+  {
+   "client": "pve",
+   "method": "DELETE",
+   "path": "/x",
+   "text": "a=1&b=2",
+   "type": "application/x-www-form-urlencoded",
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/x-www-form-urlencoded\r\ncontent-length: 7\r\n\r\na=1&b=2"
+  },
+  {
+   "client": "pve",
+   "method": "DELETE",
+   "path": "/x",
+   "text": "memory=4096",
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 11\r\n\r\nmemory=4096"
+  },
+  {
+   "client": "pve",
+   "method": "DELETE",
+   "path": "/x",
+   "text": "",
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "DELETE",
+   "path": "/x",
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "DELETE",
+   "path": "/x",
+   "form": [
+    [
+     "name",
+     "a b&c=d+e%f*g-h.i_j~k!l'(m)"
+    ],
+    [
+     "net0",
+     "virtio=BC:24,bridge=vmbr0"
+    ],
+    [
+     "ssh",
+     "ssh-rsa AA+/= é😀\n"
+    ],
+    [
+     "z",
+     ""
+    ],
+    [
+     "a",
+     "1"
+    ],
+    [
+     "a",
+     "2"
+    ]
+   ],
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 2\r\n\r\n{}"
+  },
+  {
+   "client": "pbs",
+   "method": "DELETE",
+   "path": "/x",
+   "json": {
+    "b": "<é&>",
+    "a": [
+     1,
+     true,
+     null
+    ]
+   },
+   "raw": "DELETE /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 31\r\n\r\n{\"b\":\"<é&>\",\"a\":[1,true,null]}"
+  },
+  {
+   "client": "pve",
+   "method": "POST",
+   "path": "/x",
+   "json": {
+    "b": "<é&>",
+    "a": [
+     1,
+     true,
+     null
+    ]
+   },
+   "raw": "POST /api2/json/x HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PVEAPIToken=root@pam!t=s\r\nContent-Type: application/json\r\ncontent-length: 31\r\n\r\n{\"b\":\"<é&>\",\"a\":[1,true,null]}"
+  },
+  {
+   "client": "pbs",
+   "method": "GET",
+   "path": "/admin/datastore",
+   "raw": "GET /api2/json/admin/datastore HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\n\r\n"
+  },
+  {
+   "client": "pbs",
+   "method": "GET",
+   "path": "/a?b=c d",
+   "raw": "GET /api2/json/a?b=c%20d HTTP/1.1\r\nhost: HOST\r\nconnection: keep-alive\r\nAuthorization: PBSAPIToken=root@pam!t=s\r\n\r\n"
+  }
+ ],
+ "answers": [
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjp7ImEiOk5hTiwiYiI6SW5maW5pdHksIm5hbWUiOiJOYU4geCJ9fQ==",
+   "data": {
+    "a": null,
+    "b": null,
+    "name": "null x"
+   }
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjp7ImEiOk5hTiwiYiI6SW5maW5pdHksIm5hbWUiOiJOYU4geCJ9fQ==",
+   "error": "PBS invalid JSON (200): {\"data\":{\"a\":NaN,\"b\":Infinity,\"name\":\"NaN x\"}}"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjotSW5maW5pdHl9",
+   "error": "PVE invalid JSON (200): {\"data\":-Infinity}",
+   "code": 200
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjotSW5maW5pdHl9",
+   "error": "PBS invalid JSON (200): {\"data\":-Infinity}"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "e30=",
+   "undefined": true
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "e30=",
+   "undefined": true
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "bnVsbA==",
+   "error": "Cannot read properties of null (reading 'data')"
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "bnVsbA==",
+   "error": "Cannot read properties of null (reading 'data')"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "WzFd",
+   "undefined": true
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "WzFd",
+   "undefined": true
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "Ingi",
+   "undefined": true
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "Ingi",
+   "undefined": true
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "",
+   "error": "PVE invalid JSON (200): ",
+   "code": 200
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "",
+   "error": "PBS invalid JSON (200): "
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "PGh0bWw+6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp",
+   "error": "PVE invalid JSON (200): <html>��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������",
+   "code": 200
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "PGh0bWw+6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp6enp",
+   "error": "PBS invalid JSON (200): <html>��������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������������"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+",
+   "error": "PVE invalid JSON (200): <😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀>",
+   "code": 200
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+PPCfmIA+",
+   "error": "PBS invalid JSON (200): <😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀><😀>"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "77u/eyJkYXRhIjoxfQ==",
+   "data": 1
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "77u/eyJkYXRhIjoxfQ==",
+   "data": 1
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjoi/+kifQ==",
+   "data": "��"
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "eyJkYXRhIjoi/+kifQ==",
+   "data": "��"
+  },
+  {
+   "client": "pve",
+   "status": "200 OK",
+   "body": "eyJEQVRBIjoxLCJkYXRhIjoyLCJkYXRhIjozfQ==",
+   "data": 3
+  },
+  {
+   "client": "pbs",
+   "status": "200 OK",
+   "body": "eyJEQVRBIjoxLCJkYXRhIjoyLCJkYXRhIjozfQ==",
+   "data": 3
+  },
+  {
+   "client": "pve",
+   "status": "201 Created",
+   "body": "eyJkYXRhIjoib2sifQ==",
+   "data": "ok"
+  },
+  {
+   "client": "pbs",
+   "status": "201 Created",
+   "body": "eyJkYXRhIjoib2sifQ==",
+   "data": "ok"
+  },
+  {
+   "client": "pve",
+   "status": "302 Found",
+   "body": "eA==",
+   "error": "PVE 302 /x: x",
+   "code": 302
+  },
+  {
+   "client": "pbs",
+   "status": "302 Found",
+   "body": "eA==",
+   "error": "PBS 302 /x: x"
+  },
+  {
+   "client": "pve",
+   "status": "401 No ticket",
+   "body": "YXV0aGVudGljYXRpb24gZmFpbHVyZQ==",
+   "error": "PVE 401 /x: authentication failure",
+   "code": 401
+  },
+  {
+   "client": "pbs",
+   "status": "401 No ticket",
+   "body": "YXV0aGVudGljYXRpb24gZmFpbHVyZQ==",
+   "error": "PBS 401 /x: authentication failure"
+  },
+  {
+   "client": "pve",
+   "status": "500 Oops",
+   "body": "eyJkYXRhIjpudWxsLCJtZXNzYWdlIjoiYm9vbVxuIn0=",
+   "error": "PVE 500 /x: {\"data\":null,\"message\":\"boom\\n\"}",
+   "code": 500
+  },
+  {
+   "client": "pbs",
+   "status": "500 Oops",
+   "body": "eyJkYXRhIjpudWxsLCJtZXNzYWdlIjoiYm9vbVxuIn0=",
+   "error": "PBS 500 /x: {\"data\":null,\"message\":\"boom\\n\"}"
+  },
+  {
+   "client": "pve",
+   "status": "500 Oops",
+   "body": "",
+   "error": "PVE 500 /x: ",
+   "code": 500
+  },
+  {
+   "client": "pbs",
+   "status": "500 Oops",
+   "body": "",
+   "error": "PBS 500 /x: "
+  },
+  {
+   "client": "pve",
+   "status": "596 Broken pipe",
+   "body": "",
+   "error": "PVE 596 /x: ",
+   "code": 596
+  },
+  {
+   "client": "pbs",
+   "status": "596 Broken pipe",
+   "body": "",
+   "error": "PBS 596 /x: "
+  }
+ ],
+ "failures": {
+  "refused": {
+   "message": "connect ECONNREFUSED HOST",
+   "class": "hard-network",
+   "pbs": "connect ECONNREFUSED HOST"
+  },
+  "unknown host": {
+   "message": "getaddrinfo ENOTFOUND nowhere.invalid",
+   "class": "hard-network",
+   "pbs": "getaddrinfo ENOTFOUND nowhere.invalid"
+  },
+  "no answer": {
+   "message": "The operation was aborted due to timeout",
+   "class": "response-timeout",
+   "pbs": "PBS timeout after 50ms /x"
+  },
+  "caller left": {
+   "message": "This operation was aborted",
+   "class": "caller-abort",
+   "pbs": "This operation was aborted"
+  },
+  "closed": {
+   "message": "other side closed",
+   "class": "application",
+   "pbs": "other side closed"
+  },
+  "closed tls": {
+   "message": "Client network socket disconnected before secure TLS connection was established",
+   "class": "hard-network",
+   "pbs": "Client network socket disconnected before secure TLS connection was established"
+  },
+  "reset": {
+   "message": "read ECONNRESET",
+   "class": "hard-network",
+   "pbs": "read ECONNRESET"
+  },
+  "reset tls": {
+   "message": "read ECONNRESET",
+   "class": "hard-network",
+   "pbs": "read ECONNRESET"
+  },
+  "cut short": {
+   "message": "other side closed",
+   "class": "application",
+   "pbs": "other side closed"
+  },
+  "no tls handshake": {
+   "message": "The operation was aborted due to timeout",
+   "class": "response-timeout",
+   "pbs": "PBS timeout after 50ms /x"
+  },
+  "not tls": {
+   "message": "Connect Timeout Error (attempted address: HOST, timeout: 5000ms)",
+   "class": "connect-timeout",
+   "pbs": "Connect Timeout Error (attempted address: HOST, timeout: 5000ms)"
+  },
+  "bad url": {
+   "message": "Invalid URL",
+   "class": "application",
+   "pbs": "Invalid URL"
+  },
+  "bad scheme": {
+   "message": "Invalid URL protocol: the URL must start with `http:` or `https:`.",
+   "class": "application",
+   "pbs": "Invalid URL protocol: the URL must start with `http:` or `https:`."
+  },
+  "bad header": {
+   "message": "invalid Authorization header",
+   "class": "application",
+   "pbs": "invalid Authorization header"
+  }
+ },
+ "tls": [
+  {
+   "leaf": "node",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "node",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "Hostname/IP does not match certificate's altnames: IP: 127.0.0.1 is not in the cert's list: 10.9.9.9",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "Hostname/IP does not match certificate's altnames: Host: localhost. is not in the cert's altnames: IP Address:10.9.9.9, DNS:pve9",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "other name",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "Hostname/IP does not match certificate's altnames: IP: 127.0.0.1 is not in the cert's list: ",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "name only in CN",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "Hostname/IP does not match certificate's altnames: IP: 127.0.0.1 is not in the cert's list: 10.9.9.9",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 FP, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "only an address",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "system",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "expired",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "expired",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "expired",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "client only",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "client only",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate signature failure",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "unsuitable certificate purpose",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "client only",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by the old authority",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "system",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "unable to get issuer certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "unable to get issuer certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "unable to get local issuer certificate",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "by a lower authority",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "unable to verify the first certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "system",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "The server certificate changed (expected SHA-256 AA:BB, got FP). Verify the certificate of this connection in Settings > Connections.",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "system",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "system",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "insecure",
+   "host": "127.0.0.1",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "insecure",
+   "host": "localhost",
+   "error": "",
+   "class": ""
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "authority without name",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "authority without name",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "other authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "other authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "old authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "old authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "lower authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "lower authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "leaf as authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "leaf as authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned, other fingerprint",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned, other fingerprint",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned to the node",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned to the node",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned to the authority",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "pinned to the authority",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "unreadable anchor",
+   "host": "127.0.0.1",
+   "error": "certificate has expired",
+   "class": "application"
+  },
+  {
+   "leaf": "self-signed expired",
+   "mode": "unreadable anchor",
+   "host": "localhost",
+   "error": "certificate has expired",
+   "class": "application"
+  }
+ ],
+ "addresses": [
+  {
+   "url": "https://PVE.lan:8006/",
+   "host": "pve.lan",
+   "port": 8006,
+   "origin": "https://pve.lan:8006",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:8006",
+    "pve9.lan": "https://pve9.lan:8006",
+    "fd00::9": "https://pve.lan:8006",
+    "[fd00::9]": "https://[fd00::9]:8006",
+    "": "https://pve.lan:8006",
+    "10.0.0.9/24": "https://10.0.0.9:8006",
+    "h:1": "https://pve.lan:8006",
+    "a b": "https://pve.lan:8006"
+   },
+   "endpoint": {
+    "host": "pve.lan",
+    "port": 8006
+   }
+  },
+  {
+   "url": "https://pve.lan",
+   "host": "pve.lan",
+   "port": 8006,
+   "origin": "https://pve.lan:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://pve.lan",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://pve.lan",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://pve.lan",
+    "a b": "https://pve.lan"
+   },
+   "endpoint": {
+    "host": "pve.lan",
+    "port": 443
+   }
+  },
+  {
+   "url": "http://pve.lan",
+   "host": "pve.lan",
+   "port": 8006,
+   "origin": "http://pve.lan:80",
+   "replaced": {
+    "10.0.0.9": "http://10.0.0.9",
+    "pve9.lan": "http://pve9.lan",
+    "fd00::9": "http://pve.lan",
+    "[fd00::9]": "http://[fd00::9]",
+    "": "http://pve.lan",
+    "10.0.0.9/24": "http://10.0.0.9",
+    "h:1": "http://pve.lan",
+    "a b": "http://pve.lan"
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://pve.lan:443/x/",
+   "host": "pve.lan",
+   "port": 8006,
+   "origin": "https://pve.lan:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9/x",
+    "pve9.lan": "https://pve9.lan/x",
+    "fd00::9": "https://pve.lan/x",
+    "[fd00::9]": "https://[fd00::9]/x",
+    "": "https://pve.lan/x",
+    "10.0.0.9/24": "https://10.0.0.9/x",
+    "h:1": "https://pve.lan/x",
+    "a b": "https://pve.lan/x"
+   },
+   "endpoint": {
+    "host": "pve.lan",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://10.0.0.1:8006",
+   "host": "10.0.0.1",
+   "port": 8006,
+   "origin": "https://10.0.0.1:8006",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:8006",
+    "pve9.lan": "https://pve9.lan:8006",
+    "fd00::9": "https://10.0.0.1:8006",
+    "[fd00::9]": "https://[fd00::9]:8006",
+    "": "https://10.0.0.1:8006",
+    "10.0.0.9/24": "https://10.0.0.9:8006",
+    "h:1": "https://10.0.0.1:8006",
+    "a b": "https://10.0.0.1:8006"
+   },
+   "endpoint": {
+    "host": "10.0.0.1",
+    "port": 8006
+   }
+  },
+  {
+   "url": "https://[FD00::1]:8006",
+   "host": "[fd00::1]",
+   "port": 8006,
+   "origin": "https://[fd00::1]:8006",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:8006",
+    "pve9.lan": "https://pve9.lan:8006",
+    "fd00::9": "https://[fd00::1]:8006",
+    "[fd00::9]": "https://[fd00::9]:8006",
+    "": "https://[fd00::1]:8006",
+    "10.0.0.9/24": "https://10.0.0.9:8006",
+    "h:1": "https://[fd00::1]:8006",
+    "a b": "https://[fd00::1]:8006"
+   },
+   "endpoint": {
+    "host": "fd00::1",
+    "port": 8006
+   }
+  },
+  {
+   "url": "https://[::ffff:10.0.0.1]",
+   "host": "[::ffff:a00:1]",
+   "port": 8006,
+   "origin": "https://[::ffff:a00:1]:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://[::ffff:a00:1]",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://[::ffff:a00:1]",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://[::ffff:a00:1]",
+    "a b": "https://[::ffff:a00:1]"
+   },
+   "endpoint": {
+    "host": "::ffff:a00:1",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://u:p@h:1/a",
+   "host": "h",
+   "port": 1,
+   "origin": "https://h:1",
+   "replaced": {
+    "10.0.0.9": "https://u:p@10.0.0.9:1/a",
+    "pve9.lan": "https://u:p@pve9.lan:1/a",
+    "fd00::9": "https://u:p@h:1/a",
+    "[fd00::9]": "https://u:p@[fd00::9]:1/a",
+    "": "https://u:p@h:1/a",
+    "10.0.0.9/24": "https://u:p@10.0.0.9:1/a",
+    "h:1": "https://u:p@h:1/a",
+    "a b": "https://u:p@h:1/a"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 1
+   }
+  },
+  {
+   "url": "https://127.1:8006",
+   "host": "127.0.0.1",
+   "port": 8006,
+   "origin": "https://127.0.0.1:8006",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:8006",
+    "pve9.lan": "https://pve9.lan:8006",
+    "fd00::9": "https://127.0.0.1:8006",
+    "[fd00::9]": "https://[fd00::9]:8006",
+    "": "https://127.0.0.1:8006",
+    "10.0.0.9/24": "https://10.0.0.9:8006",
+    "h:1": "https://127.0.0.1:8006",
+    "a b": "https://127.0.0.1:8006"
+   },
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 8006
+   }
+  },
+  {
+   "url": "https://2130706433",
+   "host": "127.0.0.1",
+   "port": 8006,
+   "origin": "https://127.0.0.1:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://127.0.0.1",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://127.0.0.1",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://127.0.0.1",
+    "a b": "https://127.0.0.1"
+   },
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://0x7f.0.0.1",
+   "host": "127.0.0.1",
+   "port": 8006,
+   "origin": "https://127.0.0.1:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://127.0.0.1",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://127.0.0.1",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://127.0.0.1",
+    "a b": "https://127.0.0.1"
+   },
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://0177.0.0.1",
+   "host": "127.0.0.1",
+   "port": 8006,
+   "origin": "https://127.0.0.1:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://127.0.0.1",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://127.0.0.1",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://127.0.0.1",
+    "a b": "https://127.0.0.1"
+   },
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://1.2.3.4.",
+   "host": "1.2.3.4",
+   "port": 8006,
+   "origin": "https://1.2.3.4:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://1.2.3.4",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://1.2.3.4",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://1.2.3.4",
+    "a b": "https://1.2.3.4"
+   },
+   "endpoint": {
+    "host": "1.2.3.4",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://1.2.3.256",
+   "host": null,
+   "port": 8006,
+   "origin": "https://1.2.3.256",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://256",
+   "host": "0.0.1.0",
+   "port": 8006,
+   "origin": "https://0.0.1.0:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://0.0.1.0",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://0.0.1.0",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://0.0.1.0",
+    "a b": "https://0.0.1.0"
+   },
+   "endpoint": {
+    "host": "0.0.1.0",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://a.1",
+   "host": null,
+   "port": 8006,
+   "origin": "https://a.1",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://h:99999",
+   "host": null,
+   "port": 8006,
+   "origin": "https://h:99999",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://h:",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://h",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://h",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://h",
+    "a b": "https://h"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://",
+   "host": null,
+   "port": 8006,
+   "origin": "https://",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "garbage ",
+   "host": null,
+   "port": 8006,
+   "origin": "garbage",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "not a url",
+   "host": null,
+   "port": 8006,
+   "origin": "not a url",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "10.0.0.1:8006",
+   "host": null,
+   "port": 8006,
+   "origin": "10.0.0.1:8006",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https:/h",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://h",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://h",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://h",
+    "a b": "https://h"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": "https:h",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://h",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://h",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://h",
+    "a b": "https://h"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": "https:\\\\h\\x",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9/x",
+    "pve9.lan": "https://pve9.lan/x",
+    "fd00::9": "https://h/x",
+    "[fd00::9]": "https://[fd00::9]/x",
+    "": "https://h/x",
+    "10.0.0.9/24": "https://10.0.0.9/x",
+    "h:1": "https://h/x",
+    "a b": "https://h/x"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": " https://h:8006 ",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:8006",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:8006",
+    "pve9.lan": "https://pve9.lan:8006",
+    "fd00::9": "https://h:8006",
+    "[fd00::9]": "https://[fd00::9]:8006",
+    "": "https://h:8006",
+    "10.0.0.9/24": "https://10.0.0.9:8006",
+    "h:1": "https://h:8006",
+    "a b": "https://h:8006"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 8006
+   }
+  },
+  {
+   "url": "https://a%62c",
+   "host": "abc",
+   "port": 8006,
+   "origin": "https://abc:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://abc",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://abc",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://abc",
+    "a b": "https://abc"
+   },
+   "endpoint": {
+    "host": "abc",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://a b",
+   "host": null,
+   "port": 8006,
+   "origin": "https://a b",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://h?x#y",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9/?x#y",
+    "pve9.lan": "https://pve9.lan/?x#y",
+    "fd00::9": "https://h/?x#y",
+    "[fd00::9]": "https://[fd00::9]/?x#y",
+    "": "https://h/?x#y",
+    "10.0.0.9/24": "https://10.0.0.9/?x#y",
+    "h:1": "https://h/?x#y",
+    "a b": "https://h/?x#y"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://h/a/../b/",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9/b",
+    "pve9.lan": "https://pve9.lan/b",
+    "fd00::9": "https://h/b",
+    "[fd00::9]": "https://[fd00::9]/b",
+    "": "https://h/b",
+    "10.0.0.9/24": "https://10.0.0.9/b",
+    "h:1": "https://h/b",
+    "a b": "https://h/b"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://exa_mple:1",
+   "host": "exa_mple",
+   "port": 1,
+   "origin": "https://exa_mple:1",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:1",
+    "pve9.lan": "https://pve9.lan:1",
+    "fd00::9": "https://exa_mple:1",
+    "[fd00::9]": "https://[fd00::9]:1",
+    "": "https://exa_mple:1",
+    "10.0.0.9/24": "https://10.0.0.9:1",
+    "h:1": "https://exa_mple:1",
+    "a b": "https://exa_mple:1"
+   },
+   "endpoint": {
+    "host": "exa_mple",
+    "port": 1
+   }
+  },
+  {
+   "url": "https://h:080",
+   "host": "h",
+   "port": 80,
+   "origin": "https://h:80",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9:80",
+    "pve9.lan": "https://pve9.lan:80",
+    "fd00::9": "https://h:80",
+    "[fd00::9]": "https://[fd00::9]:80",
+    "": "https://h:80",
+    "10.0.0.9/24": "https://10.0.0.9:80",
+    "h:1": "https://h:80",
+    "a b": "https://h:80"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 80
+   }
+  },
+  {
+   "url": "https://a..b",
+   "host": "a..b",
+   "port": 8006,
+   "origin": "https://a..b:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://a..b",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://a..b",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://a..b",
+    "a b": "https://a..b"
+   },
+   "endpoint": {
+    "host": "a..b",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://a%00",
+   "host": null,
+   "port": 8006,
+   "origin": "https://a%00",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://[::1%25eth0]",
+   "host": null,
+   "port": 8006,
+   "origin": "https://[::1%25eth0]",
+   "replaced": {
+    "10.0.0.9": null,
+    "pve9.lan": null,
+    "fd00::9": null,
+    "[fd00::9]": null,
+    "": null,
+    "10.0.0.9/24": null,
+    "h:1": null,
+    "a b": null
+   },
+   "endpoint": null
+  },
+  {
+   "url": "https://%31%32%37.1",
+   "host": "127.0.0.1",
+   "port": 8006,
+   "origin": "https://127.0.0.1:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9",
+    "pve9.lan": "https://pve9.lan",
+    "fd00::9": "https://127.0.0.1",
+    "[fd00::9]": "https://[fd00::9]",
+    "": "https://127.0.0.1",
+    "10.0.0.9/24": "https://10.0.0.9",
+    "h:1": "https://127.0.0.1",
+    "a b": "https://127.0.0.1"
+   },
+   "endpoint": {
+    "host": "127.0.0.1",
+    "port": 443
+   }
+  },
+  {
+   "url": "https://h/a b/",
+   "host": "h",
+   "port": 8006,
+   "origin": "https://h:443",
+   "replaced": {
+    "10.0.0.9": "https://10.0.0.9/a%20b",
+    "pve9.lan": "https://pve9.lan/a%20b",
+    "fd00::9": "https://h/a%20b",
+    "[fd00::9]": "https://[fd00::9]/a%20b",
+    "": "https://h/a%20b",
+    "10.0.0.9/24": "https://10.0.0.9/a%20b",
+    "h:1": "https://h/a%20b",
+    "a b": "https://h/a%20b"
+   },
+   "endpoint": {
+    "host": "h",
+    "port": 443
+   }
+  }
+ ],
+ "encoding": {
+  "text": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~é€😀",
+  "form": "k=%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F+%21%22%23%24%25%26%27%28%29*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D%7E%7F%C3%A9%E2%82%AC%F0%9F%98%80",
+  "component": "%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%7F%C3%A9%E2%82%AC%F0%9F%98%80"
+ }
+}

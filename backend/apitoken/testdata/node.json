@@ -1,0 +1,6073 @@
+{
+ "entries": [
+  {
+   "id": "vms-list",
+   "method": "GET",
+   "pattern": "/api/v1/vms",
+   "requiredScopes": ["vms:read"]
+  },
+  {
+   "id": "inventory-tree",
+   "method": "GET",
+   "pattern": "/api/v1/inventory",
+   "requiredScopes": ["nodes:read"]
+  },
+  {
+   "id": "storage-list",
+   "method": "GET",
+   "pattern": "/api/v1/storage",
+   "requiredScopes": ["storage:read"]
+  },
+  {
+   "id": "pbs-backups",
+   "method": "GET",
+   "pattern": "/api/v1/pbs/{id}/backups",
+   "requiredScopes": ["backups:read"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "public-backups",
+   "method": "GET",
+   "pattern": "/api/v1/public/backups",
+   "requiredScopes": ["backups:read"]
+  },
+  {
+   "id": "public-metrics",
+   "method": "GET",
+   "pattern": "/api/v1/public/metrics",
+   "requiredScopes": ["nodes:read", "vms:read", "backups:read"]
+  },
+  {
+   "id": "public-health",
+   "method": "GET",
+   "pattern": "/api/v1/public/health",
+   "requiredScopes": []
+  },
+  {
+   "id": "vm-create",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "secondaryPermissions": ["vm.config.nic.mac", "vm.config.nic.vlan"]
+  },
+  {
+   "id": "vm-config-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/config",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid",
+    "allowMovedNode": true
+   }
+  },
+  {
+   "id": "vm-status",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/status",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid",
+    "allowMovedNode": true
+   }
+  },
+  {
+   "id": "vm-config-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/config",
+   "requiredScopes": ["vms:write"],
+   "secondaryPermissions": ["vm.config.nic.mac", "vm.config.nic.vlan"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-power",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/{action}",
+   "requiredScopes": ["vms:power"],
+   "segmentEnum": {
+    "action": ["start", "stop", "shutdown", "reboot", "reset", "suspend", "resume"]
+   },
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-nextid",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/cluster/nextid",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "vm-clone",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-template",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/template",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-disk-resize",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/disk/resize",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-disk-move",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/disk/move",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-unlock-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/unlock",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-unlock",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/unlock",
+   "requiredScopes": ["vms:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-migrate",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/migrate",
+   "requiredScopes": ["vms:migrate"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate",
+   "requiredScopes": ["vms:migrate"],
+   "secondaryPermissions": ["vm.delete"],
+   "secondaryConnections": [
+    {
+     "source": "body",
+     "field": "targetConnectionId"
+    }
+   ],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate-check",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/check",
+   "requiredScopes": ["vms:migrate"],
+   "secondaryPermissions": ["vm.delete"],
+   "secondaryConnections": [
+    {
+     "source": "body",
+     "field": "targetConnectionId"
+    }
+   ],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate-prepare-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate-prepare",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare",
+   "requiredScopes": ["vms:migrate"],
+   "secondaryPermissions": ["vm.snapshot", "node.manage"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate-shared-storage",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/shared-storage",
+   "requiredScopes": ["vms:migrate"],
+   "secondaryConnections": [
+    {
+     "source": "body",
+     "field": "targetConnectionId"
+    }
+   ],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-remote-migrate-handover",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/handover",
+   "requiredScopes": ["vms:migrate"],
+   "secondaryConnections": [
+    {
+     "source": "body",
+     "field": "targetConnectionId"
+    }
+   ],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}",
+   "requiredScopes": ["vms:delete"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "node": "node",
+    "type": "type",
+    "vmid": "vmid"
+   }
+  },
+  {
+   "id": "vm-notes-get",
+   "method": "GET",
+   "pattern": "/api/v1/guests/{vmid}/notes",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-notes-update",
+   "method": "PUT",
+   "pattern": "/api/v1/guests/{vmid}/notes",
+   "requiredScopes": ["vms:write"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-snapshots-list",
+   "method": "GET",
+   "pattern": "/api/v1/guests/{vmid}/snapshots",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-snapshot-create",
+   "method": "POST",
+   "pattern": "/api/v1/guests/{vmid}/snapshots",
+   "requiredScopes": ["vms:snapshot"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-snapshot-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/guests/{vmid}/snapshots",
+   "requiredScopes": ["vms:snapshot"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-snapshot-rollback",
+   "method": "POST",
+   "pattern": "/api/v1/guests/{vmid}/snapshots/{snapname}",
+   "requiredScopes": ["vms:snapshot"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-snapshot-update",
+   "method": "PUT",
+   "pattern": "/api/v1/guests/{vmid}/snapshots/{snapname}",
+   "requiredScopes": ["vms:snapshot"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "vm-tasks-list",
+   "method": "GET",
+   "pattern": "/api/v1/guests/{vmid}/tasks",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "vmKeySegment": "vmid",
+   "guestScope": {
+    "vmKey": "vmid"
+   }
+  },
+  {
+   "id": "task-status",
+   "method": "GET",
+   "pattern": "/api/v1/tasks/{connectionId}/{node}/{upid}",
+   "requiredScopes": ["vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete", "vms:nic", "backups:write", "backups:restore", "backups:delete", "storage:write", "ha:write", "pools:write", "network:write", "firewall:write", "vdcs:write", "tenants:write", "users:write", "rbac:write", "identity:write", "k8s:write", "k8s:provision", "storage:upload", "storage:config", "storage:delete", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete", "tenants:manage", "tenants:members", "tenants:delete", "users:create", "users:update", "users:delete", "rbac:assign", "rbac:revoke", "identity:accounts", "identity:tokens", "identity:idp"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "backup-jobs-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/backup-jobs",
+   "requiredScopes": ["backups:read", "backups:write", "backups:restore", "backups:delete"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "backup-job-create",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/backup-jobs",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "backup-job-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/backup-jobs/{jobId}",
+   "requiredScopes": ["backups:read", "backups:write", "backups:restore", "backups:delete"],
+   "connectionSegment": "id",
+   "segmentExclude": {
+    "jobId": ["runs"]
+   }
+  },
+  {
+   "id": "backup-job-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/backup-jobs/{jobId}",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "segmentExclude": {
+    "jobId": ["runs"]
+   }
+  },
+  {
+   "id": "backup-job-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/backup-jobs/{jobId}",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "segmentExclude": {
+    "jobId": ["runs"]
+   }
+  },
+  {
+   "id": "backup-job-run",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/backup-jobs/{jobId}",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "segmentExclude": {
+    "jobId": ["runs"]
+   }
+  },
+  {
+   "id": "backup-job-guests",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/backup-jobs/{jobId}/guests",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "vm-backup-now",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/vzdump",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "guestScope": {
+    "connection": "id",
+    "vmidField": {
+     "source": "body",
+     "field": "vmid"
+    }
+   }
+  },
+  {
+   "id": "vm-restore",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/restore",
+   "requiredScopes": ["backups:restore"],
+   "connectionSegment": "id",
+   "secondaryPermissions": ["vm.delete"]
+  },
+  {
+   "id": "pbs-backup-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/pbs/{id}/backups/{backupId}",
+   "requiredScopes": ["backups:delete"],
+   "connectionSegment": "id",
+   "encodedSlashSegment": "backupId"
+  },
+  {
+   "id": "pbs-backup-verify",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/backups/{backupId}/verify",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "encodedSlashSegment": "backupId"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-prune-create",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/prune"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-prune-update",
+   "method": "PUT",
+   "pattern": "/api/v1/pbs/{id}/jobs/prune/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-prune-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/pbs/{id}/jobs/prune/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-sync-create",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/sync"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-sync-update",
+   "method": "PUT",
+   "pattern": "/api/v1/pbs/{id}/jobs/sync/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-sync-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/pbs/{id}/jobs/sync/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-verify-create",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/verify"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-verify-update",
+   "method": "PUT",
+   "pattern": "/api/v1/pbs/{id}/jobs/verify/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-verify-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/pbs/{id}/jobs/verify/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-tape-create",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/tape"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-tape-update",
+   "method": "PUT",
+   "pattern": "/api/v1/pbs/{id}/jobs/tape/{jobId}"
+  },
+  {
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pbs-job-tape-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/pbs/{id}/jobs/tape/{jobId}"
+  },
+  {
+   "id": "pbs-job-sync-run",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/sync/{jobId}/run",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "pbs-job-verify-run",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/verify/{jobId}/run",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "pbs-job-tape-run",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/tape/{jobId}/run",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "pbs-job-gc-run",
+   "method": "POST",
+   "pattern": "/api/v1/pbs/{id}/jobs/gc/{jobId}/run",
+   "requiredScopes": ["backups:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "gfr-probe",
+   "method": "POST",
+   "pattern": "/api/v1/guest-file-restore/probe",
+   "requiredScopes": ["backups:restore"],
+   "perimeter": "handler"
+  },
+  {
+   "id": "gfr-jobs-list",
+   "method": "GET",
+   "pattern": "/api/v1/guest-file-restore/jobs",
+   "requiredScopes": ["backups:read", "backups:write", "backups:restore", "backups:delete"],
+   "connectionField": {
+    "source": "query",
+    "field": "connId"
+   }
+  },
+  {
+   "id": "gfr-job-create",
+   "method": "POST",
+   "pattern": "/api/v1/guest-file-restore/jobs",
+   "requiredScopes": ["backups:restore"],
+   "perimeter": "handler"
+  },
+  {
+   "id": "gfr-job-cancel",
+   "method": "POST",
+   "pattern": "/api/v1/guest-file-restore/jobs/{id}/cancel",
+   "requiredScopes": ["backups:restore"],
+   "perimeter": "handler"
+  },
+  {
+   "id": "storage-connection-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/storage",
+   "requiredScopes": ["storage:read", "storage:write", "storage:upload", "storage:config", "storage:delete"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-attach-pbs",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/storage",
+   "requiredScopes": ["storage:write", "storage:config"],
+   "clusterObject": true,
+   "secondaryConnections": [
+    {
+     "source": "body",
+     "field": "pbsConnectionId"
+    }
+   ],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-detach",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/storage/{storage}",
+   "requiredScopes": ["storage:write", "storage:config"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-config-read",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/storage/{storage}",
+   "requiredScopes": ["storage:read", "storage:write", "storage:config"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/storage/{storage}",
+   "requiredScopes": ["storage:write", "storage:config"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-scan",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/storage-scan",
+   "requiredScopes": ["storage:write", "storage:config"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-san-luns",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/san-luns",
+   "requiredScopes": ["storage:read", "storage:write", "storage:config"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-content-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/storage/{storage}/content/{volid}",
+   "requiredScopes": ["storage:write", "storage:delete"],
+   "encodedSlashSegment": "volid",
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-download-url",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/storage/{storage}/download-url",
+   "requiredScopes": ["storage:write", "storage:upload"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-oci-tags",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/storage/{storage}/oci-tags",
+   "requiredScopes": ["storage:write", "storage:upload"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "storage-oci-pull",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/storage/{storage}/oci-pull",
+   "requiredScopes": ["storage:write", "storage:upload"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "aplinfo-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/aplinfo",
+   "requiredScopes": ["storage:read", "storage:write", "storage:upload", "storage:config", "storage:delete"],
+   "secondaryPermissions": ["vm.view"],
+   "connectionSegment": "id"
+  },
+  {
+   "id": "aplinfo-download",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/aplinfo",
+   "requiredScopes": ["storage:write", "storage:upload"],
+   "clusterObject": true,
+   "connectionSegment": "id"
+  },
+  {
+   "id": "ha-resource-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/{sid}",
+   "segmentExclude": {
+    "sid": ["groups", "affinity-rules", "auto-ha"]
+   },
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-resource-upsert",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/ha/{sid}",
+   "segmentExclude": {
+    "sid": ["groups", "affinity-rules", "auto-ha"]
+   },
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-resource-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/ha/{sid}",
+   "segmentExclude": {
+    "sid": ["groups", "affinity-rules", "auto-ha"]
+   },
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-groups-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/groups",
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-group-create",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/ha/groups",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-group-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/groups/{groupId}",
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-group-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/ha/groups/{groupId}",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-group-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/ha/groups/{groupId}",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-affinity-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/affinity-rules",
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-affinity-create",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/ha/affinity-rules",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-affinity-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/affinity-rules/{ruleId}",
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-affinity-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/ha/affinity-rules/{ruleId}",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-affinity-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/ha/affinity-rules/{ruleId}",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-auto-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/ha/auto-ha",
+   "requiredScopes": ["nodes:read", "ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-auto-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/ha/auto-ha",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "ha-auto-sync",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/ha/auto-ha/sync",
+   "requiredScopes": ["ha:write"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "pattern": "/api/v1/connections/{id}/pools",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pools-list",
+   "method": "GET",
+   "requiredScopes": ["nodes:read", "pools:write"]
+  },
+  {
+   "pattern": "/api/v1/connections/{id}/pools",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pool-create",
+   "method": "POST",
+   "requiredScopes": ["pools:write"]
+  },
+  {
+   "pattern": "/api/v1/connections/{id}/pools",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pool-update",
+   "method": "PUT",
+   "requiredScopes": ["pools:write"]
+  },
+  {
+   "pattern": "/api/v1/connections/{id}/pools",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "id": "pool-delete",
+   "method": "DELETE",
+   "requiredScopes": ["pools:write"]
+  },
+  {
+   "id": "vdc-vnet-ipam",
+   "pattern": "/api/v1/vdcs/{id}/vnets/{vnet}/ipam",
+   "method": "GET",
+   "perimeter": "handler",
+   "requiredScopes": ["ipam:read", "vdcs:read", "network:write"]
+  },
+  {
+   "id": "vdc-vnet-ipam-next-free",
+   "pattern": "/api/v1/vdcs/{id}/vnets/{vnet}/ipam/next-free",
+   "method": "GET",
+   "perimeter": "handler",
+   "requiredScopes": ["ipam:read", "vdcs:read", "network:write"]
+  },
+  {
+   "id": "node-network-list",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "network:write"]
+  },
+  {
+   "id": "node-network-create",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "node-network-apply",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "node-network-revert",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "node-iface-get",
+   "method": "GET",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network/{iface}",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "network:write"]
+  },
+  {
+   "id": "node-iface-update",
+   "method": "PUT",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network/{iface}",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "node-iface-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/connections/{id}/nodes/{node}/network/{iface}",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "sdn-apply",
+   "method": "POST",
+   "pattern": "/api/v1/connections/{id}/sdn/apply",
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "vdc-vnets-list",
+   "method": "GET",
+   "pattern": "/api/v1/vdcs/{id}/vnets",
+   "perimeter": "handler",
+   "requiredScopes": ["nodes:read", "network:write", "vdcs:read", "ipam:read"]
+  },
+  {
+   "id": "vdc-vnet-create",
+   "method": "POST",
+   "pattern": "/api/v1/vdcs/{id}/vnets",
+   "perimeter": "handler",
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "vdc-vnet-get",
+   "method": "GET",
+   "pattern": "/api/v1/vdcs/{id}/vnets/{vnet}",
+   "perimeter": "handler",
+   "requiredScopes": ["nodes:read", "network:write", "vdcs:read", "ipam:read"]
+  },
+  {
+   "id": "vdc-vnet-update",
+   "method": "PUT",
+   "pattern": "/api/v1/vdcs/{id}/vnets/{vnet}",
+   "perimeter": "handler",
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "vdc-vnet-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/vdcs/{id}/vnets/{vnet}",
+   "perimeter": "handler",
+   "requiredScopes": ["network:write"]
+  },
+  {
+   "id": "fw-aliases-list",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/aliases/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-alias-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/aliases/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-alias-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/aliases/{connectionId}/{name}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-alias-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/aliases/{connectionId}/{name}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-get",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-options-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-rule-add",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-rule-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}/rules",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-rule-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-cluster-rule-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/cluster/{connectionId}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-groups-list",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/groups/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-group-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/groups/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-group-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/groups/{connectionId}/{groupName}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-group-rule-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/groups/{connectionId}/{groupName}/rules",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-group-rule-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/groups/{connectionId}/{groupName}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-group-rule-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/groups/{connectionId}/{groupName}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-ipsets-list",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/ipsets/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-ipset-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/ipsets/{connectionId}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-ipset-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/ipsets/{connectionId}/{ipsetName}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-ipset-entry-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/ipsets/{connectionId}/{ipsetName}/entries",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-ipset-entry-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/ipsets/{connectionId}/{ipsetName}/entries/{cidr}",
+   "encodedSlashSegment": "cidr",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-get",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}",
+   "clusterObject": true,
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-options-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-rule-add",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-rule-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}/rules",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-rule-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-node-rule-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/nodes/{connectionId}/{node}/rules/{pos}",
+   "clusterObject": true,
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-get",
+   "method": "GET",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["nodes:read", "firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-rule-create",
+   "method": "POST",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-options-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-rule-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/rules/{pos}",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-rule-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/rules/{pos}",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "fw-vm-nic-firewall-update",
+   "method": "PUT",
+   "pattern": "/api/v1/firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/nic-firewall",
+   "guestScope": {
+    "connection": "connectionId",
+    "node": "node",
+    "type": "vmType",
+    "vmid": "vmid"
+   },
+   "requiredScopes": ["firewall:write"],
+   "connectionSegment": "connectionId"
+  },
+  {
+   "id": "tenants-list",
+   "pattern": "/api/v1/tenants",
+   "requiredScopes": ["tenants:read", "tenants:write", "tenants:manage", "tenants:members", "tenants:delete"],
+   "method": "GET"
+  },
+  {
+   "id": "tenant-get",
+   "pattern": "/api/v1/tenants/{id}",
+   "requiredScopes": ["tenants:read", "tenants:write", "tenants:manage", "tenants:members", "tenants:delete"],
+   "method": "GET"
+  },
+  {
+   "id": "tenant-users-list",
+   "pattern": "/api/v1/tenants/{id}/users",
+   "requiredScopes": ["tenants:read", "tenants:write", "tenants:manage", "tenants:members", "tenants:delete"],
+   "method": "GET"
+  },
+  {
+   "id": "vdcs-list",
+   "pattern": "/api/v1/vdcs",
+   "requiredScopes": ["vms:read", "vdcs:read"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "admin-vdcs-list",
+   "pattern": "/api/v1/admin/vdcs",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "admin-vdc-get",
+   "pattern": "/api/v1/admin/vdcs/{id}",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "vdc-evpn-networks",
+   "pattern": "/api/v1/vdcs/{id}/evpn-networks",
+   "requiredScopes": ["vdcs:read", "network:write"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "evpn-zones-list",
+   "pattern": "/api/v1/admin/evpn-zones",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "evpn-zone-get",
+   "pattern": "/api/v1/admin/evpn-zones/{id}",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "perimeter": "handler",
+   "segmentExclude": {
+    "id": ["collisions", "discover"]
+   },
+   "method": "GET"
+  },
+  {
+   "id": "storage-policies-list",
+   "pattern": "/api/v1/admin/connections/{id}/storage-policies",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "connectionSegment": "id",
+   "clusterObject": true,
+   "method": "GET"
+  },
+  {
+   "id": "vdc-moves-list",
+   "pattern": "/api/v1/vdc/moves",
+   "requiredScopes": ["vms:read", "vdcs:read"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "vdc-move-get",
+   "pattern": "/api/v1/vdc/moves/{moveId}",
+   "requiredScopes": ["vms:read", "vdcs:read"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "admin-showback-report",
+   "pattern": "/api/v1/admin/showback",
+   "requiredScopes": ["reports:read"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "admin-showback-export",
+   "pattern": "/api/v1/admin/showback/export",
+   "requiredScopes": ["reports:read"],
+   "perimeter": "handler",
+   "method": "GET"
+  },
+  {
+   "id": "rbac-roles-list",
+   "pattern": "/api/v1/rbac/roles",
+   "requiredScopes": ["rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"],
+   "method": "GET"
+  },
+  {
+   "id": "rbac-role-get",
+   "pattern": "/api/v1/rbac/roles/{id}",
+   "requiredScopes": ["rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"],
+   "method": "GET"
+  },
+  {
+   "id": "rbac-permissions-list",
+   "pattern": "/api/v1/rbac/permissions",
+   "requiredScopes": ["rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"],
+   "method": "GET"
+  },
+  {
+   "id": "rbac-assignments-list",
+   "pattern": "/api/v1/rbac/assignments",
+   "requiredScopes": ["rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"],
+   "method": "GET"
+  },
+  {
+   "id": "rbac-assignment-get",
+   "pattern": "/api/v1/rbac/assignments/{id}",
+   "requiredScopes": ["rbac:read", "rbac:write", "rbac:assign", "rbac:revoke"],
+   "method": "GET"
+  },
+  {
+   "id": "users-list",
+   "pattern": "/api/v1/users",
+   "requiredScopes": ["users:read", "users:write", "users:create", "users:update", "users:delete"],
+   "method": "GET"
+  },
+  {
+   "id": "user-get",
+   "pattern": "/api/v1/users/{id}",
+   "requiredScopes": ["users:read", "users:write", "users:create", "users:update", "users:delete"],
+   "method": "GET"
+  },
+  {
+   "id": "admin-vdc-create",
+   "method": "POST",
+   "pattern": "/api/v1/admin/vdcs",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:manage"]
+  },
+  {
+   "id": "admin-vdc-update",
+   "method": "PUT",
+   "pattern": "/api/v1/admin/vdcs/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:manage"]
+  },
+  {
+   "id": "admin-vdc-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/admin/vdcs/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:delete"]
+  },
+  {
+   "id": "vdc-gpu-quota-update",
+   "method": "PUT",
+   "pattern": "/api/v1/vdcs/{id}/gpu/quota",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:manage"]
+  },
+  {
+   "id": "evpn-zone-create",
+   "method": "POST",
+   "pattern": "/api/v1/admin/evpn-zones",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:evpn"]
+  },
+  {
+   "id": "storage-policy-create",
+   "method": "POST",
+   "pattern": "/api/v1/admin/connections/{id}/storage-policies",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:policies"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "storage-policy-update",
+   "method": "PUT",
+   "pattern": "/api/v1/admin/connections/{id}/storage-policies/{policyId}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:policies"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "storage-policy-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/admin/connections/{id}/storage-policies/{policyId}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:policies"],
+   "connectionSegment": "id",
+   "clusterObject": true
+  },
+  {
+   "id": "evpn-zone-update",
+   "method": "PUT",
+   "pattern": "/api/v1/admin/evpn-zones/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:evpn"],
+   "segmentExclude": {
+    "id": ["collisions", "discover"]
+   }
+  },
+  {
+   "id": "evpn-zone-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/admin/evpn-zones/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:evpn"],
+   "segmentExclude": {
+    "id": ["collisions", "discover"]
+   }
+  },
+  {
+   "id": "evpn-zone-member-add",
+   "method": "POST",
+   "pattern": "/api/v1/admin/evpn-zones/{id}/members",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:evpn"],
+   "segmentExclude": {
+    "id": ["collisions", "discover"]
+   }
+  },
+  {
+   "id": "evpn-zone-member-remove",
+   "method": "DELETE",
+   "pattern": "/api/v1/admin/evpn-zones/{id}/members",
+   "perimeter": "fleet",
+   "requiredScopes": ["vdcs:write", "vdcs:evpn"],
+   "segmentExclude": {
+    "id": ["collisions", "discover"]
+   }
+  },
+  {
+   "id": "vdc-gpu-quota-get",
+   "method": "GET",
+   "pattern": "/api/v1/vdcs/{id}/gpu/quota",
+   "requiredScopes": ["vdcs:read", "vdcs:write", "vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "perimeter": "handler"
+  },
+  {
+   "id": "vdc-evpn-network-update",
+   "method": "PUT",
+   "pattern": "/api/v1/vdcs/{id}/evpn-networks/{networkId}",
+   "requiredScopes": ["network:write"],
+   "perimeter": "handler"
+  },
+  {
+   "id": "tenant-create",
+   "method": "POST",
+   "pattern": "/api/v1/tenants",
+   "perimeter": "fleet",
+   "requiredScopes": ["tenants:write", "tenants:manage"]
+  },
+  {
+   "id": "tenant-update",
+   "method": "PUT",
+   "pattern": "/api/v1/tenants/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["tenants:write", "tenants:manage"]
+  },
+  {
+   "id": "tenant-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/tenants/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["tenants:write", "tenants:delete"]
+  },
+  {
+   "id": "tenant-user-add",
+   "method": "POST",
+   "pattern": "/api/v1/tenants/{id}/users",
+   "perimeter": "fleet",
+   "requiredScopes": ["tenants:write", "tenants:members"]
+  },
+  {
+   "id": "tenant-user-remove",
+   "method": "DELETE",
+   "pattern": "/api/v1/tenants/{id}/users",
+   "perimeter": "fleet",
+   "requiredScopes": ["tenants:write", "tenants:members"]
+  },
+  {
+   "id": "user-create",
+   "method": "POST",
+   "pattern": "/api/v1/users",
+   "perimeter": "fleet",
+   "requiredScopes": ["users:write", "users:create"]
+  },
+  {
+   "id": "user-update",
+   "method": "PATCH",
+   "pattern": "/api/v1/users/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["users:write", "users:update"]
+  },
+  {
+   "id": "user-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/users/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["users:write", "users:delete"]
+  },
+  {
+   "id": "rbac-assignment-create",
+   "method": "POST",
+   "pattern": "/api/v1/rbac/assignments",
+   "perimeter": "fleet",
+   "requiredScopes": ["rbac:write", "rbac:assign"]
+  },
+  {
+   "id": "rbac-assignment-update",
+   "method": "PATCH",
+   "pattern": "/api/v1/rbac/assignments/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["rbac:write", "rbac:assign"]
+  },
+  {
+   "id": "rbac-assignment-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/rbac/assignments/{id}",
+   "perimeter": "fleet",
+   "requiredScopes": ["rbac:write", "rbac:revoke"]
+  },
+  {
+   "id": "service-accounts-list",
+   "method": "GET",
+   "pattern": "/api/v1/service-accounts",
+   "requiredScopes": ["identity:read", "identity:write", "identity:accounts", "identity:tokens"]
+  },
+  {
+   "id": "service-account-get",
+   "method": "GET",
+   "pattern": "/api/v1/service-accounts/{id}",
+   "requiredScopes": ["identity:read", "identity:write", "identity:accounts", "identity:tokens"]
+  },
+  {
+   "id": "service-account-tokens-list",
+   "method": "GET",
+   "pattern": "/api/v1/service-accounts/{id}/tokens",
+   "requiredScopes": ["identity:read", "identity:write", "identity:accounts", "identity:tokens"]
+  },
+  {
+   "id": "service-account-create",
+   "method": "POST",
+   "pattern": "/api/v1/service-accounts",
+   "requiredScopes": ["identity:write", "identity:accounts"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "service-account-update",
+   "method": "PATCH",
+   "pattern": "/api/v1/service-accounts/{id}",
+   "requiredScopes": ["identity:write", "identity:accounts"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "service-account-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/service-accounts/{id}",
+   "requiredScopes": ["identity:write", "identity:accounts"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "service-account-token-create",
+   "method": "POST",
+   "pattern": "/api/v1/service-accounts/{id}/tokens",
+   "requiredScopes": ["identity:write", "identity:tokens"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "service-account-token-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/service-accounts/{id}/tokens/{tokenId}",
+   "requiredScopes": ["identity:write", "identity:tokens"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "service-account-token-rotate",
+   "method": "POST",
+   "pattern": "/api/v1/service-accounts/{id}/tokens/{tokenId}/rotate",
+   "requiredScopes": ["identity:write", "identity:tokens"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "tenant-oidc-connection-get",
+   "method": "GET",
+   "pattern": "/api/v1/auth/oidc/connections/{tenantId}",
+   "requiredScopes": ["identity:read", "identity:write", "identity:idp"]
+  },
+  {
+   "id": "tenant-oidc-connection-update",
+   "method": "PUT",
+   "pattern": "/api/v1/auth/oidc/connections/{tenantId}",
+   "requiredScopes": ["identity:write", "identity:idp"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "tenant-oidc-connection-delete",
+   "method": "DELETE",
+   "pattern": "/api/v1/auth/oidc/connections/{tenantId}",
+   "requiredScopes": ["identity:write", "identity:idp"],
+   "perimeter": "fleet"
+  },
+  {
+   "id": "templates-catalog",
+   "method": "GET",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "pattern": "/api/v1/templates/catalog"
+  },
+  {
+   "id": "templates-blueprints",
+   "method": "GET",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "pattern": "/api/v1/templates/blueprints"
+  },
+  {
+   "id": "templates-blueprint-get",
+   "method": "GET",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "pattern": "/api/v1/templates/blueprints/{id}"
+  },
+  {
+   "id": "template-deploy",
+   "method": "POST",
+   "requiredScopes": ["vms:write"],
+   "connectionField": {
+    "source": "body",
+    "field": "connectionId"
+   },
+   "secondaryPermissions": ["vm.start", "node.manage", "vm.config.nic.mac", "vm.config.nic.vlan"],
+   "pattern": "/api/v1/templates/deploy"
+  },
+  {
+   "id": "template-deployment-get",
+   "method": "GET",
+   "requiredScopes": ["vms:read", "vms:power", "vms:write", "vms:snapshot", "vms:migrate", "vms:delete"],
+   "perimeter": "handler",
+   "pattern": "/api/v1/templates/deployments/{id}"
+  },
+  {
+   "id": "k8s-clusters-list",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters"
+  },
+  {
+   "id": "k8s-cluster-get",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}"
+  },
+  {
+   "id": "k8s-cluster-resources",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/resources"
+  },
+  {
+   "id": "k8s-cluster-events",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/events"
+  },
+  {
+   "id": "k8s-cluster-workers-get",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/workers"
+  },
+  {
+   "id": "k8s-cluster-upgrade-get",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/upgrade"
+  },
+  {
+   "id": "k8s-cluster-action",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/actions"
+  },
+  {
+   "id": "k8s-node-cordon",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/nodes/{node}/cordon"
+  },
+  {
+   "id": "k8s-node-drain",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/nodes/{node}/drain"
+  },
+  {
+   "id": "k8s-cluster-delete",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "secondaryPermissions": ["k8s.provision", "vm.delete"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}"
+  },
+  {
+   "id": "k8s-cluster-workers",
+   "method": "POST",
+   "requiredScopes": ["k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/workers"
+  },
+  {
+   "id": "k8s-cluster-upgrade",
+   "method": "POST",
+   "requiredScopes": ["k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/upgrade"
+  },
+  {
+   "id": "k8s-cluster-custom-resources",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/custom-resources"
+  },
+  {
+   "id": "k8s-cluster-manifest-apply",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/manifest"
+  },
+  {
+   "id": "k8s-cluster-namespace-create",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/namespaces"
+  },
+  {
+   "id": "k8s-cluster-namespace-get",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/namespaces/{name}"
+  },
+  {
+   "id": "k8s-cluster-namespace-update",
+   "method": "PATCH",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/namespaces/{name}"
+  },
+  {
+   "id": "k8s-cluster-namespace-delete",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/namespaces/{name}"
+  },
+  {
+   "id": "k8s-cluster-pull-secret",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/pull-secrets"
+  },
+  {
+   "id": "k8s-cluster-pull-secret-delete",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/pull-secrets"
+  },
+  {
+   "id": "k8s-helm-releases",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases"
+  },
+  {
+   "id": "k8s-helm-release-history",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}"
+  },
+  {
+   "id": "k8s-helm-release-revision",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/revisions/{revision}"
+  },
+  {
+   "id": "k8s-helm-rollback",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/rollback"
+  },
+  {
+   "id": "k8s-helm-uninstall",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/uninstall"
+  },
+  {
+   "id": "k8s-helm-release-install",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases"
+  },
+  {
+   "id": "k8s-helm-release-upgrade",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/upgrade"
+  },
+  {
+   "id": "k8s-helm-release-source",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/source"
+  },
+  {
+   "id": "k8s-helm-release-proxmox",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/proxmox"
+  },
+  {
+   "id": "k8s-helm-release-progress",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/releases/{namespace}/{name}/progress"
+  },
+  {
+   "id": "k8s-helm-operation",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/operations/{opId}"
+  },
+  {
+   "id": "k8s-helm-catalog-search",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/catalog/search"
+  },
+  {
+   "id": "k8s-helm-catalog-package",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/catalog/package"
+  },
+  {
+   "id": "k8s-helm-chart-inspect",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/helm/chart/inspect"
+  },
+  {
+   "id": "k8s-gitops",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/gitops"
+  },
+  {
+   "id": "k8s-gitops-object",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/gitops/{kind}/{namespace}/{name}"
+  },
+  {
+   "id": "k8s-gitops-action",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/gitops/{kind}/{namespace}/{name}"
+  },
+  {
+   "id": "k8s-integrations",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/integrations"
+  },
+  {
+   "id": "k8s-node-vms",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/node-vms"
+  },
+  {
+   "id": "k8s-certificates",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/certificates"
+  },
+  {
+   "id": "k8s-applications",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/applications"
+  },
+  {
+   "id": "k8s-vulnerabilities",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/vulnerabilities"
+  },
+  {
+   "id": "k8s-vulnerability-report",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/vulnerabilities/{namespace}/{name}"
+  },
+  {
+   "id": "k8s-costs",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/costs"
+  },
+  {
+   "id": "k8s-traffic",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/traffic"
+  },
+  {
+   "id": "k8s-traffic-policy",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/traffic/policy"
+  },
+  {
+   "id": "k8s-traffic-policy-apply",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/traffic/policy"
+  },
+  {
+   "id": "k8s-traffic-policy-remove",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/traffic/policy"
+  },
+  {
+   "id": "k8s-cost-rates",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/costs/rates"
+  },
+  {
+   "id": "k8s-cost-rates-save",
+   "method": "PUT",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/costs/rates"
+  },
+  {
+   "id": "k8s-cost-rates-reset",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "segmentExclude": {
+    "id": ["counts", "provision", "validate"]
+   },
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/{id}/costs/rates"
+  },
+  {
+   "id": "k8s-registries-list",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries"
+  },
+  {
+   "id": "k8s-registry-create",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries"
+  },
+  {
+   "id": "k8s-registry-update",
+   "method": "PATCH",
+   "requiredScopes": ["k8s:write"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}"
+  },
+  {
+   "id": "k8s-registry-delete",
+   "method": "DELETE",
+   "requiredScopes": ["k8s:write"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}"
+  },
+  {
+   "id": "k8s-registry-check",
+   "method": "POST",
+   "requiredScopes": ["k8s:write"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}/check"
+  },
+  {
+   "id": "k8s-registry-repositories",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}/repositories"
+  },
+  {
+   "id": "k8s-registry-tags",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}/tags"
+  },
+  {
+   "id": "k8s-registry-pull-secrets",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}/pull-secrets"
+  },
+  {
+   "id": "k8s-registry-usage",
+   "method": "GET",
+   "requiredScopes": ["k8s:read", "k8s:write", "k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/registries/{id}/usage"
+  },
+  {
+   "id": "k8s-provision-create",
+   "method": "POST",
+   "requiredScopes": ["k8s:provision"],
+   "secondaryPermissions": ["connection.manage"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/provision"
+  },
+  {
+   "id": "k8s-provision-get",
+   "method": "GET",
+   "requiredScopes": ["k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/provision/{runId}"
+  },
+  {
+   "id": "k8s-provision-logs",
+   "method": "GET",
+   "requiredScopes": ["k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/provision/{runId}/logs"
+  },
+  {
+   "id": "k8s-provision-register",
+   "method": "POST",
+   "requiredScopes": ["k8s:provision"],
+   "perimeter": "fleet",
+   "pattern": "/api/v1/k8s/clusters/provision/{runId}/register"
+  }
+ ],
+ "scopes": [
+  {
+   "id": "vms:read",
+   "permissions": ["vm.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "nodes:read",
+   "permissions": ["node.view", "connection.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "storage:read",
+   "permissions": ["storage.view", "storage.content"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "backups:read",
+   "permissions": ["backup.view", "backup.job.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "automation:read",
+   "permissions": ["automation.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "alerts:read",
+   "permissions": ["alerts.view", "events.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": false,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "reports:read",
+   "permissions": ["reports.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "tenants:read",
+   "permissions": ["admin.tenants.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": true
+  },
+  {
+   "id": "vdcs:read",
+   "permissions": ["admin.settings.view", "vm.view", "sdn.vnet.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "ipam:read",
+   "permissions": ["sdn.vnet.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "rbac:read",
+   "permissions": ["admin.rbac.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "users:read",
+   "permissions": ["admin.users.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "identity:read",
+   "permissions": ["admin.apitokens.view", "admin.settings.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "k8s:read",
+   "permissions": ["k8s.view"],
+   "parts": [],
+   "write": false,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:power",
+   "permissions": ["vm.view", "connection.view", "vm.start", "vm.stop", "vm.restart", "vm.suspend"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:write",
+   "permissions": ["vm.view", "connection.view", "vm.create", "vm.clone", "vm.config"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:snapshot",
+   "permissions": ["vm.view", "connection.view", "vm.snapshot"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:migrate",
+   "permissions": ["vm.view", "connection.view", "vm.migrate"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:delete",
+   "permissions": ["vm.view", "connection.view", "vm.delete"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vms:nic",
+   "permissions": ["vm.view", "connection.view", "vm.config.nic.mac", "vm.config.nic.vlan"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "backups:write",
+   "permissions": ["backup.view", "connection.view", "backup.job.view", "backup.job.create", "backup.job.edit", "backup.job.delete", "backup.job.run", "vm.backup"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "backups:restore",
+   "permissions": ["backup.view", "connection.view", "vm.backup", "backup.restore"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "backups:delete",
+   "permissions": ["backup.view", "connection.view", "backup.delete"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "storage:write",
+   "permissions": ["storage.view", "storage.content", "storage.upload", "storage.delete", "connection.view", "connection.manage", "backup.view"],
+   "parts": ["storage:upload", "storage:config", "storage:delete"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "ha:write",
+   "permissions": ["node.view", "connection.view", "node.manage", "connection.manage"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "pools:write",
+   "permissions": ["connection.view", "connection.manage"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "network:write",
+   "permissions": ["node.view", "connection.view", "node.network", "connection.manage", "sdn.vnet.view", "sdn.vnet.create", "sdn.vnet.edit", "sdn.vnet.delete"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "firewall:write",
+   "permissions": ["node.view", "connection.view", "node.manage"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vdcs:write",
+   "permissions": ["admin.settings.view", "admin.settings.vdcs", "vm.view", "sdn.vnet.view"],
+   "parts": ["vdcs:manage", "vdcs:evpn", "vdcs:policies", "vdcs:delete"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "tenants:write",
+   "permissions": ["admin.tenants.view", "admin.tenants"],
+   "parts": ["tenants:manage", "tenants:members", "tenants:delete"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "users:write",
+   "permissions": ["admin.users.view", "admin.users"],
+   "parts": ["users:create", "users:update", "users:delete"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "rbac:write",
+   "permissions": ["admin.rbac.view", "admin.rbac"],
+   "parts": ["rbac:assign", "rbac:revoke"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "identity:write",
+   "permissions": ["admin.apitokens.view", "admin.apitokens", "admin.settings.view", "admin.settings.identity"],
+   "parts": ["identity:accounts", "identity:tokens", "identity:idp"],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "k8s:write",
+   "permissions": ["k8s.view", "k8s.manage", "k8s.namespaces"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "k8s:provision",
+   "permissions": ["k8s.view", "k8s.provision"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "storage:upload",
+   "permissions": ["storage.view", "storage.content", "storage.upload", "connection.view"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "storage:config",
+   "permissions": ["storage.view", "storage.content", "connection.view", "connection.manage", "backup.view"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "storage:delete",
+   "permissions": ["storage.view", "storage.content", "storage.delete", "connection.view"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": false,
+   "fleet": false,
+   "providerOnly": false
+  },
+  {
+   "id": "vdcs:manage",
+   "permissions": ["admin.settings.view", "admin.settings.vdcs"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "vdcs:evpn",
+   "permissions": ["admin.settings.view", "admin.settings.vdcs"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "vdcs:policies",
+   "permissions": ["admin.settings.view", "admin.settings.vdcs"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "vdcs:delete",
+   "permissions": ["admin.settings.view", "admin.settings.vdcs"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "tenants:manage",
+   "permissions": ["admin.tenants.view", "admin.tenants"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "tenants:members",
+   "permissions": ["admin.tenants.view", "admin.tenants"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "tenants:delete",
+   "permissions": ["admin.tenants.view", "admin.tenants"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": true
+  },
+  {
+   "id": "users:create",
+   "permissions": ["admin.users.view", "admin.users"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "users:update",
+   "permissions": ["admin.users.view", "admin.users"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "users:delete",
+   "permissions": ["admin.users.view", "admin.users"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "rbac:assign",
+   "permissions": ["admin.rbac.view", "admin.rbac"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "rbac:revoke",
+   "permissions": ["admin.rbac.view", "admin.rbac"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "identity:accounts",
+   "permissions": ["admin.apitokens.view", "admin.apitokens"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "identity:tokens",
+   "permissions": ["admin.apitokens.view", "admin.apitokens"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  },
+  {
+   "id": "identity:idp",
+   "permissions": ["admin.settings.view", "admin.settings.identity"],
+   "parts": [],
+   "write": true,
+   "creatorChecked": true,
+   "readsAdminData": true,
+   "fleet": true,
+   "providerOnly": false
+  }
+ ],
+ "matches": [
+  {
+   "path": "/",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/VMS",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vms/",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vms/extra",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vms-list",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api//v1/vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/./vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/../vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/favorites",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/backups",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/a%2fb/backups",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/a%5Cb/backups",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs//backups",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/discover",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/collisions",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/%64iscover",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vms",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vms-list",
+    "HEAD": "vms-list"
+   }
+  },
+  {
+   "path": "/api/v1/inventory",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "inventory-tree",
+    "HEAD": "inventory-tree"
+   }
+  },
+  {
+   "path": "/api/v1/storage",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "storage-list",
+    "HEAD": "storage-list"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "pbs-backups",
+    "HEAD": "pbs-backups"
+   }
+  },
+  {
+   "path": "/api/v1/public/backups",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "public-backups",
+    "HEAD": "public-backups"
+   }
+  },
+  {
+   "path": "/api/v1/public/metrics",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "public-metrics",
+    "HEAD": "public-metrics"
+   }
+  },
+  {
+   "path": "/api/v1/public/health",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "public-health",
+    "HEAD": "public-health"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-create"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/config",
+   "allow": "GET, PUT, HEAD",
+   "entries": {
+    "GET": "vm-config-get",
+    "HEAD": "vm-config-get",
+    "PUT": "vm-config-update"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/config",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/status",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vm-status",
+    "HEAD": "vm-status"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/status",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/start",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/stop",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/shutdown",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/reboot",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/reset",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/suspend",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/resume",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-power"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/cluster/nextid",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vm-nextid",
+    "HEAD": "vm-nextid"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/cluster/nextid",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/clone",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-clone"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/clone",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/template",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-template"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/template",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/disk/resize",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-disk-resize"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/disk/resize",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/disk/move",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-disk-move"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/disk/move",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/unlock",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "vm-unlock-get",
+    "HEAD": "vm-unlock-get",
+    "POST": "vm-unlock"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/unlock",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/migrate",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-migrate"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/migrate",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/remote-migrate",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-remote-migrate"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/remote-migrate",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/remote-migrate/check",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-remote-migrate-check"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/remote-migrate/check",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/remote-migrate/prepare",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "vm-remote-migrate-prepare-get",
+    "HEAD": "vm-remote-migrate-prepare-get",
+    "POST": "vm-remote-migrate-prepare"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/remote-migrate/prepare",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/remote-migrate/shared-storage",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-remote-migrate-shared-storage"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/remote-migrate/shared-storage",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1/remote-migrate/handover",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-remote-migrate-handover"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb/remote-migrate/handover",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/guests/x1/x1/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "vm-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/guests/a%2Fb/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/guests/x1/notes",
+   "allow": "GET, PUT, HEAD",
+   "entries": {
+    "GET": "vm-notes-get",
+    "HEAD": "vm-notes-get",
+    "PUT": "vm-notes-update"
+   }
+  },
+  {
+   "path": "/api/v1/guests/a%2Fb/notes",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/guests/x1/snapshots",
+   "allow": "GET, POST, DELETE, HEAD",
+   "entries": {
+    "GET": "vm-snapshots-list",
+    "HEAD": "vm-snapshots-list",
+    "POST": "vm-snapshot-create",
+    "DELETE": "vm-snapshot-delete"
+   }
+  },
+  {
+   "path": "/api/v1/guests/a%2Fb/snapshots",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/guests/x1/snapshots/x1",
+   "allow": "POST, PUT",
+   "entries": {
+    "POST": "vm-snapshot-rollback",
+    "PUT": "vm-snapshot-update"
+   }
+  },
+  {
+   "path": "/api/v1/guests/a%2Fb/snapshots/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/guests/x1/tasks",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vm-tasks-list",
+    "HEAD": "vm-tasks-list"
+   }
+  },
+  {
+   "path": "/api/v1/guests/a%2Fb/tasks",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/tasks/x1/x1/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "task-status",
+    "HEAD": "task-status"
+   }
+  },
+  {
+   "path": "/api/v1/tasks/a%2Fb/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/backup-jobs",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "backup-jobs-list",
+    "HEAD": "backup-jobs-list",
+    "POST": "backup-job-create"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/backup-jobs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/backup-jobs/x1",
+   "allow": "GET, PUT, DELETE, POST, HEAD",
+   "entries": {
+    "GET": "backup-job-get",
+    "HEAD": "backup-job-get",
+    "POST": "backup-job-run",
+    "PUT": "backup-job-update",
+    "DELETE": "backup-job-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/backup-jobs/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/backup-jobs/runs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/backup-jobs/x1/guests",
+   "allow": "POST",
+   "entries": {
+    "POST": "backup-job-guests"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/backup-jobs/a%2Fb/guests",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/vzdump",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-backup-now"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/vzdump",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/restore",
+   "allow": "POST",
+   "entries": {
+    "POST": "vm-restore"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/restore",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "pbs-backup-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2Fb",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "pbs-backup-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/backups/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2F..",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2F%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%5Cb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/%E0%A4%A%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/x1/verify",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-backup-verify"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2Fb/verify",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-backup-verify"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/backups/a%2Fb/verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2F../verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%2F%2Fb/verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/a%5Cb/verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/backups/%E0%A4%A%2Fb/verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/prune",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-prune-create"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/prune",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/prune/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "pbs-job-prune-update",
+    "DELETE": "pbs-job-prune-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/prune/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/sync",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-sync-create"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/sync",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/sync/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "pbs-job-sync-update",
+    "DELETE": "pbs-job-sync-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/sync/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/verify",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-verify-create"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/verify",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/verify/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "pbs-job-verify-update",
+    "DELETE": "pbs-job-verify-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/verify/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/tape",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-tape-create"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/tape",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/tape/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "pbs-job-tape-update",
+    "DELETE": "pbs-job-tape-delete"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/tape/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/sync/x1/run",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-sync-run"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/sync/a%2Fb/run",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/verify/x1/run",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-verify-run"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/verify/a%2Fb/run",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/tape/x1/run",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-tape-run"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/tape/a%2Fb/run",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/pbs/x1/jobs/gc/x1/run",
+   "allow": "POST",
+   "entries": {
+    "POST": "pbs-job-gc-run"
+   }
+  },
+  {
+   "path": "/api/v1/pbs/a%2Fb/jobs/gc/a%2Fb/run",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/guest-file-restore/probe",
+   "allow": "POST",
+   "entries": {
+    "POST": "gfr-probe"
+   }
+  },
+  {
+   "path": "/api/v1/guest-file-restore/jobs",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "gfr-jobs-list",
+    "HEAD": "gfr-jobs-list",
+    "POST": "gfr-job-create"
+   }
+  },
+  {
+   "path": "/api/v1/guest-file-restore/jobs/x1/cancel",
+   "allow": "POST",
+   "entries": {
+    "POST": "gfr-job-cancel"
+   }
+  },
+  {
+   "path": "/api/v1/guest-file-restore/jobs/a%2Fb/cancel",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/storage",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "storage-connection-list",
+    "HEAD": "storage-connection-list",
+    "POST": "storage-attach-pbs"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/storage",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/storage/x1",
+   "allow": "DELETE, GET, PUT, HEAD",
+   "entries": {
+    "GET": "storage-config-read",
+    "HEAD": "storage-config-read",
+    "PUT": "storage-update",
+    "DELETE": "storage-detach"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/storage/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage-scan",
+   "allow": "POST",
+   "entries": {
+    "POST": "storage-scan"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/storage-scan",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/san-luns",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "storage-san-luns",
+    "HEAD": "storage-san-luns"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/san-luns",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "storage-content-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/a%2Fb",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "storage-content-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/storage/a%2Fb/content/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/a%2F..",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/a%2F%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/a%5Cb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/content/%E0%A4%A%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/download-url",
+   "allow": "POST",
+   "entries": {
+    "POST": "storage-download-url"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/storage/a%2Fb/download-url",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/oci-tags",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "storage-oci-tags",
+    "HEAD": "storage-oci-tags"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/storage/a%2Fb/oci-tags",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/storage/x1/oci-pull",
+   "allow": "POST",
+   "entries": {
+    "POST": "storage-oci-pull"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/storage/a%2Fb/oci-pull",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/aplinfo",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "aplinfo-list",
+    "HEAD": "aplinfo-list",
+    "POST": "aplinfo-download"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/aplinfo",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/x1",
+   "allow": "GET, POST, DELETE, HEAD",
+   "entries": {
+    "GET": "ha-resource-get",
+    "HEAD": "ha-resource-get",
+    "POST": "ha-resource-upsert",
+    "DELETE": "ha-resource-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/groups",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "ha-groups-list",
+    "HEAD": "ha-groups-list",
+    "POST": "ha-group-create"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/affinity-rules",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "ha-affinity-list",
+    "HEAD": "ha-affinity-list",
+    "POST": "ha-affinity-create"
+   }
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/auto-ha",
+   "allow": "GET, PUT, HEAD",
+   "entries": {
+    "GET": "ha-auto-get",
+    "HEAD": "ha-auto-get",
+    "PUT": "ha-auto-update"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/groups",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/groups/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "ha-group-get",
+    "HEAD": "ha-group-get",
+    "PUT": "ha-group-update",
+    "DELETE": "ha-group-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/groups/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/affinity-rules",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/affinity-rules/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "ha-affinity-get",
+    "HEAD": "ha-affinity-get",
+    "PUT": "ha-affinity-update",
+    "DELETE": "ha-affinity-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/affinity-rules/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/auto-ha",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/ha/auto-ha/sync",
+   "allow": "POST",
+   "entries": {
+    "POST": "ha-auto-sync"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/ha/auto-ha/sync",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/pools",
+   "allow": "GET, POST, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "pools-list",
+    "HEAD": "pools-list",
+    "POST": "pool-create",
+    "PUT": "pool-update",
+    "DELETE": "pool-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/pools",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/vnets/x1/ipam",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdc-vnet-ipam",
+    "HEAD": "vdc-vnet-ipam"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/vnets/a%2Fb/ipam",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/vnets/x1/ipam/next-free",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdc-vnet-ipam-next-free",
+    "HEAD": "vdc-vnet-ipam-next-free"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/vnets/a%2Fb/ipam/next-free",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/network",
+   "allow": "GET, POST, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "node-network-list",
+    "HEAD": "node-network-list",
+    "POST": "node-network-create",
+    "PUT": "node-network-apply",
+    "DELETE": "node-network-revert"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/network",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/nodes/x1/network/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "node-iface-get",
+    "HEAD": "node-iface-get",
+    "PUT": "node-iface-update",
+    "DELETE": "node-iface-delete"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/nodes/a%2Fb/network/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/connections/x1/sdn/apply",
+   "allow": "POST",
+   "entries": {
+    "POST": "sdn-apply"
+   }
+  },
+  {
+   "path": "/api/v1/connections/a%2Fb/sdn/apply",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/vnets",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "vdc-vnets-list",
+    "HEAD": "vdc-vnets-list",
+    "POST": "vdc-vnet-create"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/vnets",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/vnets/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "vdc-vnet-get",
+    "HEAD": "vdc-vnet-get",
+    "PUT": "vdc-vnet-update",
+    "DELETE": "vdc-vnet-delete"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/vnets/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/aliases/x1",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "fw-aliases-list",
+    "HEAD": "fw-aliases-list",
+    "POST": "fw-alias-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/aliases/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/aliases/x1/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "fw-alias-update",
+    "DELETE": "fw-alias-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/aliases/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/cluster/x1",
+   "allow": "GET, PUT, POST, HEAD",
+   "entries": {
+    "GET": "fw-cluster-get",
+    "HEAD": "fw-cluster-get",
+    "POST": "fw-cluster-rule-add",
+    "PUT": "fw-cluster-options-update"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/cluster/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/cluster/x1/rules",
+   "allow": "POST",
+   "entries": {
+    "POST": "fw-cluster-rule-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/cluster/a%2Fb/rules",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/cluster/x1/rules/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "fw-cluster-rule-update",
+    "DELETE": "fw-cluster-rule-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/cluster/a%2Fb/rules/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/groups/x1",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "fw-groups-list",
+    "HEAD": "fw-groups-list",
+    "POST": "fw-group-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/groups/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/groups/x1/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "fw-group-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/groups/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/groups/x1/x1/rules",
+   "allow": "POST",
+   "entries": {
+    "POST": "fw-group-rule-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/groups/a%2Fb/a%2Fb/rules",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/groups/x1/x1/rules/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "fw-group-rule-update",
+    "DELETE": "fw-group-rule-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/groups/a%2Fb/a%2Fb/rules/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "fw-ipsets-list",
+    "HEAD": "fw-ipsets-list",
+    "POST": "fw-ipset-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "fw-ipset-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries",
+   "allow": "POST",
+   "entries": {
+    "POST": "fw-ipset-entry-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/a%2Fb/a%2Fb/entries",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "fw-ipset-entry-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/a%2Fb",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "fw-ipset-entry-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/a%2Fb/a%2Fb/entries/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/a%2F..",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/a%2F%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/a%5Cb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/ipsets/x1/x1/entries/%E0%A4%A%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/nodes/x1/x1",
+   "allow": "GET, PUT, POST, HEAD",
+   "entries": {
+    "GET": "fw-node-get",
+    "HEAD": "fw-node-get",
+    "POST": "fw-node-rule-add",
+    "PUT": "fw-node-options-update"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/nodes/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/nodes/x1/x1/rules",
+   "allow": "POST",
+   "entries": {
+    "POST": "fw-node-rule-create"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/nodes/a%2Fb/a%2Fb/rules",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/nodes/x1/x1/rules/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "fw-node-rule-update",
+    "DELETE": "fw-node-rule-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/nodes/a%2Fb/a%2Fb/rules/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/vms/x1/x1/x1/x1",
+   "allow": "GET, POST, PUT, HEAD",
+   "entries": {
+    "GET": "fw-vm-get",
+    "HEAD": "fw-vm-get",
+    "POST": "fw-vm-rule-create",
+    "PUT": "fw-vm-options-update"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/vms/a%2Fb/a%2Fb/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/vms/x1/x1/x1/x1/rules/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "fw-vm-rule-update",
+    "DELETE": "fw-vm-rule-delete"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/vms/a%2Fb/a%2Fb/a%2Fb/a%2Fb/rules/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/firewall/vms/x1/x1/x1/x1/nic-firewall",
+   "allow": "PUT",
+   "entries": {
+    "PUT": "fw-vm-nic-firewall-update"
+   }
+  },
+  {
+   "path": "/api/v1/firewall/vms/a%2Fb/a%2Fb/a%2Fb/a%2Fb/nic-firewall",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/tenants",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "tenants-list",
+    "HEAD": "tenants-list",
+    "POST": "tenant-create"
+   }
+  },
+  {
+   "path": "/api/v1/tenants/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "tenant-get",
+    "HEAD": "tenant-get",
+    "PUT": "tenant-update",
+    "DELETE": "tenant-delete"
+   }
+  },
+  {
+   "path": "/api/v1/tenants/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/tenants/x1/users",
+   "allow": "GET, POST, DELETE, HEAD",
+   "entries": {
+    "GET": "tenant-users-list",
+    "HEAD": "tenant-users-list",
+    "POST": "tenant-user-add",
+    "DELETE": "tenant-user-remove"
+   }
+  },
+  {
+   "path": "/api/v1/tenants/a%2Fb/users",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdcs-list",
+    "HEAD": "vdcs-list"
+   }
+  },
+  {
+   "path": "/api/v1/admin/vdcs",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "admin-vdcs-list",
+    "HEAD": "admin-vdcs-list",
+    "POST": "admin-vdc-create"
+   }
+  },
+  {
+   "path": "/api/v1/admin/vdcs/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "admin-vdc-get",
+    "HEAD": "admin-vdc-get",
+    "PUT": "admin-vdc-update",
+    "DELETE": "admin-vdc-delete"
+   }
+  },
+  {
+   "path": "/api/v1/admin/vdcs/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/evpn-networks",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdc-evpn-networks",
+    "HEAD": "vdc-evpn-networks"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/evpn-networks",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "evpn-zones-list",
+    "HEAD": "evpn-zones-list",
+    "POST": "evpn-zone-create"
+   }
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "evpn-zone-get",
+    "HEAD": "evpn-zone-get",
+    "PUT": "evpn-zone-update",
+    "DELETE": "evpn-zone-delete"
+   }
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/connections/x1/storage-policies",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "storage-policies-list",
+    "HEAD": "storage-policies-list",
+    "POST": "storage-policy-create"
+   }
+  },
+  {
+   "path": "/api/v1/admin/connections/a%2Fb/storage-policies",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdc/moves",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdc-moves-list",
+    "HEAD": "vdc-moves-list"
+   }
+  },
+  {
+   "path": "/api/v1/vdc/moves/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "vdc-move-get",
+    "HEAD": "vdc-move-get"
+   }
+  },
+  {
+   "path": "/api/v1/vdc/moves/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/showback",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "admin-showback-report",
+    "HEAD": "admin-showback-report"
+   }
+  },
+  {
+   "path": "/api/v1/admin/showback/export",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "admin-showback-export",
+    "HEAD": "admin-showback-export"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/roles",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "rbac-roles-list",
+    "HEAD": "rbac-roles-list"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/roles/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "rbac-role-get",
+    "HEAD": "rbac-role-get"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/roles/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/rbac/permissions",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "rbac-permissions-list",
+    "HEAD": "rbac-permissions-list"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/assignments",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "rbac-assignments-list",
+    "HEAD": "rbac-assignments-list",
+    "POST": "rbac-assignment-create"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/assignments/x1",
+   "allow": "GET, PATCH, DELETE, HEAD",
+   "entries": {
+    "GET": "rbac-assignment-get",
+    "HEAD": "rbac-assignment-get",
+    "PATCH": "rbac-assignment-update",
+    "DELETE": "rbac-assignment-delete"
+   }
+  },
+  {
+   "path": "/api/v1/rbac/assignments/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/users",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "users-list",
+    "HEAD": "users-list",
+    "POST": "user-create"
+   }
+  },
+  {
+   "path": "/api/v1/users/x1",
+   "allow": "GET, PATCH, DELETE, HEAD",
+   "entries": {
+    "GET": "user-get",
+    "HEAD": "user-get",
+    "PATCH": "user-update",
+    "DELETE": "user-delete"
+   }
+  },
+  {
+   "path": "/api/v1/users/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/gpu/quota",
+   "allow": "PUT, GET, HEAD",
+   "entries": {
+    "GET": "vdc-gpu-quota-get",
+    "HEAD": "vdc-gpu-quota-get",
+    "PUT": "vdc-gpu-quota-update"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/gpu/quota",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/connections/x1/storage-policies/x1",
+   "allow": "PUT, DELETE",
+   "entries": {
+    "PUT": "storage-policy-update",
+    "DELETE": "storage-policy-delete"
+   }
+  },
+  {
+   "path": "/api/v1/admin/connections/a%2Fb/storage-policies/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/x1/members",
+   "allow": "POST, DELETE",
+   "entries": {
+    "POST": "evpn-zone-member-add",
+    "DELETE": "evpn-zone-member-remove"
+   }
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/a%2Fb/members",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/collisions/members",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/admin/evpn-zones/discover/members",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/vdcs/x1/evpn-networks/x1",
+   "allow": "PUT",
+   "entries": {
+    "PUT": "vdc-evpn-network-update"
+   }
+  },
+  {
+   "path": "/api/v1/vdcs/a%2Fb/evpn-networks/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/service-accounts",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "service-accounts-list",
+    "HEAD": "service-accounts-list",
+    "POST": "service-account-create"
+   }
+  },
+  {
+   "path": "/api/v1/service-accounts/x1",
+   "allow": "GET, PATCH, DELETE, HEAD",
+   "entries": {
+    "GET": "service-account-get",
+    "HEAD": "service-account-get",
+    "PATCH": "service-account-update",
+    "DELETE": "service-account-delete"
+   }
+  },
+  {
+   "path": "/api/v1/service-accounts/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/service-accounts/x1/tokens",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "service-account-tokens-list",
+    "HEAD": "service-account-tokens-list",
+    "POST": "service-account-token-create"
+   }
+  },
+  {
+   "path": "/api/v1/service-accounts/a%2Fb/tokens",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/service-accounts/x1/tokens/x1",
+   "allow": "DELETE",
+   "entries": {
+    "DELETE": "service-account-token-delete"
+   }
+  },
+  {
+   "path": "/api/v1/service-accounts/a%2Fb/tokens/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/service-accounts/x1/tokens/x1/rotate",
+   "allow": "POST",
+   "entries": {
+    "POST": "service-account-token-rotate"
+   }
+  },
+  {
+   "path": "/api/v1/service-accounts/a%2Fb/tokens/a%2Fb/rotate",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/auth/oidc/connections/x1",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "tenant-oidc-connection-get",
+    "HEAD": "tenant-oidc-connection-get",
+    "PUT": "tenant-oidc-connection-update",
+    "DELETE": "tenant-oidc-connection-delete"
+   }
+  },
+  {
+   "path": "/api/v1/auth/oidc/connections/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/templates/catalog",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "templates-catalog",
+    "HEAD": "templates-catalog"
+   }
+  },
+  {
+   "path": "/api/v1/templates/blueprints",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "templates-blueprints",
+    "HEAD": "templates-blueprints"
+   }
+  },
+  {
+   "path": "/api/v1/templates/blueprints/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "templates-blueprint-get",
+    "HEAD": "templates-blueprint-get"
+   }
+  },
+  {
+   "path": "/api/v1/templates/blueprints/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/templates/deploy",
+   "allow": "POST",
+   "entries": {
+    "POST": "template-deploy"
+   }
+  },
+  {
+   "path": "/api/v1/templates/deployments/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "template-deployment-get",
+    "HEAD": "template-deployment-get"
+   }
+  },
+  {
+   "path": "/api/v1/templates/deployments/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-clusters-list",
+    "HEAD": "k8s-clusters-list"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1",
+   "allow": "GET, DELETE, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-get",
+    "HEAD": "k8s-cluster-get",
+    "DELETE": "k8s-cluster-delete"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-provision-create"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/resources",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-resources",
+    "HEAD": "k8s-cluster-resources"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/resources",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/events",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-events",
+    "HEAD": "k8s-cluster-events"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/events",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/events",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/events",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/events",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/workers",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-workers-get",
+    "HEAD": "k8s-cluster-workers-get",
+    "POST": "k8s-cluster-workers"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/workers",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/workers",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/workers",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/workers",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/upgrade",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-upgrade-get",
+    "HEAD": "k8s-cluster-upgrade-get",
+    "POST": "k8s-cluster-upgrade"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/upgrade",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/actions",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-cluster-action"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/actions",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/actions",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/actions",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/actions",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/nodes/x1/cordon",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-node-cordon"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/nodes/a%2Fb/cordon",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/nodes/x1/cordon",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/nodes/x1/cordon",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/nodes/x1/cordon",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/nodes/x1/drain",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-node-drain"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/nodes/a%2Fb/drain",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/nodes/x1/drain",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/nodes/x1/drain",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/nodes/x1/drain",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/custom-resources",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-custom-resources",
+    "HEAD": "k8s-cluster-custom-resources"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/custom-resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/custom-resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/custom-resources",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/custom-resources",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/manifest",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-cluster-manifest-apply"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/manifest",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/manifest",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/manifest",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/manifest",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/namespaces",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-cluster-namespace-create"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/namespaces",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/namespaces",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/namespaces",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/namespaces",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/namespaces/x1",
+   "allow": "GET, PATCH, DELETE, HEAD",
+   "entries": {
+    "GET": "k8s-cluster-namespace-get",
+    "HEAD": "k8s-cluster-namespace-get",
+    "PATCH": "k8s-cluster-namespace-update",
+    "DELETE": "k8s-cluster-namespace-delete"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/namespaces/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/namespaces/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/namespaces/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/namespaces/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/pull-secrets",
+   "allow": "POST, DELETE",
+   "entries": {
+    "POST": "k8s-cluster-pull-secret",
+    "DELETE": "k8s-cluster-pull-secret-delete"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/pull-secrets",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/pull-secrets",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/pull-secrets",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/pull-secrets",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "k8s-helm-releases",
+    "HEAD": "k8s-helm-releases",
+    "POST": "k8s-helm-release-install"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-release-history",
+    "HEAD": "k8s-helm-release-history"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/revisions/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-release-revision",
+    "HEAD": "k8s-helm-release-revision"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/revisions/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/revisions/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/revisions/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/revisions/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/rollback",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-helm-rollback"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/rollback",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/rollback",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/rollback",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/rollback",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/uninstall",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-helm-uninstall"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/uninstall",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/uninstall",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/uninstall",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/uninstall",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/upgrade",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-helm-release-upgrade"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/upgrade",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/source",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-release-source",
+    "HEAD": "k8s-helm-release-source"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/source",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/source",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/source",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/source",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/proxmox",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-release-proxmox",
+    "HEAD": "k8s-helm-release-proxmox"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/proxmox",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/proxmox",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/proxmox",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/proxmox",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/releases/x1/x1/progress",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-release-progress",
+    "HEAD": "k8s-helm-release-progress"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/releases/a%2Fb/a%2Fb/progress",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/releases/x1/x1/progress",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/releases/x1/x1/progress",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/releases/x1/x1/progress",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/operations/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-operation",
+    "HEAD": "k8s-helm-operation"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/operations/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/operations/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/operations/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/operations/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/catalog/search",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-catalog-search",
+    "HEAD": "k8s-helm-catalog-search"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/catalog/search",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/catalog/search",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/catalog/search",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/catalog/search",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/catalog/package",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-helm-catalog-package",
+    "HEAD": "k8s-helm-catalog-package"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/catalog/package",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/catalog/package",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/catalog/package",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/catalog/package",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/helm/chart/inspect",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-helm-chart-inspect"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/helm/chart/inspect",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/helm/chart/inspect",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/helm/chart/inspect",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/helm/chart/inspect",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/gitops",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-gitops",
+    "HEAD": "k8s-gitops"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/gitops",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/gitops",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/gitops",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/gitops",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/gitops/x1/x1/x1",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "k8s-gitops-object",
+    "HEAD": "k8s-gitops-object",
+    "POST": "k8s-gitops-action"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/gitops/a%2Fb/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/gitops/x1/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/gitops/x1/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/gitops/x1/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/integrations",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-integrations",
+    "HEAD": "k8s-integrations"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/integrations",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/integrations",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/integrations",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/integrations",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/node-vms",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-node-vms",
+    "HEAD": "k8s-node-vms"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/node-vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/node-vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/node-vms",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/node-vms",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/certificates",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-certificates",
+    "HEAD": "k8s-certificates"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/certificates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/certificates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/certificates",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/certificates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/applications",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-applications",
+    "HEAD": "k8s-applications"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/applications",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/applications",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/applications",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/applications",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/vulnerabilities",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-vulnerabilities",
+    "HEAD": "k8s-vulnerabilities"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/vulnerabilities",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/vulnerabilities",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/vulnerabilities",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/vulnerabilities",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/vulnerabilities/x1/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-vulnerability-report",
+    "HEAD": "k8s-vulnerability-report"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/vulnerabilities/a%2Fb/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/vulnerabilities/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/vulnerabilities/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/vulnerabilities/x1/x1",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/costs",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-costs",
+    "HEAD": "k8s-costs"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/costs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/costs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/costs",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/costs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/traffic",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-traffic",
+    "HEAD": "k8s-traffic"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/traffic",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/traffic",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/traffic",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/traffic",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/traffic/policy",
+   "allow": "GET, POST, DELETE, HEAD",
+   "entries": {
+    "GET": "k8s-traffic-policy",
+    "HEAD": "k8s-traffic-policy",
+    "POST": "k8s-traffic-policy-apply",
+    "DELETE": "k8s-traffic-policy-remove"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/traffic/policy",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/traffic/policy",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/traffic/policy",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/traffic/policy",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/x1/costs/rates",
+   "allow": "GET, PUT, DELETE, HEAD",
+   "entries": {
+    "GET": "k8s-cost-rates",
+    "HEAD": "k8s-cost-rates",
+    "PUT": "k8s-cost-rates-save",
+    "DELETE": "k8s-cost-rates-reset"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/a%2Fb/costs/rates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/counts/costs/rates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/costs/rates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/validate/costs/rates",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries",
+   "allow": "GET, POST, HEAD",
+   "entries": {
+    "GET": "k8s-registries-list",
+    "HEAD": "k8s-registries-list",
+    "POST": "k8s-registry-create"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1",
+   "allow": "PATCH, DELETE",
+   "entries": {
+    "PATCH": "k8s-registry-update",
+    "DELETE": "k8s-registry-delete"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1/check",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-registry-check"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb/check",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1/repositories",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-registry-repositories",
+    "HEAD": "k8s-registry-repositories"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb/repositories",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1/tags",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-registry-tags",
+    "HEAD": "k8s-registry-tags"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb/tags",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1/pull-secrets",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-registry-pull-secrets",
+    "HEAD": "k8s-registry-pull-secrets"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb/pull-secrets",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/registries/x1/usage",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-registry-usage",
+    "HEAD": "k8s-registry-usage"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/registries/a%2Fb/usage",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/x1",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-get",
+    "HEAD": "k8s-provision-get"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/a%2Fb",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/x1/logs",
+   "allow": "GET, HEAD",
+   "entries": {
+    "GET": "k8s-provision-logs",
+    "HEAD": "k8s-provision-logs"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/a%2Fb/logs",
+   "allow": "",
+   "entries": {}
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/x1/register",
+   "allow": "POST",
+   "entries": {
+    "POST": "k8s-provision-register"
+   }
+  },
+  {
+   "path": "/api/v1/k8s/clusters/provision/a%2Fb/register",
+   "allow": "",
+   "entries": {}
+  }
+ ],
+ "hashes": [
+  {
+   "secret": "pxc_",
+   "prefix": null,
+   "hash": "d647ec0bc1d3c277eec3487926368ed442df386a6afd78caff719f2c37a85cc5"
+  },
+  {
+   "secret": "pxc_1234567",
+   "prefix": null,
+   "hash": "ba3cd59c6c25d08a41119f8425b81d14cf1a01561043303615167664f2d278c3"
+  },
+  {
+   "secret": "pxc_12345678",
+   "prefix": "pxc_12345678",
+   "hash": "aba028269faed3b911d44f3ea7d0dafc9739286f208a838ce839ecf8d91faa04"
+  },
+  {
+   "secret": "pxc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "prefix": "pxc_aaaaaaaa",
+   "hash": "443efdd2e4d1e6197a3caddddce3324a7183c75966bb48c55d5f623a4081dcc4"
+  },
+  {
+   "secret": "pxc_AbCd-_90é",
+   "prefix": "pxc_AbCd-_90",
+   "hash": "39b7e36998987e3d354e2a45649f3f7c099203b9c06d527064e52cbe017cb2bb"
+  },
+  {
+   "secret": "Pxc_123456789",
+   "prefix": null,
+   "hash": "a75b12dd90bf2d6e8c663be4974031fcace8f078cb913d65aaf08818c0dd67bb"
+  }
+ ]
+}
