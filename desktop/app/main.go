@@ -47,6 +47,7 @@ var native = []page{
 	{id: "jobs", title: "Backup jobs", view: (*App).jobs},
 	{id: "connections", title: "Connections", view: (*App).connections},
 	{id: "users", title: "Users", view: (*App).users},
+	{id: "roles", title: "Rights", view: (*App).kinds},
 	{id: "audit", title: "Audit log", view: (*App).audit},
 }
 
@@ -56,7 +57,7 @@ var old = []page{
 	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
 	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
-	{title: "Roles", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
+	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 
 func (a *App) openPage(title, path string) {

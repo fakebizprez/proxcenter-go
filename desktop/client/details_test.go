@@ -109,6 +109,44 @@ func TestCreate(t *testing.T) {
 	}
 }
 
+func TestRoles(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx := t.Context()
+	rights, err := c.Rights(ctx)
+	if err != nil || len(rights) < 70 || rights[0].Category == "" {
+		t.Fatalf("%d rights %v", len(rights), err)
+	}
+	find := func(name string) *Role {
+		all, err := c.Roles(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := slices.IndexFunc(all, func(r Role) bool { return r.Name == name }); i >= 0 {
+			return &all[i]
+		}
+		return nil
+	}
+	if err := c.SaveRole(ctx, "", "Watcher", "looks", []string{"vm.view"}); err != nil {
+		t.Fatal(err)
+	}
+	r := find("Watcher")
+	if r == nil || r.System || r.Description != "looks" || len(r.Rights) != 1 || r.Rights[0].ID != "vm.view" {
+		t.Fatalf("role %+v", r)
+	}
+	if err := c.SaveRole(ctx, r.ID, "Watcher", "", []string{"node.view", "vm.view"}); err != nil {
+		t.Error(err)
+	}
+	if r = find("Watcher"); r == nil || r.Description != "" || len(r.Rights) != 2 {
+		t.Errorf("changed %+v", r)
+	}
+	if err := c.DeleteRole(ctx, r.ID); err != nil || find("Watcher") != nil {
+		t.Errorf("delete %v", err)
+	}
+	if i := find("Operator"); i == nil || c.SaveRole(ctx, i.ID, "Operator", "", nil) == nil {
+		t.Errorf("a built-in role was changed: %+v", i)
+	}
+}
+
 func TestJobs(t *testing.T) {
 	c, pve, id := signedIn(t)
 	ctx := t.Context()
