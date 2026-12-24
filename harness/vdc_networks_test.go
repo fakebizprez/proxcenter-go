@@ -290,6 +290,8 @@ func vdcEVPNNetworks() []Step {
 		post("the platform needs a subnet", "acme", obj{"displayName": "odd"}, 400).tnBefore(tnSQL(`UPDATE sdn_evpn_zones SET vni_end = 7009`, `DELETE FROM vdc_quotas`, `UPDATE vdcs SET edge_model = 'platform' WHERE id = 'v-near'`)),
 		put("carry on two vDCs", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-acme", 5, "v-near"}}, 200).tnBefore(tnFirewall("aa000001")),
 		tnSend("change the name servers of a shared network", "acme", "PUT", vnets+"/shared", obj{"description": "Here", "subnet": obj{"dnsServers": "9.9.9.9"}}, 200),
+		tnSend("change the name servers with a grant on one of the connections", "acme-else", "PUT", vnets+"/shared", obj{"subnet": obj{"dnsServers": "9.9.9.9"}}, 200).tnBefore(tnSQL(`UPDATE rbac_user_roles SET scope_target = 'c-two' WHERE id = 'g4'`)).
+			tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1),
 		put("carry on one vDC", "acme", "tn1", obj{"vdcIds": list{"v-near"}}, 200),
 		put("carry on no vDC", "acme", "tn1", obj{"vdcIds": list{}}, 400),
 		put("carry on a vDC outside the zone", "acme", "tn1", obj{"vdcIds": list{"v-near", "v-alone"}}, 400),
@@ -299,7 +301,7 @@ func vdcEVPNNetworks() []Step {
 		put("carry as a visitor", "", "tn1", obj{"vdcIds": list{}}, 401),
 		put("carry without the permission", "nobody", "tn1", obj{"vdcIds": list{}}, 403),
 		put("carry as another tenant", "other", "tn1", obj{"vdcIds": list{}}, 404),
-		put("carry with a grant on another connection", "acme-else", "tn1", obj{"vdcIds": list{"v-near"}}, 200).tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1),
+		put("carry with a grant on another connection", "acme-else", "tn1", obj{"vdcIds": list{"v-near"}}, 200).tnBefore(tnSQL(`UPDATE rbac_user_roles SET scope_target = 'not-used' WHERE id = 'g4'`)).tnBut("status", tnRule1, "body", tnRule1, "database", tnRule1),
 		put("the guests of a vDC still use the network", "acme", "tn1", obj{"vdcIds": list{"v-acme"}}, 409).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=aa000001"})),
 		tnSend("delete a shared network in use", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 409),
 		tnSend("delete a shared network from one vDC", "acme", "DELETE", vnets+"/shared", nil, 200).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"})),

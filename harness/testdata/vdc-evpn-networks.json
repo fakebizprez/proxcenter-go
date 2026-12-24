@@ -1528,7 +1528,7 @@
     "displayName": "wide",
     "firewall": true,
     "id": "<uuid 1 of \"add a network\">",
-    "pveName": "vbf25cb6",
+    "pveName": "v5c94df9",
     "subnet": null,
     "tag": 7003,
     "tenantNetwork": {
@@ -1814,7 +1814,7 @@
     "displayName": "local",
     "firewall": true,
     "id": "<uuid 1 of \"add a network with a subnet\">",
-    "pveName": "vd48e683",
+    "pveName": "v7c42cf5",
     "subnet": {
      "cidr": "10.7.0.0/24",
      "createdAt": "<time, 3 decimals, zone \"Z\">",
@@ -3231,6 +3231,91 @@
   "ssh": [],
   "status": 200,
   "step": "change the name servers of a shared network"
+ },
+ {
+  "body": {
+   "data": {
+    "bridge": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "description": "Here",
+    "displayName": "shared",
+    "firewall": true,
+    "id": "n1",
+    "pveName": "aa000001",
+    "subnet": {
+     "cidr": "10.0.3.0/24",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "dnsServers": [
+      "9.9.9.9"
+     ],
+     "gateway": "10.0.3.1",
+     "id": "sn2",
+     "ipamEnabled": true,
+     "vnetId": "n1"
+    },
+    "tag": 7001,
+    "tenantNetwork": {
+     "id": "tn1",
+     "name": "shared",
+     "shared": true
+    },
+    "type": "vxlan",
+    "vdcId": "v-acme",
+    "zoneName": "evz"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "vnet": "shared"
+       },
+       "query": {},
+       "request": {
+        "subnet": {
+         "dnsServers": "9.9.9.9"
+        }
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets/shared"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change the name servers with a grant on one of the connections\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "shared",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme-else@example.test",
+      "user_id": "acme-else"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change the name servers with a grant on one of the connections"
  },
  {
   "body": {

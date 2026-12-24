@@ -489,11 +489,38 @@ func changeVNet(c *api.Call) error {
 	fields, _ := o["subnet"].(map[string]any)
 	servers, setServers := nameServers(fields["dnsServers"])
 
-	n, err := changes(c).change(p, c.Param("vnet"), description, firewall, servers, setServers)
+	w := changes(c)
+	if setServers {
+		if err := mayChangeEverywhere(c, w, p, c.Param("vnet")); err != nil {
+			return err
+		}
+	}
+	n, err := w.change(p, c.Param("vnet"), description, firewall, servers, setServers)
 	if err != nil {
 		return mapped(err, changeStatus)
 	}
 	return c.JSON(http.StatusOK, data{n.full()})
+}
+
+// mayChangeEverywhere checks the right to change a network in each vDC that
+// shares it: they all have the same name servers. Node checks only the vDC in
+// the path.
+func mayChangeEverywhere(c *api.Call, w networks, p place, ref string) error {
+	n, err := w.find(p.vdc, ref)
+	if err != nil || n == nil || n.network == nil || !n.network.Shared {
+		return err
+	}
+	rows, err := w.DB.Query(w.ctx, `SELECT vdc_id FROM tenant_network_members WHERE tenant_network_id = $1 AND vdc_id <> $2`, n.network.ID, p.vdc)
+	if err != nil {
+		return err
+	}
+	others, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	for _, id := range others {
+		if _, err := may(c, "sdn.vnet.edit", id, ""); err != nil {
+			return err
+		}
+	}
+	return err
 }
 
 func (w networks) change(at place, ref string, description *string, firewall *bool, servers *string, setServers bool) (*vnet, error) {
