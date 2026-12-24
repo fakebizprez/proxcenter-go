@@ -826,7 +826,7 @@ func (k *kubeView) importing(open *ui.Signal[bool]) {
 			ui.PrimaryButton("See what changes").OnClick(func() {
 				yaml, namespace := st.Buffer.String(), namespace.Peek()
 				k.try(func(ctx context.Context, c *client.Client, try bool) ([]client.Applied, error) {
-					return c.Import(ctx, k.id, namespace, yaml, try)
+					return c.ImportYAML(ctx, k.id, namespace, yaml, try)
 				}, next, problem)
 			})
 		})

@@ -3,15 +3,9 @@ package servertest
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha1"
-	"encoding/base32"
-	"encoding/binary"
-	"fmt"
 	"log/slog"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -27,13 +21,13 @@ const SetupToken = "setup-token"
 // for and without users.
 func Start(t testing.TB) *httptest.Server {
 	t.Helper()
-	out, _ := StartWithDatabase(t)
+	out, _ := StartDB(t)
 	return out
 }
 
-// StartWithDatabase also returns the database, for what only the closed
-// orchestrator writes there.
-func StartWithDatabase(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
+// StartDB is Start, and returns the database too, for what a test cannot make
+// through the server.
+func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String(), "APP_URL": "https://" + out.Listener.Addr().String()}
@@ -52,14 +46,4 @@ func StartWithDatabase(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	out.StartTLS()
 	t.Cleanup(func() { out.CloseClientConnections(); out.Close(); cancel(); wait(); s.Close() })
 	return out, db
-}
-
-// Code is what an authenticator app shows for a secret, some steps of half a
-// minute from now. The server takes each only once, and one step off at most.
-func Code(secret string, steps int64) string {
-	key, _ := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
-	mac := hmac.New(sha1.New, key)
-	_ = binary.Write(mac, binary.BigEndian, time.Now().Unix()/30+steps)
-	sum := mac.Sum(nil)
-	return fmt.Sprintf("%06d", binary.BigEndian.Uint32(sum[sum[len(sum)-1]&0xf:])&0x7fffffff%1000000)
 }

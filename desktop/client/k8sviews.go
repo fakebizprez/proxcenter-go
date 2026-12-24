@@ -252,8 +252,8 @@ type PodUse struct {
 	Value     float64 `json:"value"`
 }
 
-// Busiest lists the pods that use the most: processors, and bytes of memory.
-func (c *Client) Busiest(ctx context.Context, cluster string) (cpu, memory []PodUse, err error) {
+// BusiestPods lists the pods that use the most: processors, and bytes of memory.
+func (c *Client) BusiestPods(ctx context.Context, cluster string) (cpu, memory []PodUse, err error) {
 	a, err := kubeGet[struct {
 		CPU, Memory []PodUse
 		Error       string

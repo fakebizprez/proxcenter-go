@@ -100,13 +100,13 @@ func TestKubeChanges(t *testing.T) {
 	}
 
 	text := "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: extra}\ndata: {a: b}\n---\napiVersion: v1\nkind: Nothing\nmetadata: {name: x}\n"
-	if got, err = c.Import(ctx, id, "shop", text, true); err != nil || len(got) != 2 || got[0].Action != "create" || got[0].Namespace != "shop" || got[1].Problem() == "" {
+	if got, err = c.ImportYAML(ctx, id, "shop", text, true); err != nil || len(got) != 2 || got[0].Action != "create" || got[0].Namespace != "shop" || got[1].Problem() == "" {
 		t.Errorf("an import would do %+v %v", got, err)
 	}
-	if got, err = c.Import(ctx, id, "shop", text, false); err != nil || got[0].Action != "create" || kube.Object("/api/v1/namespaces/shop/configmaps/extra") == "" {
+	if got, err = c.ImportYAML(ctx, id, "shop", text, false); err != nil || got[0].Action != "create" || kube.Object("/api/v1/namespaces/shop/configmaps/extra") == "" {
 		t.Errorf("an import did %+v %v", got, err)
 	}
-	_, err = c.Import(ctx, id, "shop", "x: 1", true)
+	_, err = c.ImportYAML(ctx, id, "shop", "x: 1", true)
 	refused(t, err, "no Kubernetes object")
 
 	// Daily work.

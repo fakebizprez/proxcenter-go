@@ -39,6 +39,7 @@ type window struct {
 	t               *testing.T
 	opened, screens []string
 	shell           chan io.ReadWriteCloser
+	file            []byte // what was saved last
 	app             *App
 	signIn          func(address string, arrived func(string) bool, done func(string))
 }
@@ -52,17 +53,18 @@ func open(t *testing.T, vault Vault) *window {
 	}, OpenScreen: func(title string, _ func(context.Context) (io.ReadWriteCloser, string, error)) error {
 		w.screens = append(w.screens, title)
 		return nil
-	}, CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
-		w.shell <- shell
-		return nil
-	}, OpenPage: func(p Page) error {
-		if len(p.Cookies) == 0 || p.Fingerprint == "" {
-			return errors.New("the page would not sign in")
-		}
-		w.opened = append(w.opened, p.Address)
-		return nil
-	}})
-	w.Tester = ui.NewTester(w.app.View, 1100, 700)
+	}, SaveFile: func(_ string, content []byte) (bool, error) { w.file = content; return true, nil }, OpenFile: func() (string, []byte, error) { return "saved.json", w.file, nil },
+		CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
+			w.shell <- shell
+			return nil
+		}, OpenPage: func(p Page) error {
+			if len(p.Cookies) == 0 || p.Fingerprint == "" {
+				return errors.New("the page would not sign in")
+			}
+			w.opened = append(w.opened, p.Address)
+			return nil
+		}})
+	w.Tester = ui.NewTester(w.app.View, 1100, 1200) // as high as the sidebar, because only what is in view can be clicked
 	t.Cleanup(w.Close)
 	return w
 }
@@ -472,6 +474,7 @@ func TestApp(t *testing.T) {
 	w.picture("images")
 	w.click("Search images")
 	w.fill("Search images", " 13")
+	w.until("Debian 13 (Trixie)", true)
 	w.click("Debian 13 (Trixie)")
 	w.click("Make a guest")
 	w.until("Give a password", false)

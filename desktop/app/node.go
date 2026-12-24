@@ -18,6 +18,7 @@ func (a *App) node(h host, back func()) {
 	now := ui.NewMemoFunc(func() *host { return pick(hostsOf(a.inventory.Get()), host.key, h.key()) }, nil)
 	down := func() bool { n := now.Get(); return n == nil || n.Status != "online" }
 	stopping := ui.NewSignal("") // reboot or shutdown
+	emptying := ui.NewSignal(false)
 	q := questions()
 	rest := load(a, 0, func(ctx context.Context, c *client.Client) ([]bool, error) {
 		on, err := c.Resting(ctx, h.cluster, h.Name)
@@ -53,13 +54,15 @@ func (a *App) node(h host, back func()) {
 				a.change(done, func(ctx context.Context, c *client.Client) error { return c.Rest(ctx, h.cluster, h.Name, on) }, rest.again)
 			})
 		})
+		ui.Button("Empty it").Disabled(down).OnClick(func() { emptying.Set(true) })
 		ui.Button("Restart").Disabled(down).OnClick(func() { stopping.Set("reboot") })
 		ui.Button("Shut down").Disabled(down).OnClick(func() { stopping.Set("shutdown") })
 	})
 	a.stopping(h, stopping)
+	a.emptying(h, emptying)
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Updates", "Network", "Disks", "Log").Style(s.Padding(0, 12))
-	ui.TabPanels(tab, func() { a.updates(h) }, func() { a.cards(h) }, func() { a.disks(h) }, func() { a.log(h) }).Style(s.Grow(1), s.Align(s.Stretch))
+	ui.Tabs(tab, "Updates", "Load", "Network", "Disks", "Log").Style(s.Padding(0, 12))
+	ui.TabPanels(tab, func() { a.updates(h) }, func() { a.curves(func() client.Ref { return client.Ref{Cluster: h.cluster, Node: h.Name} }) }, func() { a.cards(h) }, func() { a.disks(h) }, func() { a.log(h) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 // stopping is the dialog that restarts a node or shuts it down. Its name must be

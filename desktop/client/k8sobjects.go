@@ -205,9 +205,9 @@ func (c *Client) Apply(ctx context.Context, r KubeRef, yaml string, try bool) ([
 	return c.apply(ctx, r.Cluster, map[string]any{"yaml": yaml, "mode": "edit", "dryRun": try, "expect": expect})
 }
 
-// Import writes the objects of a text, new ones and others. Those without a
+// ImportYAML writes the objects of a text, new ones and others. Those without a
 // namespace go to the one given.
-func (c *Client) Import(ctx context.Context, cluster, namespace, yaml string, try bool) ([]Applied, error) {
+func (c *Client) ImportYAML(ctx context.Context, cluster, namespace, yaml string, try bool) ([]Applied, error) {
 	return c.apply(ctx, cluster, map[string]any{"yaml": yaml, "mode": "import", "dryRun": try, "namespace": namespace})
 }
 

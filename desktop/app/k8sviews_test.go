@@ -14,7 +14,7 @@ import (
 // kubeFull opens a cluster that ProxCenter made, with everything in it.
 func kubeFull(t *testing.T) (*window, *servertest.Kube, string) {
 	t.Helper()
-	server, db := servertest.StartWithDatabase(t)
+	server, db := servertest.StartDB(t)
 	w, kube := kubeOn(t, server.URL)
 	kube.AddOns()
 	id := w.opens(kube)

@@ -48,8 +48,8 @@ func named(words map[string]string, code string) string { return cmp.Or(words[co
 
 var healths = map[string]string{"healthy": "Runs well", "degraded": "Partly down", "unhealthy": "Down", "idle": "Does not run", "progressing": "At work", "suspended": "Paused", "missing": "Not there", "unknown": "Not known", "none": "–"}
 
-// sources say what ties the workloads of an application together.
-var sources = map[string]string{"argocd": "Argo CD", "flux": "Flux", "helm": "Helm", "label": "a label", "ungrouped": "its name"}
+// tiedBy say what ties the workloads of an application together.
+var tiedBy = map[string]string{"argocd": "Argo CD", "flux": "Flux", "helm": "Helm", "label": "a label", "ungrouped": "its name"}
 
 func (k *kubeView) applications() {
 	l := load(k.a, objectsEvery, func(ctx context.Context, c *client.Client) ([]client.Application, error) {
@@ -75,7 +75,7 @@ func (k *kubeView) applications() {
 	})
 	l.shows("No applications.")
 	ui.Table(shown, key, []ui.TableColumn{{Title: "Application", MinWidth: 160}, {Title: "State", Width: 120}, {Title: "Pods", Width: 90}, {Title: "Version", Width: 130}, {Title: "Namespaces", MinWidth: 150}, {Title: "Known from", Width: 110}}, func(v client.Application, col int) {
-		t := ui.Text([...]string{v.Name, named(healths, v.Health), fmt.Sprintf("%d of %d", v.Ready, v.Desired), strings.Join(v.Versions, ", "), places(v), named(sources, v.Source)}[col]).Style(single)
+		t := ui.Text([...]string{v.Name, named(healths, v.Health), fmt.Sprintf("%d of %d", v.Ready, v.Desired), strings.Join(v.Versions, ", "), places(v), named(tiedBy, v.Source)}[col]).Style(single)
 		if col == 1 && (v.Health == "unhealthy" || v.Health == "degraded") {
 			t.Style(warning)
 		}
@@ -389,7 +389,7 @@ func (k *kubeView) use() {
 	nodes := load(k.a, objectsEvery, func(ctx context.Context, c *client.Client) ([]client.NodeUse, error) { return c.NodesUse(ctx, k.id) })
 	type busy struct{ cpu, memory []client.PodUse }
 	pods := just(k.a, time.Minute, func(ctx context.Context, c *client.Client) (busy, error) {
-		cpu, memory, err := c.Busiest(ctx, k.id)
+		cpu, memory, err := c.BusiestPods(ctx, k.id)
 		return busy{cpu, memory}, err
 	})
 	choosing := ui.NewSignal(false)

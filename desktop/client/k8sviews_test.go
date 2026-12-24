@@ -13,7 +13,7 @@ func withAddOns(t *testing.T) (*Client, *servertest.Kube, string) {
 	t.Helper()
 	kube := servertest.NewKube(t)
 	kube.AddOns()
-	s, db := servertest.StartWithDatabase(t)
+	s, db := servertest.StartDB(t)
 	c, ctx := trusted(t, s), t.Context()
 	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestKubeUse(t *testing.T) {
 	if err != nil || len(nodes) != 1 || nodes[0].Name != "cp-1" || nodes[0].CPU != 3500 || nodes[0].CPUTotal != 4000 || nodes[0].Memory != 2<<30 {
 		t.Errorf("nodes: %+v %v", nodes, err)
 	}
-	cpu, memory, err := c.Busiest(ctx, id)
+	cpu, memory, err := c.BusiestPods(ctx, id)
 	if err != nil || len(cpu) != 2 || cpu[0] != (PodUse{"shop", "web-2-a", 0.25}) || len(memory) != 1 || memory[0].Value != 128<<20 {
 		t.Errorf("busiest: %+v %+v %v", cpu, memory, err)
 	}
@@ -179,7 +179,7 @@ func TestKubeWithoutAddOns(t *testing.T) {
 	}
 	_, err := c.NodesUse(ctx, id)
 	refused(t, err, "It needs the metrics server.")
-	_, _, err = c.Busiest(ctx, id)
+	_, _, err = c.BusiestPods(ctx, id)
 	refused(t, err, "No Prometheus was found")
 	_, err = c.Usage(ctx, KubeRef{Cluster: id, Kind: "pod", Namespace: "shop", Name: "web-2-a"}, "1h")
 	refused(t, err, "No Prometheus was found")
