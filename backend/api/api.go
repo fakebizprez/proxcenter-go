@@ -175,6 +175,10 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 		public = public || route.Public != ""
 		allowed = append(allowed, method)
 		handlers[method] = k.handler(route)
+		if route.Token == "" && route.Public == "" {
+			// A token may have other methods of the path, and learns which.
+			handlers[method] = apitoken.Methods(handlers[method])
+		}
 		if method == http.MethodGet {
 			allowed = append(allowed, http.MethodHead)
 			handlers[http.MethodHead] = handlers[method]
