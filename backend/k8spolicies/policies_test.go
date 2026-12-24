@@ -63,28 +63,28 @@ func TestApply(t *testing.T) {
 		return `{"metadata":{"name":"` + name + `","labels":{` + labels + `}}}`
 	}
 	const mine = `"app.kubernetes.io/managed-by":"proxcenter","proxcenter.io/policy-rule":`
-	s.Put(t, policies+"/pxc-disallow-latest", of("pxc-disallow-latest", mine+`"disallow-latest"`), policies+"/copy", of("copy", mine+`"disallow-latest"`),
-		policies+"/pxc-required-labels", of("pxc-required-labels", ""))
+	s.Put(t, Path+"/pxc-disallow-latest", of("pxc-disallow-latest", mine+`"disallow-latest"`), Path+"/copy", of("copy", mine+`"disallow-latest"`),
+		Path+"/pxc-required-labels", of("pxc-required-labels", ""))
 	want, _ := parse(t, `{"rules":{"pod-security":{"enabled":true,"mode":"Enforce"}}}`)
 
 	want.FailClosed = true
 	var refused *Refused
-	if err := Apply(t.Context(), k, cl, want, "root", Exposure{}); !errors.As(err, &refused) || refused.Code != "fail_closed_needs_replicas" {
+	if _, _, err := Apply(t.Context(), k, cl, want, "root", Exposure{}); !errors.As(err, &refused) || refused.Code != "fail_closed_needs_replicas" {
 		t.Fatal(err)
 	}
 	want.FailClosed = false
-	s.Refuse("PATCH "+policies+"/pxc-pod-security", http.StatusForbidden)
-	if err := Apply(t.Context(), k, cl, want, "root", Exposure{}); !errors.As(err, &refused) || k8s.Code(err) != k8s.Forbidden {
+	s.Refuse("PATCH "+Path+"/pxc-pod-security", http.StatusForbidden)
+	if _, _, err := Apply(t.Context(), k, cl, want, "root", Exposure{}); !errors.As(err, &refused) || k8s.Code(err) != k8s.Forbidden {
 		t.Fatal(err)
 	}
 	if have, err := Load(t.Context(), k.DB, &cl.Row); err != nil || have.Rules["pod-security"].Enabled {
 		t.Fatalf("stored although refused: %v, %v", have, err)
 	}
-	s.Refuse("PATCH "+policies+"/pxc-pod-security", 0)
-	if err := Apply(t.Context(), k, cl, want, "root", Exposure{}); err != nil {
+	s.Refuse("PATCH "+Path+"/pxc-pod-security", 0)
+	if _, _, err := Apply(t.Context(), k, cl, want, "root", Exposure{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.Paths(policies); !slices.Contains(got, policies+"/copy") || !slices.Contains(got, policies+"/pxc-required-labels") || slices.Contains(got, policies+"/pxc-disallow-latest") {
+	if got := s.Paths(Path); !slices.Contains(got, Path+"/copy") || !slices.Contains(got, Path+"/pxc-required-labels") || slices.Contains(got, Path+"/pxc-disallow-latest") {
 		t.Errorf("left: %q", got)
 	}
 	if have, err := Load(t.Context(), k.DB, &cl.Row); err != nil || have.Rules["pod-security"].Mode != Enforce {
