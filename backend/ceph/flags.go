@@ -147,13 +147,26 @@ func noOSDs() error {
 	return coded(http.StatusConflict, "no_osds", "This node hosts no Ceph OSD", nil)
 }
 
-func setNoout(r *request) error {
+// flagged is nodeFlags for a change: there must be a host in Ceph to flag. Its
+// name comes from Ceph, and goes into a command.
+func (r *request) flagged(on bool) (*nodeFlags, error) {
 	n, err := r.nodeFlags()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if n.Host == nil || len(n.OSDs) == 0 {
-		return noOSDs()
+	if n.Host == nil || on && len(n.OSDs) == 0 {
+		return nil, noOSDs()
+	}
+	if _, err := nodessh.NodeName(*n.Host); err != nil {
+		return nil, bad("Invalid CRUSH host name")
+	}
+	return n, nil
+}
+
+func setNoout(r *request) error {
+	n, err := r.flagged(true)
+	if err != nil {
+		return err
 	}
 	o, err := r.body()
 	if err != nil {
@@ -173,12 +186,9 @@ func setNoout(r *request) error {
 }
 
 func clearNoout(r *request) error {
-	n, err := r.nodeFlags()
+	n, err := r.flagged(false)
 	if err != nil {
 		return err
-	}
-	if n.Host == nil {
-		return noOSDs()
 	}
 	force := r.query("force") == "1"
 	down, names := []int{}, []string{}
@@ -194,11 +204,7 @@ func clearNoout(r *request) error {
 }
 
 func (r *request) runGroupFlag(n *nodeFlags, on bool, more Row) error {
-	host, err := nodessh.NodeName(*n.Host)
-	if err != nil {
-		return bad("Invalid CRUSH host name")
-	}
-	command := groupFlag("noout", host, on)
+	command := groupFlag("noout", *n.Host, on)
 	result, err := r.command(n.via, nodessh.OpCephFlag, nodessh.AsRoot(command))
 	if err != nil {
 		return err
@@ -207,6 +213,6 @@ func (r *request) runGroupFlag(n *nodeFlags, on bool, more Row) error {
 		r.Log.Error("ceph: a flag was not set", "connection", r.id, "node", r.node, "error", result.Error)
 		return &api.Refusal{Status: http.StatusInternalServerError, Body: Row{"error": "The Ceph command failed on the node", "hint": byHand(command)}}
 	}
-	more["success"], more["crushHost"], more["osds"], more["output"] = true, host, n.ids, result.Output
+	more["success"], more["crushHost"], more["osds"], more["output"] = true, *n.Host, n.ids, result.Output
 	return r.JSON(http.StatusOK, more)
 }

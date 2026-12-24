@@ -94,11 +94,16 @@ func service(r *request) error {
 		return bad("Invalid service name: expected mon.<id>, mgr.<id>, mds.<id> or osd.<n>")
 	}
 	force := o["force"] == true
+	numbered := parts[1] == "osd" && digits.MatchString(parts[2])
+	id, err := strconv.ParseInt(parts[2], 10, 32)
+	if numbered && err != nil { // too large a number, about which Ceph cannot be asked
+		return bad("Invalid OSD id")
+	}
 	if err := r.load(); err != nil {
 		return err
 	}
-	if id, err := strconv.Atoi(parts[2]); action != "start" && parts[1] == "osd" && err == nil && !force {
-		if v := r.mayAct(r.near(r.try("/cluster/status"), r.node), id, "stop"); !v.OK {
+	if action != "start" && numbered && !force {
+		if v := r.mayAct(r.near(r.try("/cluster/status"), r.node), int(id), "stop"); !v.OK {
 			why := noVerdict
 			if v.known() {
 				why = "Stopping " + name + " is not safe right now"
