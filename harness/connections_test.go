@@ -136,6 +136,8 @@ func connectionsCreate() []Step {
 	)
 }
 
+const cnMember = "Node sends the password on to the address a member of the pool names. Go does not, because a member could name any, and refuses the connection."
+
 func connectionsCreateOthers() []Step {
 	steps := cnStage()
 	host := func(kind string, more obj) obj {
@@ -181,7 +183,7 @@ func connectionsCreateOthers() []Step {
 		post("a Xen Orchestra that cannot be reached", xen(obj{"baseUrl": "https://127.0.0.1:1"}), 400),
 		post("an XCP-ng pool", xen(obj{"subType": "xapi"}), 201),
 		post("an XCP-ng pool by its name", xen(obj{"subType": "xapi", "baseUrl": "127.0.0.1:1"}), 400),
-		post("a member of an XCP-ng pool", xen(obj{"subType": "xapi", "baseUrl": "{{xen}}/slave"}), 201),
+		post("a member of an XCP-ng pool", xen(obj{"subType": "xapi", "baseUrl": "{{xen}}/slave"}), 201).tnBut("status", cnMember, "body", cnMember, "database", cnMember, "xen", cnMember),
 		post("an XCP-ng pool with a wrong password", xen(obj{"subType": "xapi", "vmwarePassword": "nope"}), 400),
 		post("an XCP-ng pool behind a broken proxy", xen(obj{"subType": "xapi", "baseUrl": "{{xen}}/broken"}), 400),
 		post("an XCP-ng pool that shows no hosts", xen(obj{"subType": "xapi", "baseUrl": "{{xen}}/forbidden"}), 400),
@@ -193,7 +195,7 @@ func connectionsCreateOthers() []Step {
 		post("a cluster without encryption", verified("pve", obj{"baseUrl": "http://127.0.0.1:1"}), 400),
 		post("a backup server with an unknown certificate", verified("pbs", nil), 409),
 		post("a backup server with a confirmed certificate", verified("pbs", obj{"tlsConfirmFingerprint": "{{print}}"}), 201),
-		tnGet("list them", "admin", cnConns, 200),
+		tnGet("list them", "admin", cnConns, 200).tnBut("body.data", "The refused member of the pool is not in it, so the others move up. connections-list compares the list."),
 	)
 }
 

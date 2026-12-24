@@ -216,6 +216,10 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 // place has moved. Remove it when the path moves too.
 func (k *Kit) KeepInNode(path string) { k.front.KeepInNode(path) }
 
+// Prefer has the paths below a prefix that ends with / go before those with a
+// parameter in its place. Call it before the paths below it.
+func (k *Kit) Prefer(prefix string) { k.front.Prefer(prefix) }
+
 // handler puts the checks in the order Node has them: keys, cookie or token,
 // audit, session, and then the route.
 func (k *Kit) handler(route Route) http.Handler {

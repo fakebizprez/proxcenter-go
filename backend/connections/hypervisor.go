@@ -145,21 +145,15 @@ type fault struct {
 func (f *fault) Error() string { return strings.Join(append([]string{f.code}, f.data...), " ") }
 
 func (x xen) pool(ctx context.Context, client *http.Client) error {
+	// Another member of the pool refuses, and says where the master is. The
+	// password does not go there: a member could name any address.
 	base := poolURL(x.baseURL)
-	login := func() (session string, err error) {
-		result, err := call(ctx, client, base, 1, "session.login_with_password", x.user, x.password, "2.0", "proxcenter")
-		if err == nil {
-			err = json.Unmarshal(result, &session)
-		}
-		return session, err
-	}
-	session, err := login()
-	// Another member of the pool says where the master is.
-	if f := (*fault)(nil); errors.As(err, &f) && f.code == "HOST_IS_SLAVE" && len(f.data) > 0 && f.data[0] != "" {
-		base = poolURL(f.data[0])
-		session, err = login()
-	}
+	result, err := call(ctx, client, base, 1, "session.login_with_password", x.user, x.password, "2.0", "proxcenter")
 	if err != nil {
+		return err
+	}
+	var session string
+	if err := json.Unmarshal(result, &session); err != nil {
 		return err
 	}
 	_, err = call(ctx, client, base, 2, "host.get_all_records", session)

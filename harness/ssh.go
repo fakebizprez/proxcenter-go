@@ -29,14 +29,6 @@ type SSH struct {
 	anyOrder bool
 }
 
-// AnyOrder sorts the commands of each step, for a route that runs several at
-// the same time.
-func (s *SSH) AnyOrder() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.anyOrder = true
-}
-
 func newSSH(t testing.TB) *SSH {
 	t.Helper()
 	seed := sha256.Sum256([]byte("harness host key"))
@@ -82,6 +74,14 @@ func (s *SSH) ReplyWith(reply func(command string) SSHReply) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reply = reply
+}
+
+// AnyOrder sorts the commands of each step, for a route that sends several at
+// the same time.
+func (s *SSH) AnyOrder() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.anyOrder = true
 }
 
 // Answer sets the output of a command.

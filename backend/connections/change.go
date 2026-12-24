@@ -144,8 +144,9 @@ func (f form) changes(old row) object {
 
 // secrets seals the secrets that change, and clears those that no longer count.
 // Unlike in Node, the login of a hypervisor is only for a hypervisor, and its
-// stored password is never sent to a new address: Node would mix the token of a
-// server into such a login, past the checks of retrust.
+// stored password is never sent to a new address, or without the check of a
+// certificate that was on: Node would mix the token of a server into such a
+// login, past the checks of retrust.
 func (f form) secrets(c *api.Call, old row, set object) error {
 	var err error
 	seal := func(name, secret string) {
@@ -161,8 +162,13 @@ func (f form) secrets(c *api.Call, old row, set object) error {
 		login := f.user.sent || f.password.sent
 		keeps := f.password.or("") == "" && (login || f.token.or("") == "")
 		address, moves := set["baseUrl"].(string)
-		if keeps && moves && proxmox.Origin(address) != proxmox.Origin(old.BaseURL) && (unread != nil || stored != "" && !strings.HasSuffix(stored, ":")) {
-			return bad("The address changed: type the password again, so the stored one is not sent to another server")
+		if keeps && (unread != nil || stored != "" && !strings.HasSuffix(stored, ":")) {
+			if moves && proxmox.Origin(address) != proxmox.Origin(old.BaseURL) {
+				return bad("The address changed: type the password again, so the stored one is not sent to another server")
+			}
+			if f.insecure.or(old.InsecureTLS) && !old.InsecureTLS {
+				return bad("Turning certificate verification off needs the password typed again")
+			}
 		}
 		if login {
 			// A part that is not given stays as it is.
