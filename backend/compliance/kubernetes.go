@@ -18,10 +18,12 @@ import (
 )
 
 // clusterPlace is what the audit of a cluster is kept under. A new credential
-// means a new audit, since it may see more or less.
+// means a new audit, since it may see more or less, and so does a change of
+// what the provider allows.
 type clusterPlace struct {
 	tenant, cluster string
 	version         int
+	probe           bool
 }
 
 // inspection is the audit of one cluster.
@@ -100,15 +102,16 @@ func listClusters(c *api.Call) error {
 // must have checked the rights of the user.
 func (a *area) inspect(ctx context.Context, tenant string, k kube.Cluster, again bool) (kept[inspection], error) {
 	fresh := func(age time.Duration) bool { return age < auditKept && (!again || age < refreshFloor) }
-	return a.audited.get(ctx, clusterPlace{tenant, k.ID, k.Version}, fresh, true, func(ctx context.Context) (inspection, error) {
+	// Only the provider can allow the probe. It stays off when that cannot be read.
+	allowed, _, _ := settings.Get(ctx, a.DB, probeSetting, "default")
+	probe := allowed == true
+	return a.audited.get(ctx, clusterPlace{tenant, k.ID, k.Version, probe}, fresh, true, func(ctx context.Context) (inspection, error) {
 		client, err := kube.New(k)
 		if err != nil {
 			return inspection{}, err
 		}
 		defer client.Close()
-		// Only the provider can allow the probe. It stays off when that cannot be read.
-		allowed, _, _ := settings.Get(ctx, a.DB, probeSetting, "default")
-		inv, err := takeStock(ctx, client, allowed == true)
+		inv, err := takeStock(ctx, client, probe)
 		if err != nil {
 			return inspection{}, err
 		}
