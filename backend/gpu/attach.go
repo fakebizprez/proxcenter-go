@@ -292,7 +292,7 @@ func write(c *api.Call, conn proxmox.Connection, node, vmid, key, value string, 
 	if digest := loose.Text(now["digest"]); digest != "" {
 		form.Add("digest", digest)
 	}
-	if _, err := c.Proxmox.WriteGuestConfig(c.Context(), conn, "qemu", node, vmid, form); err != nil {
+	if _, _, err := c.Proxmox.WriteGuestConfig(c.Context(), conn, "qemu", node, vmid, form); err != nil {
 		c.Log.Error("cannot change the cards of a guest", "connection", conn.ID, "vmid", vmid, "error", err)
 		return errRefused
 	}

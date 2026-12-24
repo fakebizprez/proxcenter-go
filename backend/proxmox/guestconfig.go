@@ -10,10 +10,10 @@ import (
 )
 
 // WriteGuestConfig changes the configuration of a guest and waits up to 45
-// seconds for it. A longer change goes on in Proxmox, and its task id is
-// returned. A virtual machine takes the call that starts a task, because the
-// other one blocks while memory is unplugged.
-func (c *Client) WriteGuestConfig(ctx context.Context, conn Connection, kind, node, vmid string, form Form) (running string, err error) {
+// seconds for it. task is the task Proxmox started, if any, and running says
+// that it goes on, or that nobody could tell. A virtual machine takes the call
+// that starts a task, because the other one blocks while memory is unplugged.
+func (c *Client) WriteGuestConfig(ctx context.Context, conn Connection, kind, node, vmid string, form Form) (task string, running bool, err error) {
 	method := "PUT"
 	if kind == "qemu" {
 		method = "POST"
@@ -24,26 +24,25 @@ func (c *Client) WriteGuestConfig(ctx context.Context, conn Connection, kind, no
 	}
 	raw, err := c.PVE(ctx, conn, Request{Method: method, Path: "/nodes/" + Escape(node) + "/" + kind + "/" + Escape(vmid) + "/config", Body: form})
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
-	var task string
 	_ = json.Unmarshal(raw, &task)
 	on := TaskNode(task)
 	if on == "" {
-		return "", nil
+		return "", false, nil
 	}
 	exit, stopped, err := c.WaitForTaskStopped(ctx, conn, on, task, TaskWait{Timeout: configWait, Interval: configPoll})
 	switch {
 	case err != nil:
-		return task, err
+		return task, true, err
 	case !stopped:
-		return task, nil
+		return task, true, nil
 	case exit == "":
-		return "", errors.New("PVE task failed: unknown error")
+		return task, false, errors.New("PVE task failed: unknown error")
 	case exit != "OK":
-		return "", fmt.Errorf("PVE task failed: %s", exit)
+		return task, false, fmt.Errorf("PVE task failed: %s", exit)
 	}
-	return "", nil
+	return task, false, nil
 }
 
 // Tests make these shorter.

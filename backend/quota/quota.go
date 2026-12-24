@@ -18,6 +18,7 @@ package quota
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -44,6 +45,9 @@ type Entry[T any] struct {
 	Uses T
 	ends time.Time
 }
+
+// unsure is how long something counts when Proxmox gave no answer.
+const unsure = 10 * time.Minute
 
 // longest is how long something counts whose task is never seen to end.
 const longest = 2 * time.Hour
@@ -126,10 +130,37 @@ func Lock(ctx context.Context, key string) (unlock func(), err error) {
 
 func poolKey(connection, pool string) string { return "quota:" + connection + ":" + pool }
 
-// ReleaseAfter calls release once a task has stopped, however it ended. Without
-// a task id, or when the end is not seen, what was reserved runs out by itself.
-func ReleaseAfter(k *api.Kit, conn proxmox.Connection, node, task string, release func()) {
-	if task == "" {
+// Hold is what a request has reserved. The zero value holds nothing.
+type Hold struct{ ends []func() }
+
+// Add puts something under the hold that release takes off its limit again.
+func (h *Hold) Add(release func()) { h.ends = append(h.ends, release) }
+
+// Release ends the hold. Calling it again does nothing.
+func (h *Hold) Release() {
+	for _, end := range h.ends {
+		end()
+	}
+	h.ends = nil
+}
+
+// Settle ends the hold when what was asked of Proxmox shows in the cluster, or
+// never will: at once when it was refused or done without a task, and otherwise
+// when the task has stopped, however it ended. When the end of the task is not
+// seen, what was reserved runs out by itself. err is the answer of Proxmox. A
+// Release after it does nothing.
+func (h *Hold) Settle(k *api.Kit, conn proxmox.Connection, node, task string, err error) {
+	later := &Hold{h.ends}
+	h.ends = nil
+	var lost *proxmox.ConnError
+	switch {
+	case len(later.ends) == 0:
+		return
+	case errors.As(err, &lost) && lost.Sent: // it may have started
+		time.AfterFunc(unsure, later.Release)
+		return
+	case err != nil || task == "":
+		later.Release()
 		return
 	}
 	if on := proxmox.TaskNode(task); on != "" {
@@ -140,7 +171,7 @@ func ReleaseAfter(k *api.Kit, conn proxmox.Connection, node, task string, releas
 		defer cancel()
 		_, stopped, err := k.Proxmox.WaitForTaskStopped(ctx, conn, node, task, proxmox.TaskWait{Timeout: longest, Interval: 10 * time.Second})
 		if err == nil && stopped {
-			release()
+			later.Release()
 		}
 	}()
 }
