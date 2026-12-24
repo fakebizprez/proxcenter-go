@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 )
 
@@ -77,5 +78,14 @@ func TestAllowedOr(t *testing.T) {
 	}
 	if may, err := allowedOr(nil); !may || err != nil {
 		t.Errorf("a grant gives %v, %v", may, err)
+	}
+}
+
+// The number of the guest is in the message, and is no status.
+func TestAFailureIsNotAGuestWithoutHighAvailability(t *testing.T) {
+	k := apitest.New(t)
+	_, conn := standIn(t, map[string]any{}) // answers 500
+	if r, err := haOf(t.Context(), k.Proxmox, conn, "vm:404"); err == nil {
+		t.Errorf("got %v and no error", r)
 	}
 }

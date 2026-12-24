@@ -3,6 +3,7 @@ package guests
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"regexp"
@@ -157,12 +158,20 @@ func maybeNumber(v any) *float64 {
 	return nil
 }
 
+// notThere reports whether Proxmox says that a thing does not exist, with a 404
+// or with a text. Node looks for 404 in the message, where a guest can have that
+// number.
+func notThere(err error, text string) bool {
+	var refused *proxmox.StatusError
+	return errors.As(err, &refused) && (refused.Status == http.StatusNotFound || strings.Contains(strings.ToLower(refused.Message), text))
+}
+
 // haOf reads the high availability of a guest, nil when it has none. Proxmox
 // answers 500, not 404, for such a guest.
 func haOf(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, id string) (*haResource, error) {
 	r, err := proxmox.Get[object](ctx, p, conn, "/cluster/ha/resources/"+proxmox.Escape(id))
 	if err != nil {
-		if text := err.Error(); strings.Contains(text, "404") || strings.Contains(strings.ToLower(text), "no such resource") {
+		if notThere(err, "no such resource") {
 			return nil, nil
 		}
 		return nil, err
@@ -401,7 +410,7 @@ func (r *remotes) clear(c *api.Call) error {
 	if ask.replication {
 		for _, job := range out.Capture.Replication {
 			_, err := change(c, conn, http.MethodDelete, "/cluster/replication/"+proxmox.Escape(job.ID), nil)
-			if err != nil && !strings.Contains(err.Error(), "404") && !strings.Contains(err.Error(), "no such job") {
+			if err != nil && !notThere(err, "no such job") {
 				return out.failed(err.Error())
 			}
 			out.Cleared.Replication = append(out.Cleared.Replication, job.ID)
