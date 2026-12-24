@@ -2,6 +2,7 @@ package harness
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,10 +13,20 @@ import (
 // those without a license, so its recording would show only the refusal.
 var licensed = map[string]bool{}
 
+// scenarioSettings gives a scenario settings of its own, such as the address of
+// a stand-in it starts. Both servers read them when they start.
+var scenarioSettings = map[string]func(testing.TB) map[string]string{}
+
 // For returns the lab a scenario needs. With a license, Node asks a stand-in for
 // the closed orchestrator. It knows only the license and drops every other call,
 // as an address where nothing listens does.
 func (l *Lab) For(t testing.TB, scenario string) *Lab {
+	if own := scenarioSettings[scenario]; own != nil {
+		lab := *l
+		lab.Settings = own(t)
+		maps.Copy(lab.Settings, l.Settings)
+		l = &lab
+	}
 	if !licensed[scenario] {
 		return l
 	}
@@ -30,6 +41,7 @@ func (l *Lab) For(t testing.TB, scenario string) *Lab {
 	lab := *l
 	// Without a way out, asking for a new version does not depend on GitHub.
 	lab.Settings = map[string]string{"ORCHESTRATOR_URL": s.URL, "PROXCENTER_OFFLINE": "true"}
+	maps.Copy(lab.Settings, l.Settings)
 	if machine, err := os.Hostname(); err == nil {
 		lab.Mask = []string{machine, "<machine>"}
 	}
