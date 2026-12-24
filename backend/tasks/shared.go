@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -21,6 +22,10 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/tasks/running", map[string]api.Route{"GET": {Do: running}})
 	k.Path("/api/v1/events", map[string]api.Route{"GET": {Do: events}})
 	k.Path("/api/v1/events/archive", map[string]api.Route{"GET": {Do: archive}})
+	k.Path("/api/v1/tasks/{connectionId}/{node}/{upid}", map[string]api.Route{
+		"GET":    {Do: read, Token: "task-status"},
+		"DELETE": {Do: stop, Audit: &audit.Route{Category: "nodes", ResourceType: "task", ResourceParam: "upid"}},
+	})
 	k.Path("/api/v1/tasks/shared", map[string]api.Route{"GET": {Do: listShared}})
 	k.Path("/api/v1/tasks/shared/{id}", map[string]api.Route{"GET": {Do: readShared}})
 }
