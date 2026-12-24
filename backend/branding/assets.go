@@ -159,6 +159,14 @@ func tenantOf(c *api.Call) string {
 	return "default"
 }
 
+// slotOf is the name of a file without its ending.
+func slotOf(name string) string {
+	if dot := strings.LastIndexByte(name, '.'); dot > 0 {
+		return name[:dot]
+	}
+	return name
+}
+
 // serve answers with an uploaded picture. dir is its folder under data/uploads
 // and types are what the endings there stand for.
 func serve(kind, dir string, types map[string]string) func(*api.Call) error {
@@ -192,10 +200,7 @@ func serve(kind, dir string, types map[string]string) func(*api.Call) error {
 			// file of the provider.
 			owners = append(owners, "default")
 		}
-		slot := name
-		if dot := strings.LastIndexByte(name, '.'); dot > 0 {
-			slot = name[:dot]
-		}
+		slot := slotOf(name)
 		for _, owner := range owners {
 			a, err := loadAsset(c.Context(), c.DB, owner, kind, slot)
 			if err != nil {
