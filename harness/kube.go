@@ -55,7 +55,11 @@ type Kube struct {
 	calls   []kubeCall
 	made    int
 	down    bool
-	server  *httptest.Server
+	// Apart is for a route that changes several namespaces at the same time. Each
+	// object then counts its own versions, and calls are sorted by namespace.
+	Apart    bool
+	versions map[string]int
+	server   *httptest.Server
 }
 
 // KubeNo is a refusal of the cluster.
@@ -75,8 +79,8 @@ type KubeRun struct {
 }
 
 type kubeCall struct {
-	read bool
-	text string
+	read            bool
+	text, namespace string
 }
 
 type kubeKind struct {
@@ -180,7 +184,7 @@ func lanServer(t testing.TB, h http.Handler) (s *httptest.Server, ca, cert, key 
 }
 
 func newKube(t testing.TB) *Kube {
-	k := &Kube{objects: map[string]obj{}, refuse: map[string]KubeNo{}, logs: map[string]string{}}
+	k := &Kube{objects: map[string]obj{}, refuse: map[string]KubeNo{}, logs: map[string]string{}, versions: map[string]int{}}
 	k.server, k.CA, k.Cert, k.Key = lanServer(t, k)
 	k.URL = k.server.URL
 	return k
@@ -202,11 +206,16 @@ func (k *Kube) put(path string, o obj) {
 	}
 	group, ns, kind, name, _ := kubePath(path)
 	was, _ := k.objects[path]["metadata"].(obj)
-	meta["name"], meta["resourceVersion"] = name, strconv.Itoa(1000+k.made)
+	version, uid := strconv.Itoa(1000+k.made), fmt.Sprintf("uid-%d", k.made)
+	if k.Apart {
+		k.versions[path]++
+		version, uid = strconv.Itoa(k.versions[path]), "uid of "+path
+	}
+	meta["name"], meta["resourceVersion"] = name, version
 	if ns != "" {
 		meta["namespace"] = ns
 	}
-	for key, value := range map[string]any{"uid": fmt.Sprintf("uid-%d", k.made), "creationTimestamp": kubeTime} {
+	for key, value := range map[string]any{"uid": uid, "creationTimestamp": kubeTime} {
 		if was != nil {
 			value = was[key]
 		}
@@ -284,6 +293,9 @@ func (k *Kube) Down(down bool) {
 func (k *Kube) take() (reads, changes []string) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
+	if k.Apart {
+		slices.SortStableFunc(k.calls, func(a, b kubeCall) int { return strings.Compare(a.namespace, b.namespace) })
+	}
 	for _, c := range k.calls {
 		if c.read {
 			reads = append(reads, c.text)
@@ -417,7 +429,9 @@ func (k *Kube) note(r *http.Request, raw []byte) {
 	review := strings.HasPrefix(r.URL.Path, "/apis/auth") && strings.Contains(r.URL.Path, "/self")
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	k.calls = append(k.calls, kubeCall{review || r.Method == http.MethodGet && !strings.HasSuffix(r.URL.Path, "/exec"), encode(call)})
+	_, namespace, _ := strings.Cut(r.URL.Path, "/namespaces/")
+	namespace, _, _ = strings.Cut(namespace, "/")
+	k.calls = append(k.calls, kubeCall{review || r.Method == http.MethodGet && !strings.HasSuffix(r.URL.Path, "/exec"), encode(call), namespace})
 }
 
 func kubeAnswer(w http.ResponseWriter, status int, body any) {

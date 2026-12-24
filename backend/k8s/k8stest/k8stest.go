@@ -214,7 +214,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.keep(path+"/"+name, body)
 		answer(http.StatusCreated, body)
-	case !has:
+	case !has && r.Header.Get("Content-Type") != "application/apply-patch+yaml":
 		answer(http.StatusNotFound, object{"reason": "NotFound"})
 	case r.Method == http.MethodDelete:
 		for p := range s.objects {

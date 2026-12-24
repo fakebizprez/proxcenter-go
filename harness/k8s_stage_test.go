@@ -68,7 +68,7 @@ func kbStart(t testing.TB, s *Side, name string) *Kube {
 		k.Key, "<"+name+" key>", trim(k.Key), "<"+name+" key, trimmed>", b64(k.Key), "<"+name+" key in base64>", b64(trim(k.Key)), "<"+name+" key, trimmed, in base64>",
 		strings.TrimPrefix(k.URL, "https://"), "<"+name+" host>",
 	)
-	for _, code := range []string{"k8s_nodes_uncountable", "container_not_running", "impersonate_forbidden"} {
+	for _, code := range []string{"k8s_nodes_uncountable", "container_not_running", "impersonate_forbidden", "pxc-require-resources"} {
 		s.mask.fixed[code] = code // as long as an id
 	}
 	s.mask.fixed[k.Cert+"\n"+k.Key] = "<" + name + " cert and key>"
