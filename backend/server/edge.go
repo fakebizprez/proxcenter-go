@@ -6,10 +6,11 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/certs"
 	"github.com/fakebizprez/proxcenter-go/backend/edge"
+	"github.com/fakebizprez/proxcenter-go/backend/upkeep"
 )
 
 func init() {
-	routes = append(routes, func(k *api.Kit) { certs.Register(k, listeners(k)) })
+	routes = append(routes, upkeep.Register, func(k *api.Kit) { certs.Register(k, listeners(k)) })
 }
 
 // listeners returns the listeners of the server.

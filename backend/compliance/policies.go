@@ -51,13 +51,14 @@ var (
 	policySwitches = []string{"password_require_uppercase", "password_require_lowercase", "password_require_numbers", "password_require_special", "audit_auto_cleanup", "require_2fa_for_super_admin"}
 )
 
-const shortestRetention = 30 // days
+// ShortestRetention is how many days an audit row stays at least.
+const ShortestRetention = 30
 
 var (
 	errCollection = &api.Refusal{Status: http.StatusBadRequest, Body: object{"code": "E_COLLECTION_SETTINGS_INVALID",
 		"error": "Invalid compliance collection settings: cache duration must be 0, 1, 5, 15 or 30 minutes, guests in parallel between 1 and 10."}}
 	errRetention = &api.Refusal{Status: http.StatusBadRequest, Body: object{"code": "E_AUDIT_RETENTION_TOO_SHORT",
-		"error": fmt.Sprintf("Audit retention must be a whole number of days, at least %d.", shortestRetention)}}
+		"error": fmt.Sprintf("Audit retention must be a whole number of days, at least %d.", ShortestRetention)}}
 	errOwnFactor = &api.Refusal{Status: http.StatusConflict, Body: object{"code": "E_NEED_OWN_2FA", "error": "Enable 2FA on your own account before enforcing this policy."}}
 	errNoPolicy  = api.Refuse(http.StatusInternalServerError, "Security policies not initialized")
 )
@@ -112,7 +113,7 @@ func putPolicies(c *api.Call) error {
 	if err := checkCollection(form); err != nil {
 		return err
 	}
-	if days, isNumber := form["audit_retention_days"].(float64); form.Has("audit_retention_days") && (!isNumber || days != math.Trunc(days) || days < shortestRetention) {
+	if days, isNumber := form["audit_retention_days"].(float64); form.Has("audit_retention_days") && (!isNumber || days != math.Trunc(days) || days < ShortestRetention) {
 		return errRetention
 	}
 	var saved policies

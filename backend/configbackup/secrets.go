@@ -11,14 +11,15 @@ import (
 // a backup holds it in the clear between these braces, and a restore seals it
 // again. What only looks sealed does not open, and stays as it is.
 var (
-	sealedValue = regexp.MustCompile(`(?:v2:[0-9a-f]{8}:)?[A-Za-z0-9+/]{16}\.[A-Za-z0-9+/]{22}==\.[A-Za-z0-9+/]+={0,2}`)
+	// SealedValue finds a sealed credential in a text.
+	SealedValue = regexp.MustCompile(`(?:v2:[0-9a-f]{8}:)?[A-Za-z0-9+/]{16}\.[A-Za-z0-9+/]{22}==\.[A-Za-z0-9+/]+={0,2}`)
 	clearValue  = regexp.MustCompile(`\{\{pcx-secret:([A-Za-z0-9+/]*={0,2})\}\}`)
 )
 
 func openSecrets(v any, decrypt func(string) (string, error)) (any, int) {
 	count := 0
 	return walk(v, func(text string) string {
-		return sealedValue.ReplaceAllStringFunc(text, func(found string) string {
+		return SealedValue.ReplaceAllStringFunc(text, func(found string) string {
 			plain, err := decrypt(found)
 			if err != nil {
 				return found
