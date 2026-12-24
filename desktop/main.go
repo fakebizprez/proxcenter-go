@@ -3,18 +3,22 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"log"
 	"net/url"
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/terminal"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/app"
+	"github.com/fakebizprez/proxcenter-go/desktop/vnc"
 )
 
 // keychain keeps the server and the session of the user.
@@ -32,10 +36,43 @@ func (keychain) Load() ([]byte, error) {
 
 func (keychain) Save(raw []byte) error { return mygo.Secrets.Set(secretName, raw) }
 
-// pages are the open windows of the web interface.
-type pages map[*mygo.Window]bool
+// windows are the open windows besides the main one.
+type windows map[*mygo.Window]bool
 
-func (p pages) open(page app.Page) error {
+func (p windows) add(w *mygo.Window) {
+	p[w] = true
+	w.OnClosed(func() { delete(p, w) })
+}
+
+func (p windows) close() {
+	for w := range p {
+		w.Close()
+	}
+}
+
+// screen opens the screen of a guest.
+func (p windows) screen(title string, connect func(context.Context) (io.ReadWriteCloser, string, error)) error {
+	p.add(mygo.NewWindow(mygo.WindowOptions{Title: title, Width: 1040, Height: 820, Content: ui.View(func() { vnc.View(connect) })}))
+	return nil
+}
+
+// shell opens the shell of a node.
+func (p windows) shell(title string, shell io.ReadWriteCloser) error {
+	term, err := terminal.New(terminal.Options{Conn: shell})
+	if err != nil {
+		_ = shell.Close()
+		return err
+	}
+	w := mygo.NewWindow(mygo.WindowOptions{Title: title, Width: 960, Height: 600, Content: ui.View(func() {
+		terminal.View(term).Style(s.Width(s.Fill), s.Height(s.Fill)).Focus()
+	})})
+	p.add(w)
+	w.OnClosed(func() { go func() { _ = term.Close() }() })
+	return nil
+}
+
+// page opens a page of the web interface.
+func (p windows) page(page app.Page) error {
 	server, err := url.Parse(page.Address)
 	if err != nil {
 		return err
@@ -78,15 +115,8 @@ func (p pages) open(page app.Page) error {
 		return err
 	}
 	shown.Set(v)
-	p[w] = true
-	w.OnClosed(func() { delete(p, w) })
+	p.add(w)
 	return nil
-}
-
-func (p pages) close() {
-	for w := range p {
-		w.Close()
-	}
 }
 
 // trusts reports whether a certificate is the one the user trusts for the
@@ -109,8 +139,8 @@ func web(address string) bool {
 
 func main() {
 	mygo.App.WhenReady(func() {
-		open := pages{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.open, ClosePages: open.close})
+		open := windows{}
+		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {

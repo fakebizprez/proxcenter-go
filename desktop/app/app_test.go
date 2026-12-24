@@ -35,16 +35,19 @@ func (m *keeper) text() string { raw, _ := m.Load(); return string(raw) }
 
 type window struct {
 	*ui.Tester
-	t      *testing.T
-	opened []string
-	shell  chan io.ReadWriteCloser
-	app    *App
+	t               *testing.T
+	opened, screens []string
+	shell           chan io.ReadWriteCloser
+	app             *App
 }
 
 func open(t *testing.T, vault Vault) *window {
 	t.Helper()
 	w := &window{t: t, shell: make(chan io.ReadWriteCloser, 1)}
-	w.app = New(Host{Vault: vault, CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
+	w.app = New(Host{Vault: vault, OpenScreen: func(title string, _ func(context.Context) (io.ReadWriteCloser, string, error)) error {
+		w.screens = append(w.screens, title)
+		return nil
+	}, CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
 		w.shell <- shell
 		return nil
 	}, OpenPage: func(p Page) error {
@@ -185,6 +188,10 @@ func TestApp(t *testing.T) {
 	w.until("The rollback has started", true)
 	if sent := changes(); len(sent) != 1 || !strings.Contains(sent[0], "/snapshot/before/rollback") {
 		t.Errorf("sent %q", sent)
+	}
+	w.click("Screen")
+	if !slices.Equal(w.screens, []string{"web"}) {
+		t.Errorf("the screens %q opened", w.screens)
 	}
 	w.click("Tasks")
 	w.until("qmstart", true)

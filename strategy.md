@@ -135,7 +135,7 @@ Done: MyGo passes, so the app is built with it. See `docs/desktop-prototype.md`.
 
 ### Working method
 
-- Code lives in `desktop/` and only talks to the Go server through the generated client. It never connects to Proxmox directly.
+- Code lives in `desktop/` and only talks to the Go server through `desktop/client`. It never connects to Proxmox directly. The client is written by hand and tested against the real Go server, because the routes have no description to generate it from.
 - **Documentation:** use Context7 for MyGo, which needs you to sign in first. Check its answers against the docs for our pinned MyGo version, because the library changes quickly.
 - Pin the MyGo version, wrap its widgets in our own small set of components, and upgrade on purpose rather than automatically.
 - Test screens with MyGo's windowless test tools, plus a short manual check on macOS.

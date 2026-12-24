@@ -66,6 +66,8 @@ Go packages so far:
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
 - `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
+- `desktop`: the program: windows, keychain and web pages. `desktop/app` holds the state and views and opens no window. `desktop/servertest` runs the real server and a stand-in cluster for its tests
+- `desktop/vnc`: the screen of a guest, drawn natively. `TestRealServer` compares it with a running QEMU
 - `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
