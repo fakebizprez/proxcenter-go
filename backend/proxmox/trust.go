@@ -73,6 +73,15 @@ func trustCertificate(c *x509.Certificate) *Trust {
 	return &Trust{Kind: Certificate, PEM: toPEM(c), Fingerprint: fingerprint(c), CheckName: true}
 }
 
+// View describes the certificate that was confirmed.
+func (t Trust) View() (CertificateView, error) {
+	c, err := parsePEM(t.PEM)
+	if err != nil {
+		return CertificateView{}, fmt.Errorf("read a trusted certificate: %w", err)
+	}
+	return viewCertificate(c), nil
+}
+
 // Vouches reports whether the trust covers a certificate shown by host.
 func (t Trust) Vouches(leafPEM, host string) bool {
 	leaf, err := parsePEM(leafPEM)
