@@ -3,9 +3,11 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -186,6 +188,35 @@ func (c *Client) Move(ctx context.Context, r Ref, node string) error {
 	_, err := Send[struct{}](ctx, c, http.MethodPost, r.path()+"/migrate", map[string]any{"target": node, "online": true})
 	return err
 }
+
+// MoveThrough moves a guest as Move does, and waits until it is there.
+func (c *Client) MoveThrough(ctx context.Context, r Ref, node string) error {
+	a, err := Send[data[string]](ctx, c, http.MethodPost, r.path()+"/migrate", map[string]any{"target": node, "online": true})
+	if err != nil {
+		return err
+	}
+	for failed := 0; ; {
+		t, err := c.Task(ctx, r.Cluster, r.Node, a.Data)
+		if err == nil {
+			failed = 0
+		} else if failed++; failed == 5 {
+			return fmt.Errorf("it moves, but its task cannot be read: %w", err)
+		}
+		if err == nil && t.Status != "running" {
+			if t.Exit != "OK" && !strings.HasPrefix(t.Exit, "WARNINGS") {
+				return errors.New(t.Exit)
+			}
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(taskEvery):
+		}
+	}
+}
+
+const taskEvery = 2 * time.Second
 
 // Delete deletes a guest with its disks, and takes it out of backup jobs and high
 // availability. The guest must be stopped.
