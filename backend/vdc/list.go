@@ -238,3 +238,9 @@ func CheckTarget(c *api.Call, id string) error {
 	}
 	return nil
 }
+
+// ComputePolicy says which processor models a tenant may pick.
+type ComputePolicy = computePolicy
+
+// CPUModel matches the name of a processor model.
+var CPUModel = cpuModel
