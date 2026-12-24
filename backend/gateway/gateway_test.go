@@ -206,3 +206,18 @@ func TestEncodedSlashStaysInTheParameter(t *testing.T) {
 		}
 	}
 }
+
+// A parameter that is ".." would climb up in an address made from it.
+func TestEncodedDotsGoToNode(t *testing.T) {
+	var sent string
+	g := newGateway(t, func(w http.ResponseWriter, r *http.Request) { sent = r.RequestURI; w.WriteHeader(http.StatusTeapot) })
+	g.HandlePath("/jobs/{id}/log", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
+	for path, toNode := range map[string]bool{"/jobs/%2e%2E/log": true, "/jobs/.%2e/log": true, "/jobs/%2e/log": true, "/jobs/..a/log": false, "/jobs/a%2e%2e/log": false, "/jobs/%2e%2e%2e/log": false} {
+		sent = ""
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if (w.Code == http.StatusTeapot) != toNode || toNode && sent != path {
+			t.Errorf("%s: %d, Node saw %q", path, w.Code, sent)
+		}
+	}
+}

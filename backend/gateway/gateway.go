@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 )
@@ -91,13 +92,23 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.
-	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent {
+	// An encoded dot segment counts as one, as in Node: as a parameter it would
+	// climb up in the address of a call to Proxmox.
+	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent && !climbs(sent) {
 		if _, pattern := g.routes.Handler(r); pattern != "" {
 			g.routes.ServeHTTP(w, r)
 			return
 		}
 	}
 	g.node.ServeHTTP(w, r)
+}
+
+// climbs reports whether a path has a segment "." or "..", also an encoded one.
+func climbs(sent string) bool {
+	return slices.ContainsFunc(strings.Split(sent, "/"), func(part string) bool {
+		part = strings.ReplaceAll(strings.ToLower(part), "%2e", ".")
+		return part == "." || part == ".."
+	})
 }
 
 func rewrite(r *httputil.ProxyRequest, host string) {
