@@ -474,6 +474,7 @@ func TestApp(t *testing.T) {
 	w.picture("images")
 	w.click("Search images")
 	w.fill("Search images", " 13")
+	w.until("Debian 13 (Trixie)", true)
 	w.click("Debian 13 (Trixie)")
 	w.click("Make a guest")
 	w.until("Give a password", false)
