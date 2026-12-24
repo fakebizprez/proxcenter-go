@@ -94,6 +94,15 @@ type Route struct {
 	// Public says why the route answers callers nobody knows. Its Call has no
 	// Caller.
 	Public string
+	// Own marks a route that only shows or changes the caller's own account. It
+	// also lets in a user who belongs to no tenant. The text is what the route
+	// says to someone whose session has ended.
+	Own string
+	// Enrolling lets in a user who must still set up a second factor. Only for a
+	// route with Own.
+	Enrolling bool
+	// OtherSites says why pages of other sites may call a method other than GET.
+	OtherSites string
 	// NoKeys lets the route answer while the stored secrets cannot be read.
 	NoKeys bool
 }
@@ -104,6 +113,7 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 	allowed := []string{http.MethodOptions}
 	handlers := map[string]http.Handler{}
 	public := false
+	otherSites := map[string]bool{}
 	for method, route := range methods {
 		switch {
 		case route.Do == nil:
@@ -112,7 +122,10 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 			panic(fmt.Sprintf("api: %s %s needs either Audit or NoAudit", method, path))
 		case route.Public != "" && route.Token != "":
 			panic(fmt.Sprintf("api: %s %s is public and takes tokens", method, path))
+		case route.Own != "" && (route.Public != "" || route.Token != "") || route.Own == "" && route.Enrolling:
+			panic(fmt.Sprintf("api: %s %s mixes who may call it", method, path))
 		}
+		otherSites[method] = route.OtherSites != ""
 		public = public || route.Public != ""
 		allowed = append(allowed, method)
 		handlers[method] = k.handler(route)
@@ -140,7 +153,7 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 			return
 		}
 		other.ServeHTTP(w, r)
-	}), k.Log, apitoken.Allowed, k.ownURLs...))
+	}), k.Log, func(r *http.Request) bool { return otherSites[r.Method] || apitoken.Allowed(r) }, k.ownURLs...))
 }
 
 // handler puts the checks in the order Node has them: keys, cookie or token,
@@ -166,8 +179,12 @@ func (k *Kit) handler(route Route) http.Handler {
 	if route.Public != "" {
 		h = attach(logged(do))
 	} else {
-		signed := k.Sessions.HasCookie(logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			u, err := k.Sessions.User(r)
+		rules := session.Rules{Own: route.Own != "", Enrolling: route.Enrolling}
+		signed := k.Sessions.Gate(rules, logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			u, err := k.Sessions.Find(r, rules)
+			if route.Own != "" && session.IsSignedOut(err) {
+				err = Refuse(http.StatusUnauthorized, route.Own)
+			}
 			if err != nil {
 				(&Call{Kit: k, W: w, R: r}).fail(err)
 				return
