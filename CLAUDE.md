@@ -18,6 +18,8 @@ go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
 
+Some Node files stay although Go serves their routes, because `lib/ai/actions/dispatch.ts` imports them: guest power, migration and snapshots, backup job guests, and node maintenance. Delete them when the AI routes move.
+
 To port a route:
 
 1. Write its scenario in a new `harness/<area>_test.go` and add it to `scenarios` in `init`.
@@ -41,6 +43,11 @@ Go packages so far:
 - `backend/users`, `backend/serviceaccounts`, `backend/encryption`, `backend/auditlog`, `backend/kubectl`: identity routes
 - `backend/settings` (with `schema`), `backend/branding`, `backend/broadcast`, `backend/syslog`, `backend/platform`: settings routes
 - `backend/tenants`, `backend/vdc`, `backend/vdcnet`, `backend/vdcgpu`, `backend/datacenter`, `backend/showback`, `backend/idp`: tenant routes
+- `backend/connections`: connections, their checks, certificate trust, owner and SSH test. `backend/clusters`: pools, firewall, storages, networks and metrics of a connection
+- `backend/cluster`, `backend/ha`, `backend/backupjobs`: cluster settings, high availability and backup jobs
+- `backend/nodes`: everything of one node except Ceph, restore and the terminal
+- `backend/guests`: lists, power, snapshots, notes, deletion and migration of guests
+- `backend/pveform`: form values as Proxmox takes them
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
@@ -48,7 +55,7 @@ Go packages so far:
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
-Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 

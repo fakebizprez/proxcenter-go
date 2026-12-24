@@ -8,7 +8,6 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`.
 
-- `favorites`: GET, POST, DELETE
 - `/api/auth/[...nextauth]`: GET, POST
 - `/api/health`: GET
 - `/api/health/live`: GET
@@ -52,6 +51,124 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/setup`: GET, POST
 - `auth/switch-tenant`: POST
 - `broadcasts/active`: GET
+- `connections`: GET, POST
+- `connections/{id}`: GET, PATCH, DELETE
+- `connections/{id}/backup-jobs`: GET, POST
+- `connections/{id}/backup-jobs/runs`: GET
+- `connections/{id}/backup-jobs/runs/{node}/{upid}`: GET
+- `connections/{id}/backup-jobs/{jobId}`: GET, POST, PUT, DELETE
+- `connections/{id}/backup-jobs/{jobId}/guests`: POST
+- `connections/{id}/check`: POST
+- `connections/{id}/cluster`: GET
+- `connections/{id}/cluster/config`: GET, POST
+- `connections/{id}/cluster/mapping/{kind}`: GET
+- `connections/{id}/cluster/metrics/server`: GET, POST
+- `connections/{id}/cluster/metrics/server/{serverId}`: GET, PUT, DELETE
+- `connections/{id}/cluster/nextid`: GET
+- `connections/{id}/cluster/notifications/endpoints/{type}/{name}`: GET, POST, PUT, DELETE
+- `connections/{id}/cluster/notifications/matchers`: GET, POST
+- `connections/{id}/cluster/notifications/matchers/{name}`: GET, POST, PUT, DELETE
+- `connections/{id}/cluster/notifications/targets`: GET
+- `connections/{id}/cluster/options`: GET, PUT
+- `connections/{id}/detect-ceph`: POST
+- `connections/{id}/diagnostics`: GET
+- `connections/{id}/file-restore`: GET
+- `connections/{id}/file-restore/download`: GET
+- `connections/{id}/file-restore/preview`: GET
+- `connections/{id}/fingerprint`: GET
+- `connections/{id}/firewall/aliases`: GET
+- `connections/{id}/firewall/groups`: GET
+- `connections/{id}/firewall/ipset`: GET
+- `connections/{id}/firewall/options`: GET
+- `connections/{id}/firewall/rules`: GET
+- `connections/{id}/guests/trends`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}`: DELETE
+- `connections/{id}/guests/{type}/{node}/{vmid}/disk/snapshot-refs`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/green`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/guest`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/migrate`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/migrate/pending-check`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/migrate/snapshot-check`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/migrate/storage-check`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/check`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/handover`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare`: GET, POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/shared-storage`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/screenshot`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/status`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/template`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/unlock`: GET, POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/{action}`: POST
+- `connections/{id}/ha`: GET
+- `connections/{id}/ha/affinity-rules`: GET, POST
+- `connections/{id}/ha/affinity-rules/{ruleId}`: GET, PUT, DELETE
+- `connections/{id}/ha/auto-ha`: GET, PUT
+- `connections/{id}/ha/auto-ha/sync`: POST
+- `connections/{id}/ha/{sid}`: GET, POST, DELETE
+- `connections/{id}/network-choices`: GET
+- `connections/{id}/networks`: GET
+- `connections/{id}/nodes`: GET
+- `connections/{id}/nodes/trends`: POST
+- `connections/{id}/nodes/{node}/aplinfo`: GET, POST
+- `connections/{id}/nodes/{node}/apt`: GET, POST
+- `connections/{id}/nodes/{node}/apt/repositories`: GET
+- `connections/{id}/nodes/{node}/apt/upgrade`: POST
+- `connections/{id}/nodes/{node}/check-sshfs`: GET
+- `connections/{id}/nodes/{node}/cpu-models`: GET
+- `connections/{id}/nodes/{node}/disks`: GET
+- `connections/{id}/nodes/{node}/hardware/pci`: GET
+- `connections/{id}/nodes/{node}/hardware/usb`: GET
+- `connections/{id}/nodes/{node}/local-vms`: GET
+- `connections/{id}/nodes/{node}/machines`: GET
+- `connections/{id}/nodes/{node}/maintenance`: GET, POST, DELETE
+- `connections/{id}/nodes/{node}/network`: GET, POST, PUT, DELETE
+- `connections/{id}/nodes/{node}/network/{iface}`: GET, PUT, DELETE
+- `connections/{id}/nodes/{node}/notes`: GET, PUT
+- `connections/{id}/nodes/{node}/replication`: GET, POST, PUT, DELETE
+- `connections/{id}/nodes/{node}/replication/{jobId}`: GET, POST, DELETE
+- `connections/{id}/nodes/{node}/replication/{jobId}/schedule_now`: POST
+- `connections/{id}/nodes/{node}/report`: GET
+- `connections/{id}/nodes/{node}/san-luns`: GET
+- `connections/{id}/nodes/{node}/sensors`: GET
+- `connections/{id}/nodes/{node}/status`: GET, POST
+- `connections/{id}/nodes/{node}/storage-scan`: POST
+- `connections/{id}/nodes/{node}/storage/{storage}/content`: GET
+- `connections/{id}/nodes/{node}/storage/{storage}/content/{volid}`: DELETE
+- `connections/{id}/nodes/{node}/storage/{storage}/download-url`: POST
+- `connections/{id}/nodes/{node}/storage/{storage}/oci-pull`: POST
+- `connections/{id}/nodes/{node}/storage/{storage}/oci-tags`: GET
+- `connections/{id}/nodes/{node}/storage/{storage}/upload`: POST, DELETE
+- `connections/{id}/nodes/{node}/storages`: GET
+- `connections/{id}/nodes/{node}/subscription`: GET, POST, PUT, DELETE
+- `connections/{id}/nodes/{node}/syslog`: GET
+- `connections/{id}/nodes/{node}/system`: GET, PUT
+- `connections/{id}/nodes/{node}/updates`: GET
+- `connections/{id}/nodes/{node}/upgrade`: GET, POST
+- `connections/{id}/nodes/{node}/upgrade/reboot`: POST
+- `connections/{id}/nodes/{node}/vzdump`: POST
+- `connections/{id}/owner`: PUT
+- `connections/{id}/pools`: GET, POST, PUT, DELETE
+- `connections/{id}/replicable-vms`: GET
+- `connections/{id}/replication-storages`: GET
+- `connections/{id}/resources`: GET
+- `connections/{id}/rrd`: GET
+- `connections/{id}/rrd/batch`: POST
+- `connections/{id}/snapshots`: GET
+- `connections/{id}/storage`: GET, POST
+- `connections/{id}/storage/{storage}`: GET, PUT, DELETE
+- `connections/{id}/tag-access`: GET
+- `connections/{id}/test-ssh`: POST
+- `connections/{id}/tls`: GET, POST
+- `connections/{id}/usage`: GET
+- `connections/{id}/vdc-placement`: GET
+- `connections/{id}/version`: GET
+- `favorites`: GET, POST, DELETE
+- `guests/{vmid}/backups`: GET
+- `guests/{vmid}/features`: GET
+- `guests/{vmid}/notes`: GET, PUT
+- `guests/{vmid}/snapshots`: GET, POST, DELETE
+- `guests/{vmid}/snapshots/{snapname}`: POST, PUT
+- `guests/{vmid}/tasks`: GET
 - `rbac/assignments`: GET, POST
 - `rbac/assignments/{id}`: GET, PATCH, DELETE
 - `rbac/effective`: GET
@@ -102,6 +219,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `tenants`: GET, POST
 - `tenants/{id}`: GET, PUT, DELETE
 - `tenants/{id}/users`: GET, POST, DELETE
+- `upload-progress/{uploadId}`: GET
 - `users`: GET, POST
 - `users/{id}`: GET, PATCH, DELETE
 - `users/{id}/api-tokens`: GET
@@ -121,6 +239,9 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `vdcs/{id}/vnets/{vnet}/ipam`: GET
 - `vdcs/{id}/vnets/{vnet}/ipam/next-free`: GET
 - `version/check`: GET
+- `vms`: GET
+- `vms/ips`: POST
+- `vms/networks`: POST
 
 ## How each phase was chosen
 

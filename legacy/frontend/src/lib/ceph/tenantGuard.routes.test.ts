@@ -103,7 +103,6 @@ const CASES: Case[] = [
   { name: "ceph/log GET", file: "connections/[id]/ceph/log/route.ts", load: () => import("@/app/api/v1/connections/[id]/ceph/log/route"), method: "GET", params: C },
   { name: "ceph/live GET", file: "connections/[id]/ceph/live/route.ts", load: () => import("@/app/api/v1/connections/[id]/ceph/live/route"), method: "GET", params: C },
   { name: "ceph/status GET", file: "connections/[id]/ceph/status/route.ts", load: () => import("@/app/api/v1/connections/[id]/ceph/status/route"), method: "GET", params: C },
-  { name: "detect-ceph POST", file: "connections/[id]/detect-ceph/route.ts", load: () => import("@/app/api/v1/connections/[id]/detect-ceph/route"), method: "POST", params: C },
   { name: "nodes/ceph GET", file: "connections/[id]/nodes/[node]/ceph/route.ts", load: () => import("@/app/api/v1/connections/[id]/nodes/[node]/ceph/route"), method: "GET", params: N },
   { name: "nodes/ceph/create POST", file: "connections/[id]/nodes/[node]/ceph/create/route.ts", load: () => import("@/app/api/v1/connections/[id]/nodes/[node]/ceph/create/route"), method: "POST", params: N, body: { kind: "mgr" } },
   { name: "nodes/ceph/exporter GET", file: "connections/[id]/nodes/[node]/ceph/exporter/route.ts", load: () => import("@/app/api/v1/connections/[id]/nodes/[node]/ceph/exporter/route"), method: "GET", params: N, searchParams: { osd: "3" } },
