@@ -13,7 +13,10 @@ import (
 	"time"
 )
 
-func TestEndpointsIn(t *testing.T) {
+func TestEndpointsOf(t *testing.T) {
+	endpoints := func(text string) []Endpoint {
+		return EndpointsOf((&VSphere{URL: "https://esx.lab:8443/sdk"}).filesIn(text))
+	}
 	disk := func(url string) string { return "<deviceUrl><url>" + url + "</url><disk>true</disk></deviceUrl>" }
 	for text, want := range map[string]string{
 		disk("https://*/nfc/a") + disk("https://*/nfc/b"):                                                                       "[esx.lab:8443]",
@@ -21,7 +24,7 @@ func TestEndpointsIn(t *testing.T) {
 		"<deviceUrl><url>http://[fd00::1]/x</url></deviceUrl>":                                                                  "[fd00::1:80]",
 		disk("https://a;id/x") + disk("https://$(id)/x") + disk("ftp://a/x") + disk("https://a:99999/x") + disk("https://a'b/"): "[]",
 	} {
-		if got := fmt.Sprint(endpointsIn(text, "esx.lab:8443")); got != want {
+		if got := fmt.Sprint(endpoints(text)); got != want {
 			t.Errorf("%s: %s, want %s", text, got, want)
 		}
 	}
@@ -29,7 +32,7 @@ func TestEndpointsIn(t *testing.T) {
 	for i := range 20 {
 		many += disk(fmt.Sprintf("https://h%d/x", i))
 	}
-	if got := len(endpointsIn(many, "")); got != mostEndpoints {
+	if got := len(endpoints(many)); got != mostEndpoints {
 		t.Errorf("%d endpoints", got)
 	}
 }

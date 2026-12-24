@@ -228,6 +228,10 @@ func (x *XAPI) machine(ctx context.Context, id string) (object, error) {
 	if err := x.Call(ctx, &vm, "VM.get_record", ref); err != nil {
 		return nil, err
 	}
+	if vm == nil {
+		return nil, failed("The pool master sent an odd answer to VM.get_record")
+	}
+	vm["_ref"] = ref
 	if metrics := str(vm["guest_metrics"]); metrics != "" && metrics != noRef {
 		var guest object
 		if x.Call(ctx, &guest, "VM_guest_metrics.get_record", metrics) == nil {
