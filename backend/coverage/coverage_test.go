@@ -53,3 +53,16 @@ func TestReadRules(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatTheAssistantReads(t *testing.T) {
+	pool := "apps"
+	if got := Reason("n1", "1", &pool, []map[string]any{{"pool": "apps"}}); got != "" {
+		t.Errorf("a guest in a pool gives %q", got)
+	}
+	if got := Reason("n1", "1", nil, []map[string]any{{"all": 1.0, "node": "n2"}}); got != "other_node" {
+		t.Errorf("a guest elsewhere gives %q", got)
+	}
+	if OptOutTag(nil) != "no-backup" || OptOutTag(row{"backup_coverage_exclude_tag": ""}) != "" {
+		t.Error("reads the wrong tag")
+	}
+}

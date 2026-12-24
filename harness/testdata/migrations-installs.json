@@ -1,0 +1,3370 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"scoped gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"scoped signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"scoped signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "scoped@example.test",
+    "id": "scoped",
+    "name": "scoped",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"mia gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"mia signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"mia signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "mia@example.test",
+    "id": "mia",
+    "name": "mia",
+    "role": "viewer",
+    "tenantId": "mia"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "accessProfile": "full_admin",
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "fingerprint": null,
+    "hasCeph": false,
+    "hypervShareName": null,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "licenseExcluded": false,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshKeyConfigured": false,
+    "sshPassConfigured": true,
+    "sshPort": "<ssh port>",
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "subType": null,
+    "tags": null,
+    "tenantId": "default",
+    "tlsCheckName": true,
+    "tlsConfirmedAt": null,
+    "tlsConfirmedBy": null,
+    "tlsTrustFingerprint": null,
+    "tlsTrustKind": null,
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "vmwareDatacenter": null,
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": "<ssh port>",
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ],
+    "removed": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": "<ssh port>",
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshKeyEnc": null,
+       "sshPassChanged": true,
+       "sshUser": "root"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn on SSH\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn on SSH"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "install as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "install without the permission"
+ },
+ {
+  "body": {
+   "output": "done",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "ssh_host_keys": {
+    "added": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh name>",
+      "id": "by name",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ],
+    "removed": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh name>",
+      "id": "by name",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install without a proxy"
+ },
+ {
+  "body": {
+   "output": "done",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install by someone who only migrates"
+ },
+ {
+  "body": {
+   "output": "done",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:3128 https_proxy=http://proxy.lab:3128; set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install"
+ },
+ {
+  "body": {
+   "error": "E: no",
+   "output": "some",
+   "success": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:3128 https_proxy=http://proxy.lab:3128; set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install that fails"
+ },
+ {
+  "body": {
+   "output": "done",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://me:p%20w@proxy.lab:80 https_proxy=http://me:p%20w@proxy.lab:80; set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install through a proxy with a password"
+ },
+ {
+  "body": {
+   "output": "pve2",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "ssh_host_keys": {
+    "added": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ],
+    "removed": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install at the address of the cluster"
+ },
+ {
+  "body": {
+   "output": "pve1",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'set -eo pipefail; apt-get update -qq || true; apt-get install -y virt-v2v pv nbdkit libnbd-bin guestfs-tools ovmf rpm2cpio cpio wget; if [ ! -f /usr/share/virt-tools/rhsrvany.exe ] && [ ! -f /usr/share/virt-tools/pvvxsvc.exe ]; then   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/mingw32-srvany-1.1-4.fc38.noarch.rpm /var/tmp/mingw32-srvany-1.1-4.fc38.noarch.rpm; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" srvany.rpm; echo \"7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd  \"srvany.rpm | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f srvany.rpm; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for mingw32-srvany-1.1-4.fc38.noarch.rpm (7f2367d1348648175b7fd3db1c2ed6b9289ade3e4b467bf777b220beb82ec2fd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o srvany.rpm https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm || { echo \"proxcenter: Could not download mingw32-srvany-1.1-4.fc38.noarch.rpm from https://kojipkgs.fedoraproject.org/packages/mingw-srvany/1.1/4.fc38/noarch/mingw32-srvany-1.1-4.fc38.noarch.rpm. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy mingw32-srvany-1.1-4.fc38.noarch.rpm to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   rpm2cpio srvany.rpm | cpio -idm --quiet;   mkdir -p /usr/share/virt-tools;   cp ./usr/i686-w64-mingw32/sys-root/mingw/bin/*.exe /usr/share/virt-tools/;   cd /; rm -rf \"$TMPDIR\"; fi; set -eo pipefail; PLUGIN=$( (ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null || true) | head -1); if [ -z \"$PLUGIN\" ]; then   apt-get install -y build-essential pkg-config ntfs-3g-dev autoconf automake libtool curl;   LIBDIR=$( (strings $(command -v ntfs-3g) | grep ntfs-plugin || true) | head -1 | sed '\\''s@/ntfs-3g/.*@@'\\'');   [ -n \"$LIBDIR\" ] || LIBDIR=/usr/lib/x86_64-linux-gnu;   TMPDIR=$(mktemp -d);   cd \"$TMPDIR\";   ( S=\"\"; for f in /root/ntfs-3g-system-compression-1.1.tar.gz /var/tmp/ntfs-3g-system-compression-1.1.tar.gz; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" plugin.tar.gz; echo \"ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108  \"plugin.tar.gz | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f plugin.tar.gz; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for ntfs-3g-system-compression-1.1.tar.gz (ac18aa1ccb926c8acbf8093084547bf11feae90c19541eef21116bab81973108).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o plugin.tar.gz https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz || { echo \"proxcenter: Could not download ntfs-3g-system-compression-1.1.tar.gz from https://github.com/ebiggers/ntfs-3g-system-compression/archive/refs/tags/v1.1.tar.gz. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy ntfs-3g-system-compression-1.1.tar.gz to /root/ on the node, then try again.\" >&2; exit 1; }; fi );   tar xzf plugin.tar.gz;   cd ntfs-3g-system-compression-*;   autoreconf -i && ./configure --libdir=\"$LIBDIR\" && make && make install;   cd /; rm -rf \"$TMPDIR\";   PLUGIN=\"$LIBDIR/ntfs-3g/ntfs-plugin-80000017.so\"; fi; SD=$( (ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null || true) | head -1); [ -n \"$SD\" ] || { echo \"libguestfs supermin.d not found (is guestfs-tools installed?)\" >&2; exit 1; }; if [ ! -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then   tar czf \"$SD/zz-ntfs-3g-system-compression.tar.gz\" -C / \"${PLUGIN#/}\";   rm -rf /var/tmp/.guestfs-*/appliance.d; fi; echo installed; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi'"
+  ],
+  "status": 200,
+  "step": "install at the address of another node"
+ },
+ {
+  "body": {
+   "output": "pve1",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi; grep -aqF 2k25 /usr/bin/virt-v2v-in-place'"
+  ],
+  "status": 200,
+  "step": "install the backport by someone who only migrates"
+ },
+ {
+  "body": {
+   "output": "pve1",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:80 https_proxy=http://proxy.lab:80; if ( . /etc/os-release && [ \"$VERSION_CODENAME\" = trixie ] ) && [ \"$(dpkg --print-architecture)\" = amd64 ] && test -x /usr/bin/virt-v2v-in-place && ! grep -aqF 2k25 /usr/bin/virt-v2v-in-place && dpkg --compare-versions \"$(dpkg-query -W -f='\\''${Version}'\\'' virt-v2v 2>/dev/null)\" lt \"2.6.0-1+deb13u1~proxcenter1\"; then T=$(mktemp -d); if ( S=\"\"; for f in /root/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb /var/tmp/virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb; do if [ -f \"$f\" ]; then S=\"$f\"; break; fi; done; if [ -n \"$S\" ]; then cp \"$S\" \"$T/virt-v2v.deb\"; echo \"ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  \"\"$T/virt-v2v.deb\" | sha256sum -c --quiet - >/dev/null 2>&1 || { rm -f \"$T/virt-v2v.deb\"; echo \"proxcenter: $S does not match the SHA-256 ProxCenter pins for virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb (ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd).\" >&2; exit 1; }; else curl -fsSL --retry 3 -o \"$T/virt-v2v.deb\" https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb || { echo \"proxcenter: Could not download virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy virt-v2v_2.6.0-1+deb13u1.proxcenter1_amd64.deb to /root/ on the node, then try again.\" >&2; exit 1; }; fi ) && echo '\\''ad36ad2c1403eef2cfbc559a0821e1a0088e4873706d6917e92958404d648bcd  '\\''\"$T/virt-v2v.deb\" | sha256sum -c --quiet && apt-get install -y \"$T/virt-v2v.deb\"; then echo \"virt-v2v 2.6.0-1+deb13u1~proxcenter1 installed (Windows Server 2025 support)\"; else echo \"WARNING: virt-v2v 2.6.0-1+deb13u1~proxcenter1 (Windows Server 2025 support) could not be installed from https://github.com/adminsyspro/virt-v2v-pve/releases/download/v2.6.0-proxcenter1/virt-v2v_2.6.0-1%2Bdeb13u1.proxcenter1_amd64.deb\"; fi; rm -rf \"$T\"; fi; grep -aqF 2k25 /usr/bin/virt-v2v-in-place'"
+  ],
+  "status": 200,
+  "step": "install the backport"
+ },
+ {
+  "body": {
+   "output": "pve1",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "rm -f /tmp/.virtio-win-download.exit /usr/share/virtio-win/virtio-win.iso && mkdir -p /usr/share/virtio-win && nohup bash -c \"export http_proxy=http://proxy.lab:80 https_proxy=http://proxy.lab:80; curl -fL -o /usr/share/virtio-win/virtio-win.iso https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso; rc=\\$?; [ \\$rc -eq 0 ] || rm -f /usr/share/virtio-win/virtio-win.iso; echo \\$rc > /tmp/.virtio-win-download.exit\" > /dev/null 2>&1 & echo $!"
+  ],
+  "status": 200,
+  "step": "download the drivers by someone who only migrates"
+ },
+ {
+  "body": {
+   "output": "4242",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "rm -f /tmp/.virtio-win-download.exit /usr/share/virtio-win/virtio-win.iso && mkdir -p /usr/share/virtio-win && nohup bash -c \"export http_proxy=http://user:it%27s@[fd00::1]:8080 https_proxy=http://user:it%27s@[fd00::1]:8080; curl -fL -o /usr/share/virtio-win/virtio-win.iso https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso; rc=\\$?; [ \\$rc -eq 0 ] || rm -f /usr/share/virtio-win/virtio-win.iso; echo \\$rc > /tmp/.virtio-win-download.exit\" > /dev/null 2>&1 & echo $!"
+  ],
+  "status": 200,
+  "step": "download the drivers"
+ },
+ {
+  "body": {
+   "output": "4242",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "rm -f /tmp/.virtio-win-download.exit /usr/share/virtio-win/virtio-win.iso && mkdir -p /usr/share/virtio-win && nohup bash -c \"export http_proxy=http://[fd00::1]:8080 https_proxy=http://[fd00::1]:8080; curl -fL -o /usr/share/virtio-win/virtio-win.iso https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso; rc=\\$?; [ \\$rc -eq 0 ] || rm -f /usr/share/virtio-win/virtio-win.iso; echo \\$rc > /tmp/.virtio-win-download.exit\" > /dev/null 2>&1 & echo $!"
+  ],
+  "status": 200,
+  "step": "download the drivers through a proxy"
+ },
+ {
+  "body": {
+   "output": "4242",
+   "success": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "rm -f /tmp/.virtio-win-download.exit /usr/share/virtio-win/virtio-win.iso && mkdir -p /usr/share/virtio-win && nohup bash -c \"curl -fL -o /usr/share/virtio-win/virtio-win.iso https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso; rc=\\$?; [ \\$rc -eq 0 ] || rm -f /usr/share/virtio-win/virtio-win.iso; echo \\$rc > /tmp/.virtio-win-download.exit\" > /dev/null 2>&1 & echo $!"
+  ],
+  "status": 200,
+  "step": "download the drivers with an odd proxy"
+ },
+ {
+  "body": {
+   "done": false,
+   "downloading": true,
+   "expectedBytes": 734003200,
+   "percent": 50,
+   "sizeBytes": 367001600
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "cat /tmp/.virtio-win-download.exit 2>/dev/null || echo RUNNING",
+   "stat -c '%s' /usr/share/virtio-win/virtio-win.iso 2>/dev/null || echo 0"
+  ],
+  "status": 200,
+  "step": "progress by someone who only migrates"
+ },
+ {
+  "body": {
+   "done": false,
+   "downloading": true,
+   "expectedBytes": 734003200,
+   "percent": 50,
+   "sizeBytes": 367001600
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "cat /tmp/.virtio-win-download.exit 2>/dev/null || echo RUNNING",
+   "stat -c '%s' /usr/share/virtio-win/virtio-win.iso 2>/dev/null || echo 0"
+  ],
+  "status": 200,
+  "step": "progress"
+ },
+ {
+  "body": {
+   "done": true,
+   "downloading": false,
+   "expectedBytes": 734003200,
+   "percent": 100,
+   "sizeBytes": 734003200
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "cat /tmp/.virtio-win-download.exit 2>/dev/null || echo RUNNING",
+   "stat -c '%s' /usr/share/virtio-win/virtio-win.iso 2>/dev/null || echo 0",
+   "rm -f /tmp/.virtio-win-download.exit"
+  ],
+  "status": 200,
+  "step": "progress at the end"
+ },
+ {
+  "body": {
+   "done": true,
+   "downloading": false,
+   "error": "curl exit 22",
+   "expectedBytes": 734003200,
+   "percent": 0,
+   "sizeBytes": 0
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "cat /tmp/.virtio-win-download.exit 2>/dev/null || echo RUNNING",
+   "stat -c '%s' /usr/share/virtio-win/virtio-win.iso 2>/dev/null || echo 0",
+   "rm -f /tmp/.virtio-win-download.exit"
+  ],
+  "status": 200,
+  "step": "progress after a failure"
+ },
+ {
+  "body": {
+   "done": true,
+   "downloading": false,
+   "error": "curl exit 0",
+   "expectedBytes": 734003200,
+   "percent": 0,
+   "sizeBytes": 0
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "cat /tmp/.virtio-win-download.exit 2>/dev/null || echo RUNNING",
+   "stat -c '%s' /usr/share/virtio-win/virtio-win.iso 2>/dev/null || echo 0",
+   "rm -f /tmp/.virtio-win-download.exit"
+  ],
+  "status": 200,
+  "step": "progress with an odd size"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "setup as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"setup without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "setup without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"setup with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "setup with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Connection not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"setup of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "setup of another tenant"
+ },
+ {
+  "body": {
+   "error": "Connection not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"setup as a tenant with a virtual datacenter\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "setup as a tenant with a virtual datacenter"
+ },
+ {
+  "body": {
+   "error": "Invalid JSON body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Invalid JSON body",
+      "id": "<nanoid 1 of \"setup without a body\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "setup without a body"
+ },
+ {
+  "body": {
+   "error": "Missing required fields: targetConnectionId, targetNode"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Missing required fields: targetConnectionId, targetNode",
+      "id": "<nanoid 1 of \"setup of no node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "setup of no node"
+ },
+ {
+  "body": {
+   "error": "Invalid node name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "a b"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Invalid node name",
+      "id": "<nanoid 1 of \"setup of an odd node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "setup of an odd node"
+ },
+ {
+  "body": {
+   "debianMajor": 13,
+   "libdir": "/usr/lib/openvddk",
+   "missing": [],
+   "ok": true,
+   "vddkLib": "/usr/lib/openvddk/lib/libvixDiskLib.so.8.0.3"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"setup by someone who only migrates\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:3128 https_proxy=http://proxy.lab:3128; set -eo pipefail\nexport DEBIAN_FRONTEND=noninteractive\n. /etc/os-release 2>/dev/null || true\nDEBIAN_MAJOR=\"$(echo \"$VERSION_ID\" | cut -d. -f1)\"\nif [ -n \"$DEBIAN_MAJOR\" ] && [ \"$DEBIAN_MAJOR\" -lt 13 ] 2>/dev/null; then\n  echo \"proxcenter: Warm migration needs Proxmox VE 9: this node runs Debian $DEBIAN_MAJOR (Proxmox VE $((DEBIAN_MAJOR - 4))), and nbdkit-plugin-vddk is only packaged from Debian 13 on.\" >&2\n  exit 1\nfi\napt-get update || true\napt-get install -y nbdkit nbd-client\n. /etc/os-release\nif [ -f /etc/apt/sources.list.d/proxcenter-nonfree.list ]; then chmod 0644 /etc/apt/sources.list.d/proxcenter-nonfree.list; fi\nVDDK_CANDIDATE=\"$(apt-cache policy nbdkit-plugin-vddk 2>/dev/null | sed -n '\\''s/^ *Candidate: //p'\\'')\" || true\nif [ -z \"$VDDK_CANDIDATE\" ] || [ \"$VDDK_CANDIDATE\" = \"(none)\" ]; then\n  echo \"deb http://deb.debian.org/debian ${VERSION_CODENAME} contrib\" > /etc/apt/sources.list.d/proxcenter-contrib.list\n  chmod 0644 /etc/apt/sources.list.d/proxcenter-contrib.list\n  apt-get update || true\nfi\napt-get install -y nbdkit-plugin-vddk\nLIB='\\''/usr/lib/openvddk'\\''\nKIT_URL='\\''https://github.com/openvddk/openvddk/releases/download/v0.7.5/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''\nKIT_SHA=69d835a52dd88ac89e5ab55140476e3f4b6b74292eb7a589cbe3214445aae59e\nLIB_SHA=d8256c7a19712a27f53702402250c9c52c97a1231479b0b398f57be3f401443b\nif [ -e \"$LIB/lib64/libvixDiskLib.so.8\" ] && [ \"$(sha256sum \"$LIB/lib/libvixDiskLib.so.8.0.3\" 2>/dev/null | cut -d'\\'' '\\'' -f1)\" = \"$LIB_SHA\" ]; then\n  echo \"OpenVDDK 0.7.5 is already installed in $LIB\"\nelse\n  if [ -e \"$LIB\" ] && [ -n \"$(ls -A \"$LIB\" 2>/dev/null)\" ] && ! grep -qs OpenVDDK \"$LIB/NOTICE\"; then\n    echo \"proxcenter: $LIB is not empty and does not hold OpenVDDK: refusing to replace it.\" >&2\n    exit 1\n  fi\n  PARENT=\"$(dirname \"$LIB\")\"\n  mkdir -p \"$PARENT\"\n  STAGE=\"$(mktemp -d \"$PARENT/.proxcenter-openvddk.XXXXXX\")\"\n  trap '\\''rm -rf \"$STAGE\"'\\'' EXIT\n  KIT_SRC=\"$KIT_URL\"\n  for f in '\\''/root/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\'' '\\''/var/tmp/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''; do [ -f \"$f\" ] && { KIT_SRC=\"$f\"; break; }; done\n  if [ \"$KIT_SRC\" != \"$KIT_URL\" ]; then\n    cp \"$KIT_SRC\" \"$STAGE/kit.tar.gz\"\n  elif ! curl -fsSL --retry 3 -o \"$STAGE/kit.tar.gz\" \"$KIT_URL\"; then\n    echo \"proxcenter: Could not download OpenVDDK 0.7.5 from $KIT_URL. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy openvddk-runtime-0.7.5-d7262efa169c.tar.gz to /root/ on the node, then prepare it again.\" >&2\n    exit 1\n  fi\n  if ! echo \"$KIT_SHA  $STAGE/kit.tar.gz\" | sha256sum -c --quiet - >/dev/null 2>&1; then\n    echo \"proxcenter: $KIT_SRC does not match the SHA-256 ProxCenter pins for openvddk-runtime-0.7.5-d7262efa169c.tar.gz ($KIT_SHA): nothing was installed.\" >&2\n    exit 1\n  fi\n  mkdir \"$STAGE/kit\"\n  tar xzf \"$STAGE/kit.tar.gz\" -C \"$STAGE/kit\" --strip-components=1 --no-same-owner\n  if ! (cd \"$STAGE/kit\" && sha256sum -c --quiet SHA256SUMS); then\n    echo \"proxcenter: A file of the OpenVDDK 0.7.5 kit does not match the kit'\\''s own SHA256SUMS: nothing was installed.\" >&2\n    exit 1\n  fi\n  [ -e \"$STAGE/kit/lib64\" ] || ln -s lib \"$STAGE/kit/lib64\"\n  chmod 755 \"$STAGE/kit\"\n  if [ -e \"$LIB\" ]; then mv \"$LIB\" \"$STAGE/previous\"; fi\n  mv \"$STAGE/kit\" \"$LIB\"\nfi\nmodprobe nbd max_part=0\necho nbd > /etc/modules-load.d/proxcenter-nbd.conf\nprintf '\\''options nbd max_part=0\\n'\\'' > /etc/modprobe.d/proxcenter-nbd.conf\nchmod 0644 /etc/modules-load.d/proxcenter-nbd.conf /etc/modprobe.d/proxcenter-nbd.conf\nLVMCONF=/etc/lvm/lvm.conf\nif grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\['\\'' \"$LVMCONF\" && ! grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=.*nbd'\\'' \"$LVMCONF\"; then\n  cp -a \"$LVMCONF\" \"$LVMCONF.proxcenter-bak\"\n  sed -i -E '\\''s#^([[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\[)#\\1 \"r|/dev/nbd.*|\",#'\\'' \"$LVMCONF\"\n  if lvmconfig --validate >/dev/null 2>&1; then\n    rm -f \"$LVMCONF.proxcenter-bak\"\n  else\n    mv \"$LVMCONF.proxcenter-bak\" \"$LVMCONF\"\n    echo \"WARN: /etc/lvm/lvm.conf left unchanged (global_filter edit failed validation); add r|/dev/nbd.*| to devices/global_filter by hand\" >&2\n  fi\nfi'",
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\""
+  ],
+  "status": 200,
+  "step": "setup by someone who only migrates"
+ },
+ {
+  "body": {
+   "debianMajor": 13,
+   "libdir": "/usr/lib/openvddk",
+   "missing": [],
+   "ok": true,
+   "vddkLib": "/usr/lib/openvddk/lib/libvixDiskLib.so.8.0.3"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"setup\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:3128 https_proxy=http://proxy.lab:3128; set -eo pipefail\nexport DEBIAN_FRONTEND=noninteractive\n. /etc/os-release 2>/dev/null || true\nDEBIAN_MAJOR=\"$(echo \"$VERSION_ID\" | cut -d. -f1)\"\nif [ -n \"$DEBIAN_MAJOR\" ] && [ \"$DEBIAN_MAJOR\" -lt 13 ] 2>/dev/null; then\n  echo \"proxcenter: Warm migration needs Proxmox VE 9: this node runs Debian $DEBIAN_MAJOR (Proxmox VE $((DEBIAN_MAJOR - 4))), and nbdkit-plugin-vddk is only packaged from Debian 13 on.\" >&2\n  exit 1\nfi\napt-get update || true\napt-get install -y nbdkit nbd-client\n. /etc/os-release\nif [ -f /etc/apt/sources.list.d/proxcenter-nonfree.list ]; then chmod 0644 /etc/apt/sources.list.d/proxcenter-nonfree.list; fi\nVDDK_CANDIDATE=\"$(apt-cache policy nbdkit-plugin-vddk 2>/dev/null | sed -n '\\''s/^ *Candidate: //p'\\'')\" || true\nif [ -z \"$VDDK_CANDIDATE\" ] || [ \"$VDDK_CANDIDATE\" = \"(none)\" ]; then\n  echo \"deb http://deb.debian.org/debian ${VERSION_CODENAME} contrib\" > /etc/apt/sources.list.d/proxcenter-contrib.list\n  chmod 0644 /etc/apt/sources.list.d/proxcenter-contrib.list\n  apt-get update || true\nfi\napt-get install -y nbdkit-plugin-vddk\nLIB='\\''/usr/lib/openvddk'\\''\nKIT_URL='\\''https://github.com/openvddk/openvddk/releases/download/v0.7.5/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''\nKIT_SHA=69d835a52dd88ac89e5ab55140476e3f4b6b74292eb7a589cbe3214445aae59e\nLIB_SHA=d8256c7a19712a27f53702402250c9c52c97a1231479b0b398f57be3f401443b\nif [ -e \"$LIB/lib64/libvixDiskLib.so.8\" ] && [ \"$(sha256sum \"$LIB/lib/libvixDiskLib.so.8.0.3\" 2>/dev/null | cut -d'\\'' '\\'' -f1)\" = \"$LIB_SHA\" ]; then\n  echo \"OpenVDDK 0.7.5 is already installed in $LIB\"\nelse\n  if [ -e \"$LIB\" ] && [ -n \"$(ls -A \"$LIB\" 2>/dev/null)\" ] && ! grep -qs OpenVDDK \"$LIB/NOTICE\"; then\n    echo \"proxcenter: $LIB is not empty and does not hold OpenVDDK: refusing to replace it.\" >&2\n    exit 1\n  fi\n  PARENT=\"$(dirname \"$LIB\")\"\n  mkdir -p \"$PARENT\"\n  STAGE=\"$(mktemp -d \"$PARENT/.proxcenter-openvddk.XXXXXX\")\"\n  trap '\\''rm -rf \"$STAGE\"'\\'' EXIT\n  KIT_SRC=\"$KIT_URL\"\n  for f in '\\''/root/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\'' '\\''/var/tmp/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''; do [ -f \"$f\" ] && { KIT_SRC=\"$f\"; break; }; done\n  if [ \"$KIT_SRC\" != \"$KIT_URL\" ]; then\n    cp \"$KIT_SRC\" \"$STAGE/kit.tar.gz\"\n  elif ! curl -fsSL --retry 3 -o \"$STAGE/kit.tar.gz\" \"$KIT_URL\"; then\n    echo \"proxcenter: Could not download OpenVDDK 0.7.5 from $KIT_URL. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy openvddk-runtime-0.7.5-d7262efa169c.tar.gz to /root/ on the node, then prepare it again.\" >&2\n    exit 1\n  fi\n  if ! echo \"$KIT_SHA  $STAGE/kit.tar.gz\" | sha256sum -c --quiet - >/dev/null 2>&1; then\n    echo \"proxcenter: $KIT_SRC does not match the SHA-256 ProxCenter pins for openvddk-runtime-0.7.5-d7262efa169c.tar.gz ($KIT_SHA): nothing was installed.\" >&2\n    exit 1\n  fi\n  mkdir \"$STAGE/kit\"\n  tar xzf \"$STAGE/kit.tar.gz\" -C \"$STAGE/kit\" --strip-components=1 --no-same-owner\n  if ! (cd \"$STAGE/kit\" && sha256sum -c --quiet SHA256SUMS); then\n    echo \"proxcenter: A file of the OpenVDDK 0.7.5 kit does not match the kit'\\''s own SHA256SUMS: nothing was installed.\" >&2\n    exit 1\n  fi\n  [ -e \"$STAGE/kit/lib64\" ] || ln -s lib \"$STAGE/kit/lib64\"\n  chmod 755 \"$STAGE/kit\"\n  if [ -e \"$LIB\" ]; then mv \"$LIB\" \"$STAGE/previous\"; fi\n  mv \"$STAGE/kit\" \"$LIB\"\nfi\nmodprobe nbd max_part=0\necho nbd > /etc/modules-load.d/proxcenter-nbd.conf\nprintf '\\''options nbd max_part=0\\n'\\'' > /etc/modprobe.d/proxcenter-nbd.conf\nchmod 0644 /etc/modules-load.d/proxcenter-nbd.conf /etc/modprobe.d/proxcenter-nbd.conf\nLVMCONF=/etc/lvm/lvm.conf\nif grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\['\\'' \"$LVMCONF\" && ! grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=.*nbd'\\'' \"$LVMCONF\"; then\n  cp -a \"$LVMCONF\" \"$LVMCONF.proxcenter-bak\"\n  sed -i -E '\\''s#^([[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\[)#\\1 \"r|/dev/nbd.*|\",#'\\'' \"$LVMCONF\"\n  if lvmconfig --validate >/dev/null 2>&1; then\n    rm -f \"$LVMCONF.proxcenter-bak\"\n  else\n    mv \"$LVMCONF.proxcenter-bak\" \"$LVMCONF\"\n    echo \"WARN: /etc/lvm/lvm.conf left unchanged (global_filter edit failed validation); add r|/dev/nbd.*| to devices/global_filter by hand\" >&2\n  fi\nfi'",
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\""
+  ],
+  "status": 200,
+  "step": "setup"
+ },
+ {
+  "body": {
+   "debianMajor": 13,
+   "libdir": "/usr/lib/openvddk",
+   "missing": [],
+   "ok": true,
+   "vddkLib": "/usr/lib/openvddk/lib/libvixDiskLib.so.8.0.3"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "vddkLibdir": "/usr/lib/openvddk/"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"setup in the usual folder\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'set -eo pipefail\nexport DEBIAN_FRONTEND=noninteractive\n. /etc/os-release 2>/dev/null || true\nDEBIAN_MAJOR=\"$(echo \"$VERSION_ID\" | cut -d. -f1)\"\nif [ -n \"$DEBIAN_MAJOR\" ] && [ \"$DEBIAN_MAJOR\" -lt 13 ] 2>/dev/null; then\n  echo \"proxcenter: Warm migration needs Proxmox VE 9: this node runs Debian $DEBIAN_MAJOR (Proxmox VE $((DEBIAN_MAJOR - 4))), and nbdkit-plugin-vddk is only packaged from Debian 13 on.\" >&2\n  exit 1\nfi\napt-get update || true\napt-get install -y nbdkit nbd-client\n. /etc/os-release\nif [ -f /etc/apt/sources.list.d/proxcenter-nonfree.list ]; then chmod 0644 /etc/apt/sources.list.d/proxcenter-nonfree.list; fi\nVDDK_CANDIDATE=\"$(apt-cache policy nbdkit-plugin-vddk 2>/dev/null | sed -n '\\''s/^ *Candidate: //p'\\'')\" || true\nif [ -z \"$VDDK_CANDIDATE\" ] || [ \"$VDDK_CANDIDATE\" = \"(none)\" ]; then\n  echo \"deb http://deb.debian.org/debian ${VERSION_CODENAME} contrib\" > /etc/apt/sources.list.d/proxcenter-contrib.list\n  chmod 0644 /etc/apt/sources.list.d/proxcenter-contrib.list\n  apt-get update || true\nfi\napt-get install -y nbdkit-plugin-vddk\nLIB='\\''/usr/lib/openvddk'\\''\nKIT_URL='\\''https://github.com/openvddk/openvddk/releases/download/v0.7.5/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''\nKIT_SHA=69d835a52dd88ac89e5ab55140476e3f4b6b74292eb7a589cbe3214445aae59e\nLIB_SHA=d8256c7a19712a27f53702402250c9c52c97a1231479b0b398f57be3f401443b\nif [ -e \"$LIB/lib64/libvixDiskLib.so.8\" ] && [ \"$(sha256sum \"$LIB/lib/libvixDiskLib.so.8.0.3\" 2>/dev/null | cut -d'\\'' '\\'' -f1)\" = \"$LIB_SHA\" ]; then\n  echo \"OpenVDDK 0.7.5 is already installed in $LIB\"\nelse\n  if [ -e \"$LIB\" ] && [ -n \"$(ls -A \"$LIB\" 2>/dev/null)\" ] && ! grep -qs OpenVDDK \"$LIB/NOTICE\"; then\n    echo \"proxcenter: $LIB is not empty and does not hold OpenVDDK: refusing to replace it.\" >&2\n    exit 1\n  fi\n  PARENT=\"$(dirname \"$LIB\")\"\n  mkdir -p \"$PARENT\"\n  STAGE=\"$(mktemp -d \"$PARENT/.proxcenter-openvddk.XXXXXX\")\"\n  trap '\\''rm -rf \"$STAGE\"'\\'' EXIT\n  KIT_SRC=\"$KIT_URL\"\n  for f in '\\''/root/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\'' '\\''/var/tmp/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''; do [ -f \"$f\" ] && { KIT_SRC=\"$f\"; break; }; done\n  if [ \"$KIT_SRC\" != \"$KIT_URL\" ]; then\n    cp \"$KIT_SRC\" \"$STAGE/kit.tar.gz\"\n  elif ! curl -fsSL --retry 3 -o \"$STAGE/kit.tar.gz\" \"$KIT_URL\"; then\n    echo \"proxcenter: Could not download OpenVDDK 0.7.5 from $KIT_URL. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy openvddk-runtime-0.7.5-d7262efa169c.tar.gz to /root/ on the node, then prepare it again.\" >&2\n    exit 1\n  fi\n  if ! echo \"$KIT_SHA  $STAGE/kit.tar.gz\" | sha256sum -c --quiet - >/dev/null 2>&1; then\n    echo \"proxcenter: $KIT_SRC does not match the SHA-256 ProxCenter pins for openvddk-runtime-0.7.5-d7262efa169c.tar.gz ($KIT_SHA): nothing was installed.\" >&2\n    exit 1\n  fi\n  mkdir \"$STAGE/kit\"\n  tar xzf \"$STAGE/kit.tar.gz\" -C \"$STAGE/kit\" --strip-components=1 --no-same-owner\n  if ! (cd \"$STAGE/kit\" && sha256sum -c --quiet SHA256SUMS); then\n    echo \"proxcenter: A file of the OpenVDDK 0.7.5 kit does not match the kit'\\''s own SHA256SUMS: nothing was installed.\" >&2\n    exit 1\n  fi\n  [ -e \"$STAGE/kit/lib64\" ] || ln -s lib \"$STAGE/kit/lib64\"\n  chmod 755 \"$STAGE/kit\"\n  if [ -e \"$LIB\" ]; then mv \"$LIB\" \"$STAGE/previous\"; fi\n  mv \"$STAGE/kit\" \"$LIB\"\nfi\nmodprobe nbd max_part=0\necho nbd > /etc/modules-load.d/proxcenter-nbd.conf\nprintf '\\''options nbd max_part=0\\n'\\'' > /etc/modprobe.d/proxcenter-nbd.conf\nchmod 0644 /etc/modules-load.d/proxcenter-nbd.conf /etc/modprobe.d/proxcenter-nbd.conf\nLVMCONF=/etc/lvm/lvm.conf\nif grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\['\\'' \"$LVMCONF\" && ! grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=.*nbd'\\'' \"$LVMCONF\"; then\n  cp -a \"$LVMCONF\" \"$LVMCONF.proxcenter-bak\"\n  sed -i -E '\\''s#^([[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\[)#\\1 \"r|/dev/nbd.*|\",#'\\'' \"$LVMCONF\"\n  if lvmconfig --validate >/dev/null 2>&1; then\n    rm -f \"$LVMCONF.proxcenter-bak\"\n  else\n    mv \"$LVMCONF.proxcenter-bak\" \"$LVMCONF\"\n    echo \"WARN: /etc/lvm/lvm.conf left unchanged (global_filter edit failed validation); add r|/dev/nbd.*| to devices/global_filter by hand\" >&2\n  fi\nfi'",
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\""
+  ],
+  "status": 200,
+  "step": "setup in the usual folder"
+ },
+ {
+  "body": {
+   "error": "\"Prepare this node\" installs OpenVDDK in /usr/lib/openvddk only, not in /opt/vddk."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "vddkLibdir": "/opt/vddk"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "\"Prepare this node\" installs OpenVDDK in /usr/lib/openvddk only, not in /opt/vddk.",
+      "id": "<nanoid 1 of \"setup in another folder\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "setup in another folder"
+ },
+ {
+  "body": {
+   "error": "Warm-migration node provisioning failed on pve1 (<ssh name>): The kit does not match. (downloads went through the Proxmox HTTP proxy http://proxy.lab:3128)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Warm-migration node provisioning failed on pve1 (<ssh name>): The kit does not match. (downloads went through the Proxmox HTTP proxy http://proxy.lab:3128)",
+      "id": "<nanoid 1 of \"setup that fails with a reason\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://a:b@proxy.lab:3128 https_proxy=http://a:b@proxy.lab:3128; set -eo pipefail\nexport DEBIAN_FRONTEND=noninteractive\n. /etc/os-release 2>/dev/null || true\nDEBIAN_MAJOR=\"$(echo \"$VERSION_ID\" | cut -d. -f1)\"\nif [ -n \"$DEBIAN_MAJOR\" ] && [ \"$DEBIAN_MAJOR\" -lt 13 ] 2>/dev/null; then\n  echo \"proxcenter: Warm migration needs Proxmox VE 9: this node runs Debian $DEBIAN_MAJOR (Proxmox VE $((DEBIAN_MAJOR - 4))), and nbdkit-plugin-vddk is only packaged from Debian 13 on.\" >&2\n  exit 1\nfi\napt-get update || true\napt-get install -y nbdkit nbd-client\n. /etc/os-release\nif [ -f /etc/apt/sources.list.d/proxcenter-nonfree.list ]; then chmod 0644 /etc/apt/sources.list.d/proxcenter-nonfree.list; fi\nVDDK_CANDIDATE=\"$(apt-cache policy nbdkit-plugin-vddk 2>/dev/null | sed -n '\\''s/^ *Candidate: //p'\\'')\" || true\nif [ -z \"$VDDK_CANDIDATE\" ] || [ \"$VDDK_CANDIDATE\" = \"(none)\" ]; then\n  echo \"deb http://deb.debian.org/debian ${VERSION_CODENAME} contrib\" > /etc/apt/sources.list.d/proxcenter-contrib.list\n  chmod 0644 /etc/apt/sources.list.d/proxcenter-contrib.list\n  apt-get update || true\nfi\napt-get install -y nbdkit-plugin-vddk\nLIB='\\''/usr/lib/openvddk'\\''\nKIT_URL='\\''https://github.com/openvddk/openvddk/releases/download/v0.7.5/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''\nKIT_SHA=69d835a52dd88ac89e5ab55140476e3f4b6b74292eb7a589cbe3214445aae59e\nLIB_SHA=d8256c7a19712a27f53702402250c9c52c97a1231479b0b398f57be3f401443b\nif [ -e \"$LIB/lib64/libvixDiskLib.so.8\" ] && [ \"$(sha256sum \"$LIB/lib/libvixDiskLib.so.8.0.3\" 2>/dev/null | cut -d'\\'' '\\'' -f1)\" = \"$LIB_SHA\" ]; then\n  echo \"OpenVDDK 0.7.5 is already installed in $LIB\"\nelse\n  if [ -e \"$LIB\" ] && [ -n \"$(ls -A \"$LIB\" 2>/dev/null)\" ] && ! grep -qs OpenVDDK \"$LIB/NOTICE\"; then\n    echo \"proxcenter: $LIB is not empty and does not hold OpenVDDK: refusing to replace it.\" >&2\n    exit 1\n  fi\n  PARENT=\"$(dirname \"$LIB\")\"\n  mkdir -p \"$PARENT\"\n  STAGE=\"$(mktemp -d \"$PARENT/.proxcenter-openvddk.XXXXXX\")\"\n  trap '\\''rm -rf \"$STAGE\"'\\'' EXIT\n  KIT_SRC=\"$KIT_URL\"\n  for f in '\\''/root/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\'' '\\''/var/tmp/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''; do [ -f \"$f\" ] && { KIT_SRC=\"$f\"; break; }; done\n  if [ \"$KIT_SRC\" != \"$KIT_URL\" ]; then\n    cp \"$KIT_SRC\" \"$STAGE/kit.tar.gz\"\n  elif ! curl -fsSL --retry 3 -o \"$STAGE/kit.tar.gz\" \"$KIT_URL\"; then\n    echo \"proxcenter: Could not download OpenVDDK 0.7.5 from $KIT_URL. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy openvddk-runtime-0.7.5-d7262efa169c.tar.gz to /root/ on the node, then prepare it again.\" >&2\n    exit 1\n  fi\n  if ! echo \"$KIT_SHA  $STAGE/kit.tar.gz\" | sha256sum -c --quiet - >/dev/null 2>&1; then\n    echo \"proxcenter: $KIT_SRC does not match the SHA-256 ProxCenter pins for openvddk-runtime-0.7.5-d7262efa169c.tar.gz ($KIT_SHA): nothing was installed.\" >&2\n    exit 1\n  fi\n  mkdir \"$STAGE/kit\"\n  tar xzf \"$STAGE/kit.tar.gz\" -C \"$STAGE/kit\" --strip-components=1 --no-same-owner\n  if ! (cd \"$STAGE/kit\" && sha256sum -c --quiet SHA256SUMS); then\n    echo \"proxcenter: A file of the OpenVDDK 0.7.5 kit does not match the kit'\\''s own SHA256SUMS: nothing was installed.\" >&2\n    exit 1\n  fi\n  [ -e \"$STAGE/kit/lib64\" ] || ln -s lib \"$STAGE/kit/lib64\"\n  chmod 755 \"$STAGE/kit\"\n  if [ -e \"$LIB\" ]; then mv \"$LIB\" \"$STAGE/previous\"; fi\n  mv \"$STAGE/kit\" \"$LIB\"\nfi\nmodprobe nbd max_part=0\necho nbd > /etc/modules-load.d/proxcenter-nbd.conf\nprintf '\\''options nbd max_part=0\\n'\\'' > /etc/modprobe.d/proxcenter-nbd.conf\nchmod 0644 /etc/modules-load.d/proxcenter-nbd.conf /etc/modprobe.d/proxcenter-nbd.conf\nLVMCONF=/etc/lvm/lvm.conf\nif grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\['\\'' \"$LVMCONF\" && ! grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=.*nbd'\\'' \"$LVMCONF\"; then\n  cp -a \"$LVMCONF\" \"$LVMCONF.proxcenter-bak\"\n  sed -i -E '\\''s#^([[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\[)#\\1 \"r|/dev/nbd.*|\",#'\\'' \"$LVMCONF\"\n  if lvmconfig --validate >/dev/null 2>&1; then\n    rm -f \"$LVMCONF.proxcenter-bak\"\n  else\n    mv \"$LVMCONF.proxcenter-bak\" \"$LVMCONF\"\n    echo \"WARN: /etc/lvm/lvm.conf left unchanged (global_filter edit failed validation); add r|/dev/nbd.*| to devices/global_filter by hand\" >&2\n  fi\nfi'"
+  ],
+  "status": 500,
+  "step": "setup that fails with a reason"
+ },
+ {
+  "body": {
+   "error": "Warm-migration node provisioning failed on pve1 (<ssh name>): Exit code 1\none\nthree (downloads went through the Proxmox HTTP proxy http://proxy.lab:3128)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1"
+       },
+       "route": "/api/v1/migrations/warm-node-setup"
+      },
+      "error_message": "Warm-migration node provisioning failed on pve1 (<ssh name>): Exit code 1\none\nthree (downloads went through the Proxmox HTTP proxy http://proxy.lab:3128)",
+      "id": "<nanoid 1 of \"setup that fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "warm_node_setup",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/options",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "bash -c 'export http_proxy=http://proxy.lab:3128 https_proxy=http://proxy.lab:3128; set -eo pipefail\nexport DEBIAN_FRONTEND=noninteractive\n. /etc/os-release 2>/dev/null || true\nDEBIAN_MAJOR=\"$(echo \"$VERSION_ID\" | cut -d. -f1)\"\nif [ -n \"$DEBIAN_MAJOR\" ] && [ \"$DEBIAN_MAJOR\" -lt 13 ] 2>/dev/null; then\n  echo \"proxcenter: Warm migration needs Proxmox VE 9: this node runs Debian $DEBIAN_MAJOR (Proxmox VE $((DEBIAN_MAJOR - 4))), and nbdkit-plugin-vddk is only packaged from Debian 13 on.\" >&2\n  exit 1\nfi\napt-get update || true\napt-get install -y nbdkit nbd-client\n. /etc/os-release\nif [ -f /etc/apt/sources.list.d/proxcenter-nonfree.list ]; then chmod 0644 /etc/apt/sources.list.d/proxcenter-nonfree.list; fi\nVDDK_CANDIDATE=\"$(apt-cache policy nbdkit-plugin-vddk 2>/dev/null | sed -n '\\''s/^ *Candidate: //p'\\'')\" || true\nif [ -z \"$VDDK_CANDIDATE\" ] || [ \"$VDDK_CANDIDATE\" = \"(none)\" ]; then\n  echo \"deb http://deb.debian.org/debian ${VERSION_CODENAME} contrib\" > /etc/apt/sources.list.d/proxcenter-contrib.list\n  chmod 0644 /etc/apt/sources.list.d/proxcenter-contrib.list\n  apt-get update || true\nfi\napt-get install -y nbdkit-plugin-vddk\nLIB='\\''/usr/lib/openvddk'\\''\nKIT_URL='\\''https://github.com/openvddk/openvddk/releases/download/v0.7.5/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''\nKIT_SHA=69d835a52dd88ac89e5ab55140476e3f4b6b74292eb7a589cbe3214445aae59e\nLIB_SHA=d8256c7a19712a27f53702402250c9c52c97a1231479b0b398f57be3f401443b\nif [ -e \"$LIB/lib64/libvixDiskLib.so.8\" ] && [ \"$(sha256sum \"$LIB/lib/libvixDiskLib.so.8.0.3\" 2>/dev/null | cut -d'\\'' '\\'' -f1)\" = \"$LIB_SHA\" ]; then\n  echo \"OpenVDDK 0.7.5 is already installed in $LIB\"\nelse\n  if [ -e \"$LIB\" ] && [ -n \"$(ls -A \"$LIB\" 2>/dev/null)\" ] && ! grep -qs OpenVDDK \"$LIB/NOTICE\"; then\n    echo \"proxcenter: $LIB is not empty and does not hold OpenVDDK: refusing to replace it.\" >&2\n    exit 1\n  fi\n  PARENT=\"$(dirname \"$LIB\")\"\n  mkdir -p \"$PARENT\"\n  STAGE=\"$(mktemp -d \"$PARENT/.proxcenter-openvddk.XXXXXX\")\"\n  trap '\\''rm -rf \"$STAGE\"'\\'' EXIT\n  KIT_SRC=\"$KIT_URL\"\n  for f in '\\''/root/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\'' '\\''/var/tmp/openvddk-runtime-0.7.5-d7262efa169c.tar.gz'\\''; do [ -f \"$f\" ] && { KIT_SRC=\"$f\"; break; }; done\n  if [ \"$KIT_SRC\" != \"$KIT_URL\" ]; then\n    cp \"$KIT_SRC\" \"$STAGE/kit.tar.gz\"\n  elif ! curl -fsSL --retry 3 -o \"$STAGE/kit.tar.gz\" \"$KIT_URL\"; then\n    echo \"proxcenter: Could not download OpenVDDK 0.7.5 from $KIT_URL. On a node without direct Internet access, declare its proxy in Datacenter > Options > HTTP proxy, or copy openvddk-runtime-0.7.5-d7262efa169c.tar.gz to /root/ on the node, then prepare it again.\" >&2\n    exit 1\n  fi\n  if ! echo \"$KIT_SHA  $STAGE/kit.tar.gz\" | sha256sum -c --quiet - >/dev/null 2>&1; then\n    echo \"proxcenter: $KIT_SRC does not match the SHA-256 ProxCenter pins for openvddk-runtime-0.7.5-d7262efa169c.tar.gz ($KIT_SHA): nothing was installed.\" >&2\n    exit 1\n  fi\n  mkdir \"$STAGE/kit\"\n  tar xzf \"$STAGE/kit.tar.gz\" -C \"$STAGE/kit\" --strip-components=1 --no-same-owner\n  if ! (cd \"$STAGE/kit\" && sha256sum -c --quiet SHA256SUMS); then\n    echo \"proxcenter: A file of the OpenVDDK 0.7.5 kit does not match the kit'\\''s own SHA256SUMS: nothing was installed.\" >&2\n    exit 1\n  fi\n  [ -e \"$STAGE/kit/lib64\" ] || ln -s lib \"$STAGE/kit/lib64\"\n  chmod 755 \"$STAGE/kit\"\n  if [ -e \"$LIB\" ]; then mv \"$LIB\" \"$STAGE/previous\"; fi\n  mv \"$STAGE/kit\" \"$LIB\"\nfi\nmodprobe nbd max_part=0\necho nbd > /etc/modules-load.d/proxcenter-nbd.conf\nprintf '\\''options nbd max_part=0\\n'\\'' > /etc/modprobe.d/proxcenter-nbd.conf\nchmod 0644 /etc/modules-load.d/proxcenter-nbd.conf /etc/modprobe.d/proxcenter-nbd.conf\nLVMCONF=/etc/lvm/lvm.conf\nif grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\['\\'' \"$LVMCONF\" && ! grep -qE '\\''^[[:space:]]*global_filter[[:space:]]*=.*nbd'\\'' \"$LVMCONF\"; then\n  cp -a \"$LVMCONF\" \"$LVMCONF.proxcenter-bak\"\n  sed -i -E '\\''s#^([[:space:]]*global_filter[[:space:]]*=[[:space:]]*\\[)#\\1 \"r|/dev/nbd.*|\",#'\\'' \"$LVMCONF\"\n  if lvmconfig --validate >/dev/null 2>&1; then\n    rm -f \"$LVMCONF.proxcenter-bak\"\n  else\n    mv \"$LVMCONF.proxcenter-bak\" \"$LVMCONF\"\n    echo \"WARN: /etc/lvm/lvm.conf left unchanged (global_filter edit failed validation); add r|/dev/nbd.*| to devices/global_filter by hand\" >&2\n  fi\nfi'"
+  ],
+  "status": 500,
+  "step": "setup that fails"
+ }
+]

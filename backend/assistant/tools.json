@@ -1,0 +1,649 @@
+[
+ {
+  "name": "list_hosts",
+  "description": "List the Proxmox hosts visible to the user with their live CPU and RAM usage, core count, cluster, uptime, Proxmox VE and kernel versions, load, I/O wait, swap and root filesystem usage. Answers \"are all hosts on the same Proxmox version?\", \"which host has not rebooted for months?\", \"is any host swapping?\". Use it to know which host names exist before asking for one host's hardware. Example: cluster='production'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one. Omit it to list every visible cluster."
+    }
+   }
+  }
+ },
+ {
+  "name": "list_guests",
+  "description": "List the VMs and containers visible to the user, with optional filters, their uptime and HA state. Use it when the user asks for a full list that the snapshot truncated, for the guests of one host, pool or tag, or \"which VMs are not protected by HA\". Example: status='stopped', limit=100 or ha='unmanaged', status='running'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string",
+     "description": "Filter on run state.",
+     "enum": [
+      "all",
+      "running",
+      "stopped"
+     ],
+     "default": "all"
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one. Omit it to list every visible cluster."
+    },
+    "node": {
+     "type": "string",
+     "description": "Restrict to one host, by name."
+    },
+    "pool": {
+     "type": "string",
+     "description": "Restrict to one Proxmox pool."
+    },
+    "tag": {
+     "type": "string",
+     "description": "Restrict to guests carrying this tag."
+    },
+    "ha": {
+     "type": "string",
+     "description": "managed: only guests under Proxmox HA; unmanaged: only guests HA does not protect.",
+     "enum": [
+      "all",
+      "managed",
+      "unmanaged"
+     ],
+     "default": "all"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum guests to return.",
+     "default": 100
+    }
+   }
+  }
+ },
+ {
+  "name": "rank_guest_hardware",
+  "description": "Rank the VMs and containers you can see, either by the hardware ASSIGNED to them (metric vcpus, memory or disk) or by their CURRENT usage (metric cpu_usage or memory_usage, in percent). Answers \"which VM has the most vCPUs\", \"which VM has the most memory\", \"which VM has the biggest disk\" or \"the most consumed space\" (both metric=disk: space always means disk, never RAM), and \"which VM is using the most CPU right now\" when the top 10 of the snapshot is not enough. Templates are excluded. Example: metric='vcpus', limit=5 or metric='cpu_usage', status='running'.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "description": "What to rank on: vcpus, memory (assigned RAM) or disk (disk space, the answer to any question about space) for sizing; cpu_usage or memory_usage (percent of RAM in use, right now) for load.",
+     "enum": [
+      "vcpus",
+      "memory",
+      "disk",
+      "cpu_usage",
+      "memory_usage"
+     ],
+     "default": "vcpus"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many guests to return, highest first.",
+     "default": 10,
+     "minimum": 1,
+     "maximum": 50
+    },
+    "status": {
+     "type": "string",
+     "description": "Restrict to running or stopped guests. Default all.",
+     "enum": [
+      "all",
+      "running",
+      "stopped"
+     ],
+     "default": "all"
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one. Omit it to rank across every visible cluster."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_capacity",
+  "description": "Capacity and over-commitment per host and per cluster: vCPUs assigned per physical core, RAM assigned versus installed, free RAM after a 10 % host reserve, whether the cluster can absorb the loss of its biggest host, and optionally how many new VMs of a given size still fit. Answers \"how over-committed is my CPU?\", \"can I add 5 VMs of 8 GB?\", \"do we survive losing a host?\". Example: vm_memory_gb=8",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "vm_memory_gb": {
+     "type": "number",
+     "description": "RAM of the VM the user plans to add, in GB, to count how many fit."
+    }
+   }
+  }
+ },
+ {
+  "name": "simulate_migration",
+  "description": "What-if, nothing is moved: would a VM or container fit on another host of its cluster? Compares its assigned RAM and vCPUs with the target host free RAM (after a 10 % host reserve) and core count, and gives the target load before and after. Answers \"can I move db-01 to pve3?\", \"where can I put web-01?\". Without a target, ranks the hosts of the cluster that could take it. Example: guest='db-01', target='pve3'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "guest": {
+     "type": "string",
+     "description": "VM or container name or vmid."
+    },
+    "target": {
+     "type": "string",
+     "description": "Destination host name. Omit to rank every possible host."
+    },
+    "count": {
+     "type": "integer",
+     "description": "How many guests of that size to place, for a sizing question.",
+     "default": 1,
+     "minimum": 1,
+     "maximum": 50
+    }
+   }
+  }
+ },
+ {
+  "name": "list_alerts",
+  "description": "The ProxCenter alerts the user may see, filtered by severity, status, cluster or host, with when each one started. Answers \"are there critical alerts?\", \"which alerts concern pve2?\", \"what was resolved recently?\". Example: severity='crit' or node='pve2', status='all'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "severity": {
+     "type": "string",
+     "description": "crit, warn or info.",
+     "enum": [
+      "all",
+      "crit",
+      "warn",
+      "info"
+     ],
+     "default": "all"
+    },
+    "status": {
+     "type": "string",
+     "description": "active (default), acknowledged, resolved or all.",
+     "enum": [
+      "active",
+      "acknowledged",
+      "resolved",
+      "all"
+     ],
+     "default": "active"
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "node": {
+     "type": "string",
+     "description": "Host name, for the alerts of one host."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many alerts to return, newest first.",
+     "default": 30,
+     "minimum": 1,
+     "maximum": 100
+    }
+   }
+  }
+ },
+ {
+  "name": "list_tasks",
+  "description": "Proxmox tasks of the last hours or days (backups, migrations, starts and stops, snapshots, HA), by default the FAILED ones, with the error line of each failure, or the ones RUNNING now. Answers \"did last night's backups fail?\", \"which tasks failed this week?\", \"what is running right now?\", \"what ran on pve2 today?\", \"when was db-01 last migrated?\". Example: family='backup', hours=24 or status='all', guest='db-01', hours=168",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string",
+     "description": "failed (default, errors and warnings), running (in progress now) or all.",
+     "enum": [
+      "failed",
+      "running",
+      "all"
+     ],
+     "default": "failed"
+    },
+    "family": {
+     "type": "string",
+     "description": "backup, migration, power (start, stop, reboot), snapshot, ha or other.",
+     "enum": [
+      "all",
+      "backup",
+      "migration",
+      "power",
+      "snapshot",
+      "ha",
+      "other"
+     ],
+     "default": "all"
+    },
+    "hours": {
+     "type": "integer",
+     "description": "How far back to look, in hours. 24 = since yesterday, 168 = a week.",
+     "default": 24,
+     "minimum": 1,
+     "maximum": 720
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "node": {
+     "type": "string",
+     "description": "Host name, for the tasks of one host."
+    },
+    "guest": {
+     "type": "string",
+     "description": "VM or container name or vmid, for the tasks of one guest."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many tasks to return, newest first.",
+     "default": 30,
+     "minimum": 1,
+     "maximum": 100
+    }
+   }
+  }
+ },
+ {
+  "name": "list_changes",
+  "description": "Configuration changes recorded by ProxCenter: who changed what on which VM or host, with the old and new values (CPU, memory, disks, network, snapshots, migrations, creations and deletions). Answers \"what changed yesterday?\", \"who resized db-01?\", \"what was modified on pve1 this week?\". Example: hours=24 or guest='db-01', hours=168",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "hours": {
+     "type": "integer",
+     "description": "How far back to look, in hours.",
+     "default": 24,
+     "minimum": 1,
+     "maximum": 720
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "node": {
+     "type": "string",
+     "description": "Host name, for the changes on one host."
+    },
+    "guest": {
+     "type": "string",
+     "description": "VM or container name or vmid, for the changes of one guest."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many changes to return, newest first.",
+     "default": 20,
+     "minimum": 1,
+     "maximum": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "list_migrations",
+  "description": "Migration jobs into Proxmox (from VMware, Hyper-V, Nutanix, XCP-ng): state, current step, progress, data transferred and speed, error of a failed one. Answers \"where is the migration of vm-x?\", \"which migrations failed?\", \"what is migrating right now?\". Example: state='failed'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "description": "running, failed, completed or all.",
+     "enum": [
+      "all",
+      "running",
+      "failed",
+      "completed"
+     ],
+     "default": "all"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many jobs, newest first.",
+     "default": 20,
+     "minimum": 1,
+     "maximum": 50
+    }
+   }
+  }
+ },
+ {
+  "name": "get_vdc_quotas",
+  "description": "Quotas of the virtual datacenters (vDC) the user may see: vCPUs, RAM, storage, VMs, snapshots and backups used against the limit, and what is left. Answers \"how much is left on my vDC?\", \"am I close to my RAM quota?\". Example: (no argument)",
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "get_health_trend",
+  "description": "The daily health score of the infrastructure (0 to 100) with CPU, RAM and storage usage per day, over the last days, and whether it is improving or degrading. Answers \"is the health of my infrastructure degrading?\", \"how has storage usage evolved this month?\". Example: days=30",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "days": {
+     "type": "integer",
+     "description": "How many days back.",
+     "default": 30,
+     "minimum": 2,
+     "maximum": 180
+    }
+   }
+  }
+ },
+ {
+  "name": "get_drs_status",
+  "description": "The DRS (load balancer) state: whether it is on and in which mode, the migrations it recommends and why, the migrations it is running, and how unbalanced each cluster is (gap between the most and least loaded host). Answers \"what does DRS recommend?\", \"is my cluster balanced?\", \"why does DRS want to move db-01?\". Example: cluster='PVE-PROD'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_site_recovery_status",
+  "description": "Site Recovery (disaster recovery replication between clusters): each replication job with its state, how long ago it last synced against its RPO target, whether it meets that RPO, its error if any, and the VMs it protects. Answers \"is my DR replication up to date?\", \"which replication jobs are in error?\", \"is db-01 protected on the DR site?\". Example: (no argument) or cluster='PVE-PROD'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Source or target cluster name, only when the user names one."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_guest_hardware",
+  "description": "Full hardware sheet for ONE VM or container: cores, sockets, vCPUs, CPU type, memory, BIOS, every disk with its size and storage, every network interface with its bridge, VLAN and MAC, and the space really consumed inside the guest when its agent answers. Answers \"how is this VM configured\" and \"how much space does it really use\". Example: guest='db-01' or guest='104'.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "guest": {
+     "type": "string",
+     "description": "The VM or container, by exact name or by vmid."
+    }
+   },
+   "required": [
+    "guest"
+   ]
+  }
+ },
+ {
+  "name": "get_node_hardware",
+  "description": "Physical hardware of one Proxmox host: CPU model and total cores, RAM, how many physical network interfaces it has (bridges, bonds and VLANs counted apart), and how many physical disks with their size and SMART health. Answers \"how many interfaces does host X have?\", \"how many disks does this host have?\" and \"is any disk failing on host X?\" (SMART health per disk). Example: node='pve1'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "node": {
+     "type": "string",
+     "description": "Host name, for example pve1. Omit when the cluster has a single host."
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name. Omit it unless two clusters have a host of that name."
+    }
+   }
+  }
+ },
+ {
+  "name": "rank_storage",
+  "description": "Rank storage pools by size, free space or fill level. Answers \"what is the biggest storage?\" and \"which storage has the least free space?\". Shared pools (Ceph, NFS) count once; a local pool is ranked once per host, with its host. Example: metric='free', limit=5",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "metric": {
+     "type": "string",
+     "description": "What to rank on: total capacity, free space (smallest first) or fill percentage.",
+     "enum": [
+      "total",
+      "free",
+      "used_pct"
+     ],
+     "default": "total"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many storages to return.",
+     "default": 10,
+     "minimum": 1,
+     "maximum": 50
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one. Omit it to rank across every visible cluster."
+    },
+    "content": {
+     "type": "string",
+     "description": "Keep only storages holding this content type, for example images, backup or iso."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_backup_coverage",
+  "description": "Which VMs and containers no Proxmox backup job protects, and why (no job, excluded, job pinned to another host, job disabled). Answers \"which VMs are not backed up?\", \"is db-01 covered by a backup job?\". For whether a backup actually ran or failed, use the task history instead. Example: cluster='PVE-PROD'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many unprotected guests to list.",
+     "default": 60,
+     "minimum": 1,
+     "maximum": 150
+    }
+   }
+  }
+ },
+ {
+  "name": "get_ha_status",
+  "description": "Proxmox HA and quorum per cluster: whether the cluster is quorate, which host is HA master, the state of each host HA agent, and the HA-managed guests in error, fenced or not where they should be. Answers \"is my cluster quorate?\", \"are HA resources healthy?\", \"why is db-01 in HA error?\". Example: (no argument) or cluster='PVE-PROD'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_ceph_status",
+  "description": "Ceph health, capacity, pools, monitors, and how many OSDs of each device class (nvme, ssd, hdd) the cluster has. Use focus='improvements' for \"are there any improvements to make?\", \"is anything wrong?\" or \"what should I fix?\": it returns a short list of measured findings and nothing else, and you must then report every finding it contains. Use focus='capacity' for \"how much space is left?\", focus='devices' for \"how many NVMe devices are there?\", and omit focus for a general \"how is Ceph doing?\". Every result carries a cockpitLink (and each pool its own): when you point the user to a cluster or a pool, give that link as is. Example: focus='improvements'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name or id, only when the user names one. Omit it to cover every visible cluster that runs Ceph."
+    },
+    "focus": {
+     "type": "string",
+     "description": "Which view to return. 'improvements' returns only the findings worth acting on, which is what a question about improvements or problems needs.",
+     "enum": [
+      "all",
+      "improvements",
+      "capacity",
+      "devices"
+     ],
+     "default": "all"
+    }
+   }
+  }
+ },
+ {
+  "name": "list_ceph_osds",
+  "description": "Ceph OSD inventory: how many OSDs each host carries, their device class, usage, and disk latency. Answers \"how many OSDs are on each host?\", \"what is the highest disk latency seen?\" and \"which OSD is the slowest or the fullest?\". Latency figures exclude OSDs that are down, which report a misleading 0 ms. Each OSD carries a cockpitLink to its page in the Ceph cockpit: give it as is when you name that OSD. Example: groupBy='host', sortBy='latency'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name or id, only when the user names one. Omit it to cover every visible cluster that runs Ceph."
+    },
+    "groupBy": {
+     "type": "string",
+     "description": "How to order the OSD list: by host, by device class, or not at all.",
+     "enum": [
+      "host",
+      "device_class",
+      "none"
+     ],
+     "default": "host"
+    },
+    "sortBy": {
+     "type": "string",
+     "description": "latency for the slowest disks first, usage for the fullest first, id for numeric order.",
+     "enum": [
+      "latency",
+      "usage",
+      "id"
+     ],
+     "default": "latency"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "How many OSDs to list individually. Default 30, max 200. Roll-ups are never truncated.",
+     "default": 30,
+     "minimum": 1,
+     "maximum": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "get_host_maintenance",
+  "description": "Maintenance state of the Proxmox hosts: pending package updates (security ones counted apart, Proxmox VE packages named), subscription status, and certificate expiry. Answers \"which hosts have pending updates?\", \"are there security updates?\", \"is the subscription valid?\", \"does a certificate expire soon?\". Example: (no argument) or node='pve1'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "node": {
+     "type": "string",
+     "description": "Host name, for one host."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_gpus",
+  "description": "GPUs of the clusters: model, cluster and node, free or held by which VM, and when measured their live load, GPU memory, temperature and pressure (saturated, memory full, hot, slowed down). Also the free GPUs per model. A card in vGPU mode (status vgpu) is shared between VMs: it lists its vGPUs (VM, profile such as 12Q = 12 GiB of GPU memory, memory used, share of the card, license) and how many more of each compute profile it can still take. Answers \"how many GPUs are free?\", \"which VM uses the A5000?\", \"which GPUs are saturated?\", \"where can I place a VM that needs a GPU, or a vGPU 8Q?\". Example: free_only=true",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the user names one."
+    },
+    "model": {
+     "type": "string",
+     "description": "Part of a GPU model name (e.g. \"A5000\", \"L40S\"), only when the user names one."
+    },
+    "free_only": {
+     "type": "boolean",
+     "description": "Only the GPUs no VM holds."
+    },
+    "pressure_only": {
+     "type": "boolean",
+     "description": "Only the GPUs under pressure right now."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_metrics_history",
+  "description": "How ONE host or ONE VM/container behaved over a past period: CPU, memory, network or disk I/O history, with average, peak and when the peak happened. Answers \"show the CPU of pve1 over the last 24 hours\", \"graph the RAM of VM db-01 this week\", \"when did web-01 peak\", \"network traffic of pve2 today\". The answer is drawn as a chart for the user. Pass node for a host OR guest for a VM/container, never both. Example: guest='db-01', metric='memory', timeframe='day'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "node": {
+     "type": "string",
+     "description": "Host name, for a host history."
+    },
+    "guest": {
+     "type": "string",
+     "description": "VM or container name or vmid, for a guest history."
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when two clusters have a host of that name."
+    },
+    "metric": {
+     "type": "string",
+     "description": "cpu, memory, network (in and out) or disk_io (read and write, guests only).",
+     "enum": [
+      "cpu",
+      "memory",
+      "network",
+      "disk_io"
+     ],
+     "default": "cpu"
+    },
+    "timeframe": {
+     "type": "string",
+     "description": "The period, ending now: hour, day (24 hours), week, month or year.",
+     "enum": [
+      "hour",
+      "day",
+      "week",
+      "month",
+      "year"
+     ],
+     "default": "day"
+    }
+   }
+  }
+ },
+ {
+  "name": "forecast_capacity",
+  "description": "Forecast from the last month of history: how fast a storage or a host's RAM is filling, and on which date it would reach 90 % and 100 % at that pace. Answers \"when will ZFS-Pool on pve1 be full?\", \"how fast is my Ceph pool growing?\", \"will pve2 run out of RAM?\". The month is drawn as a chart. Pass storage (with node for a local storage) OR node alone for its RAM. Example: storage='ZFS-Pool', node='pve1' or node='pve2'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "storage": {
+     "type": "string",
+     "description": "Storage name, for a storage forecast."
+    },
+    "node": {
+     "type": "string",
+     "description": "Host name: the host of a local storage, or the host whose RAM to forecast."
+    },
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name, only when the name exists in two clusters."
+    }
+   }
+  }
+ },
+ {
+  "name": "get_cve_exposure",
+  "description": "Known vulnerabilities (CVE) of the packages installed on the hosts of ONE cluster: count per severity and per host, how many have a fix available, and the most severe ones with the package and the fixed version. Answers \"are my hosts exposed to critical CVEs?\", \"which host has the most vulnerabilities?\". Example: cluster='PVE-PROD'",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "cluster": {
+     "type": "string",
+     "description": "Cluster name. Omit only when a single cluster is visible."
+    }
+   }
+  }
+ }
+]

@@ -67,6 +67,11 @@ func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 // itself. It gets no request while the stored secrets cannot be read.
 func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
 
+// Answer answers a request as if it had come in from outside: with every check,
+// audit row and OnChange of its route. A route uses it to do what another one
+// does.
+func (k *Kit) Answer(w http.ResponseWriter, r *http.Request) { k.front.ServeHTTP(w, r) }
+
 // Shared returns the one T of a server, which make creates for whoever asks
 // first. Areas that need the same thing in memory share it this way.
 func Shared[T any](k *Kit, make func() *T) *T {
@@ -215,6 +220,10 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 // KeepInNode leaves a path with Node although a path with a parameter in its
 // place has moved. Remove it when the path moves too.
 func (k *Kit) KeepInNode(path string) { k.front.KeepInNode(path) }
+
+// Prefer has the paths below a prefix that ends with / go before those with a
+// parameter in its place. Call it before the paths below it.
+func (k *Kit) Prefer(prefix string) { k.front.Prefer(prefix) }
 
 // handler puts the checks in the order Node has them: keys, cookie or token,
 // audit, session, and then the route.

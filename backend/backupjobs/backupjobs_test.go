@@ -255,7 +255,7 @@ func TestRetention(t *testing.T) {
 
 func TestWithGuest(t *testing.T) {
 	// Proxmox may list a single guest as a number, which must not be lost.
-	set, _, reason := withGuest(row{"vmid": 1.0}, "2", "a")
+	set, _, reason := WithGuest(row{"vmid": 1.0}, "2", "a")
 	if set["vmid"] != "1,2" || reason != "" {
 		t.Error(set, reason)
 	}

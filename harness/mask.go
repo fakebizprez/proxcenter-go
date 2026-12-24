@@ -61,6 +61,9 @@ type masker struct {
 	// measured are keys whose number depends on the moment, such as how long a
 	// request took. A scenario names them itself.
 	measured map[string]bool
+	// signatures are keys whose text signs values that differ between runs. A
+	// scenario names them itself, and must show elsewhere that they are right.
+	signatures map[string]bool
 }
 
 // hide gives names to texts that differ between runs. Each text is followed by
@@ -97,6 +100,10 @@ func (m *masker) value(v any, number bool) any {
 		for _, k := range keys {
 			if _, ok := v[k].(json.Number); ok && m.measured[k] {
 				out[k] = "<measured>"
+				continue
+			}
+			if text, ok := v[k].(string); ok && text != "" && m.signatures[k] {
+				out[k] = fmt.Sprintf("<signature of %d characters>", len(text))
 				continue
 			}
 			out[m.key(k, number)] = m.value(v[k], number)

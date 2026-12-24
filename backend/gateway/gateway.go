@@ -22,6 +22,7 @@ import (
 // serving.
 type Gateway struct {
 	routes  *http.ServeMux
+	first   map[string]*http.ServeMux // by prefix, see Prefer
 	node    *httputil.ReverseProxy
 	changed []func(method, path string)
 	trees   []tree
@@ -44,6 +45,7 @@ func New(nodeURL string, log *slog.Logger) (*Gateway, error) {
 	}
 	return &Gateway{
 		routes: http.NewServeMux(),
+		first:  map[string]*http.ServeMux{},
 		node: &httputil.ReverseProxy{
 			Rewrite: func(r *httputil.ProxyRequest) { rewrite(r, u.Host) },
 			Transport: &http.Transport{
@@ -79,7 +81,7 @@ func (g *Gateway) Handle(pattern string, h http.Handler) {
 	if !ok || method == "" {
 		panic(fmt.Sprintf("gateway: pattern %q names no method", pattern))
 	}
-	g.routes.Handle(pattern, h)
+	g.routesOf(strings.TrimPrefix(pattern, method+" ")).Handle(pattern, h)
 }
 
 // HandlePath takes over a path with all its methods, which is needed once
@@ -88,7 +90,27 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 	if !strings.HasPrefix(path, "/") {
 		panic(fmt.Sprintf("gateway: path %q does not start with /", path))
 	}
-	g.routes.Handle(path, h)
+	g.routesOf(path).Handle(path, h)
+}
+
+// Prefer has the paths below a prefix that ends with / go before those with a
+// parameter in its place, as in Node. ServeMux refuses to choose between
+// /things/lists/{id} and /things/{id}/start. Call it before the paths below the
+// prefix are registered.
+func (g *Gateway) Prefer(prefix string) {
+	if g.first[prefix] == nil {
+		g.first[prefix] = http.NewServeMux()
+	}
+}
+
+// routesOf returns where a path is registered.
+func (g *Gateway) routesOf(path string) *http.ServeMux {
+	for prefix, routes := range g.first {
+		if strings.HasPrefix(path, prefix) {
+			return routes
+		}
+	}
+	return g.routes
 }
 
 // KeepInNode leaves a path with Node although a pattern Go has taken over, such
@@ -155,9 +177,11 @@ func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
 	// An encoded dot segment counts as one, as in Node: as a parameter it would
 	// climb up in the address of a call to Proxmox.
 	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent && !climbs(sent) {
-		if _, pattern := g.routes.Handler(r); pattern != "" {
-			g.routes.ServeHTTP(w, r)
-			return
+		for _, routes := range []*http.ServeMux{g.routesOf(sent), g.routes} {
+			if _, pattern := routes.Handler(r); pattern != "" {
+				routes.ServeHTTP(w, r)
+				return
+			}
 		}
 	}
 	g.node.ServeHTTP(w, r)
