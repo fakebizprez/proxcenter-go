@@ -195,6 +195,10 @@ func numbers(from loose.Object, to map[string]*float64) {
 	}
 }
 
+// Default returns the default datacenter of the provider, which it makes the
+// first time.
+func Default(c *api.Call) (*Datacenter, error) { return ensureDefault(c) }
+
 // ensureDefault returns the default datacenter. The first time it makes one,
 // from the energy settings an old install may still have.
 func ensureDefault(c *api.Call) (*Datacenter, error) {

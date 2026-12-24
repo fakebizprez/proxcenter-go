@@ -2,6 +2,7 @@ package harness
 
 import (
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,13 +13,28 @@ import (
 // those without a license, so its recording would show only the refusal.
 var licensed = map[string]bool{}
 
-// For returns the lab a scenario needs. With a license, Node asks a stand-in for
-// the closed orchestrator. It knows only the license and drops every other call,
-// as an address where nothing listens does.
+// prepared returns settings a scenario adds to the environment, such as the
+// address of one more server.
+var prepared = map[string]func(testing.TB) map[string]string{}
+
+// For returns the lab a scenario needs.
 func (l *Lab) For(t testing.TB, scenario string) *Lab {
-	if !licensed[scenario] {
-		return l
+	if licensed[scenario] {
+		l = l.withLicense(t)
 	}
+	if prepare := prepared[scenario]; prepare != nil {
+		lab := *l
+		lab.Settings = prepare(t)
+		maps.Copy(lab.Settings, l.Settings)
+		l = &lab
+	}
+	return l
+}
+
+// withLicense makes Node ask a stand-in for the closed orchestrator. It knows
+// only the license and drops every other call, as an address where nothing
+// listens does.
+func (l *Lab) withLicense(t testing.TB) *Lab {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v1/license/status" {
 			panic(http.ErrAbortHandler)

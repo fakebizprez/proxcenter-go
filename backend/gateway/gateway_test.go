@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -228,5 +229,23 @@ func TestEncodedDotsGoToNode(t *testing.T) {
 		if (w.Code == http.StatusTeapot) != toNode || toNode && sent != path {
 			t.Errorf("%s: %d, Node saw %q", path, w.Code, sent)
 		}
+	}
+}
+
+func TestOnChange(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/node/refused" {
+			w.WriteHeader(http.StatusForbidden)
+		}
+	})
+	g.HandlePath("/go", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusCreated) }))
+	var got []string
+	g.OnChange(func(method, path string) { got = append(got, method+" "+path) })
+	for _, call := range []string{"GET /go", "POST /go", "GET /node", "DELETE /node", "POST /node/refused", "OPTIONS /node"} {
+		method, path, _ := strings.Cut(call, " ")
+		g.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(method, path, nil))
+	}
+	if want := []string{"POST /go", "DELETE /node"}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

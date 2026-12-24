@@ -21,8 +21,9 @@ import (
 // Gateway is the front HTTP handler. Register routes with Handle before
 // serving.
 type Gateway struct {
-	routes *http.ServeMux
-	node   *httputil.ReverseProxy
+	routes  *http.ServeMux
+	node    *httputil.ReverseProxy
+	changed []func(method, path string)
 }
 
 // New returns a gateway in front of the Node server at nodeURL.
@@ -93,7 +94,44 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 // as /things/{id}/{action}, also matches it.
 func (g *Gateway) KeepInNode(path string) { g.HandlePath(path, g.node) }
 
+// KeepMethodInNode leaves one method of a path with Node, given as "GET /path",
+// although Go has taken over the others. GET takes HEAD with it.
+func (g *Gateway) KeepMethodInNode(pattern string) { g.Handle(pattern, g.node) }
+
+// OnChange calls f after each request that changed something, whether Go or
+// Node answered it. Whoever keeps a copy of what a cluster holds needs to know.
+func (g *Gateway) OnChange(f func(method, path string)) { g.changed = append(g.changed, f) }
+
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		g.serve(w, r)
+		return
+	}
+	method, path, seen := r.Method, r.URL.Path, &status{ResponseWriter: w, code: http.StatusOK}
+	g.serve(seen, r)
+	if seen.code < http.StatusBadRequest {
+		for _, f := range g.changed {
+			f(method, path)
+		}
+	}
+}
+
+// status remembers how a request was answered.
+type status struct {
+	http.ResponseWriter
+	code int
+}
+
+func (s *status) WriteHeader(code int) {
+	s.code = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.ResponseController reach what is below.
+func (s *status) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.
 	// An encoded dot segment counts as one, as in Node: as a parameter it would

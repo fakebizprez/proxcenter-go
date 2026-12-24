@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -47,6 +48,7 @@ type Kit struct {
 	Getenv   func(string) string
 
 	front   *gateway.Gateway
+	shared  sync.Map // by type, see Shared
 	ownURLs []string
 	jobs    []func(context.Context)
 }
@@ -54,6 +56,21 @@ type Kit struct {
 // Background adds work that runs beside the routes until its context ends. Add
 // it while the routes are registered.
 func (k *Kit) Background(job func(context.Context)) { k.jobs = append(k.jobs, job) }
+
+// OnChange calls f after each request that changed something, whether Go or
+// Node answered it. Add it while the routes are registered.
+func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
+
+// Shared returns the one T of a server, which make creates for whoever asks
+// first. Areas that need the same thing in memory share it this way.
+func Shared[T any](k *Kit, make func() *T) *T {
+	key := reflect.TypeFor[T]()
+	if v, ok := k.shared.Load(key); ok {
+		return v.(*T)
+	}
+	v, _ := k.shared.LoadOrStore(key, make())
+	return v.(*T)
+}
 
 // Run does the background work and returns when all of it has stopped.
 func (k *Kit) Run(ctx context.Context) {
@@ -120,6 +137,9 @@ type Route struct {
 	OtherSites string
 	// NoKeys lets the route answer while the stored secrets cannot be read.
 	NoKeys bool
+	// InNode leaves the method with Node while Go has the others. Nothing else
+	// may be set.
+	InNode bool
 }
 
 // Path takes over a path, with every method it has. GET also answers HEAD.
@@ -130,6 +150,14 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 	public := false
 	otherSites := map[string]bool{}
 	for method, route := range methods {
+		if route.InNode {
+			allowed = append(allowed, method)
+			if method == http.MethodGet {
+				allowed = append(allowed, http.MethodHead)
+			}
+			k.front.KeepMethodInNode(method + " " + path)
+			continue
+		}
 		switch {
 		case route.Do == nil:
 			panic(fmt.Sprintf("api: %s %s does nothing", method, path))
@@ -331,6 +359,20 @@ func (c *Call) Grants() (authz.Grants, error) {
 		c.grants = &g
 	}
 	return *c.grants, nil
+}
+
+// Renew looks up the session again, for a stream that stays open. The new call
+// has the rights the user has now. After an error the stream must end: the
+// session ended, or belongs to another tenant now.
+func (c *Call) Renew() (*Call, error) {
+	u, err := c.Sessions.Find(c.R, session.Rules{Quiet: true})
+	if err != nil {
+		return nil, err
+	}
+	if u.ID != c.Caller.UserID || u.Tenant != c.Caller.Tenant {
+		return nil, denied("session")
+	}
+	return &Call{Kit: c.Kit, W: c.W, R: c.R, Caller: c.Caller}, nil
 }
 
 func denied(permission string) error {

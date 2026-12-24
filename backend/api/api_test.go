@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
@@ -267,5 +268,72 @@ func TestOtherSites(t *testing.T) {
 		if w.Code != want {
 			t.Errorf("%s: %d, want %d", path, w.Code, want)
 		}
+	}
+}
+
+func TestInNode(t *testing.T) {
+	k := testKit(t)
+	k.Path("/api/v1/half", map[string]Route{
+		"GET":  {InNode: true},
+		"POST": {Do: func(c *Call) error { return c.JSON(http.StatusOK, nil) }, NoAudit: "a test"},
+	})
+	// Node is not running here, so what goes to it fails with 502.
+	for method, want := range map[string]int{"GET": http.StatusBadGateway, "HEAD": http.StatusBadGateway, "POST": http.StatusUnauthorized, "PUT": http.StatusUnauthorized} {
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, httptest.NewRequest(method, "/api/v1/half", nil))
+		if w.Code != want {
+			t.Errorf("%s answered %d, want %d", method, w.Code, want)
+		}
+	}
+}
+
+func TestShared(t *testing.T) {
+	type thing struct{ n int }
+	k, other := &Kit{}, &Kit{}
+	first := Shared(k, func() *thing { return &thing{1} })
+	if again := Shared(k, func() *thing { return &thing{2} }); again != first {
+		t.Error("the server has two")
+	}
+	if Shared(other, func() *thing { return &thing{3} }) == first {
+		t.Error("two servers share one")
+	}
+}
+
+func TestRenew(t *testing.T) {
+	k := testKit(t)
+	run := func(sql string) {
+		t.Helper()
+		if _, err := k.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('s1', 'u1', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC' - interval '1 hour')`)
+	cookie, err := k.Sessions.Seal("", map[string]any{"id": "u1", "sid": "s1", "email": "u1@example.test"}, time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := call(t, k, principal.Principal{Kind: principal.Session, Tenant: "default", UserID: "u1", Email: "u1@example.test"})
+	c.R.AddCookie(&http.Cookie{Name: k.Sessions.CookieName(), Value: cookie})
+	next, err := c.Renew()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := next.Can("connection.view", authz.Connection("c1")); err != nil {
+		t.Error(err)
+	}
+	var idle bool
+	if err := k.DB.QueryRow(t.Context(), `SELECT last_seen_at < now() AT TIME ZONE 'UTC' - interval '50 minutes' FROM sessions`).Scan(&idle); err != nil || !idle {
+		t.Error("a look at the session counted as a use of it", err)
+	}
+	run(`DELETE FROM rbac_user_roles`)
+	if next, err = c.Renew(); err != nil {
+		t.Fatal(err)
+	}
+	if next.Can("connection.view", authz.Connection("c1")) == nil {
+		t.Error("a right that was taken away still counts")
+	}
+	run(`UPDATE sessions SET revoked_at = now()`)
+	if _, err := c.Renew(); err == nil {
+		t.Error("a session that ended goes on")
 	}
 }

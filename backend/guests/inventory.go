@@ -154,7 +154,7 @@ func (c *fleet) list(ctx context.Context, client *proxmox.Client, conn proxmox.C
 			c.reading = nil
 			if r.result.guestsOK && r.result.nodesOK {
 				c.last = r.result
-				c.dropGone()
+				c.dropGone(r.result.guests)
 			}
 		}()
 	}
@@ -183,9 +183,9 @@ func readList(ctx context.Context, client *proxmox.Client, conn proxmox.Connecti
 }
 
 // dropGone forgets the configurations of guests the cluster no longer has.
-func (c *fleet) dropGone() {
+func (c *fleet) dropGone(guests []object) {
 	there := map[string]bool{}
-	for _, r := range c.last.guests {
+	for _, r := range guests {
 		g := guestOf("", r)
 		there[factKey(g.kind, g.vmid)] = true
 	}

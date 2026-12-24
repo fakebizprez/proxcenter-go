@@ -579,6 +579,11 @@ func (s *Side) send(t testing.TB, step Step) obj {
 	out["cookies"] = cookies
 
 	decoded, err := decode(raw)
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		if stream, ok := events(string(raw)); ok {
+			decoded, err = stream, nil
+		}
+	}
 	if err != nil {
 		out["body"] = s.mask.page(s.mask.replace.Replace(string(raw)))
 		if bytes.ContainsRune(raw, 0) {
