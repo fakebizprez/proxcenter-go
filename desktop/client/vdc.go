@@ -167,21 +167,33 @@ func onCluster(cluster, below string) string {
 	return "/api/v1/admin/connections/" + url.PathEscape(cluster) + below
 }
 
-// GroundOf reads what a cluster can give. vdc is the datacenter that is changed,
-// whose own storage counts too.
-func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, err error) {
+// resources names the nodes of a cluster and its shared storages for disks.
+func (c *Client) resources(ctx context.Context, cluster, vdc string) (nodes, storages []string, err error) {
 	have, err := read[struct {
 		Nodes    []Named `json:"nodes"`
 		Storages []Named `json:"storages"`
 	}](ctx, c, onCluster(cluster, "/available-resources?vdcId="+url.QueryEscape(vdc)))
-	if err != nil {
-		return o, err
-	}
 	for _, n := range have.Nodes {
-		o.Nodes = append(o.Nodes, n.Name)
+		nodes = append(nodes, n.Name)
 	}
 	for _, s := range have.Storages {
-		o.Storages = append(o.Storages, s.ID)
+		storages = append(storages, s.ID)
+	}
+	return nodes, storages, err
+}
+
+// SharedStorages names the storages for disks that all nodes of a cluster
+// share.
+func (c *Client) SharedStorages(ctx context.Context, cluster string) ([]string, error) {
+	_, storages, err := c.resources(ctx, cluster, "")
+	return storages, err
+}
+
+// GroundOf reads what a cluster can give. vdc is the datacenter that is changed,
+// whose own storage counts too.
+func (c *Client) GroundOf(ctx context.Context, cluster, vdc string) (o Ground, err error) {
+	if o.Nodes, o.Storages, err = c.resources(ctx, cluster, vdc); err != nil {
+		return o, err
 	}
 	for scope, to := range map[string]*[]string{"": &o.Bridges, "?scope=vlan-pool": &o.Trunks} {
 		found, err := read[[]struct {

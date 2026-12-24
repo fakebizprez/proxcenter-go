@@ -48,12 +48,18 @@ func windowOf(t *testing.T, c *client.Client, fingerprint string) *window {
 }
 
 // provider starts a server with one cluster, and opens the window of its first
-// administrator. It returns the id of the cluster.
-func provider(t *testing.T) (w *window, c *client.Client, pve *servertest.Cluster, cluster string) {
+// administrator. It returns the id of the cluster. sql adds rows to the
+// database that take time to come about.
+func provider(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string) {
 	t.Helper()
-	server := servertest.Start(t)
+	server, db := servertest.StartDB(t)
 	c, fingerprint := connected(t, server)
 	ctx := t.Context()
+	for _, q := range sql {
+		if _, err := db.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)
 	}
@@ -125,20 +131,30 @@ func (w *window) saves() *sync.Map {
 	return files
 }
 
+// visit opens one of the pages of the provider.
+func (w *window) visit(page string) {
+	w.t.Helper()
+	w.click("Provider")
+	w.click(page)
+}
+
 // choose opens the list of a field and takes one of its options.
 func (w *window) choose(field, option string) {
 	w.t.Helper()
-	for end := time.Now().Add(20 * time.Second); !w.HasText(option) && time.Now().Before(end); w.Frame() {
+	for end := time.Now().Add(20 * time.Second); ; time.Sleep(5 * time.Millisecond) {
 		w.click(field) // off until its options are read
 		w.Key(0, ui.KeySpace)
-		time.Sleep(5 * time.Millisecond)
+		w.Frame()
+		if w.HasText(option) || time.Now().After(end) {
+			break
+		}
 	}
 	w.click(option)
 }
 
 func TestTenantsPage(t *testing.T) {
 	w, c, _, _ := provider(t)
-	w.click("Tenants")
+	w.visit("Tenants")
 	w.until("Ids of guests", true)
 	w.click("New tenant")
 	w.until("Give the tenant a name.", true)
@@ -200,8 +216,8 @@ func TestTenantsPage(t *testing.T) {
 
 	// Bob is signed out as the tenant is paused.
 	bob := customer(t, c, tenantCalled(t, c, "Acme"), "eve@example.test", "")
-	bob.click("Tenants")
-	bob.until("Only the provider of this server sees this page", true)
+	bob.click("Provider")
+	bob.until("Only the provider of this server sees these pages", true)
 	w.until("1000 to 1999", true)
 	w.click("Acme")
 	w.click("Pause")

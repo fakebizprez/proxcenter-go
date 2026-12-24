@@ -48,3 +48,30 @@ func (c *Cluster) Room() {
 		c.Answer(call, answer)
 	}
 }
+
+// Graphics puts a graphics card into the first node. A guest that gets it has it until it is taken away.
+func (c *Cluster) Graphics() {
+	card := map[string]any{"id": "0000:01:00.0", "class": "0x030000", "vendor": "0x10de", "device": "0x2204", "vendor_name": "NVIDIA Corporation", "device_name": "GeForce RTX 3090", "iommugroup": 7}
+	c.Answer("GET /nodes/pve1/hardware/pci", []any{card})
+	c.Answer("GET /nodes/pve2/hardware/pci", []any{})
+	c.Answer("GET /cluster/mapping/pci", []any{})
+	c.Answer("GET /nodes/pve1/qemu/100/pending", []any{map[string]any{"key": "name", "value": "web"}})
+	c.Answer("GET /nodes/pve1/qemu/100/status/current", map[string]any{"status": "running", "vmid": 100})
+	c.Answer("POST /cluster/mapping/pci", harness.PVEReply(func(form url.Values) any {
+		c.Answer("GET /cluster/mapping/pci", []any{map[string]any{"id": form.Get("id"), "map": form["map"]}})
+		return nil
+	}))
+	configure := harness.PVEReply(func(form url.Values) any {
+		config := map[string]any{"name": "web", "cores": 4, "memory": "4096"}
+		rows := []any{map[string]any{"key": "name", "value": "web"}}
+		if v := form.Get("hostpci0"); v != "" {
+			config["hostpci0"] = v
+			rows = append(rows, map[string]any{"key": "hostpci0", "value": v})
+		}
+		c.Answer("GET /nodes/pve1/qemu/100/config", config)
+		c.Answer("GET /nodes/pve1/qemu/100/pending", rows)
+		return nil
+	})
+	c.Answer("PUT /nodes/pve1/qemu/100/config", configure)
+	c.Answer("POST /nodes/pve1/qemu/100/config", configure)
+}

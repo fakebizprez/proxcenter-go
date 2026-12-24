@@ -31,7 +31,7 @@ func TestVDCPage(t *testing.T) {
 	if err := c.SavePolicy(ctx, cluster, client.Policy{Name: "Gold", Storage: "ceph"}); err != nil {
 		t.Fatal(err)
 	}
-	w.click("Virtual datacenters")
+	w.visit("Virtual datacenters")
 	w.until("No virtual datacenters.", true)
 	w.click("New datacenter")
 	w.until("Choose a cluster", true)
@@ -170,8 +170,8 @@ func TestVDCPage(t *testing.T) {
 
 	acme := tenantCalled(t, c, "Acme")
 	bob := customer(t, c, acme, "bob@example.test", "role_tenant_admin")
-	bob.click("Virtual datacenters")
-	bob.until("Only the provider of this server sees this page", true)
+	bob.click("Provider")
+	bob.until("Only the provider of this server sees these pages", true)
 	if strings.Contains(strings.Join(bob.Texts(), " "), "New datacenter") {
 		t.Error("a member may make datacenters")
 	}
@@ -204,7 +204,7 @@ func TestVDCMove(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	w.click("Virtual datacenters")
+	w.visit("Virtual datacenters")
 	w.until("Far", true)
 	w.click("Lab")
 	w.click("Details")
