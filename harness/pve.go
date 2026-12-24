@@ -24,6 +24,12 @@ const (
 	Unauthorized       // refuses the API token
 )
 
+// PVERefusal is an answer that refuses a call, for Answer.
+type PVERefusal struct {
+	Status  int
+	Message string
+}
+
 // PVEToken is the API token the stand-in accepts.
 const PVEToken = "root@pam!harness=11111111-2222-3333-4444-555555555555"
 
@@ -115,6 +121,12 @@ func (p *PVE) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case Unauthorized:
 		http.Error(w, "authentication failure", http.StatusUnauthorized)
+		return
+	}
+	if refusal, ok := data.(PVERefusal); ok {
+		w.Header().Set("Content-Type", "application/json;charset=UTF-8")
+		w.WriteHeader(refusal.Status)
+		_ = json.NewEncoder(w).Encode(obj{"data": nil, "message": refusal.Message})
 		return
 	}
 	if kind := r.URL.Query().Get("type"); path == "/cluster/resources" && kind != "" {
