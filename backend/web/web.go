@@ -52,12 +52,7 @@ func ServerError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err e
 // browser cannot send for another site. ownURLs are the public addresses of
 // this server.
 func Protect(next http.Handler, log *slog.Logger, exempt func(*http.Request) bool, ownURLs ...string) http.Handler {
-	var own []string
-	for _, u := range ownURLs {
-		if o, ok := parseOrigin(u); ok {
-			own = append(own, o.String())
-		}
-	}
+	own := origins(ownURLs)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
@@ -95,15 +90,44 @@ func foreignWrite(r *http.Request, own []string) bool {
 	if sent == "" {
 		return false // not a browser
 	}
+	return !ownOrigin(r, sent, own, origin.matches)
+}
+
+func ownOrigin(r *http.Request, sent string, own []string, matches func(origin, string) bool) bool {
 	o, ok := parseOrigin(sent)
 	if !ok {
-		return true
-	}
-	if slices.Contains(own, o.String()) {
 		return false
 	}
 	hosts := append([]string{r.Host}, strings.Split(strings.Join(r.Header.Values("X-Forwarded-Host"), ","), ",")...)
-	return !slices.ContainsFunc(hosts, o.matches)
+	return slices.Contains(own, o.String()) || slices.ContainsFunc(hosts, func(host string) bool { return matches(o, host) })
+}
+
+// ForeignSocket reports whether a page of another site asks for a WebSocket. A
+// browser sends the session cookie along whatever the page is, and has no
+// other protection for them. The rules are those for a write, but a Host
+// header without a port matches any port of its name.
+func ForeignSocket(r *http.Request, ownURLs ...string) bool {
+	sent := strings.Join(r.Header.Values("Origin"), ", ")
+	if sent == "" {
+		return false // not a browser
+	}
+	if site := strings.ToLower(strings.TrimSpace(strings.Join(r.Header.Values("Sec-Fetch-Site"), ", "))); site != "" {
+		return site != "same-origin" && site != "none"
+	}
+	return !ownOrigin(r, sent, origins(ownURLs), func(o origin, host string) bool {
+		m := hostHeader.FindStringSubmatch(strings.TrimSpace(host))
+		return o.matches(host) || m != nil && m[3] == "" && strings.EqualFold(m[1]+m[2], o.host)
+	})
+}
+
+func origins(urls []string) []string {
+	var out []string
+	for _, u := range urls {
+		if o, ok := parseOrigin(u); ok {
+			out = append(out, o.String())
+		}
+	}
+	return out
 }
 
 // origin is an http or https origin in one form: lower case, with its port.
