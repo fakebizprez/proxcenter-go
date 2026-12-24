@@ -248,7 +248,23 @@ func cpRenderer(t testing.TB) map[string]string {
 	return map[string]string{"PROXCENTER_REPORTING_URL": server.URL}
 }
 
-func cpStartPrinter(_ testing.TB, s *Side) {
+// cpRecordedOn makes today look like the day a recording was made, and so for
+// the days after it, because reports and forecasts name days.
+func cpRecordedOn(day string) func(testing.TB, *Side) {
+	return func(t testing.TB, s *Side) {
+		then, err := time.Parse(time.DateOnly, day)
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now().UTC()
+		for i := range 7 {
+			s.mask.hide(now.AddDate(0, 0, i).Format(time.DateOnly), then.AddDate(0, 0, i).Format(time.DateOnly))
+		}
+	}
+}
+
+func cpStartPrinter(t testing.TB, s *Side) {
+	cpRecordedOn("2026-12-24")(t, s)
 	address := s.Setting("PROXCENTER_REPORTING_URL")
 	p, _ := cpPrinters.Load(address)
 	cpPrinters.Store(s, p)

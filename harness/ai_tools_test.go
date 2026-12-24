@@ -144,7 +144,7 @@ func aiToolsStorage() []Step {
 		}
 	}
 	return cnJoin(cnStage(),
-		aiCalls("storages", "admin", "Which storages are the biggest?", call(storage, "", nil), call(storage, "metric", "free", "limit", 2), call(storage, "metric", "used_pct"), call(storage, "content", "images")).aiAlso(guAll(aiReady, aiAlone)).tnBut(onlyReads, ivGrowth),
+		aiCalls("storages", "admin", "Which storages are the biggest?", call(storage, "", nil), call(storage, "metric", "free", "limit", 2), call(storage, "metric", "used_pct"), call(storage, "content", "images")).aiAlso(guAll(aiReady, aiAlone, cpRecordedOn("2026-12-24"))).tnBut(onlyReads, ivGrowth),
 		aiCalls("storages of a kind", "admin", "Which storages of lab are the biggest?", call(storage, "content", "all"), call(storage, "content", "iso", "cluster", "lab"), call(storage, "content", "wine"), call(storage, "metric", "speed")),
 		aiAnew("another cluster", tnSQL(ivMia)),
 		aiCalls("storages of two clusters", "admin", "Which storages are the biggest?", call(storage, "", nil)).aiAlso(guAnswers("GET /storage", PVERefusal{500, "no"})),
@@ -234,7 +234,7 @@ func aiToolsRights() []Step {
 		return []Step{aiCalls(who+", looking", as, words, look...).aiAlso(guAll(first...)), aiCalls(who+", caring", as, words, keep...), aiCalls(who+", asking", as, words, last...)}
 	}
 	return cnJoin(cnStage("elsewhere", "viewer", "scoped", "member", "mia"),
-		aiAnew("the inventory", aiReady, aiAlone, aiCertificates).tnBut(onlyReads, ivGrowth),
+		aiAnew("the inventory", aiReady, aiAlone, aiCertificates, cpRecordedOn("2026-12-24")).tnBut(onlyReads, ivGrowth),
 		see("with a grant on another connection", "elsewhere"),
 		see("with connection.view alone", "viewer"),
 		aiLimited(see("with a grant on the connection", "scoped"), nil),
