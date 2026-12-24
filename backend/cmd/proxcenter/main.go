@@ -15,8 +15,10 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
-	"github.com/fakebizprez/proxcenter-go/backend/session"
 )
+
+// version is the ProxCenter version the server was ported from.
+const version = "1.6.0"
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -30,9 +32,6 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	if err := server.CheckEnvironment(os.Getenv); err != nil {
-		return err
-	}
 	connections, _ := strconv.ParseInt(os.Getenv("PG_POOL_MAX"), 10, 32)
 	db, err := database.Open(ctx, os.Getenv("DATABASE_URL"), int32(connections))
 	if err != nil {
@@ -41,19 +40,15 @@ func run(log *slog.Logger) error {
 	defer db.Close()
 
 	node := env("PROXCENTER_NODE_URL", "http://127.0.0.1:3100")
-	handler, err := server.New(server.Config{
-		NodeURL: node,
-		AppURL:  os.Getenv("APP_URL"),
-		Session: session.Config{
-			Secret:    os.Getenv("NEXTAUTH_SECRET"),
-			PublicURL: os.Getenv("NEXTAUTH_URL"),
-			Idle:      seconds("SESSION_IDLE_TIMEOUT"),
-			Absolute:  seconds("SESSION_ABSOLUTE_TIMEOUT"),
-		},
-	}, db, log)
+	handler, err := server.New(server.Config{NodeURL: node, Getenv: os.Getenv, Version: version}, db, log)
 	if err != nil {
 		return err
 	}
+	work, stopWork := context.WithCancel(context.Background())
+	wait := handler.Run(work, log)
+	defer wait()
+	defer stopWork()
+
 	front := &http.Server{
 		Addr:              env("PROXCENTER_LISTEN", "127.0.0.1:3000"),
 		Handler:           handler,
@@ -79,16 +74,6 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	return nil
-}
-
-// seconds reads a duration in seconds. It is zero, which means the default,
-// when the setting is missing or not a positive number.
-func seconds(name string) time.Duration {
-	n, err := strconv.ParseFloat(os.Getenv(name), 64)
-	if err != nil || n <= 0 || n > 1e9 {
-		return 0
-	}
-	return time.Duration(n * float64(time.Second))
 }
 
 func env(name, fallback string) string {

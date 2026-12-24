@@ -81,7 +81,7 @@ func (l *Loader) PVE(ctx context.Context, who Caller, id string) (Connection, er
 		return Connection{}, err
 	}
 	if !who.system && who.tenant != authz.DefaultTenant {
-		if conn.HideHosts, err = l.hiddenHosts(ctx, who.tenant); err != nil {
+		if conn.HideHosts, err = l.HiddenHosts(ctx, who.tenant); err != nil {
 			return Connection{}, err
 		}
 	}
@@ -187,10 +187,10 @@ func (r row) trust() (*Trust, error) {
 	return t, nil
 }
 
-// hiddenHosts lists the nodes a tenant must not see in messages: those behind
+// HiddenHosts lists the nodes a tenant must not see in messages: those behind
 // its virtual datacenters, unless it is a tenant that owns whole clusters.
 // Node shows the names when this lookup fails; here the load fails.
-func (l *Loader) hiddenHosts(ctx context.Context, tenant string) ([]string, error) {
+func (l *Loader) HiddenHosts(ctx context.Context, tenant string) ([]string, error) {
 	rows, err := l.DB.Query(ctx, `SELECT DISTINCT n.node_name FROM vdc_nodes n JOIN vdcs v ON v.id = n.vdc_id
 		WHERE v.tenant_id = $1 AND v.enabled AND n.node_name <> ''
 		AND NOT EXISTS (SELECT 1 FROM tenants WHERE id = $1 AND operating_model = 'msp') ORDER BY 1`, tenant)

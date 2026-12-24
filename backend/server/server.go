@@ -2,77 +2,96 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
-	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/fakebizprez/proxcenter-go/backend/favorites"
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
+	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
-	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 // Config has the settings of the server.
 type Config struct {
 	NodeURL string
-	AppURL  string // APP_URL
-	Session session.Config
+	// Getenv reads the settings Go shares with Node, such as os.Getenv.
+	Getenv  func(string) string
+	Version string
 }
 
-type signedHandler = func(http.ResponseWriter, *http.Request, session.User)
+// Server is the Go server.
+type Server struct {
+	http.Handler
+	keys *keyring.Keys
+}
 
-// New returns the handler for every request.
-func New(c Config, db *pgxpool.Pool, log *slog.Logger) (http.Handler, error) {
+// New returns the server. Run it before it gets requests.
+func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
+	if err := checkEnvironment(c.Getenv); err != nil {
+		return nil, err
+	}
 	front, err := gateway.New(c.NodeURL, log)
 	if err != nil {
 		return nil, err
 	}
-	sessions, err := session.New(db, log, c.Session)
+	sessions, err := session.New(db, log, session.Config{
+		Secret:    c.Getenv("NEXTAUTH_SECRET"),
+		PublicURL: c.Getenv("NEXTAUTH_URL"),
+		Idle:      seconds(c.Getenv("SESSION_IDLE_TIMEOUT")),
+		Absolute:  seconds(c.Getenv("SESSION_ABSOLUTE_TIMEOUT")),
+	})
 	if err != nil {
 		return nil, err
 	}
-	// route takes over a path. GET also answers HEAD.
-	route := func(path string, methods map[string]signedHandler) {
-		var allowed []string
-		handlers := map[string]http.Handler{}
-		for method, h := range methods {
-			allowed = append(allowed, method)
-			handlers[method] = sessions.Signed(h)
-			if method == http.MethodGet {
-				allowed = append(allowed, http.MethodHead)
-				handlers[http.MethodHead] = handlers[method]
-			}
-		}
-		allowed = append(allowed, http.MethodOptions)
-		slices.Sort(allowed)
-		other := sessions.HasCookie(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodOptions {
-				w.Header().Set("Allow", strings.Join(allowed, ", "))
-				w.WriteHeader(http.StatusNoContent)
-				return
-			}
-			w.WriteHeader(http.StatusMethodNotAllowed)
-		}))
-		front.HandlePath(path, web.Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if h := handlers[r.Method]; h != nil {
-				h.ServeHTTP(w, r)
-				return
-			}
-			other.ServeHTTP(w, r)
-		}), log, c.Session.PublicURL, c.AppURL))
+	keys, err := keyring.New(db, log, c.Getenv)
+	if err != nil {
+		return nil, err
 	}
-
-	f := &favorites.Handler{DB: db, Log: log}
-	route(favorites.Path, map[string]signedHandler{"GET": f.List, "POST": f.Add, "DELETE": f.Remove})
-	return front, nil
+	kit, err := api.New(api.Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: c.Getenv, Version: c.Version})
+	if err != nil {
+		return nil, err
+	}
+	for _, register := range routes {
+		register(kit)
+	}
+	return &Server{Handler: front, keys: keys}, nil
 }
 
-// CheckEnvironment refuses settings whose behavior Go does not have yet.
-func CheckEnvironment(get func(string) string) error {
+// Run does the background work until ctx ends. It returns once the stored
+// secrets were read for the first time, or could not be: then the routes that
+// Go has taken over answer 503 until they can. wait returns when the work has
+// stopped.
+func (s *Server) Run(ctx context.Context, log *slog.Logger) (wait func()) {
+	if err := s.keys.Refresh(ctx); err != nil {
+		log.Error("cannot read the stored keys", "error", err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		s.keys.Run(ctx)
+	}()
+	return func() { <-done }
+}
+
+// seconds reads a duration in seconds. It is zero, which means the default,
+// when the setting is missing or not a positive number.
+func seconds(setting string) time.Duration {
+	n, err := strconv.ParseFloat(setting, 64)
+	if err != nil || n <= 0 || n > 1e9 {
+		return 0
+	}
+	return time.Duration(n * float64(time.Second))
+}
+
+// checkEnvironment refuses settings whose behavior Go does not have yet.
+func checkEnvironment(get func(string) string) error {
 	if get("HA_ENABLED") == "true" && get("HA_REDIRECT_DISABLED") != "true" && get("VIP") != "" {
 		return errors.New("HA_ENABLED: Go cannot redirect to the shared address yet, set HA_REDIRECT_DISABLED=true")
 	}

@@ -1,0 +1,195 @@
+package api
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gateway"
+	"github.com/fakebizprez/proxcenter-go/backend/keyring"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
+)
+
+func testKit(t *testing.T) *Kit {
+	t.Helper()
+	db, log := pgtest.New(t), slog.New(slog.DiscardHandler)
+	getenv := func(name string) string { return map[string]string{"APP_SECRET": "unit-secret"}[name] }
+	keys, err := keyring.New(db, log, getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := keys.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := session.New(db, log, session.Config{Secret: "unit-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	front, err := gateway.New("http://127.0.0.1:1", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := New(Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{
+		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'msp', now(), now())`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u1', 'u1@example.test', 'viewer', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('u1', 'default', true, now())`,
+		`INSERT INTO rbac_permissions (id, name, category, description) VALUES ('p1', 'connection.view', 'connection', ''), ('p2', 'connection.manage', 'connection', '') ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r1', 'one', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r1', id FROM rbac_permissions WHERE name = 'connection.view'`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g1', 'u1', 'r1', 'connection', 'c1', 'default', now())`,
+	} {
+		if _, err := db.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	return k
+}
+
+func call(t *testing.T, k *Kit, p principal.Principal) *Call {
+	return &Call{Kit: k, W: httptest.NewRecorder(), R: httptest.NewRequest("GET", "/", nil).WithContext(t.Context()), Caller: p}
+}
+
+func status(err error) int {
+	var own *Refusal
+	var token *apitoken.Refusal
+	switch {
+	case err == nil:
+		return http.StatusOK
+	case errors.As(err, &own):
+		return own.Status
+	case errors.As(err, &token):
+		return token.Status
+	}
+	return http.StatusInternalServerError
+}
+
+func TestPermissions(t *testing.T) {
+	k := testKit(t)
+	all := principal.Connections{All: true}
+	user := principal.Principal{Kind: principal.Session, UserID: "u1", Tenant: "default", Connections: all}
+	elsewhere := user
+	elsewhere.Tenant = "acme"
+	token := principal.Principal{Kind: principal.Token, TokenID: "t1", Tenant: "default", Permissions: []string{"connection.view"}, Connections: all}
+	limited := token
+	limited.Connections = principal.Connections{IDs: []string{"c1"}}
+
+	foreign := token
+	foreign.Tenant = "acme"
+
+	for name, tt := range map[string]struct {
+		caller           principal.Principal
+		here, there      int // connection.view on c1 and c2
+		global, listable int // connection.view everywhere, and as a list
+	}{
+		"user with one connection":      {user, 200, 403, 403, 200},
+		"same user in another tenant":   {elsewhere, 403, 403, 403, 403},
+		"nobody":                        {principal.Principal{}, 403, 403, 403, 403},
+		"token":                         {token, 200, 200, 200, 200}, // the provider reaches every connection
+		"token limited to a connection": {limited, 200, 403, 403, 200},
+		"token of another tenant":       {foreign, 403, 403, 200, 200},
+	} {
+		c := call(t, k, tt.caller)
+		if got := status(c.Can("connection.view", authz.Connection("c1"))); got != tt.here {
+			t.Errorf("%s on c1: %d", name, got)
+		}
+		if got := status(c.Can("connection.view", authz.Connection("c2"))); got != tt.there {
+			t.Errorf("%s on c2: %d", name, got)
+		}
+		if got := status(c.CanGlobally("connection.view")); got != tt.global {
+			t.Errorf("%s globally: %d", name, got)
+		}
+		if _, err := c.Scope("connection.view"); status(err) != tt.listable {
+			t.Errorf("%s in a list: %v", name, err)
+		}
+		if got := status(c.Can("connection.manage", authz.Connection("c1"))); got == 200 {
+			t.Errorf("%s may manage c1", name)
+		}
+		if got := status(c.CanGlobally("connection.manage")); got != 403 {
+			t.Errorf("%s may manage everything: %d", name, got)
+		}
+	}
+	if s, err := call(t, k, user).Scope("connection.view"); err != nil || !s.ShowsConnection("c1") || s.ShowsConnection("c2") {
+		t.Errorf("the list of a user with one connection: %+v, %v", s, err)
+	}
+	if s, err := call(t, k, limited).Scope("connection.view"); err != nil || !s.ShowsConnection("c1") || s.ShowsConnection("c2") {
+		t.Errorf("the list of a limited token: %+v, %v", s, err)
+	}
+
+	// A failed lookup refuses.
+	k.DB.Close()
+	c := call(t, k, user)
+	if c.Can("connection.view", authz.Connection("c1")) == nil || c.CanGlobally("connection.view") == nil {
+		t.Error("allowed without a database")
+	}
+	if _, err := c.Scope("connection.view"); err == nil {
+		t.Error("listed without a database")
+	}
+}
+
+func TestPathRefusesUnfinishedRoutes(t *testing.T) {
+	do := func(*Call) error { return nil }
+	for name, methods := range map[string]map[string]Route{
+		"nothing to do":       {"GET": {}},
+		"no word about audit": {"POST": {Do: do}},
+		"audited and not":     {"POST": {Do: do, Audit: &audit.Route{Category: "x"}, NoAudit: "why"}},
+		"public with tokens":  {"GET": {Do: do, Public: "why", Token: "x"}},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: accepted", name)
+				}
+			}()
+			(&Kit{}).Path("/x", methods)
+		}()
+	}
+}
+
+func TestRequestsNeedASession(t *testing.T) {
+	k := testKit(t)
+	reached := 0
+	do := func(c *Call) error { reached++; return c.JSON(200, "ok") }
+	k.Path("/api/v1/x/{id}", map[string]Route{"GET": {Do: do}, "POST": {Do: do, Audit: &audit.Route{Category: "settings"}}})
+	k.Path("/api/v1/open", map[string]Route{"GET": {Do: do, Public: "a test"}})
+	for _, tt := range []struct {
+		method, path, token string
+		want                int
+	}{
+		{"GET", "/api/v1/x/1", "", 401}, {"HEAD", "/api/v1/x/1", "", 401}, {"POST", "/api/v1/x/1", "", 401}, {"PUT", "/api/v1/x/1", "", 401},
+		{"GET", "/api/v1/x/1", "pxc_abc", 401}, {"GET", "/api/v1/open", "", 200}, {"PUT", "/api/v1/open", "", 405},
+	} {
+		r := httptest.NewRequest(tt.method, tt.path, nil)
+		if tt.token != "" {
+			r.Header.Set("Authorization", "Bearer "+tt.token)
+		}
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, r)
+		if w.Code != tt.want {
+			t.Errorf("%s %s: %d, want %d", tt.method, tt.path, w.Code, tt.want)
+		}
+	}
+	if reached != 1 {
+		t.Errorf("%d requests reached a route, want 1", reached)
+	}
+}
+
+func TestFailHidesInternals(t *testing.T) {
+	k := &Kit{Log: slog.New(slog.DiscardHandler)}
+	c := call(t, k, principal.Principal{})
+	c.fail(errors.New("password=hunter2"))
+	if w := c.W.(*httptest.ResponseRecorder); w.Code != 500 || w.Body.String() != `{"error":"Server error"}` {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+}

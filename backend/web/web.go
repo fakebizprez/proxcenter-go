@@ -48,9 +48,10 @@ func ServerError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err e
 }
 
 // Protect sets the security headers, and refuses oversized bodies and writes
-// that a page of another site started. ownURLs are the public addresses of
+// that a page of another site started. exempt, when not nil, names requests a
+// browser cannot send for another site. ownURLs are the public addresses of
 // this server.
-func Protect(next http.Handler, log *slog.Logger, ownURLs ...string) http.Handler {
+func Protect(next http.Handler, log *slog.Logger, exempt func(*http.Request) bool, ownURLs ...string) http.Handler {
 	var own []string
 	for _, u := range ownURLs {
 		if o, ok := parseOrigin(u); ok {
@@ -69,7 +70,7 @@ func Protect(next http.Handler, log *slog.Logger, ownURLs ...string) http.Handle
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, MaxBody)
-		if foreignWrite(r, own) {
+		if foreignWrite(r, own) && (exempt == nil || !exempt(r)) {
 			log.Warn("write from another origin refused", "method", r.Method, "path", r.URL.Path, "origin", r.Header.Get("Origin"), "sec-fetch-site", r.Header.Get("Sec-Fetch-Site"))
 			JSON(w, http.StatusForbidden, struct {
 				Error string `json:"error"`

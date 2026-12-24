@@ -13,7 +13,7 @@ func TestCheckEnvironment(t *testing.T) {
 		"HA, no redirect": {map[string]string{"HA_ENABLED": "true", "VIP": "10.0.0.9", "HA_REDIRECT_DISABLED": "true"}, true},
 		"demo":            {map[string]string{"DEMO_MODE": "true"}, false},
 	} {
-		if err := CheckEnvironment(func(k string) string { return tt.env[k] }); (err == nil) != tt.ok {
+		if err := checkEnvironment(func(k string) string { return tt.env[k] }); (err == nil) != tt.ok {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

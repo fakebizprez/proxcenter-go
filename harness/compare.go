@@ -48,7 +48,7 @@ func (d Difference) String() string {
 // Observe runs the steps on one side and returns what each caused.
 func Observe(t testing.TB, s *Side, steps []Step) []obj {
 	t.Helper()
-	s.variables["pve"], s.variables["ssh port"], s.variables["self"] = s.PVE.URL, strconv.Itoa(s.SSH.Port), s.URL
+	s.variables["pve"], s.variables["pbs"], s.variables["ssh port"], s.variables["self"] = s.PVE.URL, s.PBS.URL, strconv.Itoa(s.SSH.Port), s.URL
 	out := make([]obj, len(steps))
 	for i, step := range steps {
 		out[i] = s.Run(t, step)

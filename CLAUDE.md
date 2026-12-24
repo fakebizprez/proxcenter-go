@@ -20,16 +20,18 @@ go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 
 To port a route:
 
-1. Write its scenario in `harness/scenario_test.go` and add it to `scenarios`.
+1. Write its scenario in a new `harness/<area>_test.go` and add it to `scenarios` in `init`.
 2. Record Node with `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten, because Node's version is deleted afterwards.
-3. Write the Go version, add it in `backend/server`, and explain each intended difference in the scenario.
+3. Write the Go version in `backend/<area>` on top of `backend/api`, add it from `backend/server/<area>.go`, and explain each intended difference in the scenario.
 4. Delete Node's route and its entries in `routeAuthz.ts` and `readOnlyRoutes.ts`, run `harness/setup-legacy.sh`, and run the harness again.
 5. Update `docs/routes.md` and `docs/security-fixes.md`.
 
 Go packages so far:
 
 - `backend/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
-- `backend/server`: puts the parts together. Add a ported route here
+- `backend/server`: puts the parts together. Each area adds its routes from its own file
+- `backend/api`: what every route is built on. A `Call` knows the caller and has the checks: `Can`, `CanGlobally`, `Scope` for lists, `Infra` for the tenant, `PVE` and `PBS` to load a connection. A route that changes something must say how it is audited
+- `backend/keyring`, `backend/audit`, `backend/apitoken`, `backend/principal`, `backend/tenant`, `backend/proxmox`, `backend/nodessh`: the shared code behind `api`
 - `backend/web`: security headers, refusal of writes from other sites, and the form of answers
 - `backend/session`: reads the session cookie Node issues and checks the row behind it. Node still signs users in
 - `backend/database`: opens `DATABASE_URL` the way Node does
@@ -39,7 +41,7 @@ Go packages so far:
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
-The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. There is no stand-in for Proxmox Backup Server yet.
+The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 
 ## The plan in brief
 

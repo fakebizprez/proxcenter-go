@@ -6,26 +6,28 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/fakebizprez/proxcenter-go/backend/session"
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 // Path is where the routes live.
 const Path = "/api/v1/favorites"
 
-// Handler serves the routes.
-type Handler struct {
-	DB  *pgxpool.Pool
-	Log *slog.Logger
+// Register adds the routes.
+func Register(k *api.Kit) {
+	const own = "a user's own preference, without effect on infrastructure or security"
+	k.Path(Path, map[string]api.Route{
+		"GET":    {Do: list},
+		"POST":   {Do: add, NoAudit: own},
+		"DELETE": {Do: remove, NoAudit: own},
+	})
 }
 
 type favorite struct {
@@ -41,20 +43,18 @@ type favorite struct {
 	Created    web.Time `json:"created_at" db:"created_at"`
 }
 
-// List answers GET.
-func (h *Handler) List(w http.ResponseWriter, r *http.Request, u session.User) {
-	rows, err := h.DB.Query(r.Context(), `SELECT id, tenant_id, user_id, vm_key, connection_id, node, vm_type, vmid, vm_name, created_at
-		FROM favorites WHERE user_id = $1 AND tenant_id = $2 ORDER BY created_at DESC`, u.Email, u.Tenant)
+// list answers GET.
+func list(c *api.Call) error {
+	rows, err := c.DB.Query(c.Context(), `SELECT id, tenant_id, user_id, vm_key, connection_id, node, vm_type, vmid, vm_name, created_at
+		FROM favorites WHERE user_id = $1 AND tenant_id = $2 ORDER BY created_at DESC`, c.Caller.Email, c.Caller.Tenant)
 	if err != nil {
-		web.ServerError(w, r, h.Log, err)
-		return
+		return err
 	}
 	found, err := pgx.CollectRows(rows, pgx.RowToStructByName[favorite])
 	if err != nil {
-		web.ServerError(w, r, h.Log, err)
-		return
+		return err
 	}
-	web.JSON(w, http.StatusOK, struct {
+	return c.JSON(http.StatusOK, struct {
 		Data  []favorite `json:"data"`
 		Count int        `json:"count"`
 	}{found, len(found)})
@@ -62,8 +62,8 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request, u session.User) {
 
 const alreadyThere = "This VM is already in your favorites"
 
-// Add answers POST.
-func (h *Handler) Add(w http.ResponseWriter, r *http.Request, u session.User) {
+// add answers POST.
+func add(c *api.Call) error {
 	var body *struct {
 		Connection any `json:"connectionId"`
 		Node       any `json:"node"`
@@ -71,15 +71,13 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request, u session.User) {
 		VMID       any `json:"vmid"`
 		Name       any `json:"vmName"`
 	}
-	d := json.NewDecoder(r.Body)
+	d := json.NewDecoder(c.R.Body)
 	if err := d.Decode(&body); err != nil || body == nil || d.More() {
 		// Node answers 500 to a body it cannot read.
-		web.Fail(w, http.StatusInternalServerError, "The request body is not a JSON object")
-		return
+		return api.Refuse(http.StatusInternalServerError, "The request body is not a JSON object")
 	}
 	if empty(body.Connection) || empty(body.Node) || empty(body.Type) || empty(body.VMID) {
-		web.Fail(w, http.StatusBadRequest, "connectionId, node, vmType and vmid are required")
-		return
+		return api.Refuse(http.StatusBadRequest, "connectionId, node, vmType and vmid are required")
 	}
 	connection, ok1 := body.Connection.(string)
 	node, ok2 := body.Node.(string)
@@ -93,51 +91,45 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request, u session.User) {
 		name = &s
 	}
 	if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 {
-		web.Fail(w, http.StatusInternalServerError, "connectionId, node, vmType and vmName must be text")
-		return
+		return api.Refuse(http.StatusInternalServerError, "connectionId, node, vmType and vmName must be text")
 	}
 
 	id, key := newUUID(), connection+":"+node+":"+kind+":"+vmid
-	_, err := h.DB.Exec(r.Context(), `INSERT INTO favorites (id, tenant_id, user_id, vm_key, connection_id, node, vm_type, vmid, vm_name, created_at)
+	_, err := c.DB.Exec(c.Context(), `INSERT INTO favorites (id, tenant_id, user_id, vm_key, connection_id, node, vm_type, vmid, vm_name, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		id, u.Tenant, u.Email, key, connection, node, kind, vmid, name, time.Now().UTC().Truncate(time.Millisecond))
+		id, c.Caller.Tenant, c.Caller.Email, key, connection, node, kind, vmid, name, time.Now().UTC().Truncate(time.Millisecond))
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" { // unique violation
-		web.Fail(w, http.StatusConflict, alreadyThere)
-		return
+		return api.Refuse(http.StatusConflict, alreadyThere)
 	}
 	if err != nil {
-		web.ServerError(w, r, h.Log, err)
-		return
+		return err
 	}
 	type data struct {
 		ID  string `json:"id"`
 		Key string `json:"vmKey"`
 	}
-	web.JSON(w, http.StatusOK, struct {
+	return c.JSON(http.StatusOK, struct {
 		Success bool   `json:"success"`
 		Data    data   `json:"data"`
 		Message string `json:"message"`
 	}{true, data{id, key}, "Favorite added"})
 }
 
-// Remove answers DELETE.
-func (h *Handler) Remove(w http.ResponseWriter, r *http.Request, u session.User) {
-	key := r.URL.Query().Get("vmKey")
+// remove answers DELETE.
+func remove(c *api.Call) error {
+	key := c.R.URL.Query().Get("vmKey")
 	if key == "" {
-		web.Fail(w, http.StatusBadRequest, "vmKey is required")
-		return
+		return api.Refuse(http.StatusBadRequest, "vmKey is required")
 	}
-	tag, err := h.DB.Exec(r.Context(), `DELETE FROM favorites WHERE user_id = $1 AND vm_key = $2 AND tenant_id = $3`, u.Email, key, u.Tenant)
+	tag, err := c.DB.Exec(c.Context(), `DELETE FROM favorites WHERE user_id = $1 AND vm_key = $2 AND tenant_id = $3`, c.Caller.Email, key, c.Caller.Tenant)
 	if err != nil {
-		web.ServerError(w, r, h.Log, err)
-		return
+		return err
 	}
 	if tag.RowsAffected() == 0 {
-		web.Fail(w, http.StatusNotFound, "Favorite not found")
-		return
+		return api.Refuse(http.StatusNotFound, "Favorite not found")
 	}
-	web.JSON(w, http.StatusOK, struct {
+	return c.JSON(http.StatusOK, struct {
 		Success bool   `json:"success"`
 		Message string `json:"message"`
 	}{true, "Favorite removed"})

@@ -1,13 +1,13 @@
 package harness
 
 import (
+	"context"
 	"flag"
 	"log/slog"
 	"net/http"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/server"
-	"github.com/fakebizprez/proxcenter-go/backend/session"
 )
 
 func report(t *testing.T, found []Difference) {
@@ -18,11 +18,18 @@ func report(t *testing.T, found []Difference) {
 }
 
 func goServer(node string, s *Side) (http.Handler, error) {
-	return server.New(server.Config{NodeURL: node, AppURL: s.URL, Session: session.Config{Secret: sessionSecret, PublicURL: s.URL}}, s.DB, slog.New(slog.DiscardHandler))
+	log := slog.New(slog.NewTextHandler(s.log, nil))
+	g, err := server.New(server.Config{NodeURL: node, Getenv: s.Setting, Version: "1.6.0"}, s.DB, log)
+	if err != nil {
+		return nil, err
+	}
+	s.Background(func(ctx context.Context) { g.Run(ctx, log)() })
+	return g, nil
 }
 
 var record = flag.String("record", "", "record this scenario from Node")
 
+// scenarios holds the steps of each recording. Files add theirs in init.
 var scenarios = map[string][]Step{"core": core(), "favorites": favorites()}
 
 // Record a scenario before its routes move: go test ./harness -run TestRecord -record favorites

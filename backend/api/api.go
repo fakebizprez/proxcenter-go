@@ -1,0 +1,453 @@
+// Package api is what every ported route is built on. It finds out who calls,
+// checks permissions and tenant, writes the audit log and words the errors, so
+// that a route cannot forget one of them.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gateway"
+	"github.com/fakebizprez/proxcenter-go/backend/keyring"
+	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
+)
+
+// Kit holds the shared parts of the server.
+type Kit struct {
+	DB       *pgxpool.Pool
+	Log      *slog.Logger
+	Keys     *keyring.Keys
+	Audit    *audit.Log
+	Tokens   *apitoken.Tokens
+	Tenants  *tenant.Store
+	Proxmox  *proxmox.Client
+	Loader   *proxmox.Loader
+	SSH      *nodessh.Runner
+	SSHNodes *nodessh.Resolver
+	Sessions *session.Sessions
+	Getenv   func(string) string
+
+	front   *gateway.Gateway
+	ownURLs []string
+}
+
+// Config has what New cannot make itself.
+type Config struct {
+	DB       *pgxpool.Pool
+	Log      *slog.Logger
+	Keys     *keyring.Keys
+	Sessions *session.Sessions
+	Front    *gateway.Gateway
+	Getenv   func(string) string
+	Version  string
+}
+
+// New joins the shared parts.
+func New(c Config) (*Kit, error) {
+	k := &Kit{
+		DB: c.DB, Log: c.Log, Keys: c.Keys, Sessions: c.Sessions, Getenv: c.Getenv, front: c.Front,
+		Audit:   audit.New(c.DB, c.Log),
+		Tenants: tenant.New(c.DB),
+		Proxmox: proxmox.New(c.DB, c.Log, proxmox.TimeoutsFromEnv(c.Getenv, c.Log)),
+		Loader:  &proxmox.Loader{DB: c.DB, Secrets: c.Keys},
+		ownURLs: []string{c.Getenv("NEXTAUTH_URL"), c.Getenv("APP_URL")},
+	}
+	k.Audit.HideHosts = k.hideHosts
+	k.SSH = nodessh.New(c.DB, c.Keys, k.recordRefusedCommand, c.Log)
+	k.SSHNodes = &nodessh.Resolver{DB: c.DB, Networks: networks{k}}
+	var err error
+	k.Tokens, err = apitoken.New(apitoken.Config{
+		DB: c.DB, Log: c.Log, Pepper: c.Keys, Tenants: tokenTenants{k}, Journal: tokenJournal{k}, ClientIP: k.Audit.ClientIP, Version: c.Version,
+	})
+	return k, err
+}
+
+// Route is one method of a path.
+type Route struct {
+	// Do answers the request. An error it returns becomes the answer.
+	Do func(*Call) error
+	// Token is the entry of the API token allowlist. Without it, only a signed-in
+	// user can call the route.
+	Token string
+	// Audit describes the rows of a route that changes something.
+	Audit *audit.Route
+	// NoAudit says why a method other than GET leaves no row.
+	NoAudit string
+	// Public says why the route answers callers nobody knows. Its Call has no
+	// Caller.
+	Public string
+	// NoKeys lets the route answer while the stored secrets cannot be read.
+	NoKeys bool
+}
+
+// Path takes over a path, with every method it has. GET also answers HEAD.
+// Path parameters are written {id}. A mistake in a route panics at startup.
+func (k *Kit) Path(path string, methods map[string]Route) {
+	allowed := []string{http.MethodOptions}
+	handlers := map[string]http.Handler{}
+	public := false
+	for method, route := range methods {
+		switch {
+		case route.Do == nil:
+			panic(fmt.Sprintf("api: %s %s does nothing", method, path))
+		case method != http.MethodGet && (route.Audit == nil) == (route.NoAudit == ""):
+			panic(fmt.Sprintf("api: %s %s needs either Audit or NoAudit", method, path))
+		case route.Public != "" && route.Token != "":
+			panic(fmt.Sprintf("api: %s %s is public and takes tokens", method, path))
+		}
+		public = public || route.Public != ""
+		allowed = append(allowed, method)
+		handlers[method] = k.handler(route)
+		if method == http.MethodGet {
+			allowed = append(allowed, http.MethodHead)
+			handlers[http.MethodHead] = handlers[method]
+		}
+	}
+	slices.Sort(allowed)
+	var other http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Allow", strings.Join(allowed, ", "))
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	})
+	if !public {
+		other = k.Sessions.HasCookie(other)
+	}
+	other = apitoken.Methods(other)
+	k.front.HandlePath(path, web.Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := handlers[r.Method]; h != nil {
+			h.ServeHTTP(w, r)
+			return
+		}
+		other.ServeHTTP(w, r)
+	}), k.Log, apitoken.Allowed, k.ownURLs...))
+}
+
+// handler puts the checks in the order Node has them: keys, cookie or token,
+// audit, session, and then the route.
+func (k *Kit) handler(route Route) http.Handler {
+	var do http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c := &Call{Kit: k, W: w, R: r}
+		c.Caller, _ = principal.From(r.Context())
+		if err := route.Do(c); err != nil {
+			c.fail(err)
+		}
+	})
+	logged := func(h http.Handler) http.Handler {
+		if route.Audit == nil {
+			return h
+		}
+		return k.Audit.Wrap(*route.Audit, h)
+	}
+	attach := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, audit.Attach(r)) })
+	}
+	var h http.Handler
+	if route.Public != "" {
+		h = attach(logged(do))
+	} else {
+		signed := k.Sessions.HasCookie(logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			u, err := k.Sessions.User(r)
+			if err != nil {
+				(&Call{Kit: k, W: w, R: r}).fail(err)
+				return
+			}
+			audit.SetActor(r.Context(), audit.Actor{UserID: u.ID, Email: u.Email, Tenant: u.Tenant})
+			do.ServeHTTP(w, r.WithContext(principal.With(r.Context(), principal.Principal{
+				Kind: principal.Session, Tenant: u.Tenant, UserID: u.ID, Email: u.Email, SessionID: u.Session,
+				Connections: principal.Connections{All: true},
+			})))
+		})))
+		if route.Token != "" {
+			token := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				p, _ := principal.From(r.Context())
+				audit.SetActor(r.Context(), audit.Actor{TokenID: p.TokenID, Tenant: p.Tenant})
+				logged(do).ServeHTTP(w, r)
+			})
+			signed = k.Tokens.Guard(route.Token, token, signed)
+		}
+		h = attach(signed)
+	}
+	if !route.NoKeys {
+		h = k.Keys.Require(h)
+	}
+	return h
+}
+
+// Call is one request being answered.
+type Call struct {
+	*Kit
+	W      http.ResponseWriter
+	R      *http.Request
+	Caller principal.Principal
+
+	grants *authz.Grants
+	infra  *tenant.Infra
+}
+
+// Context returns the context of the request.
+func (c *Call) Context() context.Context { return c.R.Context() }
+
+// Param returns a path parameter.
+func (c *Call) Param(name string) string { return c.R.PathValue(name) }
+
+// JSON answers with a value.
+func (c *Call) JSON(status int, body any) error {
+	web.JSON(c.W, status, body)
+	return nil
+}
+
+// Refusal is an answer that ends the request.
+type Refusal struct {
+	Status int
+	Body   any
+}
+
+func (r *Refusal) Error() string { return fmt.Sprintf("refused with status %d", r.Status) }
+
+// Refuse returns an answer with an error message.
+func Refuse(status int, message string) error { return &Refusal{status, web.Error{Error: message}} }
+
+// Decode reads a JSON body into v, for a route that answers 500 to a body it
+// cannot read, as most of Node's do.
+func (c *Call) Decode(v any) error {
+	d := json.NewDecoder(c.R.Body)
+	d.UseNumber()
+	if err := d.Decode(v); err != nil {
+		return Refuse(http.StatusInternalServerError, "The request body is not valid JSON")
+	}
+	if d.More() {
+		return Refuse(http.StatusInternalServerError, "The request body is not valid JSON")
+	}
+	return nil
+}
+
+// fail answers with an error. The text of an unknown one goes only to the log.
+func (c *Call) fail(err error) {
+	var (
+		own     *Refusal
+		scope   *tenant.Refusal
+		token   *apitoken.Refusal
+		status  *proxmox.StatusError
+		connect *proxmox.ConnError
+	)
+	switch {
+	case errors.As(err, &own):
+		web.JSON(c.W, own.Status, own.Body)
+	case errors.As(err, &scope):
+		if cause := scope.Unwrap(); cause != nil {
+			c.Log.Error("request refused", "method", c.R.Method, "path", c.R.URL.Path, "error", cause)
+		}
+		scope.Write(c.W)
+	case errors.As(err, &token):
+		token.Write(c.W)
+	case session.WriteRefusal(c.W, err):
+	case errors.Is(err, proxmox.ErrNotFound):
+		web.Fail(c.W, http.StatusInternalServerError, err.Error())
+	case errors.As(err, &status):
+		web.Fail(c.W, http.StatusInternalServerError, status.Error())
+	case errors.As(err, &connect):
+		web.Fail(c.W, http.StatusInternalServerError, connect.Error())
+	default:
+		web.ServerError(c.W, c.R, c.Log, err)
+	}
+}
+
+// Grants returns what a signed-in user holds in the tenant. A token has none:
+// use Can, CanGlobally or Holds, which know both.
+func (c *Call) Grants() (authz.Grants, error) {
+	if c.Caller.Kind != principal.Session {
+		return authz.Grants{}, nil
+	}
+	if c.grants == nil {
+		g, err := authz.Load(c.Context(), c.DB, c.Caller.UserID, c.Caller.Tenant, time.Now())
+		if err != nil {
+			return authz.Grants{}, fmt.Errorf("load permissions: %w", err)
+		}
+		c.grants = &g
+	}
+	return *c.grants, nil
+}
+
+func denied(permission string) error {
+	return Refuse(http.StatusForbidden, "Permission denied: "+permission)
+}
+
+// Can returns nil when the caller holds a permission on a resource, and the
+// refusal otherwise. It says nothing about the tenant: see Infra.
+func (c *Call) Can(permission string, on authz.Resource) error {
+	if c.Caller.Kind == principal.Token {
+		return c.Tokens.Check(c.Context(), c.Caller, permission, on)
+	}
+	g, err := c.Grants()
+	if err != nil {
+		return err
+	}
+	if g.Can(permission, on) {
+		return nil
+	}
+	if on.Kind == authz.KindVM && g.NeedsGuestDetails() {
+		detailed, err := c.guestDetails(on)
+		if err != nil {
+			return err
+		}
+		if g.Can(permission, detailed) {
+			return nil
+		}
+	}
+	return denied(permission)
+}
+
+// guestDetails adds the tags and pool of a guest. Node takes them from its
+// inventory cache and refuses while that is empty. Go asks the cluster.
+func (c *Call) guestDetails(on authz.Resource) (authz.Resource, error) {
+	connection, rest, _ := strings.Cut(on.ID, ":")
+	conn, err := c.Loader.PVE(c.Context(), proxmox.System(authz.DefaultTenant), connection)
+	if errors.Is(err, proxmox.ErrNotFound) {
+		return on, nil
+	}
+	if err != nil {
+		return on, err
+	}
+	guests, err := proxmox.Get[[]tenant.Row](c.Context(), c.Proxmox, conn, "/cluster/resources?type=vm")
+	if err != nil {
+		return on, err
+	}
+	for _, g := range guests {
+		if fmt.Sprintf("%v:%v:%v", g["node"], g["type"], g["vmid"]) == rest {
+			on.Tags = tenant.Tags(g["tags"])
+			on.Pool, _ = g["pool"].(string)
+		}
+	}
+	return on, nil
+}
+
+// CanGlobally returns nil when the caller holds a permission over the whole
+// tenant. Use it for anything that names no resource. A token limited to some
+// connections never does.
+func (c *Call) CanGlobally(permission string) error {
+	if c.Caller.Kind == principal.Token {
+		if c.Caller.Connections.All && c.Caller.Holds(permission) {
+			return nil
+		}
+		return denied(permission)
+	}
+	g, err := c.Grants()
+	if err != nil {
+		return err
+	}
+	if !g.CanGlobally(permission) {
+		return denied(permission)
+	}
+	return nil
+}
+
+// Scope returns where the caller holds a permission, for a list that shows only
+// that. It refuses a caller who holds it nowhere.
+func (c *Call) Scope(permission string) (tenant.RoleScope, error) {
+	if c.Caller.Kind == principal.Token {
+		if !c.Caller.Holds(permission) {
+			return tenant.RoleScope{}, denied(permission)
+		}
+		if c.Caller.Connections.All {
+			return tenant.AllScope(), nil
+		}
+		return tenant.ConnectionScope(c.Caller.Connections.IDs...), nil
+	}
+	g, err := c.Grants()
+	if err != nil {
+		return tenant.RoleScope{}, err
+	}
+	if len(g.ScopesFor(permission)) == 0 {
+		return tenant.RoleScope{}, denied(permission)
+	}
+	return tenant.ScopeOf(g, permission), nil
+}
+
+// TenantCaller is the caller in the form backend/tenant takes.
+func (c *Call) TenantCaller() tenant.Caller {
+	return tenant.Caller{UserID: c.Caller.UserID, Tenant: c.Caller.Tenant, Token: c.Caller.Kind == principal.Token}
+}
+
+// Infra returns the infrastructure the tenant of the caller may see.
+func (c *Call) Infra() (tenant.Infra, error) {
+	if c.infra == nil {
+		i, err := c.Tenants.CallerInfra(c.Context(), c.TenantCaller(), "")
+		if err != nil {
+			return tenant.Infra{}, err
+		}
+		c.infra = &i
+	}
+	return *c.infra, nil
+}
+
+// ProviderOnly refuses every tenant but the provider.
+func (c *Call) ProviderOnly() error { return c.Tenants.RequireProvider(c.Context(), c.TenantCaller()) }
+
+// ProviderAdmin refuses everyone but an administrator of the provider.
+func (c *Call) ProviderAdmin(permission string) error {
+	if err := c.ProviderOnly(); err != nil {
+		return err
+	}
+	return c.CanGlobally(permission)
+}
+
+// NotIaaS refuses a tenant that only has virtual datacenters.
+func (c *Call) NotIaaS() error { return c.Tenants.DenyIaaS(c.Context(), c.TenantCaller()) }
+
+// PVE loads a Proxmox VE connection the tenant may use. The caller must check
+// the permission first.
+func (c *Call) PVE(id string) (proxmox.Connection, error) {
+	who, err := c.loaderCaller(id)
+	if err != nil {
+		return proxmox.Connection{}, err
+	}
+	return c.Loader.PVE(c.Context(), who, id)
+}
+
+// PBS loads a Backup Server connection the tenant may use. The caller must
+// check the permission first.
+func (c *Call) PBS(id string) (proxmox.Connection, error) {
+	who, err := c.loaderCaller(id)
+	if err != nil {
+		return proxmox.Connection{}, err
+	}
+	return c.Loader.PBS(c.Context(), who, id)
+}
+
+func (c *Call) loaderCaller(id string) (proxmox.Caller, error) {
+	g, err := c.Grants()
+	if err != nil {
+		return proxmox.Caller{}, err
+	}
+	if c.Caller.Kind == principal.Token {
+		if !c.Caller.Connections.Has(id) {
+			return proxmox.Caller{}, Refuse(http.StatusNotFound, "Connection not found")
+		}
+		g.Add(authz.Scope{Type: authz.ScopeGlobal}, c.Caller.Permissions...)
+	}
+	return proxmox.User(c.Caller.Tenant, g), nil
+}
+
+// Tx runs f in a transaction.
+func (c *Call) Tx(f func(pgx.Tx) error) error { return pgx.BeginFunc(c.Context(), c.DB, f) }

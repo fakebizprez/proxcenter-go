@@ -11,7 +11,7 @@ import (
 )
 
 func TestProtect(t *testing.T) {
-	h := Protect(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }), slog.New(slog.DiscardHandler), "https://px.example.test", "")
+	h := Protect(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }), slog.New(slog.DiscardHandler), func(r *http.Request) bool { return r.Header.Get("X-Exempt") != "" }, "https://px.example.test", "")
 	for name, tt := range map[string]struct {
 		method, host string
 		header       map[string]string
@@ -33,6 +33,7 @@ func TestProtect(t *testing.T) {
 		"IPv6":                       {"POST", "[::1]:3000", map[string]string{"Origin": "http://[::1]:3000"}, false},
 		"null origin":                {"POST", "a", map[string]string{"Origin": "null"}, true},
 		"look-alike":                 {"POST", "a.example", map[string]string{"Origin": "http://a.example.evil"}, true},
+		"exempt":                     {"POST", "a", map[string]string{"Origin": "http://b", "X-Exempt": "1"}, false},
 		"user in host":               {"POST", "evil@a", map[string]string{"Origin": "http://a"}, true},
 	} {
 		r := httptest.NewRequest(tt.method, "/", nil)

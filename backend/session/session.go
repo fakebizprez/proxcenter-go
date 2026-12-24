@@ -23,6 +23,7 @@ const touchEvery = time.Minute
 // User is a signed-in user, working in one tenant.
 type User struct {
 	ID, Email, Tenant string
+	Session           string // its id
 }
 
 // Config has the settings Go shares with Node.
@@ -84,21 +85,15 @@ var (
 	errAPIToken = &refusal{http.StatusInternalServerError, web.Error{Error: "Invalid or expired API token"}}
 )
 
-// Signed lets a request through to h only with a live session. It is for
-// routes that API tokens cannot use.
-func (s *Sessions) Signed(h func(http.ResponseWriter, *http.Request, User)) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		user, err := s.user(r)
-		var refused *refusal
-		switch {
-		case errors.As(err, &refused):
-			web.JSON(w, refused.status, refused.body)
-		case err != nil:
-			web.ServerError(w, r, s.log, err)
-		default:
-			h(w, r, user)
-		}
-	})
+// WriteRefusal answers with an error of User that is meant for the caller. It
+// returns false, and writes nothing, for any other error.
+func WriteRefusal(w http.ResponseWriter, err error) bool {
+	var refused *refusal
+	if !errors.As(err, &refused) {
+		return false
+	}
+	web.JSON(w, refused.status, refused.body)
+	return true
 }
 
 // HasCookie lets a request through to h with a readable cookie, without asking
@@ -144,7 +139,9 @@ LEFT JOIN LATERAL (
 LEFT JOIN tenants t ON t.id = coalesce(m.tenant_id, 'default')
 WHERE u.id = $1`
 
-func (s *Sessions) user(r *http.Request) (User, error) {
+// User returns who sent a request with a live session. It is for requests that
+// do not use an API token.
+func (s *Sessions) User(r *http.Request) (User, error) {
 	c, refused := s.read(r)
 	if refused != nil {
 		return User{}, refused
@@ -156,7 +153,7 @@ func (s *Sessions) user(r *http.Request) (User, error) {
 	var (
 		created, seen                                   time.Time
 		enabled, revoked, tenantEnabled, member, enroll bool
-		user                                            = User{ID: c.ID, Email: c.Email}
+		user                                            = User{ID: c.ID, Email: c.Email, Session: c.SID}
 	)
 	err := s.db.QueryRow(ctx, userSQL, c.ID, c.SID, now).Scan(&enabled, &created, &seen, &revoked, &user.Tenant, &tenantEnabled, &member, &enroll)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -49,9 +49,12 @@ type Side struct {
 	URL  string
 	DB   *pgxpool.Pool
 	PVE  *PVE
+	PBS  *PBS
 	SSH  *SSH
 
 	server    *pgtest.Server
+	settings  map[string]string
+	stop      []func()
 	log       *lockedBuffer
 	clients   map[string]*http.Client
 	variables map[string]string
@@ -66,7 +69,12 @@ type Lab struct {
 	template string
 }
 
+// frontend is the folder of the built Node app. A second checkout can use the
+// build of the first through PROXCENTER_LEGACY.
 func frontend() string {
+	if dir := os.Getenv("PROXCENTER_LEGACY"); dir != "" {
+		return dir
+	}
 	_, self, _, _ := runtime.Caller(0)
 	return filepath.Join(filepath.Dir(self), "../legacy/frontend")
 }
@@ -90,6 +98,25 @@ func NewLab(t testing.TB) *Lab {
 	addKeys(t, pool)
 	pool.Reset() // a template must have no connection
 	return &Lab{server: server, template: name}
+}
+
+// configure sets what Node and Go must agree on.
+func (s *Side) configure() {
+	s.settings = map[string]string{
+		"APP_SECRET": appSecret, "NEXTAUTH_SECRET": sessionSecret, "NEXTAUTH_URL": s.URL, "APP_URL": s.URL,
+		"TEMPLATE_CATALOG_AUTO_UPDATE": "false", "PVE_TIMEOUT_MS": "1500", "PVE_SLOW_READ_TIMEOUT_MS": "2000",
+	}
+}
+
+// Setting returns an environment variable of this side.
+func (s *Side) Setting(name string) string { return s.settings[name] }
+
+// Background runs f until the side stops.
+func (s *Side) Background(f func(context.Context)) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); f(ctx) }()
+	s.stop = append(s.stop, func() { cancel(); <-done })
 }
 
 // addKeys writes the keys of the install, sealed by the Go code. Node makes its
@@ -118,7 +145,7 @@ func environment(extra ...string) []string {
 // Start starts one side and waits until it answers.
 func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	t.Helper()
-	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
+	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
 
 	nodeListener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -132,22 +159,30 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 			t.Fatal(err)
 		}
 		s.URL = "http://" + l.Addr().String()
+		s.configure()
 		handler, err := front("http://"+nodeAddress, s)
 		if err != nil {
 			t.Fatal(err)
 		}
 		server := &http.Server{Handler: handler}
 		go func() { _ = server.Serve(l) }()
-		t.Cleanup(func() { _ = server.Close() })
+		t.Cleanup(func() {
+			_ = server.Close()
+			for _, stop := range s.stop {
+				stop()
+			}
+		})
 	}
+	s.configure()
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
 
 	cmd := exec.Command("node", "start.js")
 	cmd.Dir, cmd.Stdout, cmd.Stderr = frontend(), s.log, s.log
-	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port,
-		"APP_SECRET="+appSecret, "NEXTAUTH_SECRET="+sessionSecret, "NEXTAUTH_URL="+s.URL, "APP_URL="+s.URL,
-		"TEMPLATE_CATALOG_AUTO_UPDATE=false", "PVE_TIMEOUT_MS=1500", "PVE_SLOW_READ_TIMEOUT_MS=2000")
+	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
+	for name, value := range s.settings {
+		cmd.Env = append(cmd.Env, name+"="+value)
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -164,11 +199,12 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	sshPort := strconv.Itoa(s.SSH.Port)
 	pve, _ := url.Parse(s.PVE.URL)
 	self, _ := url.Parse(s.URL)
+	pbs, _ := url.Parse(s.PBS.URL)
 	s.mask = &masker{
 		// The longest first: a replacer tries them in order.
-		replace: strings.NewReplacer(s.PVE.URL, "<pve>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
+		replace: strings.NewReplacer(s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
 			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>"),
-		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>"},
+		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>", pbs.Port(): "<pbs port>"},
 		keys:    s.Keyring, ids: map[string]string{}, started: time.Now(),
 	}
 	s.loadTables(t)
@@ -333,6 +369,7 @@ func (s *Side) Run(t testing.TB, step Step) obj {
 		t.Fatalf("%s, before %q: %v", s.Name, step.Name, err)
 	}
 	s.PVE.take()
+	s.PBS.take()
 	s.SSH.take()
 	if step.NoDatabase {
 		s.BreakDatabase(t, true)
@@ -360,6 +397,9 @@ func (s *Side) Run(t testing.TB, step Step) obj {
 	seen["database"] = s.maskRows(database)
 	seen["proxmox"] = s.maskAll(s.PVE.take())
 	seen["ssh"] = s.maskAll(s.SSH.take())
+	if calls := s.PBS.take(); len(calls) > 0 {
+		seen["backup server"] = s.maskAll(calls)
+	}
 	return seen
 }
 
