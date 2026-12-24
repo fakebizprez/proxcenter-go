@@ -90,7 +90,7 @@ func openGitOps(c *api.Call, permission string) (t gitTarget, err error) {
 	}
 	i := slices.IndexFunc(gitKinds, func(g gitKind) bool { return g.name == c.Param("kind") })
 	t.namespace, t.name = c.Param("namespace"), c.Param("name")
-	if i < 0 || !k8s.ValidNamespace(t.namespace) || !k8s.ValidName(t.name) {
+	if i < 0 || !k8s.ValidNamespace(t.namespace) || !k8s.ValidObject(t.name) {
 		return t, bad("invalid_target")
 	}
 	t.kind = gitKinds[i]
@@ -211,7 +211,7 @@ func (t gitTarget) refreshSource(ctx context.Context, c *api.Call, o any, now st
 	kind, namespace, name := fluxSource(t.kind.name, o)
 	plural := map[string]string{"GitRepository": "gitrepositories", "OCIRepository": "ocirepositories", "Bucket": "buckets", "HelmChart": "helmcharts"}[kind]
 	groups, err := k8sfind.Groups(ctx, c.Kit, t.cl)
-	if plural == "" || !k8s.ValidNamespace(namespace) || !k8s.ValidName(name) || err != nil || groups[fluxSources] == "" {
+	if plural == "" || !k8s.ValidNamespace(namespace) || !k8s.ValidObject(name) || err != nil || groups[fluxSources] == "" {
 		return
 	}
 	source := gitKind{group: fluxSources, plural: plural}

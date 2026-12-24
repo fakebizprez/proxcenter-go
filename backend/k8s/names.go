@@ -18,3 +18,9 @@ func ValidNamespace(s string) bool { return namespaceName.MatchString(s) }
 func ValidRef(namespace, name string) bool {
 	return (namespace == "" || ValidNamespace(namespace)) && (name == "" || ValidName(name))
 }
+
+var dnsName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`)
+
+// ValidObject reports whether a name can be one of most objects: a DNS name.
+// Roles and a few others may have more characters: see ValidName.
+func ValidObject(s string) bool { return len(s) <= 253 && dnsName.MatchString(s) }

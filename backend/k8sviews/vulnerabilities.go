@@ -179,7 +179,7 @@ func vulnerabilityReport(c *api.Call) error {
 		return err
 	}
 	namespace, name := c.Param("namespace"), c.Param("name")
-	if !k8s.ValidNamespace(namespace) || !k8s.ValidName(name) {
+	if !k8s.ValidNamespace(namespace) || !k8s.ValidObject(name) {
 		return bad("invalid_target")
 	}
 	version, err := trivy(c, cl)
