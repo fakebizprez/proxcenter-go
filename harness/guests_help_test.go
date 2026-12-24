@@ -17,6 +17,7 @@ const (
 	guTags     = "Node takes the tags and pool of a guest from its cached inventory, and refuses while that is empty. Go asks the cluster."
 	guAsked    = "Go counts a snapshot that was asked for until Proxmox lists it, so requests that arrive together cannot pass the quota. It looks at the task to see whether the snapshot may still come."
 	guNeedless = "Node reads the usage of the pool although no snapshot quota is set."
+	guTogether = "Node sends the reads of a check at the same time. Go sends them in turn and stops at the first that fails."
 	guFresh    = "Node keeps what a tenant may see for five seconds. Go sees at once that the node has left the vDC."
 )
 

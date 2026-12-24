@@ -56,6 +56,10 @@ func Register(k *api.Kit) {
 		"GET":  {Do: lock, Token: "vm-unlock-get"},
 		"POST": {Do: unlock, Token: "vm-unlock", Audit: logged("update")},
 	})
+	k.Path(onePath+"/migrate", map[string]api.Route{"POST": {Do: migrate, Token: "vm-migrate", Audit: logged("migrate")}})
+	k.Path(onePath+"/migrate/pending-check", map[string]api.Route{"GET": {Do: pendingChanges}})
+	k.Path(onePath+"/migrate/snapshot-check", map[string]api.Route{"GET": {Do: snapshotCheck}})
+	k.Path(onePath+"/migrate/storage-check", map[string]api.Route{"GET": {Do: storageCheck}})
 	k.Path(onePath+"/disk/snapshot-refs", map[string]api.Route{"GET": {Do: diskReferences}})
 
 	var s snapshots
