@@ -179,3 +179,24 @@ func TestFreeName(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// A shared network has guests on several clusters, and another tenant can have
+// a guest with the same number on this one.
+func TestAttach(t *testing.T) {
+	id := 100
+	list := []allocation{
+		{VMID: &id, connection: "c1", pool: "ours"},
+		{VMID: &id, connection: "c2", pool: "ours"},
+		{VMID: &id, connection: "c1", pool: "gone"},
+		{connection: "c1", pool: "ours"},
+	}
+	attach(list, map[int]*guest{100: {Name: "web", pool: "ours"}}, "c1")
+	if list[0].VM == nil || list[0].VM.Name != "web" {
+		t.Error("the own guest is missing")
+	}
+	for i, a := range list[1:] {
+		if a.VM != nil {
+			t.Errorf("address %d shows a guest that does not have it", i+1)
+		}
+	}
+}

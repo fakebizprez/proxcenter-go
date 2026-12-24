@@ -28,6 +28,8 @@ type allocation struct {
 	VM        *guest   `json:"vm"`
 
 	number int
+	// Where the guest should be. A shared network has guests on several clusters.
+	connection, pool string
 }
 
 type guest struct {
@@ -35,6 +37,8 @@ type guest struct {
 	Node   string `json:"node"`
 	Status string `json:"status"`
 	Type   string `json:"type"`
+
+	pool string
 }
 
 var errNoVNet = api.Refuse(http.StatusNotFound, "VNet not found")
@@ -51,12 +55,13 @@ func (w networks) allocations(at place, ref string) (*vnet, []allocation, error)
 	if n.pool == nil {
 		n.pool = &n.Subnet.ID
 	}
-	rows, err := w.DB.Query(w.ctx, `SELECT id, ip, mac, vmid, hostname, created_at, ip_int FROM vdc_ipam_allocations WHERE subnet_id = $1 ORDER BY ip_int`, *n.pool)
+	rows, err := w.DB.Query(w.ctx, `SELECT a.id, a.ip, a.mac, a.vmid, a.hostname, a.created_at, a.ip_int, a.connection_id, v.pve_pool_name
+		FROM vdc_ipam_allocations a JOIN vdcs v ON v.id = a.vdc_id WHERE a.subnet_id = $1 ORDER BY a.ip_int`, *n.pool)
 	if err != nil {
 		return nil, nil, err
 	}
 	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (a allocation, err error) {
-		return a, row.Scan(&a.ID, &a.IP, &a.MAC, &a.VMID, &a.Hostname, &a.CreatedAt, &a.number)
+		return a, row.Scan(&a.ID, &a.IP, &a.MAC, &a.VMID, &a.Hostname, &a.CreatedAt, &a.number, &a.connection, &a.pool)
 	})
 	return n, list, err
 }
@@ -75,11 +80,7 @@ func addresses(c *api.Call) error {
 	if err != nil {
 		c.Log.Warn("cannot read the guests of a cluster", "connection", p.connection, "error", err)
 	}
-	for i, a := range list {
-		if a.VMID != nil {
-			list[i].VM = guests[*a.VMID]
-		}
-	}
+	attach(list, guests, p.connection)
 	s := n.Subnet
 	return c.JSON(http.StatusOK, data{struct {
 		Connection  string       `json:"connectionId"`
@@ -92,12 +93,25 @@ func addresses(c *api.Call) error {
 	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list}})
 }
 
+// attach shows the guests that have the addresses. A number alone is not
+// enough: on this cluster it can belong to a guest of another tenant.
+func attach(list []allocation, guests map[int]*guest, connection string) {
+	for i, a := range list {
+		if a.VMID == nil || a.connection != connection {
+			continue
+		}
+		if g := guests[*a.VMID]; g != nil && g.pool == a.pool {
+			list[i].VM = g
+		}
+	}
+}
+
 func (w networks) guests(connection string) (map[int]*guest, error) {
 	pve, err := w.cluster(connection)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := get[[]struct{ VMID, Name, Node, Status, Type any }](pve, "/cluster/resources?type=vm")
+	rows, err := get[[]struct{ VMID, Name, Node, Status, Type, Pool any }](pve, "/cluster/resources?type=vm")
 	out := map[int]*guest{}
 	for _, r := range rows {
 		or := func(v any, other string) string {
@@ -107,7 +121,7 @@ func (w networks) guests(connection string) (map[int]*guest, error) {
 			return loose.Text(v)
 		}
 		if id, ok := loose.Whole(r.VMID); ok {
-			out[id] = &guest{or(r.Name, fmt.Sprintf("vm-%d", id)), or(r.Node, ""), or(r.Status, "unknown"), or(r.Type, "qemu")}
+			out[id] = &guest{or(r.Name, fmt.Sprintf("vm-%d", id)), or(r.Node, ""), or(r.Status, "unknown"), or(r.Type, "qemu"), or(r.Pool, "")}
 		}
 	}
 	return out, err
