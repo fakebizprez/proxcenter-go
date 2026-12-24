@@ -40,6 +40,8 @@ var (
 	escrowed    = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=\.[A-Za-z0-9+/]+=\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+$`)
 	hexToken    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	networkName = regexp.MustCompile(`^v[0-9a-f]{7}$`)
+	relayToken  = regexp.MustCompile(`\bpxck_[A-Za-z0-9_-]{43}`)
+	relayStart  = regexp.MustCompile(`^pxck_[A-Za-z0-9_-]{8}$`)
 )
 
 // masker rewrites what one side produced. Ids are named after the step and the
@@ -139,6 +141,10 @@ func (m *masker) key(k string, number bool) string {
 func (m *masker) text(s string, number bool) any {
 	if name := m.fixed[s]; name != "" {
 		return name
+	}
+	s = relayToken.ReplaceAllString(s, "<kubectl token>")
+	if relayStart.MatchString(s) {
+		return "<start of a kubectl token>"
 	}
 	// Columns that hold JSON as text are compared as JSON.
 	if len(s) > 1 && (s[0] == '{' || s[0] == '[') {

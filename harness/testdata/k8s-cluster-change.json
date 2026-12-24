@@ -1,0 +1,5135 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "id": "<cuid 1 of \"import the cluster\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 2 of \"import the cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": null,
+      "last_success_at": null,
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "import the cluster"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"far gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"far signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"far signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "far"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "far@example.test",
+    "id": "far",
+    "name": "far",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"member gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"member signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"member signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "member"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "member@example.test",
+    "id": "member",
+    "name": "member",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor reads"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "no rights"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a grant on another cluster"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another tenant"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "no such cluster"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 2,
+     "nodesTotal": 2
+    },
+    "healthState": "unknown",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": null,
+    "lastHealthAt": null,
+    "lastSuccessAt": null,
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": null
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a viewer reads"
+ },
+ {
+  "body": {
+   "cluster": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "distro": "generic",
+    "healthState": "unknown",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "lastFailureAt": null,
+    "lastHealthAt": null,
+    "lastSuccessAt": null,
+    "name": "lab",
+    "source": "imported",
+    "tenantId": "default",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "version": null
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a member reads"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 2,
+     "nodesTotal": 2
+    },
+    "healthState": "unknown",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": null,
+    "lastHealthAt": null,
+    "lastSuccessAt": null,
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reads",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "reads",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "k8s:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a token reads\">",
+      "token_prefix": "pxc_reads---",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reads",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "reads",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "k8s:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a token reads\">",
+      "token_prefix": "pxc_reads---",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a token reads"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "k8s:read",
+    "k8s:write",
+    "k8s:provision"
+   ],
+   "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "else",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_else----"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a token for other things\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a token for other things"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 2,
+     "nodesTotal": 2
+    },
+    "healthState": "healthy",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": null,
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "nodesReady": 2,
+    "nodesTotal": 2,
+    "state": "healthy",
+    "version": "v1.33.1+k3s1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "healthy",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": null,
+      "last_success_at": null,
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the state, asked now"
+ },
+ {
+  "body": {
+   "cluster": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "distro": "generic",
+    "healthState": "degraded",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "lastFailureAt": null,
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "name": "lab",
+    "source": "imported",
+    "tenantId": "default",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "state": "degraded"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 1,
+       "nodesTotal": 2
+      },
+      "health_state": "degraded",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "healthy",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a node is not ready"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 0,
+     "nodesTotal": 2
+    },
+    "healthState": "unreachable",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "nodesReady": 0,
+    "nodesTotal": 2,
+    "state": "unreachable",
+    "version": "v1.33.1+k3s1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 1,
+       "nodesTotal": 2
+      },
+      "health_state": "degraded",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no node is ready"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesTotal": 2
+    },
+    "healthState": "unknown",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "state": "unknown",
+    "version": "v1.33.1+k3s1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the nodes are refused"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesTotal": 2
+    },
+    "healthState": "unreachable",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": "auth_failed",
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "errorMessage": "auth_failed",
+    "state": "unreachable"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": "auth_failed",
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the credential is refused"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesTotal": 2
+    },
+    "healthState": "unreachable",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": "unreachable",
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "errorMessage": "unreachable",
+    "state": "unreachable"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": "unreachable",
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": "auth_failed",
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the cluster is down"
+ },
+ {
+  "body": {
+   "counts": {
+    "<cuid 1 of \"import the cluster\">": {
+     "nodes": null,
+     "pods": null
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "counts of a cluster that is down"
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<kube>",
+    "caDataPem": "<kube ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 1,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 0,
+     "nodesTotal": 2
+    },
+    "healthState": "unreachable",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "lab",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "nodesReady": 0,
+    "nodesTotal": 2,
+    "state": "unreachable",
+    "version": "v1.33.1+k3s1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": "unreachable",
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the cluster is back"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor changes"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "new"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a viewer may not change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a viewer may not change"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "new"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a member may not change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a member may not change"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "new"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a manager of another cluster may not change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a manager of another cluster may not change"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "new"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"another tenant may not change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another tenant may not change"
+ },
+ {
+  "body": {
+   "error": "Method not allowed for this API token route",
+   "method": "PATCH"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Allow": "GET, DELETE, HEAD",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a token may not change"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 200,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "  new  "
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a name"
+ },
+ {
+  "body": {
+   "error": "invalid_name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": " "
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "invalid_name",
+      "id": "<nanoid 1 of \"an empty name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "an empty name"
+ },
+ {
+  "body": {
+   "error": "invalid_name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "invalid_name",
+      "id": "<nanoid 1 of \"a long name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a long name"
+ },
+ {
+  "body": {
+   "error": "invalid_name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "name": 5
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "invalid_name",
+      "id": "<nanoid 1 of \"a number as name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a number as name"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 200,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"no JSON changes nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no JSON changes nothing"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 200,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "proxmoxConnectionId": "<cuid 1 of \"add a connection\">"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": "<cuid 1 of \"add a connection\">",
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a connection"
+ },
+ {
+  "body": {
+   "error": "invalid_connection"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "proxmoxConnectionId": "nope"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "invalid_connection",
+      "id": "<nanoid 1 of \"a connection that does not exist\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a connection that does not exist"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 200,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "proxmoxConnectionId": null
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"no connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": "<cuid 1 of \"add a connection\">",
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no connection"
+ },
+ {
+  "body": {
+   "error": "unknown context"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "kubeconfig_refused"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a refused kubeconfig\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "new",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a refused kubeconfig"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"a new credential\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "newer",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_type": "client_cert",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 2,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "new",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a new credential"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"a credential that cannot read the nodes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "newer",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 3,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_type": "client_cert",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 2,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a credential that cannot read the nodes"
+ },
+ {
+  "body": {
+   "error": "k8s_cluster_unreachable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "k8s_cluster_unreachable"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"another cluster that cannot be read\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "newer",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 503,
+  "step": "another cluster that cannot be read",
+  "two reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ]
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"another cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "newer",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<two>",
+      "ca_data_pem": "<two ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 4,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 3,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "another cluster",
+  "two reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ]
+ },
+ {
+  "body": {
+   "cluster": {
+    "apiServerUrl": "<two>",
+    "caDataPem": "<two ca>",
+    "clusterUid": null,
+    "contextName": "lab",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "credentialType": "token",
+    "credentialUpdatedAt": "<time, 3 decimals, zone \"Z\">",
+    "credentialVersion": 4,
+    "distro": "generic",
+    "healthDetail": {
+     "nodesReady": 2,
+     "nodesTotal": 2
+    },
+    "healthState": "healthy",
+    "id": "<cuid 1 of \"import the cluster\">",
+    "insecureSkipTlsVerify": false,
+    "lastErrorCode": null,
+    "lastErrorMessage": null,
+    "lastFailureAt": "<time, 3 decimals, zone \"Z\">",
+    "lastHealthAt": "<time, 3 decimals, zone \"Z\">",
+    "lastSuccessAt": "<time, 3 decimals, zone \"Z\">",
+    "memberLoadBalancer": true,
+    "memberNodePort": false,
+    "name": "newer",
+    "provisioningRunId": null,
+    "proxmoxConnectionId": null,
+    "relayEnabled": false,
+    "relayRetentionDays": 90,
+    "relayTtlHours": 8,
+    "source": "imported",
+    "tenantId": "default",
+    "tlsServerName": null,
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "userAccessEnabled": false,
+    "userAccessTtlHours": 8,
+    "version": "v1.33.1+k3s1"
+   },
+   "health": {
+    "nodesReady": 2,
+    "nodesTotal": 2,
+    "state": "healthy",
+    "version": "v1.33.1+k3s1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<two>",
+      "ca_data_pem": "<two ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 4,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "healthy",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ],
+    "removed": [
+     {
+      "api_server_url": "<two>",
+      "ca_data_pem": "<two ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 4,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unreachable",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": "<time, 0 decimals, zone \"\">",
+      "last_health_at": "<time, 0 decimals, zone \"\">",
+      "last_success_at": "<time, 0 decimals, zone \"\">",
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "newer",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": "v1.33.1+k3s1"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "it is read there",
+  "two reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "deployed_connection"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 409,
+       "method": "PATCH",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "proxmoxConnectionId": "<cuid 1 of \"add a connection\">"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">"
+      },
+      "error_message": "deployed_connection",
+      "id": "<nanoid 1 of \"a deployed cluster keeps its connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "a deployed cluster keeps its connection"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor takes the kubeconfig"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a viewer may not take it"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a member may not take it"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another tenant may not take it"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a token may not take it"
+ },
+ {
+  "body": {
+   "kubeconfig": "apiVersion: v1\nkind: Config\nclusters:\n  - name: lab\n    cluster:\n      server: <two>\n      certificate-authority-data: <two ca in base64>\nusers:\n  - name: lab-user\n    user:\n      token: kube-harness-token\ncontexts:\n  - name: lab\n    context:\n      cluster: lab\n      user: lab-user\ncurrent-context: lab\n",
+   "name": "newer"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"the kubeconfig\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "newer",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the kubeconfig"
+ },
+ {
+  "body": {
+   "id": "<cuid 1 of \"one with a certificate\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 2 of \"one with a certificate\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"one with a certificate\">",
+      "resource_name": "three",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_type": "client_cert",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 0,
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"one with a certificate\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": null,
+      "last_success_at": null,
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "three",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "one with a certificate"
+ },
+ {
+  "body": {
+   "kubeconfig": "apiVersion: v1\nkind: Config\nclusters:\n  - name: lab\n    cluster:\n      server: <kube>\n      certificate-authority-data: <kube ca in base64>\nusers:\n  - name: lab-user\n    user:\n      client-certificate-data: <kube cert, trimmed, in base64>\n      client-key-data: <kube key, trimmed, in base64>\ncontexts:\n  - name: lab\n    context:\n      cluster: lab\n      user: lab-user\ncurrent-context: lab\n",
+   "name": "three"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"the kubeconfig with a certificate\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"one with a certificate\">",
+      "resource_name": "three",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the kubeconfig with a certificate"
+ },
+ {
+  "body": {
+   "kubeconfig": "apiVersion: v1\nkind: Config\nclusters:\n  - name: proxcenter\n    cluster:\n      server: <kube>\n      insecure-skip-tls-verify: true\n      tls-server-name: kube.example.test\nusers:\n  - name: proxcenter-user\n    user:\n      client-certificate-data: <kube cert, trimmed, in base64>\n      client-key-data: <kube key, trimmed, in base64>\ncontexts:\n  - name: proxcenter\n    context:\n      cluster: proxcenter\n      user: proxcenter-user\ncurrent-context: proxcenter\n",
+   "name": "three"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"a cluster without a check of the certificate\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"one with a certificate\">",
+      "resource_name": "three",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a cluster without a check of the certificate"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ }
+]
