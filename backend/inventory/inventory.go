@@ -481,7 +481,10 @@ func (i *Inventory) tree(c *api.Call) error {
 	})
 	both.Go(func() {
 		fleet.Each(from.servers, func(at int, s Source) {
-			server, was, _ := i.Server(c.Context(), s, how(c), true)
+			server, was, ok := i.Server(c.Context(), s, how(c), true)
+			if !ok {
+				return
+			}
 			combine(was)
 			servers[at] = server.view(s, server.version.now())
 		})

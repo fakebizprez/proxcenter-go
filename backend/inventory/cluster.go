@@ -89,6 +89,9 @@ func (i *Inventory) Cluster(ctx context.Context, s Source, how mode, want Want) 
 			i.reconcile(s.ID, rows)
 			c, _, _ = copies.get(ctx, normal, read)
 		} else {
+			i.mu.Lock()
+			i.dirty[s.ID] = true // look again next time
+			i.mu.Unlock()
 			i.Log.Warn("cannot list the guests of a cluster after a change", "connection", s.ID, "error", err)
 		}
 	}

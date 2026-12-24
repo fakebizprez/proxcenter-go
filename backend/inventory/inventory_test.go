@@ -402,3 +402,81 @@ func TestCoverage(t *testing.T) {
 		}
 	}
 }
+
+// connected has one connection, c1, to a server that answers with f.
+func connected(t *testing.T, kind string, f http.HandlerFunc) *api.Kit {
+	t.Helper()
+	k, s := apitest.New(t), httptest.NewTLSServer(f)
+	t.Cleanup(s.Close)
+	token, err := k.Keys.Encrypt("root@pam!x=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.DB.Exec(t.Context(), `WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('c1', 'lab', $1, $2, true, $3, now()) RETURNING id, type)
+		INSERT INTO provider_connections (connection_id) SELECT id FROM c WHERE type = 'pve'`, kind, s.URL, token); err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+// A caller who leaves while a connection is read must not bring the server
+// down: the read is in a goroutine of its own, where a panic ends everything.
+func TestLeavingDuringARead(t *testing.T) {
+	for _, kind := range []string{"pve", "pbs"} {
+		gate := make(chan struct{})
+		k := connected(t, kind, func(w http.ResponseWriter, _ *http.Request) {
+			<-gate
+			_, _ = w.Write([]byte(`{"data": []}`))
+		})
+		inv, c := Of(k), apitest.Call(t, k, "")
+		ctx, leave := context.WithCancel(t.Context())
+		c.R = c.R.WithContext(ctx)
+		time.AfterFunc(300*time.Millisecond, leave)
+		if err := inv.tree(c); !errors.Is(err, context.Canceled) {
+			t.Errorf("%s: got %v", kind, err)
+		}
+		close(gate)
+	}
+}
+
+// A change stays known until the guests were read again.
+func TestChangeIsKeptWhenAReadFails(t *testing.T) {
+	var broken atomic.Bool
+	var vm atomic.Value
+	vm.Store("old")
+	k := connected(t, "pve", func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api2/json/nodes":
+			_, _ = w.Write([]byte(`{"data": [{"node": "pve1", "status": "online"}]}`))
+		case r.URL.Query().Get("type") == "vm" && broken.Load():
+			w.WriteHeader(500)
+		case r.URL.Query().Get("type") == "vm":
+			_, _ = w.Write([]byte(`{"data": [{"type": "qemu", "vmid": 100, "node": "pve1", "name": "` + vm.Load().(string) + `"}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"data": []}`))
+		}
+	})
+	inv := Of(k)
+	name := func() any {
+		c, _, ok := inv.Cluster(t.Context(), Source{ID: "c1"}, normal, Want{})
+		if !ok || len(c.nodes) != 1 || len(c.nodes[0]["guests"].([]Row)) != 1 {
+			t.Fatalf("got %+v", c)
+		}
+		return c.nodes[0]["guests"].([]Row)[0]["name"]
+	}
+	if got := name(); got != "old" {
+		t.Fatalf("got %v", got)
+	}
+	vm.Store("new")
+	inv.mu.Lock()
+	inv.dirty["c1"] = true
+	inv.mu.Unlock()
+	broken.Store(true)
+	if got := name(); got != "old" {
+		t.Errorf("got %v while the list fails", got)
+	}
+	broken.Store(false)
+	if got := name(); got != "new" {
+		t.Errorf("got %v once the list works again", got)
+	}
+}
