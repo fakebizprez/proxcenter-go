@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/edge"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
@@ -27,9 +28,10 @@ type Config struct {
 	Version string
 }
 
-// Server is the Go server.
+// Server is the Go server. As a handler, it answers plain HTTP.
 type Server struct {
 	http.Handler
+	*edge.Edge
 	kit *api.Kit
 }
 
@@ -62,7 +64,8 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 	for _, register := range routes {
 		register(kit)
 	}
-	return &Server{Handler: front, kit: kit}, nil
+	e := listeners(kit)
+	return &Server{Handler: e.Plain(), Edge: e, kit: kit}, nil
 }
 
 // Run does the background work until ctx ends. It returns once the stored
@@ -91,9 +94,6 @@ func seconds(setting string) time.Duration {
 
 // checkEnvironment refuses settings whose behavior Go does not have yet.
 func checkEnvironment(get func(string) string) error {
-	if get("HA_ENABLED") == "true" && get("HA_REDIRECT_DISABLED") != "true" && get("VIP") != "" {
-		return errors.New("HA_ENABLED: Go cannot redirect to the shared address yet, set HA_REDIRECT_DISABLED=true")
-	}
 	if strings.EqualFold(get("DEMO_MODE"), "true") {
 		return errors.New("DEMO_MODE: demo mode was dropped")
 	}

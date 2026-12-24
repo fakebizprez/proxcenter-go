@@ -260,7 +260,7 @@ func (k *Keys) Recover(ctx context.Context, recoveryKey, by string, audit func(c
 	}
 	err = k.locked(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		if result.Lost != "" {
-			if err := k.storeCard(ctx, tx, &record{}, by); err != nil {
+			if err := k.storeCard(ctx, tx, &record{}, &by); err != nil {
 				return err
 			}
 		}

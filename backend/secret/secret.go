@@ -16,7 +16,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -72,6 +74,22 @@ func NewKeyring(appSecret string, keys map[string][]byte, active string) (*Keyri
 		return nil, &UnknownKeyError{KID: active}
 	}
 	return &Keyring{legacy: sha256.Sum256([]byte(appSecret)), keys: held, active: active}, nil
+}
+
+// Active is the id of the data key that seals, or empty.
+func (k *Keyring) Active() string { return k.active }
+
+// KIDs are the ids of all data keys.
+func (k *Keyring) KIDs() []string { return slices.Sorted(maps.Keys(k.keys)) }
+
+// KeyID returns the id of the data key a value is sealed under. It is empty for
+// one sealed under APP_SECRET.
+func KeyID(value string) string {
+	kid, _, ok := parseV2(value)
+	if !ok {
+		return ""
+	}
+	return kid
 }
 
 // Encrypt seals plain under the active data key.

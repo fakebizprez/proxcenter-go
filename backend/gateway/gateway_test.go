@@ -272,3 +272,22 @@ func TestOnChange(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// Node decides by this header whether its cookies are secure, and whether
+// kubectl may send its token.
+func TestForwardedProto(t *testing.T) {
+	var got string
+	g := newGateway(t, func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Get("X-Forwarded-Proto") })
+	for _, tt := range []struct{ address, sent, want string }{
+		{"https://pc.example.test/", "", "https"}, {"https://pc.example.test/", "http", "https"},
+		{"http://pc.example.test/", "", ""}, {"http://pc.example.test/", "https", "https"},
+	} {
+		r := httptest.NewRequest("GET", tt.address, nil)
+		if tt.sent != "" {
+			r.Header.Set("X-Forwarded-Proto", tt.sent)
+		}
+		if g.ServeHTTP(httptest.NewRecorder(), r); got != tt.want {
+			t.Errorf("%s with %q: %q", tt.address, tt.sent, got)
+		}
+	}
+}

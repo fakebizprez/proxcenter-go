@@ -23,7 +23,7 @@ func TestCheckEnvironment(t *testing.T) {
 	}{
 		"nothing set":     {nil, true},
 		"HA, no address":  {map[string]string{"HA_ENABLED": "true"}, true},
-		"HA":              {map[string]string{"HA_ENABLED": "true", "VIP": "10.0.0.9"}, false},
+		"HA":              {map[string]string{"HA_ENABLED": "true", "VIP": "10.0.0.9"}, true},
 		"HA, no redirect": {map[string]string{"HA_ENABLED": "true", "VIP": "10.0.0.9", "HA_REDIRECT_DISABLED": "true"}, true},
 		"demo":            {map[string]string{"DEMO_MODE": "true"}, false},
 	} {

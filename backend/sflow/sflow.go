@@ -23,12 +23,17 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/lease"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 )
 
-// Register adds the routes.
+// Register adds the routes, and starts setting nodes up again that lost their
+// samples.
 func Register(k *api.Kit) {
 	a := &agents{kept: map[string]reading{}}
+	k.Background(func(ctx context.Context) {
+		lease.Every(ctx, restoreEvery, restoreEvery, func(ctx context.Context) { restore(ctx, k) })
+	})
 	k.Path("/api/v1/orchestrator/sflow/agents", map[string]api.Route{
 		"GET":  {Do: a.list},
 		"POST": {Do: a.setUp, Audit: &audit.Route{Category: "nodes", ResourceType: "agent"}},
@@ -50,13 +55,13 @@ func (h host) target() nodessh.Target {
 }
 
 // hosts lists the nodes of the tenant's connections with SSH.
-func hosts(c *api.Call) ([]host, error) {
+func hosts(ctx context.Context, k *api.Kit, tenant string) ([]host, error) {
 	const valid = `CASE WHEN %[1]s BETWEEN 1 AND 65535 THEN %[1]s END`
-	rows, err := c.DB.Query(c.Context(), `SELECT c.id, c.name, c.tenant_id, h.node, coalesce(nullif(h.ip, ''), nullif(trim(h."sshAddress"), '')), coalesce(trim(h."sshAddress"), ''), coalesce(h.ip, ''),
+	rows, err := k.DB.Query(ctx, `SELECT c.id, c.name, c.tenant_id, h.node, coalesce(nullif(h.ip, ''), nullif(trim(h."sshAddress"), '')), coalesce(trim(h."sshAddress"), ''), coalesce(h.ip, ''),
 			coalesce(`+fmt.Sprintf(valid, `h."sshPort"`)+`, `+fmt.Sprintf(valid, `c."sshPort"`)+`, 22)
 		FROM "Connection" c JOIN "ManagedHost" h ON h."connectionId" = c.id
 		WHERE c.tenant_id = $1 AND c.type = 'pve' AND c."sshEnabled" AND h.enabled AND coalesce(nullif(h.ip, ''), nullif(trim(h."sshAddress"), '')) IS NOT NULL
-		ORDER BY c."createdAt", c.id, h.node`, c.Caller.Tenant)
+		ORDER BY c."createdAt", c.id, h.node`, tenant)
 	if err != nil {
 		return nil, fmt.Errorf("list the nodes with SSH: %w", err)
 	}
@@ -69,8 +74,8 @@ func hosts(c *api.Call) ([]host, error) {
 
 // connections returns the ids of the tenant's connections with SSH, and which
 // of them have a password or a key.
-func connections(c *api.Call) (all, open []string, err error) {
-	rows, err := c.DB.Query(c.Context(), `SELECT id, coalesce("sshKeyEnc", '') || coalesce("sshPassEnc", '') <> '' FROM "Connection" WHERE tenant_id = $1 AND type = 'pve' AND "sshEnabled"`, c.Caller.Tenant)
+func connections(ctx context.Context, k *api.Kit, tenant string) (all, open []string, err error) {
+	rows, err := k.DB.Query(ctx, `SELECT id, coalesce("sshKeyEnc", '') || coalesce("sshPassEnc", '') <> '' FROM "Connection" WHERE tenant_id = $1 AND type = 'pve' AND "sshEnabled"`, tenant)
 	if err != nil {
 		return nil, nil, fmt.Errorf("list the connections with SSH: %w", err)
 	}
@@ -165,11 +170,11 @@ func (a *agents) forget(tenant string) {
 }
 
 func readAll(c *api.Call) ([]status, error) {
-	all, err := hosts(c)
+	all, err := hosts(c.Context(), c.Kit, c.Caller.Tenant)
 	if err != nil {
 		return nil, err
 	}
-	_, open, err := connections(c)
+	_, open, err := connections(c.Context(), c.Kit, c.Caller.Tenant)
 	if err != nil {
 		return nil, err
 	}

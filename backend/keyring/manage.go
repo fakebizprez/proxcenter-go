@@ -54,7 +54,7 @@ func (k *Keys) providers(ctx context.Context) (p *providers, sealed string, err 
 	return k.kek, k.sealed, nil
 }
 
-// Rotate makes a data key that waits until Node promotes it, and returns its
+// Rotate makes a data key that waits until every process holds it, and returns its
 // id. Here and below, audit writes the audit row in the same transaction.
 func (k *Keys) Rotate(ctx context.Context, by string, audit func(context.Context, pgx.Tx, string) error) (string, error) {
 	rotating := func(q interface {
@@ -261,7 +261,7 @@ func (k *Keys) SetKEK(ctx context.Context, kind string, input map[string]any, by
 				return ErrNoRecoveryKey
 			}
 		}
-		if err := k.storeCard(ctx, tx, next, by); err != nil {
+		if err := k.storeCard(ctx, tx, next, &by); err != nil {
 			return err
 		}
 		return audit(ctx, tx, change)
@@ -275,7 +275,7 @@ func (k *Keys) SetKEK(ctx context.Context, kind string, input map[string]any, by
 
 // storeCard saves the settings of the card, sealed. Without any, the
 // configuration of the install applies.
-func (k *Keys) storeCard(ctx context.Context, tx pgx.Tx, card *record, by string) error {
+func (k *Keys) storeCard(ctx context.Context, tx pgx.Tx, card *record, by *string) error {
 	if card.Current == nil && card.Previous == nil {
 		_, err := tx.Exec(ctx, `DELETE FROM encryption_kek_settings WHERE id = 'kek'`)
 		return err

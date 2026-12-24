@@ -6,6 +6,7 @@
 package branding
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"net/http"
@@ -20,8 +21,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 )
 
-// Register adds the routes.
+// Register adds the routes, and takes in the pictures of older versions.
 func Register(k *api.Kit) {
+	k.Background(func(ctx context.Context) { takeIn(ctx, k) })
 	const signIn = "the sign-in page has the looks of the installation"
 	change := func(resource string) *audit.Route {
 		return &audit.Route{Category: "settings", ResourceType: resource}

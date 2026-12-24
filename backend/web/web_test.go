@@ -78,3 +78,34 @@ func TestTime(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestForeignSocket(t *testing.T) {
+	for _, tt := range []struct {
+		origin, host, forwarded, site string
+		foreign                       bool
+	}{
+		{"", "pxc.example.com", "", "", false},
+		{"https://pxc.example.com", "pxc.example.com", "", "", false},
+		{"https://pxc.example.com:9443", "pxc.example.com", "", "", false}, // nginx dropped the port
+		{"https://pxc.example.com:9443", "pxc.example.com:8443", "", "", true},
+		{"https://apps.example.com", "pxc.example.com", "", "", true},
+		{"http://localhost:3899", "localhost:3000", "", "", true},
+		{"https://out.example.com", "10.0.0.1:3000", "inner, out.example.com", "", false},
+		{"https://own.example.com:8443", "node1", "", "", false},
+		{"https://own.example.com:8443", "node1", "", "same-site", true},
+		{"null", "pxc.example.com", "", "", true},
+		{"null", "pxc.example.com", "", "Same-Origin", false},
+		{"https://pxc.example.com@evil.example", "pxc.example.com", "", "", true},
+	} {
+		r := httptest.NewRequest("GET", "/ws/shell/x", nil)
+		r.Host = tt.host
+		for name, value := range map[string]string{"Origin": tt.origin, "X-Forwarded-Host": tt.forwarded, "Sec-Fetch-Site": tt.site} {
+			if value != "" {
+				r.Header.Set(name, value)
+			}
+		}
+		if got := ForeignSocket(r, "https://own.example.com:8443"); got != tt.foreign {
+			t.Errorf("%+v: %v", tt, got)
+		}
+	}
+}

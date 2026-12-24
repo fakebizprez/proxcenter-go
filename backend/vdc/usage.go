@@ -3,6 +3,7 @@ package vdc
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -84,8 +85,10 @@ func each[T any](items []T, f func(int, T)) {
 //
 // Node also takes guests that no longer exist out of the pool. This runs in a
 // GET, which changes nothing in Proxmox (docs/security-fixes.md).
-func refreshUsage(c *api.Call, v Details) error {
-	ctx := c.Context()
+//
+// A strict count fails when the pool cannot be read: an empty one would say
+// that the vDC used nothing.
+func refreshUsage(ctx context.Context, c *api.Kit, v Details, strict bool) error {
 	conn, err := c.Loader.PVE(ctx, proxmox.System(authz.DefaultTenant), v.Connection)
 	if err != nil {
 		return err
@@ -101,7 +104,10 @@ func refreshUsage(c *api.Call, v Details) error {
 		return err == nil
 	}
 
-	guests := poolGuests(pve, v.Pool)
+	guests, ok := poolGuests(pve, v.Pool)
+	if !ok && strict {
+		return errors.New("the pool cannot be read")
+	}
 	var (
 		cpus, ram, disk float64
 		snapshots       int
@@ -140,7 +146,7 @@ func refreshUsage(c *api.Call, v Details) error {
 			}
 		}
 	}
-	backups, err := countBackups(c, v.ID, vmids)
+	backups, err := countBackups(ctx, c, v.ID, vmids)
 	if err != nil {
 		return err
 	}
@@ -156,17 +162,17 @@ type reading func(path string, out any) bool
 
 // poolGuests lists the guests of a pool. A pool can still name a guest that was
 // deleted, which the list of the cluster shows.
-func poolGuests(pve reading, pool string) []guest {
+func poolGuests(pve reading, pool string) (guests []guest, ok bool) {
 	var p struct{ Members []guest }
-	pve("/pools/"+proxmox.Escape(pool), &p)
-	guests := slices.DeleteFunc(p.Members, func(g guest) bool { return g.Type != "qemu" && g.Type != "lxc" })
+	ok = pve("/pools/"+proxmox.Escape(pool), &p)
+	guests = slices.DeleteFunc(p.Members, func(g guest) bool { return g.Type != "qemu" && g.Type != "lxc" })
 	var alive []guest
 	if len(guests) == 0 || !pve("/cluster/resources?type=vm", &alive) {
-		return guests
+		return guests, ok
 	}
 	return slices.DeleteFunc(guests, func(g guest) bool {
 		return !slices.ContainsFunc(alive, func(a guest) bool { return a.Type == g.Type && a.VMID == g.VMID })
-	})
+	}), ok
 }
 
 // meteredStorages are the storages whose use is counted apart: the primary one
@@ -283,11 +289,10 @@ func driveSize(drive string) float64 {
 
 // countBackups counts the backups of these guests where the vDC keeps them. A
 // server that does not answer counts for nothing.
-func countBackups(c *api.Call, id string, vmids []string) (int, error) {
+func countBackups(ctx context.Context, c *api.Kit, id string, vmids []string) (int, error) {
 	if len(vmids) == 0 {
 		return 0, nil
 	}
-	ctx := c.Context()
 	rows, err := c.DB.Query(ctx, `SELECT pbs_connection_id, datastore, namespace FROM vdc_pbs_namespaces WHERE vdc_id = $1 ORDER BY id`, id)
 	if err != nil {
 		return 0, err

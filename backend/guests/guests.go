@@ -5,7 +5,7 @@
 //
 // Package provision has creation, clone, configuration and disk changes, and
 // package moves the copies to another cluster. Of those, this package has the
-// checks, the preparation and the move without a copy. Consoles stay in Node.
+// checks, the preparation and the move without a copy. Consoles are in package console.
 //
 // Intended differences from Node:
 //
@@ -66,9 +66,6 @@ func Register(k *api.Kit) {
 	k.Path(keyPath+"/backups", map[string]api.Route{"GET": {Do: backups}})
 	k.Path(onePath, map[string]api.Route{"DELETE": {Do: list.remove, Token: "vm-delete", Audit: logged("")}})
 	k.Path(onePath+"/{action}", map[string]api.Route{"POST": {Do: power, Token: "vm-power", Audit: logged("execute")}})
-	for _, name := range []string{"console", "spice"} {
-		k.KeepInNode(onePath + "/" + name)
-	}
 	k.Path(onePath+"/status", map[string]api.Route{"GET": {Do: status, Token: "vm-status"}})
 	k.Path(onePath+"/template", map[string]api.Route{"POST": {Do: template, Token: "vm-template", Audit: logged("update")}})
 	k.Path(onePath+"/unlock", map[string]api.Route{
