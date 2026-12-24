@@ -564,6 +564,13 @@ func TestEstablishTrust(t *testing.T) {
 		}
 	}
 
+	if v, err := want.View(); err != nil || v.Fingerprint != caPrint || !v.SelfSigned {
+		t.Errorf("%+v, %v", v, err)
+	}
+	if _, err := (Trust{PEM: "garbage"}).View(); err == nil {
+		t.Error("garbage has a view")
+	}
+
 	for address, message := range map[string]string{
 		"http://10.0.0.1:8006": "The address must start with https://",
 		"not a url":            "Invalid address: not a url",

@@ -56,6 +56,9 @@ type masker struct {
 	count   int // ids first seen in this step
 	started time.Time
 	exact   bool // also compare the number of decimals in a time
+	// measured are keys whose number depends on the moment, such as how long a
+	// request took. A scenario names them itself.
+	measured map[string]bool
 }
 
 // hide gives names to texts that differ between runs. Each text is followed by
@@ -90,6 +93,10 @@ func (m *masker) value(v any, number bool) any {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
+			if _, ok := v[k].(json.Number); ok && m.measured[k] {
+				out[k] = "<measured>"
+				continue
+			}
 			out[m.key(k, number)] = m.value(v[k], number)
 		}
 		return out

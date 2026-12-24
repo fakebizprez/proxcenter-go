@@ -67,7 +67,7 @@ func core() []Step {
 		Step{Name: "Proxmox is slow", As: "admin", Method: "GET", Path: conn + "/nodes", Before: breakPVE(Slow)},
 		Step{Name: "Proxmox refuses the token", As: "admin", Method: "GET", Path: conn + "/nodes", Before: breakPVE(Unauthorized)},
 		Step{Name: "Proxmox is back", As: "admin", Method: "GET", Path: conn + "/nodes", Before: breakPVE(Healthy), Status: 200},
-		Step{Name: "the database is lost", As: "admin", Method: "GET", Path: "/api/v1/connections", NoDatabase: true},
+		Step{Name: "the database is lost", As: "admin", Method: "GET", Path: "/api/v1/connections", NoDatabase: true, Intended: map[string]string{"body.error": tnHidden}},
 		Step{Name: "the database is back", As: "admin", Method: "GET", Path: "/api/v1/connections", Status: 200},
 		Step{Name: "remove the connection", As: "admin", Method: "DELETE", Path: conn, Status: 200},
 	)
