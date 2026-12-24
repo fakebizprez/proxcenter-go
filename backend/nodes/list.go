@@ -106,6 +106,9 @@ func (l *nodeLists) read(r *request) (nodeList, error) {
 		return found, nil
 	}
 	found, err := readNodes(r)
+	if err == nil {
+		err = r.Context().Err() // what was still being read is missing
+	}
 	if err != nil {
 		return found, err
 	}

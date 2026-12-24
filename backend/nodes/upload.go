@@ -330,8 +330,12 @@ func (u *uploads) write(up *upload, part []byte, total int64, written chan struc
 		return
 	}
 	if !up.stopped {
-		up.failed = err
+		up.failed = up.err
+		if up.failed == nil {
+			up.failed = errors.New(up.refusal())
+		}
 		u.drop(up)
+		u.set(up, progress{Sent: up.sent, Total: up.form, Status: "error", Error: up.words(up.failed)}, false)
 	}
 }
 
@@ -400,11 +404,6 @@ func (u *uploads) acknowledge(c *api.Call, up *upload, index int) error {
 	case stopped:
 		return uploadCancelled(up.key.id)
 	case failed != nil:
-		if up.err == nil {
-			failed = errors.New(up.refusal())
-		} else {
-			failed = up.err
-		}
 		c.Log.Error("cannot send an upload to Proxmox", "connection", up.key.connection, "node", up.key.node, "error", failed)
 		return api.Refuse(http.StatusInternalServerError, up.words(failed))
 	}

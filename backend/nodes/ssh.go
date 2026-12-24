@@ -176,6 +176,9 @@ func (s *sensorCache) show(c *api.Call) error {
 		return r.data(kept.body)
 	}
 	result, _, err := r.run(false, nodessh.Command{Op: nodessh.OpSensors, Line: nodessh.SensorsCommand, Timeout: 8 * time.Second, AsAccount: true})
+	if err == nil {
+		err = c.Context().Err() // the caller left, which says nothing about the node
+	}
 	if err != nil {
 		return hidden(c, err, "Failed to read sensors")
 	}

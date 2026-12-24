@@ -274,9 +274,13 @@ func scanFailure(raw string) string {
 	return raw
 }
 
+// withoutSecret also finds the secret as it was sent, in the address of the
+// scan.
 func withoutSecret(message, secret string) string {
+	secret = strings.TrimSpace(secret)
 	if len(secret) < 3 {
 		return message
 	}
-	return strings.ReplaceAll(message, secret, "***")
+	sent := strings.TrimPrefix(proxmox.Form{{"", secret}}.Encode(), "=")
+	return strings.NewReplacer(secret, "***", sent, "***").Replace(message)
 }

@@ -41,6 +41,13 @@ func replication(r *request) error {
 	all, _ := r.get("/nodes")
 	for _, n := range rows(all) {
 		if n["node"] != r.node {
+			err := r.Can("node.view", authz.Node(r.id, nodeName(n)))
+			if refused(err) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
 			n = pick(n, "node", "status")
 			n["online"] = n["status"] == "online"
 			others = append(others, n)
