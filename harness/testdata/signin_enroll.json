@@ -1,0 +1,1573 @@
+[
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "start as a visitor"
+ },
+ {
+  "body": {
+   "data": {
+    "enrollToken": "<signed token {\"exp\":\"now + 10m0s\",\"iat\":\"now + 0s\",\"secretEnc\":\"<sealed v2: <second factor secret 1 of \\\"start\\\">>\",\"userId\":\"ann\"}>",
+    "otpauthUrl": "otpauth://totp/ProxCenter:ann%40example.test?secret=<second factor secret 1 of \"start\">&issuer=ProxCenter",
+    "qrDataUrl": "<picture, 256 by 256>",
+    "secret": "<second factor secret 1 of \"start\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "start"
+ },
+ {
+  "body": {
+   "data": {
+    "enrollToken": "<signed token {\"exp\":\"now + 10m0s\",\"iat\":\"now + 0s\",\"secretEnc\":\"<sealed v2: <second factor secret 1 of \\\"start with a body that is not JSON\\\">>\",\"userId\":\"ann\"}>",
+    "otpauthUrl": "otpauth://totp/ProxCenter:ann%40example.test?secret=<second factor secret 1 of \"start with a body that is not JSON\">&issuer=ProxCenter",
+    "qrDataUrl": "<picture, 256 by 256>",
+    "secret": "<second factor secret 1 of \"start with a body that is not JSON\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "start with a body that is not JSON"
+ },
+ {
+  "body": {
+   "data": {
+    "enrollToken": "<signed token {\"exp\":\"now + 10m0s\",\"iat\":\"now + 0s\",\"secretEnc\":\"<sealed v2: <second factor secret 1 of \\\"start as a user without a tenant\\\">>\",\"userId\":\"stray\"}>",
+    "otpauthUrl": "otpauth://totp/ProxCenter:stray%40example.test?secret=<second factor secret 1 of \"start as a user without a tenant\">&issuer=ProxCenter",
+    "qrDataUrl": "<picture, 256 by 256>",
+    "secret": "<second factor secret 1 of \"start as a user without a tenant\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "start as a user without a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "enrollToken": "<signed token {\"exp\":\"now + 10m0s\",\"iat\":\"now + 0s\",\"secretEnc\":\"<sealed v2: <second factor secret 1 of \\\"start as a user who must\\\">>\",\"userId\":\"must\"}>",
+    "otpauthUrl": "otpauth://totp/ProxCenter:must%40example.test?secret=<second factor secret 1 of \"start as a user who must\">&issuer=ProxCenter",
+    "qrDataUrl": "<picture, 256 by 256>",
+    "secret": "<second factor secret 1 of \"start as a user who must\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "start as a user who must"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "sso",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "start again without a code"
+ },
+ {
+  "body": {
+   "data": {
+    "enrollToken": "<signed token {\"exp\":\"now + 10m0s\",\"iat\":\"now + 0s\",\"secretEnc\":\"<sealed v2: <second factor secret 1 of \\\"start again with a code\\\">>\",\"userId\":\"sso\"}>",
+    "otpauthUrl": "otpauth://totp/ProxCenter:sso%40example.test?secret=<second factor secret 1 of \"start again with a code\">&issuer=ProxCenter",
+    "qrDataUrl": "<picture, 256 by 256>",
+    "secret": "<second factor secret 1 of \"start again with a code\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "sso",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "sso@example.test",
+      "enabled": true,
+      "id": "sso",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The sso",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 2 of \"start again with a code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "sso@example.test",
+      "enabled": true,
+      "id": "sso",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The sso",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 2 of \"start again with a code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "start again with a code"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method start does not have"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "verify as a visitor"
+ },
+ {
+  "body": {
+   "error": "enroll_token_expired"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {},
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "enroll_token_expired",
+      "id": "<nanoid 1 of \"verify without a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify without a token"
+ },
+ {
+  "body": {
+   "error": "enroll_token_expired"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "code": "123456",
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "enroll_token_expired",
+      "id": "<nanoid 1 of \"verify with a made-up token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify with a made-up token"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"verify with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "verify with broken JSON"
+ },
+ {
+  "body": {
+   "error": "enroll_token_expired"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "code": "<code>",
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "enroll_token_expired",
+      "id": "<nanoid 1 of \"verify with an old token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify with an old token"
+ },
+ {
+  "body": {
+   "error": "user_mismatch"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "code": "<code>",
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "user_mismatch",
+      "id": "<nanoid 1 of \"verify with the token of another user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify with the token of another user"
+ },
+ {
+  "body": {
+   "error": "invalid_code"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "code": "000000",
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "invalid_code",
+      "id": "<nanoid 1 of \"verify with a wrong code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify with a wrong code"
+ },
+ {
+  "body": {
+   "error": "invalid_code"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "code": 123456,
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "invalid_code",
+      "id": "<nanoid 1 of \"verify with a number as code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify with a number as code"
+ },
+ {
+  "body": {
+   "error": "invalid_code"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "enrollToken": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/enroll/verify"
+      },
+      "error_message": "invalid_code",
+      "id": "<nanoid 1 of \"verify without a code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "verify",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "verify without a code"
+ },
+ {
+  "body": {
+   "data": {
+    "recoveryCodes": [
+     "<recovery code 1 of \"verify\">",
+     "<recovery code 2 of \"verify\">",
+     "<recovery code 3 of \"verify\">",
+     "<recovery code 4 of \"verify\">",
+     "<recovery code 5 of \"verify\">",
+     "<recovery code 6 of \"verify\">",
+     "<recovery code 7 of \"verify\">",
+     "<recovery code 8 of \"verify\">",
+     "<recovery code 9 of \"verify\">",
+     "<recovery code 10 of \"verify\">"
+    ]
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_enrolled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 11 of \"verify\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 12 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 13 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 14 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 15 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 16 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 17 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 18 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 19 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 20 of \"verify\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 21 of \"verify\">",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 22 of \"verify\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "verify"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "ann@example.test",
+    "id": "ann",
+    "name": "The ann",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the session goes on"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "verify again without the old code"
+ },
+ {
+  "body": {
+   "data": {
+    "recoveryCodes": [
+     "<recovery code 1 of \"verify again with the password and the old code\">",
+     "<recovery code 2 of \"verify again with the password and the old code\">",
+     "<recovery code 3 of \"verify again with the password and the old code\">",
+     "<recovery code 4 of \"verify again with the password and the old code\">",
+     "<recovery code 5 of \"verify again with the password and the old code\">",
+     "<recovery code 6 of \"verify again with the password and the old code\">",
+     "<recovery code 7 of \"verify again with the password and the old code\">",
+     "<recovery code 8 of \"verify again with the password and the old code\">",
+     "<recovery code 9 of \"verify again with the password and the old code\">",
+     "<recovery code 10 of \"verify again with the password and the old code\">"
+    ]
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_enrolled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 11 of \"verify again with the password and the old code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 12 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 13 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 14 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 15 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 16 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 17 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 18 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 19 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 20 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 21 of \"verify again with the password and the old code\">",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 2 of \"start again with a code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 22 of \"verify\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "verify again with the password and the old code"
+ },
+ {
+  "body": {
+   "currentTenantId": "default",
+   "data": [
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": "Default tenant for all existing data",
+     "enabled": true,
+     "id": "default",
+     "name": "Default",
+     "operatingModel": null,
+     "settings": null,
+     "slug": "default",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants are open"
+ },
+ {
+  "body": {
+   "error": "ENROLLMENT_REQUIRED",
+   "redirect": "/profile/2fa/enrollment"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the status is closed until then"
+ },
+ {
+  "body": {
+   "error": "ENROLLMENT_REQUIRED",
+   "redirect": "/profile/2fa/enrollment"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the sessions are closed"
+ },
+ {
+  "body": {
+   "data": {
+    "recoveryCodes": [
+     "<recovery code 1 of \"verify opens the other routes\">",
+     "<recovery code 2 of \"verify opens the other routes\">",
+     "<recovery code 3 of \"verify opens the other routes\">",
+     "<recovery code 4 of \"verify opens the other routes\">",
+     "<recovery code 5 of \"verify opens the other routes\">",
+     "<recovery code 6 of \"verify opens the other routes\">",
+     "<recovery code 7 of \"verify opens the other routes\">",
+     "<recovery code 8 of \"verify opens the other routes\">",
+     "<recovery code 9 of \"verify opens the other routes\">",
+     "<recovery code 10 of \"verify opens the other routes\">"
+    ]
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_enrolled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 11 of \"verify opens the other routes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "must@example.test",
+      "user_id": "must"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 12 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 13 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 14 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 15 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 16 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 17 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 18 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 19 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 20 of \"verify opens the other routes\">",
+      "user_id": "must"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 21 of \"verify opens the other routes\">",
+      "user_id": "must"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "must@example.test",
+      "enabled": true,
+      "id": "must",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The must",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": true,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 22 of \"verify\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "must@example.test",
+      "enabled": true,
+      "id": "must",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The must",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": true,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "verify opens the other routes"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": true,
+    "enrolledAt": "<time, 3 decimals, zone \"Z\">",
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 10
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "they are open"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "start from another site"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "start with the database lost"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "start in a session that has ended"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "verify in a session that has ended"
+ }
+]

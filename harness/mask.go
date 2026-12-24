@@ -34,6 +34,7 @@ var (
 // masker rewrites what one side produced. Ids are named after the step and the
 // order in which they first appear, so a row that points at the wrong object is still a difference.
 type masker struct {
+	pairs   []string
 	replace *strings.Replacer
 	numbers map[string]string // values such as ports
 	keys    func() (*secret.Keyring, error)
@@ -42,6 +43,13 @@ type masker struct {
 	count   int // ids first seen in this step
 	started time.Time
 	exact   bool // also compare the number of decimals in a time
+}
+
+// hide gives names to texts that differ between runs. Each text is followed by
+// its name, and what is hidden first goes first.
+func (m *masker) hide(pairs ...string) {
+	m.pairs = append(m.pairs, pairs...)
+	m.replace = strings.NewReplacer(m.pairs...)
 }
 
 func (m *masker) id(kind, value string) string {
@@ -157,10 +165,13 @@ func (m *masker) text(s string, number bool) any {
 		if err != nil {
 			return "<sealed " + format + ", cannot be opened>"
 		}
-		return "<sealed " + format + ": " + plain + ">"
+		return "<sealed " + format + ": " + m.opened(plain, number) + ">"
+	}
+	if name, ok := m.random(s, number); ok {
+		return name
 	}
 	// Ids inside a longer text, such as a path or "connection:node".
-	return inside.ReplaceAllStringFunc(m.replace.Replace(s), func(found string) string {
+	return inside.ReplaceAllStringFunc(m.inURL(m.replace.Replace(s), number), func(found string) string {
 		if !number {
 			return "<id>"
 		}

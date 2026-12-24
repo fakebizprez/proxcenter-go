@@ -1,0 +1,1705 @@
+[
+ {
+  "body": {
+   "data": [
+    {
+     "configured": false,
+     "enabled": false,
+     "issuer_url": "",
+     "name": "Tenant acme",
+     "provider_name": "",
+     "self_service": false,
+     "slug": "acme-slug",
+     "tenant_enabled": true,
+     "tenant_id": "acme"
+    },
+    {
+     "configured": false,
+     "enabled": false,
+     "issuer_url": "",
+     "name": "Tenant beta",
+     "provider_name": "",
+     "self_service": false,
+     "slug": "beta-slug",
+     "tenant_enabled": true,
+     "tenant_id": "beta"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the list"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the list for a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the list for a viewer"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the list limited to a connection"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the list for a tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the list with a token"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_domains": [],
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "callback_url": "<self>/api/auth/callback/oidc-acme",
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "",
+    "configured": false,
+    "default_role": "role_tenant_viewer",
+    "enabled": false,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": false,
+    "hasProxyPassword": false,
+    "issuer_url": "",
+    "login_url": "<self>/login/acme-slug",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "roles": [
+     {
+      "id": "role_k8s_operator",
+      "is_system": true,
+      "name": "Kubernetes Operator"
+     },
+     {
+      "id": "role_k8s_project_member",
+      "is_system": true,
+      "name": "Kubernetes Project Member"
+     },
+     {
+      "id": "role_k8s_project_owner",
+      "is_system": true,
+      "name": "Kubernetes Project Owner"
+     },
+     {
+      "id": "role_k8s_project_viewer",
+      "is_system": true,
+      "name": "Kubernetes Project Viewer"
+     },
+     {
+      "id": "role_k8s_viewer",
+      "is_system": true,
+      "name": "Kubernetes Viewer"
+     },
+     {
+      "id": "role_mine",
+      "is_system": false,
+      "name": "Role role_mine"
+     },
+     {
+      "id": "role_pub",
+      "is_system": false,
+      "name": "Role role_pub"
+     },
+     {
+      "id": "role_tenant_admin",
+      "is_system": true,
+      "name": "Tenant Admin"
+     },
+     {
+      "id": "role_tenant_operator",
+      "is_system": true,
+      "name": "Tenant Operator"
+     },
+     {
+      "id": "role_tenant_viewer",
+      "is_system": true,
+      "name": "Tenant Viewer"
+     }
+    ],
+    "scopes": "openid profile email",
+    "self_service": false,
+    "show_local_login": true,
+    "tenant_id": "acme",
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     }
+    ],
+    "token_url": "",
+    "trusted_endpoints": false,
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "acme"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a connection that is not there"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a connection for a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection for a viewer"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection limited to a connection"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection for its own tenant"
+ },
+ {
+  "body": {
+   "error": "The provider IdP is configured in OIDC / SSO > Provider"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "the connection of the provider"
+ },
+ {
+  "body": {
+   "error": "Tenant not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "the connection of nobody"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "read",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_read0000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a connection with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection with a token"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "vms",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_vms00000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a connection with a token for something else\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection with a token for something else"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "theirs",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_theirs00"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a connection with a token of the tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a connection with a token of the tenant"
+ },
+ {
+  "body": {
+   "error": "Invalid or expired API token"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "reason": "Invalid or expired API token",
+       "status": 401,
+       "tokenPrefix": "pxc_nonsense"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a connection with a made-up token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "Www-Authenticate": "Bearer realm=\"proxcenter\"",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a connection with a made-up token"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "save for a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings.identity"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://93.184.215.14/idp"
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Permission denied: admin.settings.identity",
+      "id": "<nanoid 1 of \"save for a viewer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save for a viewer"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://93.184.215.14/idp"
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"save for its own tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "customer@example.test",
+      "user_id": "customer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save for its own tenant"
+ },
+ {
+  "body": {
+   "error": "The provider IdP is configured in OIDC / SSO > Provider"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "default"
+       },
+       "query": {},
+       "request": {
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://93.184.215.14/idp"
+       },
+       "route": "/api/v1/auth/oidc/connections/default"
+      },
+      "error_message": "The provider IdP is configured in OIDC / SSO > Provider",
+      "id": "<nanoid 1 of \"save for the provider\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save for the provider"
+ },
+ {
+  "body": {
+   "error": "Tenant not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "tenantId": "nope"
+       },
+       "query": {},
+       "request": {
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://93.184.215.14/idp"
+       },
+       "route": "/api/v1/auth/oidc/connections/nope"
+      },
+      "error_message": "Tenant not found",
+      "id": "<nanoid 1 of \"save for nobody\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "save for nobody"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "read",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_read0000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save with a token that only reads\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save with a token that only reads"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "write",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_write000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a token cannot trust addresses\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a token cannot trust addresses"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "mine",
+        "tenantId": "acme",
+        "vdcId": "vdc1"
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "Acme",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "write",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_write000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save with a token"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_domains": [],
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "callback_url": "<self>/api/auth/callback/oidc-acme",
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "cid",
+    "configured": true,
+    "default_role": "role_tenant_viewer",
+    "enabled": true,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "g",
+       "role": "mine",
+       "tenant": "acme",
+       "vdc": "vdc1"
+      }
+     ]
+    },
+    "hasClientSecret": false,
+    "hasProxyPassword": false,
+    "issuer_url": "https://93.184.215.14/idp",
+    "login_url": "<self>/login/acme-slug",
+    "provider_name": "Acme",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "roles": [
+     {
+      "id": "role_k8s_operator",
+      "is_system": true,
+      "name": "Kubernetes Operator"
+     },
+     {
+      "id": "role_k8s_project_member",
+      "is_system": true,
+      "name": "Kubernetes Project Member"
+     },
+     {
+      "id": "role_k8s_project_owner",
+      "is_system": true,
+      "name": "Kubernetes Project Owner"
+     },
+     {
+      "id": "role_k8s_project_viewer",
+      "is_system": true,
+      "name": "Kubernetes Project Viewer"
+     },
+     {
+      "id": "role_k8s_viewer",
+      "is_system": true,
+      "name": "Kubernetes Viewer"
+     },
+     {
+      "id": "role_mine",
+      "is_system": false,
+      "name": "Role role_mine"
+     },
+     {
+      "id": "role_pub",
+      "is_system": false,
+      "name": "Role role_pub"
+     },
+     {
+      "id": "role_tenant_admin",
+      "is_system": true,
+      "name": "Tenant Admin"
+     },
+     {
+      "id": "role_tenant_operator",
+      "is_system": true,
+      "name": "Tenant Operator"
+     },
+     {
+      "id": "role_tenant_viewer",
+      "is_system": true,
+      "name": "Tenant Viewer"
+     }
+    ],
+    "scopes": "openid profile email",
+    "self_service": false,
+    "show_local_login": true,
+    "tenant_id": "acme",
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     }
+    ],
+    "token_url": "",
+    "trusted_endpoints": false,
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "acme"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the connection"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "configured": true,
+     "enabled": true,
+     "issuer_url": "https://93.184.215.14/idp",
+     "name": "Tenant acme",
+     "provider_name": "Acme",
+     "self_service": false,
+     "slug": "acme-slug",
+     "tenant_enabled": true,
+     "tenant_id": "acme"
+    },
+    {
+     "configured": false,
+     "enabled": false,
+     "issuer_url": "",
+     "name": "Tenant beta",
+     "provider_name": "",
+     "self_service": false,
+     "slug": "beta-slug",
+     "tenant_enabled": true,
+     "tenant_id": "beta"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the list with a connection"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "delete for a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings.identity"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Permission denied: admin.settings.identity",
+      "id": "<nanoid 1 of \"delete for a viewer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete for a viewer"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"delete for its own tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "customer@example.test",
+      "user_id": "customer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete for its own tenant"
+ },
+ {
+  "body": {
+   "error": "The provider IdP is configured in OIDC / SSO > Provider"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "tenantId": "default"
+       },
+       "query": {},
+       "route": "/api/v1/auth/oidc/connections/default"
+      },
+      "error_message": "The provider IdP is configured in OIDC / SSO > Provider",
+      "id": "<nanoid 1 of \"delete for the provider\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete for the provider"
+ },
+ {
+  "body": {
+   "error": "Tenant not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "tenantId": "nope"
+       },
+       "query": {},
+       "route": "/api/v1/auth/oidc/connections/nope"
+      },
+      "error_message": "Tenant not found",
+      "id": "<nanoid 1 of \"delete for nobody\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete for nobody"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "read",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_read0000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete with a token that only reads\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete with a token that only reads"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "connection": "acme"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "mine",
+        "tenantId": "acme",
+        "vdcId": "vdc1"
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "Acme",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "error": "Feature not licensed",
+   "feature": "api_access"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "write",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Feature not licensed",
+       "status": 403,
+       "tokenPrefix": "pxc_write000"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete with a token"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "connection": "acme"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete what is gone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete what is gone"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "error": "Server error"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the list with the database lost"
+ },
+ {
+  "body": {
+   "error": "Server error"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a connection with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a token with the database lost"
+ }
+]

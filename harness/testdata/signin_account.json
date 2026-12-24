@@ -1,0 +1,1032 @@
+[
+ {
+  "body": {
+   "currentTenantId": "default",
+   "data": [
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": "Default tenant for all existing data",
+     "enabled": true,
+     "id": "default",
+     "name": "Default",
+     "operatingModel": null,
+     "settings": null,
+     "slug": "default",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    },
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "enabled": true,
+     "id": "acme",
+     "name": "Tenant acme",
+     "operatingModel": "msp",
+     "settings": null,
+     "slug": "acme-slug",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants of a user"
+ },
+ {
+  "body": {
+   "currentTenantId": "default",
+   "data": [
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": "Default tenant for all existing data",
+     "enabled": true,
+     "id": "default",
+     "name": "Default",
+     "operatingModel": null,
+     "settings": null,
+     "slug": "default",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    },
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "enabled": true,
+     "id": "acme",
+     "name": "Tenant acme",
+     "operatingModel": "msp",
+     "settings": null,
+     "slug": "acme-slug",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    },
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "enabled": true,
+     "id": "Beta",
+     "name": "Tenant Beta",
+     "operatingModel": "iaas",
+     "settings": null,
+     "slug": "Beta-slug",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants of a super admin"
+ },
+ {
+  "body": {
+   "currentTenantId": "acme",
+   "data": [
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "enabled": true,
+     "id": "acme",
+     "name": "Tenant acme",
+     "operatingModel": "msp",
+     "settings": null,
+     "slug": "acme-slug",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants of a customer"
+ },
+ {
+  "body": {
+   "currentTenantId": "default",
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants of a user without one"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the tenants of a visitor"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the tenants with the database lost"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "switch as a visitor"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "switch from another site"
+ },
+ {
+  "body": {
+   "error": "tenantId is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {},
+       "route": "/api/v1/auth/switch-tenant"
+      },
+      "error_message": "tenantId is required",
+      "id": "<nanoid 1 of \"switch to nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "switch_tenant",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "switch to nothing"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/switch-tenant"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"switch with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "switch_tenant",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "switch with broken JSON"
+ },
+ {
+  "body": {
+   "error": "Access denied to this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "tenantId": "default"
+       },
+       "route": "/api/v1/auth/switch-tenant"
+      },
+      "error_message": "Access denied to this tenant",
+      "id": "<nanoid 1 of \"switch to a tenant of others\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "switch_tenant",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "switch to a tenant of others"
+ },
+ {
+  "body": {
+   "error": "Tenant not found or disabled"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "tenantId": "gone"
+       },
+       "route": "/api/v1/auth/switch-tenant"
+      },
+      "error_message": "Tenant not found or disabled",
+      "id": "<nanoid 1 of \"switch to a disabled tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "switch_tenant",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "switch to a disabled tenant"
+ },
+ {
+  "body": {
+   "error": "Tenant not found or disabled"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "tenantId": "nope"
+       },
+       "route": "/api/v1/auth/switch-tenant"
+      },
+      "error_message": "Tenant not found or disabled",
+      "id": "<nanoid 1 of \"switch to an unknown tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "switch_tenant",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "switch to an unknown tenant"
+ },
+ {
+  "body": {
+   "message": "Tenant switched. Please refresh the page to apply.",
+   "success": true,
+   "tenantId": "acme",
+   "tenantName": "Tenant acme"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.switch",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"switch\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "Tenant acme",
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "ann"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "ann"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "switch"
+ },
+ {
+  "body": {
+   "currentTenantId": "acme",
+   "data": [
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "enabled": true,
+     "id": "acme",
+     "name": "Tenant acme",
+     "operatingModel": "msp",
+     "settings": null,
+     "slug": "acme-slug",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    },
+    {
+     "apiSelfService": false,
+     "builtInCatalog": true,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": "Default tenant for all existing data",
+     "enabled": true,
+     "id": "default",
+     "name": "Default",
+     "operatingModel": null,
+     "settings": null,
+     "slug": "default",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "vmidRangeEnd": null,
+     "vmidRangeStart": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tenants after it"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "ann@example.test",
+    "id": "ann",
+    "name": "The ann",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the session after it"
+ },
+ {
+  "body": {
+   "message": "Tenant switched. Please refresh the page to apply.",
+   "success": true,
+   "tenantId": "Beta",
+   "tenantName": "Tenant Beta"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.switch",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"a super admin switches\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "Beta",
+      "resource_name": "Tenant Beta",
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "Beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "root"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "Beta",
+      "user_id": "root"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "root"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a super admin switches"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method switching does not have"
+ },
+ {
+  "body": {
+   "url": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere without single sign-on"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "sign out elsewhere as a visitor"
+ },
+ {
+  "body": {
+   "url": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere without a connection"
+ },
+ {
+  "body": {
+   "url": "<idp>/logout?post_logout_redirect_uri=<self escaped>%2Flogin&client_id=proxcenter+client"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere"
+ },
+ {
+  "body": {
+   "url": "<idp>/logout?post_logout_redirect_uri=<self escaped>%2Flogin&id_token_hint=header.body.signature"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere with a token"
+ },
+ {
+  "body": {
+   "url": "<idp>/logout?post_logout_redirect_uri=<self escaped>%2Flogin&id_token_hint=plain.token.x"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere with a token in the clear"
+ },
+ {
+  "body": {
+   "url": "<idp>/logout?post_logout_redirect_uri=<self escaped>%2Flogin%2Facme-slug&client_id=proxcenter+client"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere from a tenant"
+ },
+ {
+  "body": {
+   "url": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "//bare/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere without an address"
+ },
+ {
+  "body": {
+   "url": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere when it is off"
+ },
+ {
+  "body": {
+   "url": "<idp>/logout?post_logout_redirect_uri=<self escaped>%2Flogin&client_id=proxcenter+client"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere after the session has ended"
+ },
+ {
+  "body": {
+   "url": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "sign out elsewhere with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the tenants after the session has ended"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "switch after the session has ended"
+ }
+]

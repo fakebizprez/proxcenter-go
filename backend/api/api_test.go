@@ -147,6 +147,9 @@ func TestPathRefusesUnfinishedRoutes(t *testing.T) {
 		"no word about audit": {"POST": {Do: do}},
 		"audited and not":     {"POST": {Do: do, Audit: &audit.Route{Category: "x"}, NoAudit: "why"}},
 		"public with tokens":  {"GET": {Do: do, Public: "why", Token: "x"}},
+		"own and public":      {"GET": {Do: do, Public: "why", Own: "Unauthorized"}},
+		"own with tokens":     {"GET": {Do: do, Token: "x", Own: "Unauthorized"}},
+		"enrolling, not own":  {"GET": {Do: do, Enrolling: true}},
 	} {
 		func() {
 			defer func() {
@@ -208,5 +211,61 @@ func TestRunWaitsForTheJobs(t *testing.T) {
 	k.Run(ctx)
 	if stopped.Load() != 2 {
 		t.Error("Run left a job behind")
+	}
+}
+
+// A route about the caller's own account lets in more users, and only there.
+func TestOwnRoutes(t *testing.T) {
+	k := testKit(t)
+	do := func(c *Call) error { return c.JSON(200, c.Caller.UserID) }
+	k.Path("/api/v1/plain", map[string]Route{"GET": {Do: do}})
+	k.Path("/api/v1/own", map[string]Route{"GET": {Do: do, Own: "Session over"}})
+	k.Path("/api/v1/enroll", map[string]Route{"GET": {Do: do, Own: "Session over", Enrolling: true}})
+	for _, sql := range []string{
+		`INSERT INTO users (id, email, role, require_2fa_enrollment, created_at, updated_at) VALUES ('stray', 's@example.test', 'viewer', false, now(), now()), ('must', 'm@example.test', 'viewer', true, now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('must', 'default', true, now())`,
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) SELECT id, id, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC' FROM users`,
+	} {
+		if _, err := k.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tt := range []struct {
+		path, user string
+		enroll     bool
+		want       int
+	}{
+		{"plain", "u1", false, 200}, {"own", "u1", false, 200}, {"plain", "stray", false, 500}, {"own", "stray", false, 200},
+		{"plain", "must", true, 403}, {"own", "must", true, 403}, {"enroll", "must", true, 200}, {"own", "nobody", false, 401}, {"enroll", "", false, 401},
+	} {
+		r := httptest.NewRequest("GET", "/api/v1/"+tt.path, nil)
+		if tt.user != "" {
+			token, err := k.Sessions.Seal("", map[string]any{"id": tt.user, "sid": tt.user, "email": tt.user + "@example.test", "mustEnroll2fa": tt.enroll}, k.Sessions.Absolute())
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Header.Set("Cookie", k.Sessions.CookieName()+"="+token)
+		}
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, r)
+		if w.Code != tt.want {
+			t.Errorf("%s as %q: %d %s, want %d", tt.path, tt.user, w.Code, w.Body, tt.want)
+		}
+	}
+}
+
+func TestOtherSites(t *testing.T) {
+	k := testKit(t)
+	do := func(c *Call) error { return c.JSON(200, "ok") }
+	k.Path("/api/v1/closed", map[string]Route{"POST": {Do: do, Public: "a test", NoAudit: "a test"}})
+	k.Path("/api/v1/open", map[string]Route{"POST": {Do: do, Public: "a test", NoAudit: "a test", OtherSites: "a test"}})
+	for path, want := range map[string]int{"closed": 403, "open": 200} {
+		r := httptest.NewRequest("POST", "/api/v1/"+path, nil)
+		r.Header.Set("Origin", "https://evil.example")
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d", path, w.Code, want)
+		}
 	}
 }

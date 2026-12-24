@@ -1,0 +1,1380 @@
+[
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"form token of guest\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "form token of guest"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"first failure\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "first failure"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"second failure locks the account\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     },
+     {
+      "action": "login_locked",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "failedAttempts": 2,
+       "key": "ann@example.test",
+       "kind": "account",
+       "lockedUntil": "<time, 0 decimals, zone \"Z\">",
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"second failure locks the account\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": "ann@example.test",
+      "resource_name": "ann@example.test",
+      "resource_type": "login_account",
+      "source": "app",
+      "status": "warning",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "second failure locks the account"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "lockedBy": "account",
+       "provider": "credentials",
+       "reason": "Locked out"
+      },
+      "error_message": "Locked out",
+      "id": "<nanoid 1 of \"the right password does not help\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the right password does not help"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"the lock has ended\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 3,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the lock has ended"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"success clears the count\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"success clears the count\">",
+      "id_token": null,
+      "ip_address": "192.0.2.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "success clears the count"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"an unknown address counts for the client\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_locked",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "failedAttempts": 4,
+       "key": "192.0.2.1",
+       "kind": "ip",
+       "lockedUntil": "<time, 0 decimals, zone \"Z\">",
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"an unknown address counts for the client\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": "192.0.2.1",
+      "resource_name": "192.0.2.1",
+      "resource_type": "login_ip",
+      "source": "app",
+      "status": "warning",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 4,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 3,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.1",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "an unknown address counts for the client"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "lockedBy": "ip",
+       "provider": "credentials",
+       "reason": "Locked out"
+      },
+      "error_message": "Locked out",
+      "id": "<nanoid 1 of \"the client is locked\">",
+      "ip_address": "192.0.2.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the client is locked"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"another client is not\">",
+      "ip_address": "192.0.2.2",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"another client is not\">",
+      "id_token": null,
+      "ip_address": "192.0.2.2",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "bob@example.test",
+      "enabled": true,
+      "id": "bob",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The bob",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "bob@example.test",
+      "enabled": true,
+      "id": "bob",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The bob",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "another client is not"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=This%20account%20uses%20another%20authentication%20method"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "No local password"
+      },
+      "error_message": "No local password",
+      "id": "<nanoid 1 of \"a user without a password counts for the client\">",
+      "ip_address": "2001:db8:1:2:3:4:5:6",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sso@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "2001:db8:1:2::/64",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a user without a password counts for the client"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"a neighbor in the same network\">",
+      "ip_address": "2001:db8:1:2::9",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "2001:db8:1:2::/64",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "2001:db8:1:2::/64",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a neighbor in the same network"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"an old form of an address\">",
+      "ip_address": "::ffff:192.0.2.3",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.3",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "an old form of an address"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"a list of addresses\">",
+      "ip_address": "192.0.2.4",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.4",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a list of addresses"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"not an address\">",
+      "ip_address": "nonsense",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "nonsense",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "not an address"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"two proxies\">",
+      "ip_address": "192.0.2.62",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "192.0.2.61",
+      "kind": "ip",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "two proxies"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "User not found"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"no proxy is trusted\">",
+      "ip_address": "192.0.2.70",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ghost@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "no proxy is trusted"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"a failure long ago does not count\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "bob@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 4,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "bob@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a failure long ago does not count"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"old counts are swept\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "bob@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "bob@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 4,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "old",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "old counts are swept"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20LDAP%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "lockedBy": "account",
+       "provider": "ldap",
+       "reason": "Locked out"
+      },
+      "error_message": "Locked out",
+      "id": "<nanoid 1 of \"LDAP is locked too\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "carl",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "LDAP is locked too"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Incorrect password"
+      },
+      "error_message": "Incorrect password",
+      "id": "<nanoid 1 of \"without a policy nothing is counted\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "without a policy nothing is counted"
+ }
+]

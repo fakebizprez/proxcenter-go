@@ -149,6 +149,10 @@ func (l *Log) ClientIP(r *http.Request) string {
 	return clientIP(r, l.trustedProxies(ctx, l.db))
 }
 
+// ClientAddress is ClientIP for a caller who has read the number of trusted
+// proxies.
+func ClientAddress(r *http.Request, trusted int) string { return clientIP(r, trusted) }
+
 func clientIP(r *http.Request, trusted int) string {
 	if trusted <= 0 {
 		return ""

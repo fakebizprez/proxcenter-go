@@ -18,7 +18,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -36,6 +35,7 @@ import (
 const (
 	appSecret     = "harness-app-secret"
 	sessionSecret = "harness-nextauth-secret"
+	setupToken    = "harness-setup-token"
 )
 
 // Tables that each process writes on a timer, whatever is asked of it.
@@ -63,6 +63,21 @@ type Side struct {
 	variables map[string]string
 	mask      *masker
 	tablesSQL string
+	standIns  []standIn
+}
+
+// standIn is one more server a side talks to, such as an identity provider.
+type standIn struct {
+	name string
+	take func() []string // the calls since the last take
+}
+
+// AddStandIn compares the calls to one more server. {{name}} is its address in
+// a step, and <name> in a recording.
+func (s *Side) AddStandIn(name, address string, take func() []string) {
+	s.standIns = append(s.standIns, standIn{name, take})
+	s.variables[name] = address
+	s.mask.hide(address, "<"+name+">", url.QueryEscape(address), "<"+name+" escaped>")
 }
 
 // Lab holds what the sides share: one database server and one prepared
@@ -112,6 +127,7 @@ func NewLab(t testing.TB) *Lab {
 func (s *Side) configure() {
 	s.settings = map[string]string{
 		"APP_SECRET": appSecret, "NEXTAUTH_SECRET": sessionSecret, "NEXTAUTH_URL": s.URL, "APP_URL": s.URL,
+		"PROXCENTER_SETUP_TOKEN":       setupToken,
 		"TEMPLATE_CATALOG_AUTO_UPDATE": "false", "PVE_TIMEOUT_MS": "1500", "PVE_SLOW_READ_TIMEOUT_MS": "2000",
 	}
 	maps.Copy(s.settings, s.extra)
@@ -210,12 +226,13 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	self, _ := url.Parse(s.URL)
 	pbs, _ := url.Parse(s.PBS.URL)
 	s.mask = &masker{
-		// The longest first: a replacer tries them in order.
-		replace: strings.NewReplacer(append(slices.Clone(l.Mask), s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
-			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>")...),
 		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>", pbs.Port(): "<pbs port>"},
 		keys:    s.Keyring, ids: map[string]string{}, started: time.Now(),
 	}
+	// The longest first: a replacer tries them in order.
+	s.mask.hide(l.Mask...)
+	s.mask.hide(s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
+		"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>")
 	s.loadTables(t)
 	if _, err := s.DB.Exec(context.Background(), `INSERT INTO ssh_host_keys (id, host, key_type, key_data, confirmed_at, last_used_at) VALUES ('harness', $1, $2, $3, now(), now())`,
 		"127.0.0.1:"+sshPort, s.SSH.HostKey.Type(), s.SSH.HostKey.Marshal()); err != nil {
@@ -380,6 +397,9 @@ func (s *Side) Run(t testing.TB, step Step) obj {
 	s.PVE.take()
 	s.PBS.take()
 	s.SSH.take()
+	for _, other := range s.standIns {
+		other.take()
+	}
 	if step.NoDatabase {
 		s.BreakDatabase(t, true)
 	}
@@ -408,6 +428,11 @@ func (s *Side) Run(t testing.TB, step Step) obj {
 	seen["ssh"] = s.maskAll(s.SSH.take())
 	if calls := s.PBS.take(); len(calls) > 0 {
 		seen["backup server"] = s.maskAll(calls)
+	}
+	for _, other := range s.standIns {
+		if calls := other.take(); len(calls) > 0 {
+			seen[other.name] = s.maskAll(calls)
+		}
 	}
 	return seen
 }
@@ -486,6 +511,9 @@ func (s *Side) send(t testing.TB, step Step) obj {
 	if step.Method != "GET" {
 		req.Header.Set("Origin", s.URL)
 	}
+	if path == "/api/v1/auth/setup" {
+		req.Header.Set("X-Setup-Token", setupToken)
+	}
 	for k, v := range step.Header {
 		req.Header.Set(k, s.fill(v))
 	}
@@ -510,7 +538,7 @@ func (s *Side) send(t testing.TB, step Step) obj {
 					continue
 				}
 			}
-			headers[name] = value
+			headers[name] = s.mask.inURL(value, true)
 		}
 	}
 	out["headers"] = headers
@@ -526,7 +554,7 @@ func (s *Side) send(t testing.TB, step Step) obj {
 
 	decoded, err := decode(raw)
 	if err != nil {
-		out["body"] = s.mask.replace.Replace(string(raw))
+		out["body"] = s.mask.page(s.mask.replace.Replace(string(raw)))
 		if bytes.ContainsRune(raw, 0) {
 			out["body"] = "binary " + hex.EncodeToString(raw)
 		}

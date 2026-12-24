@@ -1,9 +1,12 @@
 // Package session finds out who sent a request, from the session cookie and
-// the database row behind it. Node still signs users in.
+// the database row behind it. It also makes and opens the tokens NextAuth keeps
+// in cookies, so that Go and Node accept each other's.
 package session
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -24,6 +27,20 @@ const touchEvery = time.Minute
 type User struct {
 	ID, Email, Tenant string
 	Session           string // its id
+	// Enrolling means that the user must still set up a second factor. Only
+	// Find with Rules.Enrolling returns such a user.
+	Enrolling bool
+	SignedIn  time.Time
+}
+
+// Rules loosen the checks for a route about the caller's own account.
+type Rules struct {
+	// Own lets in a user who belongs to no tenant, or whose cookie names no
+	// address. They count as one of the provider's, so the route must show and
+	// change nothing but their account.
+	Own bool
+	// Enrolling lets in a user who must still set up a second factor.
+	Enrolling bool
 }
 
 // Config has the settings Go shares with Node.
@@ -39,7 +56,7 @@ type Sessions struct {
 	db     *pgxpool.Pool
 	log    *slog.Logger
 	key    []byte
-	cookie string
+	cookie string // its name
 	config Config
 	now    func() time.Time
 }
@@ -102,11 +119,62 @@ func SignedOut(err error) bool {
 	return errors.Is(err, errNotAuthenticated) || errors.Is(err, errEnroll)
 }
 
+// IsSignedOut reports whether an error of User means that nobody is signed in.
+func IsSignedOut(err error) bool { return errors.Is(err, errNotAuthenticated) }
+
+// CookieName is the name of the session cookie.
+func (s *Sessions) CookieName() string { return s.cookie }
+
+// Absolute is how long a session lasts at most.
+func (s *Sessions) Absolute() time.Duration { return s.config.Absolute }
+
+// Idle is how long a session lasts without use.
+func (s *Sessions) Idle() time.Duration { return s.config.Idle }
+
+// Seal makes a token for a cookie. The purpose is empty for a session, and the
+// name of the cookie for anything else.
+func (s *Sessions) Seal(purpose string, claims map[string]any, life time.Duration) (string, error) {
+	key, err := purposeKey(s.config.Secret, purpose)
+	if err != nil {
+		return "", err
+	}
+	return seal(key, claims, s.now(), life)
+}
+
+// Unseal returns the claims of a token in force that has this purpose. Numbers
+// are of type json.Number, so that a token can be made again without loss.
+func (s *Sessions) Unseal(purpose, token string) (map[string]any, error) {
+	key, err := purposeKey(s.config.Secret, purpose)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := decrypt(key, token, s.now())
+	if err != nil {
+		return nil, err
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var claims map[string]any
+	if err := d.Decode(&claims); err != nil || claims == nil {
+		return nil, errToken
+	}
+	return claims, nil
+}
+
+// Claims returns what the session cookie of a request holds, without asking
+// the database whether the session is still alive.
+func (s *Sessions) Claims(r *http.Request) (map[string]any, error) {
+	return s.Unseal("", cookieValue(r, s.cookie))
+}
+
 // HasCookie lets a request through to h with a readable cookie, without asking
 // the database. It is for answers that say nothing about anyone.
-func (s *Sessions) HasCookie(h http.Handler) http.Handler {
+func (s *Sessions) HasCookie(h http.Handler) http.Handler { return s.Gate(Rules{}, h) }
+
+// Gate is HasCookie with looser rules.
+func (s *Sessions) Gate(rules Rules, h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, refused := s.read(r); refused != nil {
+		if _, refused := s.read(r, rules); refused != nil {
 			web.JSON(w, refused.status, refused.body)
 			return
 		}
@@ -114,12 +182,12 @@ func (s *Sessions) HasCookie(h http.Handler) http.Handler {
 	})
 }
 
-func (s *Sessions) read(r *http.Request) (*claims, *refusal) {
+func (s *Sessions) read(r *http.Request, rules Rules) (*claims, *refusal) {
 	c, err := open(s.key, cookieValue(r, s.cookie), s.now())
 	if err != nil {
 		return nil, errNotAuthenticated
 	}
-	if c.MustEnroll2FA {
+	if c.MustEnroll2FA && !rules.Enrolling {
 		return nil, errEnroll
 	}
 	return c, nil
@@ -147,12 +215,15 @@ WHERE u.id = $1`
 
 // User returns who sent a request with a live session. It is for requests that
 // do not use an API token.
-func (s *Sessions) User(r *http.Request) (User, error) {
-	c, refused := s.read(r)
+func (s *Sessions) User(r *http.Request) (User, error) { return s.Find(r, Rules{}) }
+
+// Find is User with looser rules.
+func (s *Sessions) Find(r *http.Request, rules Rules) (User, error) {
+	c, refused := s.read(r, rules)
 	if refused != nil {
 		return User{}, refused
 	}
-	if c.ID == "" || c.SID == "" || c.Email == "" {
+	if c.ID == "" || c.SID == "" || c.Email == "" && !rules.Own {
 		return User{}, errNotAuthenticated
 	}
 	ctx, now := r.Context(), s.now().UTC()
@@ -174,8 +245,9 @@ func (s *Sessions) User(r *http.Request) (User, error) {
 	if !tenantEnabled {
 		return User{}, errNotAuthenticated
 	}
+	user.Enrolling, user.SignedIn = enroll, created
 	// The second factor became required after sign-in: sign in again.
-	if enroll {
+	if enroll && !c.MustEnroll2FA {
 		if err := s.update(ctx, `UPDATE sessions SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL`, c.SID, now); err != nil {
 			s.log.Error("cannot revoke a session", "error", err)
 		}
@@ -185,6 +257,9 @@ func (s *Sessions) User(r *http.Request) (User, error) {
 		if err := s.update(ctx, `UPDATE sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL`, c.SID, now); err != nil {
 			s.log.Warn("cannot save the last use of a session", "error", err)
 		}
+	}
+	if rules.Own {
+		return user, nil
 	}
 	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer pxc_") {
 		return User{}, errAPIToken

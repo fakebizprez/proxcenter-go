@@ -1,0 +1,926 @@
+[
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"form token of guest\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "form token of guest"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=OAuthSignin"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the provider is down"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: the provider gives no token\">&code_challenge=<code_challenge 2 of \"to the identity provider: the provider gives no token\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: the provider gives no token"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "POST",
+    "path": "/token"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "the provider gives no token"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: the provider gives no keys\">&code_challenge=<code_challenge 2 of \"to the identity provider: the provider gives no keys\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: the provider gives no keys"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-2",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "the provider gives no keys"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a forged token\">&code_challenge=<code_challenge 2 of \"to the identity provider: a forged token\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a forged token"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-3",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a forged token"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a token without a signature\">&code_challenge=<code_challenge 2 of \"to the identity provider: a token without a signature\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a token without a signature"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-4",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a token without a signature"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a token signed with the secret\">&code_challenge=<code_challenge 2 of \"to the identity provider: a token signed with the secret\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a token signed with the secret"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-5",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a token signed with the secret"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a token with an unknown key\">&code_challenge=<code_challenge 2 of \"to the identity provider: a token with an unknown key\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a token with an unknown key"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-6",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a token with an unknown key"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a token without the name of a key\">&code_challenge=<code_challenge 2 of \"to the identity provider: a token without the name of a key\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a token without the name of a key"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=OAuthCallback",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-7",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a token without the name of a key"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: it works again\">&code_challenge=<code_challenge 2 of \"to the identity provider: it works again\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: it works again"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"it works again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"it works again\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-8",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "it works again"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=OAuthSignin"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/bare/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a document without addresses"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"no client secret\">&code_challenge=<code_challenge 2 of \"no client secret\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no client secret"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/signin?csrf=true"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a connection without a client"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/signin?csrf=true"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a connection that is off"
+ },
+ {
+  "body": "Error: This action with HTTP GET is not supported by NextAuth.js",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "text/plain;charset=UTF-8",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a way back that is off"
+ }
+]

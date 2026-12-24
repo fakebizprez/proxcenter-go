@@ -1,0 +1,353 @@
+[
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": false,
+   "ldapEnabled": false,
+   "oidcEnabled": false,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sign-in page"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": true,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sign-in page with single sign-on"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": true,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant without a connection"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": false,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc-acme",
+   "oidcProviderName": "SSO of acme",
+   "showLocalLogin": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant with a connection"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": true,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant with half a connection"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": true,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "an unknown tenant"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": true,
+   "ldapEnabled": true,
+   "oidcEnabled": true,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the provider as a tenant"
+ },
+ {
+  "body": {
+   "credentialsEnabled": true,
+   "forceSsoRedirect": false,
+   "ldapEnabled": false,
+   "oidcEnabled": false,
+   "oidcProviderId": "oidc",
+   "oidcProviderName": "SSO",
+   "showLocalLogin": true
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sign-in page with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method the sign-in page does not have"
+ },
+ {
+  "body": {
+   "db": "reachable",
+   "status": "healthy",
+   "timestamp": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "healthy"
+ },
+ {
+  "body": {
+   "status": "alive",
+   "timestamp": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alive"
+ },
+ {
+  "body": {
+   "status": "alive",
+   "timestamp": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alive by its own path"
+ },
+ {
+  "body": {
+   "db": "unreachable",
+   "status": "unhealthy",
+   "timestamp": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 503,
+  "step": "the database is lost"
+ },
+ {
+  "body": {
+   "status": "alive",
+   "timestamp": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alive with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "only the headers"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method health does not have"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Allow": "GET, HEAD, OPTIONS",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 204,
+  "step": "options"
+ }
+]
