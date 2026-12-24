@@ -311,7 +311,7 @@ func (c *Client) Raw(ctx context.Context, r Request, limit int64) ([]byte, error
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
 		e := &Error{Status: res.StatusCode}
-		if v, err := decode(raw); err == nil {
+		if v, err := Decode(raw); err == nil {
 			e.Reason, e.Message = Text(v, "reason"), Text(v, "message")
 		}
 		return nil, e
@@ -328,7 +328,7 @@ func (c *Client) Do(ctx context.Context, r Request) (Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	v, err := decode(raw)
+	v, err := Decode(raw)
 	if err != nil {
 		return nil, fmt.Errorf("the answer of the cluster is not JSON: %w", err)
 	}

@@ -10,7 +10,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
-	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/backend/socket"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -21,7 +20,7 @@ func (one *pass) look(c *api.Call) func(context.Context) error {
 	return func(ctx context.Context) error {
 		now, err := (&api.Call{Kit: c.Kit, W: c.W, R: c.R.WithContext(ctx), Caller: c.Caller}).Renew()
 		if err != nil {
-			return one.whyEnded(ctx, c, err)
+			return socket.SessionEnded(ctx, c, err)
 		}
 		if _, err = one.target.check(now, true); err == nil {
 			return nil
@@ -47,29 +46,6 @@ func why(t target, err error) error {
 		return &socket.Withdrawn{Cause: "guest_out_of_scope"}
 	}
 	return err
-}
-
-// whyEnded says why the web session behind a console does not count any more.
-func (one *pass) whyEnded(ctx context.Context, c *api.Call, refused error) error {
-	var other *api.Refusal
-	if !session.SignedOut(refused) && !errors.As(refused, &other) {
-		return refused // a failed lookup
-	}
-	var enabled, tenantEnabled, mustEnroll bool
-	err := c.DB.QueryRow(ctx, `SELECT coalesce((SELECT enabled AND NOT service_account FROM users WHERE id = $1), false),
-		coalesce((SELECT enabled FROM tenants WHERE id = $2), false),
-		EXISTS (SELECT 1 FROM users WHERE id = $1 AND require_2fa_enrollment AND NOT totp_enabled)`, one.user, one.tenant).Scan(&enabled, &tenantEnabled, &mustEnroll)
-	cause := "session_ended"
-	switch {
-	case err != nil: // it ended all the same
-	case !enabled:
-		cause = "account_disabled"
-	case !tenantEnabled || other != nil:
-		cause = "tenant_changed"
-	case mustEnroll:
-		cause = "enrollment_required"
-	}
-	return &socket.Withdrawn{Cause: cause}
 }
 
 // withdraw records that a console was closed because its rights are gone. A

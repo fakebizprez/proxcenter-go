@@ -322,8 +322,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -373,8 +373,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -425,8 +425,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -476,8 +476,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -703,8 +703,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -837,8 +837,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -997,8 +997,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1191,6 +1191,120 @@
   "ssh": [],
   "status": 405,
   "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": "dc=example",
+       "bindPasswordChanged": true,
+       "caCert": true,
+       "enabled": true,
+       "url": "ldaps://ldap.example"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save as an administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [
+       "a",
+       "5",
+       "null"
+      ],
+      "base_dn": "dc=example",
+      "bind_dn": "cn=bind",
+      "bind_password_enc": "<sealed v2: s3cret>",
+      "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_operator",
+      "email_attribute": "email",
+      "enabled": true,
+      "group_attribute": "groups",
+      "group_role_mapping": [
+       {
+        "group": "cn=ops",
+        "role": "role_operator"
+       },
+       {
+        "group": "a",
+        "role": "role_viewer"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "displayName",
+      "require_group": true,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "ldaps://ldap.example",
+      "user_filter": "(cn={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": {},
+      "base_dn": "dc=example",
+      "bind_dn": "cn=bind",
+      "bind_password_enc": "<sealed v2: s3cret>",
+      "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": null,
+      "email_attribute": "email",
+      "enabled": true,
+      "group_attribute": null,
+      "group_role_mapping": {
+       "b": "role_operator",
+       "zz": "viewer"
+      },
+      "id": "default",
+      "name_attribute": "displayName",
+      "require_group": true,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "ldaps://ldap.example",
+      "user_filter": "(cn={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save as an administrator"
  },
  {
   "body": {

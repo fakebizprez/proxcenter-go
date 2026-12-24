@@ -9,9 +9,9 @@ import (
 
 // The order is the one of Node's localeCompare.
 func TestCompare(t *testing.T) {
-	names := []string{"zeta", "Acme", "acme", "Éclair", "eclair", "_x", "10", "9", "Zed", "a-b", "ab", ""}
+	names := []string{"zeta", "Acme", "acme", "Éclair", "eclair", "_x", "10", "9", "Zed", "a-b", "ab", "", "\ufffd", "中"}
 	slices.SortFunc(names, Compare)
-	if got, want := strings.Join(names, "|"), "|_x|10|9|a-b|ab|acme|Acme|eclair|Éclair|Zed|zeta"; got != want {
+	if got, want := strings.Join(names, "|"), "|_x|10|9|a-b|ab|acme|Acme|eclair|Éclair|Zed|zeta|中|\ufffd"; got != want {
 		t.Errorf("%s, want %s", got, want)
 	}
 }

@@ -591,20 +591,10 @@ func (k *Kube) serve(w http.ResponseWriter, r *http.Request, path string, q url.
 			return
 		}
 		if r.Header.Get("Content-Type") == "application/json-patch+json" {
-			var ops []struct {
-				Path  string
-				Value any
-			}
-			if err := json.Unmarshal(raw, &ops); err != nil {
-				kubeStatus(w, KubeNo{400, "BadRequest", err.Error()})
+			was, err := kubePatch(was, raw)
+			if err != nil {
+				kubeStatus(w, KubeNo{422, "Invalid", err.Error()})
 				return
-			}
-			for _, op := range ops {
-				value := op.Value
-				for _, part := range slices.Backward(strings.Split(strings.Trim(op.Path, "/"), "/")) {
-					value = obj{part: value}
-				}
-				was = kubeMerge(was, value.(obj))
 			}
 			save(at, was, 200)
 			return
@@ -626,6 +616,78 @@ func (k *Kube) serve(w http.ResponseWriter, r *http.Request, path string, q url.
 	default:
 		kubeStatus(w, KubeNo{405, "MethodNotAllowed", "the server does not allow this method on the requested resource"})
 	}
+}
+
+// kubePatch does a JSON patch on a copy of an object.
+func kubePatch(o obj, raw []byte) (obj, error) {
+	var ops []struct {
+		Op, Path string
+		Value    any
+	}
+	if err := json.Unmarshal(raw, &ops); err != nil {
+		return nil, err
+	}
+	var whole any
+	if err := json.Unmarshal([]byte(encode(o)), &whole); err != nil {
+		return nil, err
+	}
+	// change returns v with the operation done at the rest of its path.
+	var change func(v any, op, at string, value any) (any, error)
+	change = func(v any, op, at string, value any) (any, error) {
+		at, rest, more := strings.Cut(at, "/")
+		at = strings.NewReplacer("~1", "/", "~0", "~").Replace(at)
+		no := fmt.Errorf("the path is not there: %s", at)
+		switch v := v.(type) {
+		case obj:
+			old, has := v[at]
+			switch {
+			case more:
+				if !has {
+					return nil, no
+				}
+				inner, err := change(old, op, rest, value)
+				v[at] = inner
+				return v, err
+			case op != "add" && !has || op == "test" && encode(old) != encode(value):
+				return nil, no
+			case op == "remove":
+				delete(v, at)
+			case op != "test":
+				v[at] = value
+			}
+			return v, nil
+		case []any:
+			i, err := strconv.Atoi(at)
+			if at == "-" && op == "add" && !more {
+				return append(v, value), nil
+			}
+			if err != nil || i < 0 || i >= len(v) {
+				return nil, no
+			}
+			switch {
+			case more:
+				v[i], err = change(v[i], op, rest, value)
+				return v, err
+			case op == "test" && encode(v[i]) != encode(value):
+				return nil, no
+			case op == "remove":
+				return slices.Delete(v, i, i+1), nil
+			case op == "add":
+				return slices.Insert(v, i, value), nil
+			case op == "replace":
+				v[i] = value
+			}
+			return v, nil
+		}
+		return nil, no
+	}
+	for _, op := range ops {
+		var err error
+		if whole, err = change(whole, op.Op, strings.TrimPrefix(op.Path, "/"), op.Value); err != nil {
+			return nil, err
+		}
+	}
+	return whole.(obj), nil
 }
 
 // kubeMerge is a merge patch: a null takes a field away.

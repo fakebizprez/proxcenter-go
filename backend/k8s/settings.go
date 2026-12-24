@@ -7,6 +7,10 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 )
 
+// NodeProbe is the setting that lets an audit act as a node, which can look like
+// an intrusion. It is off unless its value is true.
+const NodeProbe = "k8s.audit.nodeRestrictionProbe"
+
 const podAccess = "k8s.podAccess"
 
 // PodAccess reports whether the platform allows terminals and files of pods.

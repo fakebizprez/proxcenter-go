@@ -122,7 +122,8 @@ func clone(v any) any {
 }
 
 // decode reads one JSON value, with numbers as they were written.
-func decode(raw []byte) (any, error) { return decodeOne(bytes.NewReader(raw)) }
+// Decode reads one JSON value. Numbers keep their digits, as json.Number.
+func Decode(raw []byte) (any, error) { return decodeOne(bytes.NewReader(raw)) }
 
 // decodeOne reads one JSON value and nothing after it.
 func decodeOne(r io.Reader) (any, error) {

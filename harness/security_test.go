@@ -26,6 +26,7 @@ const (
 	secProtected = "Node lets an ordinary administrator act on a protected user. In Go only a super admin can."
 	secLeftOpen  = "Node leaves the kubectl access of someone whose session another person ends. Go takes it away."
 	secGrants    = "Node saves settings of single sign-on that give a role the administrator could not give by hand."
+	secProvider  = "Whoever chooses the identity provider can sign in as anyone, so Go wants a super admin."
 	secNoSecret  = "Node keeps a stored secret for a new address, and sends it there. Go wants it again."
 	secNoAnswer  = "Node takes what a cluster does not tell for free or unused. Go refuses until every cluster and node answers."
 	secFollows   = "Follows from the refusal."
@@ -147,13 +148,13 @@ func secRoles() []Step {
 		refused("a default role beyond the own rights", "sam", sso, obj{"default_role": "operator"}),
 		refused("a mapped role beyond the own rights", "sam", sso, mapped("default", "operator")),
 		refused("a mapped role nobody knows, which stands for a viewer", "sam", sso, mapped("default", "unknown")),
-		put("roles one holds", "sam", sso, mapped("default", "role_little"), 200).except("database.oidc_config.removed", secBefore),
-		put("roles a provider administrator holds", "admin", sso, obj{"default_role": "operator"}, 200),
+		secRefused(put("roles one holds", "sam", sso, mapped("default", "role_little"), 200), secProvider),
+		secRefused(put("roles a provider administrator holds", "admin", sso, obj{"default_role": "operator"}, 200), secProvider),
 
 		refused("a directory: a default role with network rights", "admin", ldap, obj{"default_role": "role_nic"}),
 		refused("a directory: a mapped role with network rights", "admin", ldap, mapped("", "role_nic")),
 		refused("a directory: a default role beyond the own rights", "sam", ldap, obj{"default_role": "operator"}),
-		put("a directory: roles one holds", "sam", ldap, mapped("", "role_little"), 200).except("database.ldap_config", secBefore),
+		secRefused(put("a directory: roles one holds", "sam", ldap, mapped("", "role_little"), 200), secProvider),
 
 		refused("a tenant: a default role beyond the own rights", "sam", acme, obj{"default_role": "role_tenant_admin"}),
 		refused("a tenant: a mapped role beyond the own rights", "sam", acme, mapped("acme", "role_tenant_admin")),
@@ -181,19 +182,19 @@ func secSecrets() []Step {
 		return put(name, as, path, with2(body, fields...), 200).except("database."+table+".removed", secBefore)
 	}
 	return []Step{
-		put("save the secrets", "admin", sso, secrets, 200).prepared(staff),
-		put("the same addresses without the secrets", "admin", sso, body, 200),
-		kept("another issuer without the secret", "admin", sso, body, "issuer_url", "https://evil.example"),
-		kept("another token address without the secret", "admin", sso, body, "token_url", "https://evil.example/token"),
-		kept("another proxy without its password", "admin", sso, body, "proxy_url", "http://evil.example:3128"),
-		again("no token address", "admin", sso, "oidc_config", body, "token_url", nil),
-		kept("a token address again, without the secret", "admin", sso, body),
-		again("other addresses with the secrets", "admin", sso, "oidc_config", secrets, "issuer_url", "https://new.example", "token_url", "https://new.example/token", "proxy_url", "http://new.example:3128"),
+		put("save the secrets", "root", sso, secrets, 200).prepared(staff),
+		put("the same addresses without the secrets", "root", sso, body, 200),
+		kept("another issuer without the secret", "root", sso, body, "issuer_url", "https://evil.example"),
+		kept("another token address without the secret", "root", sso, body, "token_url", "https://evil.example/token"),
+		kept("another proxy without its password", "root", sso, body, "proxy_url", "http://evil.example:3128"),
+		again("no token address", "root", sso, "oidc_config", body, "token_url", nil),
+		kept("a token address again, without the secret", "root", sso, body),
+		again("other addresses with the secrets", "root", sso, "oidc_config", secrets, "issuer_url", "https://new.example", "token_url", "https://new.example/token", "proxy_url", "http://new.example:3128"),
 
-		put("a directory: save the password", "admin", ldap, with2(directory, "bind_password", "pw"), 200),
-		put("a directory: the same address without the password", "admin", ldap, directory, 200),
-		kept("a directory: another address without the password", "admin", ldap, directory, "url", "ldap://evil.example"),
-		again("a directory: another address with the password", "admin", ldap, "ldap_config", directory, "url", "ldaps://new.example", "bind_password", "pw"),
+		put("a directory: save the password", "root", ldap, with2(directory, "bind_password", "pw"), 200),
+		put("a directory: the same address without the password", "root", ldap, directory, 200),
+		kept("a directory: another address without the password", "root", ldap, directory, "url", "ldap://evil.example"),
+		again("a directory: another address with the password", "root", ldap, "ldap_config", directory, "url", "ldaps://new.example", "bind_password", "pw"),
 
 		put("a tenant: save the secrets", "admin", acme, with2(tenant, "client_secret", "s3cret", "proxy_password", "pw"), 200),
 		put("a tenant: the same addresses without the secrets", "admin", acme, tenant, 200),

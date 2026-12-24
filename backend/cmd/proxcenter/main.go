@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/database"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
 )
 
@@ -39,6 +40,9 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	defer db.Close()
+	if err := seed.Run(ctx, db); err != nil {
+		return err
+	}
 
 	node := env("PROXCENTER_NODE_URL", "http://127.0.0.1:3100")
 	handler, err := server.New(server.Config{NodeURL: node, Getenv: os.Getenv, Version: version}, db, log)
