@@ -113,7 +113,7 @@ func selects(job row, g guest) string {
 }
 
 // check returns why a guest has no backup and the jobs behind that. A guest that
-// has one gives no reason.
+// has one gives no reason, and the jobs that make it.
 func check(g guest, jobs []row) (reason string, behind []string) {
 	by := map[string][]string{}
 	running := false
@@ -129,7 +129,7 @@ func check(g guest, jobs []row) (reason string, behind []string) {
 		by[how] = append(by[how], id)
 	}
 	if len(by["selected"]) > 0 {
-		return "", nil
+		return "", by["selected"]
 	}
 	for _, reason := range []string{"excluded", "other_node", "disabled_job"} {
 		if len(by[reason]) > 0 {
@@ -376,8 +376,14 @@ func addCreated(ctx context.Context, client *proxmox.Client, conn proxmox.Connec
 // Reason says why no job backs up a guest: no_job, not_selected, excluded,
 // other_node or disabled_job. It is "" when one does.
 func Reason(node, vmid string, pool *string, jobs []map[string]any) string {
-	reason, _ := check(guest{Node: node, VMID: vmid, Pool: pool}, jobs)
+	reason, _ := Jobs(node, vmid, pool, jobs)
 	return reason
+}
+
+// Jobs is Reason with the ids of the jobs behind it, or of those that back up the
+// guest.
+func Jobs(node, vmid string, pool *string, jobs []map[string]any) (reason string, ids []string) {
+	return check(guest{Node: node, VMID: vmid, Pool: pool}, jobs)
 }
 
 // OptOutTag reads the tag of guests that need no backup from the alert

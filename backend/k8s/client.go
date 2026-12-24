@@ -223,6 +223,9 @@ type Request struct {
 	Accept string
 	// Timeout is Deadline when zero.
 	Timeout time.Duration
+	// Stay follows no redirect. It is for what a service inside the cluster
+	// answers, which may not send ProxCenter's credential elsewhere.
+	Stay bool
 }
 
 // Path puts the parts of an address together. A part that would move in the
@@ -293,7 +296,11 @@ func (c *Client) Raw(ctx context.Context, r Request, limit int64) ([]byte, error
 			req.Header.Set("Content-Type", r.Type)
 		}
 	}
-	res, err := c.http.Do(req)
+	hc := *c.http
+	if r.Stay {
+		hc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	res, err := hc.Do(req)
 	if err != nil {
 		return nil, err
 	}

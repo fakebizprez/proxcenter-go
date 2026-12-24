@@ -52,6 +52,7 @@ func (a *App) alerts() {
 		ui.Box().Style(push)
 		ui.Button("Refresh").OnClick(l.again)
 	})
+	silencing := ui.NewSignal[*client.Alert](nil)
 	ui.Tabs(tab, "Open", "Acknowledged", "Resolved").Style(s.Padding(0, 12))
 	ui.Row().Style(bar).Children(func() {
 		for _, one := range []struct{ label, action, done, not string }{
@@ -66,8 +67,15 @@ func (a *App) alerts() {
 				}
 			})
 		}
+		ui.Button("Silence").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if v := current.Peek(); v != nil {
+				alert := *v
+				silencing.Set(&alert)
+			}
+		})
 	})
 	l.shows("No alerts.")
+	a.muting(silencing)
 	table := ui.Table(l.list, id, []ui.TableColumn{{Title: "Severity", Width: 90}, {Title: "Alert", MinWidth: 260}, {Title: "On", Width: 140}, {Title: "Source", Width: 120}, {Title: "Last seen", Width: 150}, {Title: "Times", Width: 70, Align: s.End}}, func(v client.Alert, col int) {
 		text := ui.Text([...]string{cmp.Or(severities[v.Severity], v.Severity), v.Message, v.Entity, v.Source, clock(v.Last), itoa(v.Times)}[col]).Style(single)
 		if col == 0 && v.Severity == "crit" { // red cannot be read on a chosen row

@@ -41,6 +41,17 @@ func TestWriteYAMLAsNode(t *testing.T) {
 	}
 }
 
+func TestWriteHelmYAMLAsNode(t *testing.T) {
+	for _, v := range vectors[struct {
+		Value any
+		Text  string
+	}](t, "yaml-helm.json") {
+		if got := HelmYAML(v.Value); got != v.Text {
+			t.Errorf("%#v: got %q, want %q", v.Value, got, v.Text)
+		}
+	}
+}
+
 func TestReadYAMLAsNode(t *testing.T) {
 	for _, v := range vectors[struct {
 		Text  string

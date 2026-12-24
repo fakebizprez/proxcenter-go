@@ -3,7 +3,7 @@
 // ValidatingPolicy that carries ProxCenter's label, and no other policy is ever
 // touched.
 //
-// The routes about policies are not here yet. The exposure of Services by the
+// The routes about policies are in backend/k8skyverno. The exposure of Services by the
 // members of projects needs this, because one of the rules follows it.
 package k8spolicies
 
@@ -223,19 +223,20 @@ func (r *Refused) Error() string { return "policies refused: " + r.Code }
 func (r *Refused) Unwrap() error { return r.Err }
 
 // Apply writes the policies of the settings to a cluster, takes away those of
-// rules that are off, and then stores the settings.
-func Apply(ctx context.Context, k *api.Kit, cl *k8s.Cluster, s Settings, by string, e Exposure) error {
+// rules that are off, and then stores the settings. It returns the rules whose
+// policies it wrote and deleted.
+func Apply(ctx context.Context, k *api.Kit, cl *k8s.Cluster, s Settings, by string, e Exposure) (applied, removed []string, err error) {
 	_, replicas, err := Engine(ctx, k.DB, &cl.Row)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	client, err := cl.Client()
 	if err != nil {
-		return &Refused{Code: "cluster", Err: err}
+		return nil, nil, &Refused{Code: "cluster", Err: err}
 	}
 	who := identity(ctx, client)
 	if s.FailClosed && replicas < 3 {
-		return &Refused{Code: "fail_closed_needs_replicas"}
+		return nil, nil, &Refused{Code: "fail_closed_needs_replicas"}
 	}
 	for _, id := range Rules {
 		r := s.Rules[id]
@@ -244,17 +245,17 @@ func Apply(ctx context.Context, k *api.Kit, cl *k8s.Cluster, s Settings, by stri
 		}
 		for rule, key := range map[string]string{"allowed-registries": "registries", "required-labels": "labels"} {
 			if id == rule && len(r.list(key)) == 0 {
-				return &Refused{Code: "incomplete", Rule: id, Missing: key}
+				return nil, nil, &Refused{Code: "incomplete", Rule: id, Missing: key}
 			}
 		}
 		if exempt(id) && who == "" {
-			return &Refused{Code: "identity_unknown", Rule: id}
+			return nil, nil, &Refused{Code: "identity_unknown", Rule: id}
 		}
 	}
-	if err := write(ctx, client, s, who, e); err != nil {
-		return &Refused{Code: "cluster", Err: err}
+	if applied, removed, err = write(ctx, client, s, who, e); err != nil {
+		return nil, nil, &Refused{Code: "cluster", Err: err}
 	}
-	return Save(ctx, k.DB, &cl.Row, s, by)
+	return applied, removed, Save(ctx, k.DB, &cl.Row, s, by)
 }
 
 // Follow writes the rules again for another exposure of the members' Services,
@@ -269,7 +270,8 @@ func Follow(ctx context.Context, k *api.Kit, cl *k8s.Cluster, e Exposure) (done 
 	if err != nil {
 		return false, err
 	}
-	return true, Apply(ctx, k, cl, s, "", e)
+	_, _, err = Apply(ctx, k, cl, s, "", e)
+	return true, err
 }
 
 // identity returns who ProxCenter's credential is in the cluster, or nothing when
@@ -283,10 +285,11 @@ func identity(ctx context.Context, client *k8s.Client) string {
 	return k8s.Text(o, "status", "userInfo", "username")
 }
 
-const policies = "/apis/policies.kyverno.io/v1/validatingpolicies"
+// Path is where a cluster keeps its policies.
+const Path = "/apis/policies.kyverno.io/v1/validatingpolicies"
 
-// ours returns the rule of a policy ProxCenter wrote, or nothing.
-func ours(o any) string {
+// RuleOf returns the rule of a policy ProxCenter wrote, or nothing.
+func RuleOf(o any) string {
 	labels := k8s.Texts(o, "metadata", "labels")
 	rule := labels[ruleLabel]
 	if labels[managedLabel] != managed || !slices.Contains(Rules, rule) || k8s.Name(o) != prefix+rule {
@@ -295,30 +298,32 @@ func ours(o any) string {
 	return rule
 }
 
-func write(ctx context.Context, client *k8s.Client, s Settings, who string, e Exposure) error {
-	have, err := client.List(ctx, policies, url.Values{"limit": {"500"}})
+func write(ctx context.Context, client *k8s.Client, s Settings, who string, e Exposure) (applied, removed []string, err error) {
+	have, err := client.List(ctx, Path, url.Values{"limit": {"500"}})
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	for _, id := range Rules {
 		if !s.Rules[id].Enabled {
 			continue
 		}
-		if _, err := client.Do(ctx, k8s.Request{Method: http.MethodPatch, Path: k8s.Path(policies, prefix+id), Query: url.Values{"fieldManager": {managed}, "force": {"true"}},
+		if _, err := client.Do(ctx, k8s.Request{Method: http.MethodPatch, Path: k8s.Path(Path, prefix+id), Query: url.Values{"fieldManager": {managed}, "force": {"true"}},
 			Body: Policy(id, s, who, e), Type: k8s.ApplyPatch}); err != nil {
-			return err
+			return nil, nil, err
 		}
+		applied = append(applied, id)
 	}
 	gone := map[string]bool{}
 	for _, o := range have.Items {
-		if id := ours(o); id != "" && !s.Rules[id].Enabled {
+		if id := RuleOf(o); id != "" && !s.Rules[id].Enabled {
 			gone[id] = true
 		}
 	}
-	for _, id := range slices.Sorted(maps.Keys(gone)) {
-		if err := client.Delete(ctx, k8s.Path(policies, prefix+id)); err != nil && !k8s.IsNotFound(err) {
-			return err
+	removed = slices.Sorted(maps.Keys(gone))
+	for _, id := range removed {
+		if err := client.Delete(ctx, k8s.Path(Path, prefix+id)); err != nil && !k8s.IsNotFound(err) {
+			return nil, nil, err
 		}
 	}
-	return nil
+	return applied, removed, nil
 }

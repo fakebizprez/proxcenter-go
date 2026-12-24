@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -106,6 +107,231 @@ func TestCreate(t *testing.T) {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}
+	}
+}
+
+func TestNode(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	if v, warning, err := c.Updates(ctx, id, "pve1"); err != nil || warning != "" || len(v) != 1 || v[0].Name != "pve-manager" || v[0].New != "9.1.4" {
+		t.Errorf("updates %+v %q %v", v, warning, err)
+	}
+	if v, err := c.Cards(ctx, id, "pve1"); err != nil || len(v) != 2 || v[0].Up() {
+		t.Errorf("cards %+v %v", v, err)
+	}
+	if v, err := c.DisksOf(ctx, id, "pve1"); err != nil || len(v) != 1 || v[0].Left() != "97 %" || v[0].Health != "PASSED" {
+		t.Errorf("disks %+v %v", v, err)
+	}
+	if on, err := c.Resting(ctx, id, "pve1"); err != nil || on {
+		t.Errorf("maintenance %v %v", on, err)
+	}
+	pve.Calls()
+	if v, err := c.Log(ctx, id, "pve1", "pveproxy", time.Hour); err != nil || strings.Join(v, ",") != "second line,first line" {
+		t.Errorf("log %q %v", v, err)
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "reboot"); err != nil {
+		t.Error(err)
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	// The clock of the node says 21:00.
+	for _, want := range []string{`"since":["2025-12-17 20:00:00"]`, `"service":["pveproxy"]`, `"command":["reboot"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "halt"); err == nil {
+		t.Error("an unknown command was accepted")
+	}
+}
+
+func TestCeph(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Ceph(ctx, id)
+	if err != nil || v == nil || v.Health.Status != "HEALTH_WARN" || len(v.Health.Checks) != 1 || v.OSDs.Up != 1 || len(v.OSDs.List) != 2 || v.Pools.List[0].Name != "vms" {
+		t.Fatalf("ceph %+v %v", v, err)
+	}
+	first, second := v.OSDs.List[0], v.OSDs.List[1]
+	if first.Node != "pve1" || !first.Up || second.Up || !second.In {
+		t.Errorf("disks %+v", v.OSDs.List)
+	}
+	if set, err := c.CephFlags(ctx, id); err != nil || strings.Join(set, ",") != "nobackfill" {
+		t.Errorf("flags %q %v", set, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub"), c.RunOSD(ctx, id, second, "start")} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"value":["1"]`, `"deep":["1"]`, `"service":["osd.1"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	// Ceph says that data would become unreachable.
+	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out"), c.RunOSD(ctx, id, first, "stop")} {
+		if err == nil || !strings.Contains(err.Error(), "3 PG(s) offline") {
+			t.Errorf("an unsafe change: %v", err)
+		}
+	}
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, "ceph/stop") || strings.Contains(calls, "osd/0/out") {
+		t.Errorf("sent anyway:\n%s", calls)
+	}
+	for _, node := range []string{"pve1", "pve2"} {
+		pve.Answer("GET /nodes/"+node+"/ceph/status", harness.PVERefusal{Status: 500, Message: "binary not installed: /usr/bin/ceph-mon"})
+	}
+	if v, err := c.Ceph(ctx, id); err != nil || v != nil {
+		t.Errorf("a cluster without Ceph: %+v %v", v, err)
+	}
+}
+
+func TestNetworks(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Networks(ctx, id)
+	if err != nil || len(v.Zones) != 2 || len(v.VNets) != 1 || !v.Waiting {
+		t.Fatalf("networks %+v %v", v, err)
+	}
+	// What waits is laid over what is there.
+	zone, vnet := v.Zones[1], v.VNets[0]
+	if zone.ID != "lab" || zone.DHCP != "dnsmasq" || zone.Waits() != "will be made" || vnet.Alias != "Staff" || vnet.Aware != "" || vnet.Tag != "20" || vnet.Waits() != "will be changed" {
+		t.Errorf("zone %+v, network %+v", zone, vnet)
+	}
+	subnets, err := c.Subnets(ctx, id, "staff")
+	if err != nil || len(subnets) != 1 || subnets[0].DHCP() != "10.20.0.100-10.20.0.200" || !subnets[0].SNAT {
+		t.Fatalf("subnets %+v %v", subnets, err)
+	}
+	pve.Calls()
+	subnet := subnets[0]
+	subnet.SNAT = false
+	vnet.Tag = "21"
+	for name, err := range map[string]error{
+		"new zone":      c.SaveZone(ctx, id, true, Zone{ID: "wide", Type: "vxlan", Peers: "10.0.0.1, 10.0.0.2"}),
+		"zone":          c.SaveZone(ctx, id, false, Zone{ID: "office", Type: "vlan", Bridge: "vmbr1"}),
+		"new network":   c.SaveVNet(ctx, id, true, VNet{ID: "guests", Zone: "office", Tag: "30"}),
+		"network":       c.SaveVNet(ctx, id, false, vnet),
+		"new subnet":    c.SaveSubnet(ctx, id, "staff", true, Subnet{CIDR: "10.30.0.0/24"}, "10.30.0.5-10.30.0.9, 10.30.0.20-10.30.0.29"),
+		"subnet":        c.SaveSubnet(ctx, id, "staff", false, subnet, ""),
+		"subnet delete": c.DeleteSubnet(ctx, id, "staff", subnet.ID),
+		"delete":        c.DeleteVNet(ctx, id, "staff"),
+		"zone delete":   c.DeleteZone(ctx, id, "office"),
+		"apply":         c.ApplyNetworks(ctx, id),
+	} {
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`, `"path":"/api2/json/cluster/sdn","query"`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestImages(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	pve.Answer("GET /nodes/pve1/storage/local/content", []any{map[string]any{"volid": "local:import/house.qcow2", "size": 2 << 30, "content": "import", "format": "qcow2"}})
+	for _, call := range []string{"PUT /nodes/pve1/qemu/101/config", "PUT /nodes/pve1/qemu/101/resize", "POST /nodes/pve1/qemu/101/status/start"} {
+		pve.Answer(call, nil)
+	}
+	// One on the storage, so that nothing comes from the internet.
+	if _, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/templates/custom-images", map[string]any{
+		"name": "House", "sourceType": "volume", "volumeId": "local:import/house.qcow2", "sourceConnectionId": id, "sourceNode": "pve1", "recommendedMemory": 1024,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.Images(ctx)
+	if err != nil || len(all) < 10 || slices.ContainsFunc(all, func(v Image) bool { return v.Format == "iso" }) {
+		t.Fatalf("images %d %v", len(all), err)
+	}
+	i := slices.IndexFunc(all, func(v Image) bool { return v.Own })
+	if i < 0 || all[i].Name != "House" || all[i].Memory != 1024 {
+		t.Fatalf("own image %d", i)
+	}
+	pve.Calls()
+	number, err := c.Deploy(ctx, Order{Cluster: id, Node: "pve1", Image: all[i], Name: "fresh", Cores: 2, Memory: 1024, Disk: 20, Storage: "local", Bridge: "vmbr0", VLAN: 7,
+		User: "ada", Password: "secret 1", Keys: "ssh-ed25519 AAAA ada\n", Address: "10.0.0.5/24", Gateway: "10.0.0.1", Start: true})
+	if err != nil || number == 0 {
+		t.Fatal(number, err)
+	}
+	var made Deployment
+	for made.Status != "completed" {
+		found, err := c.Deployments(ctx)
+		if err != nil || len(found) != 1 || found[0].Error != "" || ctx.Err() != nil {
+			t.Fatalf("deployments %+v %v", found, err)
+		}
+		made = found[0]
+		time.Sleep(20 * time.Millisecond)
+	}
+	if made.Name != "fresh" || made.Number != number || made.Node != "pve1" || made.Started.IsZero() {
+		t.Errorf("deployment %+v", made)
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{"import-from=local:import/house.qcow2", "bridge=vmbr0,tag=7", "ip=10.0.0.5/24,gw=10.0.0.1", "secret 1", "ssh-ed25519", "status/start", "20G"} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestAlertRules(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx := t.Context()
+	rule := AlertRule{Name: "Busy", On: true, Metric: "cpu", Operator: "gt", Threshold: 90, Minutes: 5, Severity: "warning", Scope: "node", Target: id + "/pve1"}
+	if err := c.SaveAlertRule(ctx, rule); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.AlertRules(ctx)
+	if err != nil || len(all) != 1 || all[0].ID == "" {
+		t.Fatalf("rules %+v %v", all, err)
+	}
+	if rule.ID = all[0].ID; all[0] != rule {
+		t.Errorf("stored %+v", all[0])
+	}
+	rule.On, rule.Scope, rule.Target = false, "all", ""
+	if err := c.SaveAlertRule(ctx, rule); err != nil {
+		t.Error(err)
+	}
+	if all, err := c.AlertRules(ctx); err != nil || len(all) != 1 || all[0] != rule {
+		t.Errorf("changed %+v %v", all, err)
+	}
+	if err := c.DeleteAlertRule(ctx, rule.ID); err != nil {
+		t.Error(err)
+	}
+	for _, long := range []string{"1h", "indefinite"} {
+		if err := c.Mute(ctx, "print "+long, long, "work"); err != nil {
+			t.Error(err)
+		}
+	}
+	quiet, err := c.Silences(ctx)
+	if err != nil || len(quiet) != 2 || quiet[0].Until != nil || quiet[1].Until == nil || quiet[1].Reason != "work" {
+		t.Errorf("silences %+v %v", quiet, err)
+	}
+	if err := c.Unmute(ctx, "print 1h"); err != nil {
+		t.Error(err)
+	}
+
+	m, err := c.Messages(ctx)
+	if err != nil || m.Severity != "warning" || !m.Ended || m.HasPassword || m.Mail.Port != 587 {
+		t.Errorf("messages %+v %v", m, err)
+	}
+	m.Mail.Host, m.Mail.User, m.Mail.Password = "mail.example.test", "ada", "pw"
+	m.Hooks = []Hook{{Name: "Chat", URL: "http://127.0.0.1:1/secret"}}
+	if err := c.SetMessages(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	if m, err = c.Messages(ctx); err != nil || !m.HasPassword || m.Mail.Password != "" || len(m.Hooks) != 1 || m.Hooks[0].Host != "127.0.0.1:1" || m.Hooks[0].ID == "" {
+		t.Errorf("messages %+v %v", m, err)
+	}
+	if tried, err := c.TryMessages(ctx); err != nil || len(tried) != 1 || tried[0].Name != "Chat" || tried[0].Error == "" {
+		t.Errorf("tried %+v %v", tried, err)
+	}
+	if err := c.SetMessages(ctx, m); err != nil { // with nothing new
+		t.Error(err)
 	}
 }
 
