@@ -16,6 +16,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -97,7 +98,7 @@ func change(c *api.Call) error {
 	}
 	if v := body["sshAddress"]; body.Has("sshAddress") {
 		var address *string
-		if s := strings.TrimSpace(text(v)); v != nil && s != "" {
+		if s := strings.TrimSpace(pveform.Text(v)); v != nil && s != "" {
 			address = &s
 		}
 		if address != nil && !nodessh.ValidAddress(*address) {
@@ -149,7 +150,7 @@ func tag(c *api.Call) error {
 		return api.Refuse(http.StatusBadRequest, "Missing connectionId or node")
 	}
 	var owned bool
-	err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM "Connection" WHERE id = $1 AND tenant_id = $2)`, text(body["connectionId"]), c.Caller.Tenant).Scan(&owned)
+	err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM "Connection" WHERE id = $1 AND tenant_id = $2)`, pveform.Text(body["connectionId"]), c.Caller.Tenant).Scan(&owned)
 	if err != nil {
 		return err
 	}
@@ -180,15 +181,6 @@ func optional(v any) *string {
 	if !loose.Truthy(v) {
 		return nil
 	}
-	s := text(v)
+	s := pveform.Text(v)
 	return &s
-}
-
-// text writes a value as String(value) does.
-func text(v any) string {
-	switch v.(type) {
-	case map[string]any, []any:
-		return "[object Object]"
-	}
-	return loose.Text(v)
 }
