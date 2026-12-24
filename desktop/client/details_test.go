@@ -278,6 +278,63 @@ func TestImages(t *testing.T) {
 	}
 }
 
+func TestAlertRules(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx := t.Context()
+	rule := AlertRule{Name: "Busy", On: true, Metric: "cpu", Operator: "gt", Threshold: 90, Minutes: 5, Severity: "warning", Scope: "node", Target: id + "/pve1"}
+	if err := c.SaveAlertRule(ctx, rule); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.AlertRules(ctx)
+	if err != nil || len(all) != 1 || all[0].ID == "" {
+		t.Fatalf("rules %+v %v", all, err)
+	}
+	if rule.ID = all[0].ID; all[0] != rule {
+		t.Errorf("stored %+v", all[0])
+	}
+	rule.On, rule.Scope, rule.Target = false, "all", ""
+	if err := c.SaveAlertRule(ctx, rule); err != nil {
+		t.Error(err)
+	}
+	if all, err := c.AlertRules(ctx); err != nil || len(all) != 1 || all[0] != rule {
+		t.Errorf("changed %+v %v", all, err)
+	}
+	if err := c.DeleteAlertRule(ctx, rule.ID); err != nil {
+		t.Error(err)
+	}
+	for _, long := range []string{"1h", "indefinite"} {
+		if err := c.Mute(ctx, "print "+long, long, "work"); err != nil {
+			t.Error(err)
+		}
+	}
+	quiet, err := c.Silences(ctx)
+	if err != nil || len(quiet) != 2 || quiet[0].Until != nil || quiet[1].Until == nil || quiet[1].Reason != "work" {
+		t.Errorf("silences %+v %v", quiet, err)
+	}
+	if err := c.Unmute(ctx, "print 1h"); err != nil {
+		t.Error(err)
+	}
+
+	m, err := c.Messages(ctx)
+	if err != nil || m.Severity != "warning" || !m.Ended || m.HasPassword || m.Mail.Port != 587 {
+		t.Errorf("messages %+v %v", m, err)
+	}
+	m.Mail.Host, m.Mail.User, m.Mail.Password = "mail.example.test", "ada", "pw"
+	m.Hooks = []Hook{{Name: "Chat", URL: "http://127.0.0.1:1/secret"}}
+	if err := c.SetMessages(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+	if m, err = c.Messages(ctx); err != nil || !m.HasPassword || m.Mail.Password != "" || len(m.Hooks) != 1 || m.Hooks[0].Host != "127.0.0.1:1" || m.Hooks[0].ID == "" {
+		t.Errorf("messages %+v %v", m, err)
+	}
+	if tried, err := c.TryMessages(ctx); err != nil || len(tried) != 1 || tried[0].Name != "Chat" || tried[0].Error == "" {
+		t.Errorf("tried %+v %v", tried, err)
+	}
+	if err := c.SetMessages(ctx, m); err != nil { // with nothing new
+		t.Error(err)
+	}
+}
+
 func TestRoles(t *testing.T) {
 	c, _, _ := signedIn(t)
 	ctx := t.Context()
