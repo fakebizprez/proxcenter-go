@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"errors"
+	"io"
 	"net"
 	"sync"
 	"testing"
@@ -22,6 +23,7 @@ type SSH struct {
 
 	mu       sync.Mutex
 	answers  map[string]string
+	reply    func(command string) SSHReply
 	commands []string
 }
 
@@ -57,6 +59,21 @@ func newSSH(t testing.TB) *SSH {
 	return s
 }
 
+// SSHReply is how a command ends. With ReadsInput its input goes into the log,
+// after the command.
+type SSHReply struct {
+	Output, Error string
+	Code          uint32
+	ReadsInput    bool
+}
+
+// ReplyWith sets who answers the commands that have no answer of their own.
+func (s *SSH) ReplyWith(reply func(command string) SSHReply) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reply = reply
+}
+
 // Answer sets the output of a command.
 func (s *SSH) Answer(command, output string) {
 	s.mu.Lock()
@@ -90,11 +107,26 @@ func (s *SSH) serve(conn net.Conn, config *ssh.ServerConfig) {
 				}
 				_ = r.Reply(true, nil)
 				s.mu.Lock()
+				at := len(s.commands)
 				s.commands = append(s.commands, exec.Command)
-				output := s.answers[exec.Command]
+				output, known := s.answers[exec.Command]
+				reply := s.reply
 				s.mu.Unlock()
-				_, _ = channel.Write([]byte(output))
-				_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Code uint32 }{0}))
+				answer := SSHReply{Output: output}
+				if !known && reply != nil {
+					answer = reply(exec.Command)
+				}
+				if answer.ReadsInput {
+					input, _ := io.ReadAll(channel)
+					s.mu.Lock()
+					if at < len(s.commands) {
+						s.commands[at] += "\n<<\n" + string(input)
+					}
+					s.mu.Unlock()
+				}
+				_, _ = channel.Write([]byte(answer.Output))
+				_, _ = channel.Stderr().Write([]byte(answer.Error))
+				_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Code uint32 }{answer.Code}))
 				return
 			}
 		}()
