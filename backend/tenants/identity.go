@@ -120,6 +120,16 @@ func loadIdentity(ctx context.Context, db authz.Querier, id string) (i identity,
 	return i, true, nil
 }
 
+// lockIdentity waits for a change that runs, and keeps others out until the
+// transaction ends.
+func lockIdentity(ctx context.Context, tx pgx.Tx, id string) (identity, error) {
+	if _, err := tx.Exec(ctx, `SELECT FROM oidc_config WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return identity{}, fmt.Errorf("lock the identity provider of a tenant: %w", err)
+	}
+	i, _, err := loadIdentity(ctx, tx, id)
+	return i, err
+}
+
 // roleID adds the prefix that every role id has.
 func roleID(role string) string {
 	role = strings.TrimSpace(role)
@@ -353,18 +363,25 @@ func saveIdentity(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	for _, a := range addresses {
-		if idp.Proxied(stored.proxy, stored.proxyExcepts, a, c.Getenv) {
-			return bad(idp.ErrProxied.Error())
+	direct := func(stored identity) error {
+		for _, a := range addresses {
+			if idp.Proxied(stored.proxy, stored.proxyExcepts, a, c.Getenv) {
+				return bad(idp.ErrProxied.Error())
+			}
 		}
+		return nil
+	}
+	if err := direct(stored); err != nil {
+		return err
 	}
 	for _, a := range addresses {
 		if err := idp.Check(c.Context(), a); err != nil {
 			return bad(err.Error())
 		}
 	}
+	errNoDomain := bad("Self-service requires at least one allowed e-mail domain")
 	if len(stored.Domains) == 0 {
-		return bad("Self-service requires at least one allowed e-mail domain")
+		return errNoDomain
 	}
 
 	i.Name, i.Scopes = cmp.Or(get("provider_name"), i.Name), cmp.Or(get("scopes"), i.Scopes)
@@ -400,7 +417,18 @@ func saveIdentity(c *api.Call) error {
 		group, details["require_group"] = &required, required
 	}
 	err = c.Tx(func(tx pgx.Tx) error {
-		_, err := tx.Exec(c.Context(), `INSERT INTO oidc_config AS o (id, tenant_id, enabled, provider_name, issuer_url, client_id, scopes, authorization_url, token_url, userinfo_url, claim_email, claim_name, claim_groups,
+		// The provider may have changed its part since it was read above.
+		stored, err := lockIdentity(c.Context(), tx, t.ID)
+		if err != nil {
+			return err
+		}
+		if err := direct(stored); err != nil {
+			return err
+		}
+		if len(stored.Domains) == 0 {
+			return errNoDomain
+		}
+		_, err = tx.Exec(c.Context(), `INSERT INTO oidc_config AS o (id, tenant_id, enabled, provider_name, issuer_url, client_id, scopes, authorization_url, token_url, userinfo_url, claim_email, claim_name, claim_groups,
 				auto_provision, default_role, show_local_login, force_sso_redirect, group_role_mapping, group_mapping_strategy, allowed_domains, trusted_endpoints, client_secret_enc, require_group, created_at, updated_at)
 			VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, false, $20, coalesce($21, false), $22, $22)
 			ON CONFLICT (id) DO UPDATE SET enabled = excluded.enabled, provider_name = excluded.provider_name, issuer_url = excluded.issuer_url, client_id = excluded.client_id, scopes = excluded.scopes,
