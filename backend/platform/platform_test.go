@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -124,9 +125,18 @@ func TestReleases(t *testing.T) {
 	if v := ask("1.6.0"); v.Error == nil || *v.Error != "Failed to check for updates" || v.Latest != nil {
 		t.Errorf("refused: %+v", v)
 	}
-	status, body = 200, "nonsense"
+	if ask("1.6.0"); calls != 2 {
+		t.Errorf("%d calls, a failure is not remembered", calls)
+	}
+	now, status, body = now.Add(2*retryAfter), 200, "nonsense"
 	if v := ask("1.6.0"); v.Error == nil {
 		t.Errorf("nonsense: %+v", v)
+	}
+	now, body = now.Add(2*retryAfter), `{"tag_name":"v1.7.0"}`
+	left, leave := context.WithCancel(t.Context())
+	leave()
+	if v := r.compare(left, k, "1.6.0"); v.Error != nil || !v.Available {
+		t.Errorf("a client that left spoiled the answer for others: %+v", v)
 	}
 	setting, calls = " YES ", 0
 	if v := ask("1.6.0"); *v.Error != "offline" || calls != 0 {

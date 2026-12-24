@@ -45,14 +45,20 @@ type latest struct {
 	Published string `json:"published_at"`
 }
 
+// retryAfter is how long a failed look-up is remembered. Without it, every page
+// waits in turn for a GitHub that cannot be reached.
+const retryAfter = time.Minute
+
 // releases asks for the newest release at most once an hour.
 type releases struct {
 	url string
 	now func() time.Time
 
-	mu    sync.Mutex
-	found latest
-	at    time.Time
+	mu     sync.Mutex
+	found  latest
+	at     time.Time
+	failed error
+	tried  time.Time
 }
 
 func (r *releases) latest(ctx context.Context) (latest, error) {
@@ -61,8 +67,22 @@ func (r *releases) latest(ctx context.Context) (latest, error) {
 	if !r.at.IsZero() && r.now().Sub(r.at) < time.Hour {
 		return r.found, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	if r.failed != nil && r.now().Sub(r.tried) < retryAfter {
+		return latest{}, r.failed
+	}
+	// The answer is for everyone, so it does not end with this request.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
+	found, err := r.fetch(ctx)
+	if r.failed = err; err != nil {
+		r.tried = r.now()
+		return latest{}, err
+	}
+	r.found, r.at = found, r.now()
+	return found, nil
+}
+
+func (r *releases) fetch(ctx context.Context) (latest, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, r.url, nil)
 	if err != nil {
 		return latest{}, err
@@ -81,7 +101,6 @@ func (r *releases) latest(ctx context.Context) (latest, error) {
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&found); err != nil {
 		return latest{}, fmt.Errorf("read the newest release: %w", err)
 	}
-	r.found, r.at = found, r.now()
 	return found, nil
 }
 
