@@ -148,3 +148,29 @@ func TestInstallNeedsTheNode(t *testing.T) {
 		t.Errorf("%d rows, %v", n, err)
 	}
 }
+
+// What a copy may read at is the lowest of its limits, shared by the copies that
+// go on at the moment.
+func TestSpeedOf(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, twoEnds)
+	apitest.Exec(t, k, oneJob)
+	apitest.Exec(t, k, `INSERT INTO migration_jobs (id, tenant_id, source_connection_id, source_vm_id, target_connection_id, target_node, target_storage, status, config, created_at, updated_at)
+		VALUES ('one', 'default', 'source0001', 'a', 'target0001', 'pve1', 's', 'full_copy', '{"copyRateLimit": {"mbps": 60}}', now(), now())`)
+	for _, c := range []struct {
+		change string
+		rate   int
+		reason string
+	}{
+		{`UPDATE "Connection" SET "migrationCopyRateLimitPerHostMBps" = 0 WHERE id = 'source0001'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE "Connection" SET "migrationCopyRateLimitPerHostMBps" = 100 WHERE id = 'source0001'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE migration_jobs SET copy_active_at = now() AT TIME ZONE 'UTC' WHERE id = 'other'`, 50, "source host cap 100 MB/s shared by 2 copies"},
+		{`UPDATE migration_jobs SET copy_active_at = copy_active_at - interval '1 minute' WHERE id = 'other'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE migration_jobs SET config = '{}' WHERE id = 'one'`, 100, "source host cap 100 MB/s shared by 1 copy"},
+	} {
+		apitest.Exec(t, k, c.change)
+		if rate, reason, err := SpeedOf(t.Context(), k.DB, "one"); err != nil || rate != c.rate || reason != c.reason {
+			t.Errorf("%s: %d, %s, %v", c.change, rate, reason, err)
+		}
+	}
+}
