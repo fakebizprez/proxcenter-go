@@ -26,6 +26,8 @@ This strategy stays at the root of the project.
 
 - **Dropped:** demo mode and the licensing screens.
 - **Kept:** tenants, virtual datacenters, GPU billing, ProxCenter's own high-availability setup, Kubernetes and hypervisor migration. The high-availability setup moves to Phase 3, because every one of its routes only forwards to the orchestrator.
+- **Also dropped:** the `monitoring/summary` route, the unused `connections/[id]/guests/cluster` route, and the high availability group routes that Proxmox VE 9 replaced with rules.
+- **Security gaps:** Go fixes them instead of copying them. `docs/security-fixes.md` is the list.
 - **Proxmox versions:** Proxmox VE 9, with the matching Proxmox Backup Server 4.
 - **Desktop system:** macOS only.
 - **Test cluster:** the hardware for a full cluster exists but is not set up. Real-cluster testing happens after everything is built and does not hold up earlier work.
@@ -38,7 +40,7 @@ This strategy stays at the root of the project.
 - **Compare effects, not just responses.** Resend also compared database rows, stored files and the emails themselves.
 - **Do not trust ported tests alone.** Anthropic's version passed about 98% of its tests while matching only about a quarter of real inputs.
 - **Model the real environment exactly.** Checkly's retries failed because its tests assumed 3 queues when production had up to 18 per region.
-- **Port faithfully, improve later.** TypeScript's move to Go was a port, not a redesign. Resend kept odd behavior on purpose.
+- **Port faithfully, improve later.** TypeScript's move to Go was a port, not a redesign. Resend kept odd behavior on purpose. Security gaps are the exception: Go fixes those.
 - **Go from simple to tangled.** GitHub started with stateless helpers and left session orchestration until near the end.
 - **Delete the old code as each piece lands.** GitHub avoided maintaining two versions of the same component.
 
@@ -47,7 +49,7 @@ This strategy stays at the root of the project.
 - There are 822 API route files, 106 database models, and about 306,000 lines across the API and shared libraries.
 - 601 of the 605 API test files replace internal modules with mocks. They describe behavior well but cannot test a Go server.
 - The published API description covers 180 paths, so most routes have no written contract yet.
-- 97 route files sit under `orchestrator`, and others need it indirectly. Of 1,150 handlers, 248 belong to Phase 3 and 887 to Phase 1. `docs/routes.md` has the full list.
+- 97 route files sit under `orchestrator`, and others need it indirectly. Of 1,150 handlers, 248 belong to Phase 3, 880 to Phase 1, and 22 are dropped. `docs/routes.md` has the full list.
 - The largest areas are Kubernetes (about 41,000 lines) and hypervisor migration (about 30,000 lines).
 - The interface is a Next.js app, so Node must keep serving pages until Phase 2 ends, even after it stops serving the API.
 

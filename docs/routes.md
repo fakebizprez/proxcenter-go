@@ -8,7 +8,7 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 - **Phase 1:** the main job works without the closed-source orchestrator.
 - **Phase 3:** the main job needs the orchestrator, so we design our own version.
-- **Drop:** the licensing screens. Demo mode has no routes of its own. It is a check inside other handlers, which is left out when they are ported.
+- **Drop:** the licensing screens and three sets of routes that are fake, unused or obsolete. Demo mode has no routes of its own. It is a check inside other handlers, which is left out when they are ported.
 
 ## How the list was made
 
@@ -22,10 +22,10 @@ A script followed the code from each handler and recorded every database, Proxmo
 | [Settings and system](#settings-and-system) | 55 | 74 | 74 | 0 | 0 |
 | [Licensing](#licensing) | 13 | 15 | 0 | 0 | 15 |
 | [Tenants, virtual datacenters and administration](#tenants-virtual-datacenters-and-administration) | 70 | 108 | 108 | 0 | 0 |
-| [Connections: clusters](#connections-clusters) | 86 | 131 | 126 | 5 | 0 |
+| [Connections: clusters](#connections-clusters) | 86 | 131 | 121 | 5 | 5 |
 | [Connections: nodes](#connections-nodes) | 51 | 77 | 77 | 0 | 0 |
-| [Connections: guests](#connections-guests) | 28 | 32 | 32 | 0 | 0 |
-| [Inventory, dashboard and tasks](#inventory-dashboard-and-tasks) | 67 | 93 | 74 | 19 | 0 |
+| [Connections: guests](#connections-guests) | 28 | 32 | 31 | 0 | 1 |
+| [Inventory, dashboard and tasks](#inventory-dashboard-and-tasks) | 67 | 93 | 73 | 19 | 1 |
 | [Alerts, incidents and compliance](#alerts-incidents-and-compliance) | 39 | 63 | 40 | 23 | 0 |
 | [Firewall and SSH](#firewall-and-ssh) | 31 | 49 | 44 | 5 | 0 |
 | [Backups and templates](#backups-and-templates) | 86 | 107 | 87 | 20 | 0 |
@@ -33,7 +33,7 @@ A script followed the code from each handler and recorded every database, Proxmo
 | [Kubernetes](#kubernetes) | 109 | 153 | 118 | 35 | 0 |
 | [ProxCenter high availability](#proxcenter-high-availability) | 14 | 16 | 0 | 16 | 0 |
 | [Orchestrator](#orchestrator) | 97 | 126 | 3 | 123 | 0 |
-| **Total** | **822** | **1150** | **887** | **248** | **15** |
+| **Total** | **822** | **1150** | **880** | **248** | **22** |
 
 ## Reading the tables
 
@@ -99,19 +99,11 @@ These start with the web process in `src/instrumentation-node.ts`. "One owner" m
 4. **LDAP sign-in.** The settings screens are Phase 1, but signing in needs the orchestrator. LDAP users cannot sign in until Phase 3.
 5. **Checks that depend on the license.** On a single-tenant Community install every new user becomes a super admin (`src/app/api/v1/users/route.ts:262`). The interface also uses `license/features` to show or hide screens. Both need a fixed rule once licensing is dropped.
 6. **Kubernetes import.** It answers 503 unless two orchestrator tables exist, because it counts licensed nodes (`src/lib/k8s/license/nodeUsage.ts:53`). Dropping that count makes it a Phase 1 route.
-7. **Routes with little use.** `monitoring/summary` returns random numbers and invented host names. `connections/[id]/guests/cluster` ignores its connection and looks unused. The high availability group routes use an API that Proxmox VE 9 replaced with rules. I suggest dropping all three.
-8. **Phase 1 routes that wait for Phase 3.** sFlow agent setup, kubectl relay tokens, maintenance windows for availability targets, and Velero backups all work alone, but the feature they serve does not.
+7. **Phase 1 routes that wait for Phase 3.** sFlow agent setup, kubectl relay tokens, maintenance windows for availability targets, and Velero backups all work alone, but the feature they serve does not.
 
-### Security findings in the existing code
+### Security gaps
 
-The plan is to port behavior faithfully. These need a decision on whether to copy or fix them.
-
-- Checks that name no resource pass for a grant on any single object (`src/lib/rbac/index.ts:622`). A person allowed to manage one connection can create new ones (`src/app/api/v1/connections/route.ts:261`).
-- Template deployment checks `vm.create` without the target, and checks `vm.start` only for API tokens (`src/app/api/v1/templates/deploy/route.ts:82`).
-- Migration preflight can install packages on a node as root with only `vm.migrate`, and writes no audit record (`src/app/api/v1/migrations/preflight/route.ts:68`).
-- Deleting storage content does not check who owns a disk or backup, only who uploaded an ISO or import file. Tenants that can write to the same storage may be able to delete each other's data (`src/app/api/v1/connections/[id]/nodes/[node]/storage/[storage]/content/[volid]/route.ts:61`).
-- The virtual datacenter list shows everything in the caller's own tenant when the grant lookup fails. A comment in the code says this is deliberate (`src/app/api/v1/vdcs/route.ts:58`).
-- The Kubernetes provisioning status returns the cluster's admin credentials without an audit record in the handler (`src/app/api/v1/k8s/clusters/provision/[runId]/route.ts:21`).
+Go fixes these instead of copying them. `security-fixes.md` lists each gap, its fix and whether it was confirmed.
 
 ### Traps for the harness and the port
 
@@ -475,11 +467,11 @@ The plan is to port behavior faithfully. These need a decision on whether to cop
 | GET `connections/[id]/ha/auto-ha` | Phase 1 | node.view on the connection; closed to vDC tenants (404) | Reads Connection, settings |  |  |  | Settings live under key auto_ha:{connectionId} in the default tenant. |
 | PUT `connections/[id]/ha/auto-ha` | Phase 1 | node.manage on the connection; closed to vDC tenants (404) | Writes settings |  |  |  | Never loads the connection, so settings can be saved for an id that does not exist. |
 | POST `connections/[id]/ha/auto-ha/sync` | Phase 1 | node.manage on the connection; closed to vDC tenants (404) | Reads Connection, settings | `GET /cluster/ha/resources`<br>`POST /cluster/ha/resources`<br>`GET /cluster/resources` |  |  | Adds guests one by one with a 200 ms pause inside the request, so a large cluster means a long request. |
-| GET `connections/[id]/ha/groups` | Phase 1 | connection.view; closed to vDC tenants (404) | Reads Connection | `GET /cluster/ha/groups` |  |  | HA groups were replaced by HA rules in Proxmox VE 9, the only version targeted. |
-| POST `connections/[id]/ha/groups` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `POST /cluster/ha/groups` |  |  | HA groups were replaced by HA rules in Proxmox VE 9, the only version targeted. |
-| GET `connections/[id]/ha/groups/[groupId]` | Phase 1 | connection.view; closed to vDC tenants (404) | Reads Connection | `GET /cluster/ha/groups/{groupId}` |  |  | HA groups were replaced by HA rules in Proxmox VE 9, the only version targeted. |
-| PUT `connections/[id]/ha/groups/[groupId]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `PUT /cluster/ha/groups/{groupId}` |  |  | HA groups were replaced by HA rules in Proxmox VE 9, the only version targeted. |
-| DELETE `connections/[id]/ha/groups/[groupId]` | Phase 1 | connection.manage; closed to vDC tenants (404) | Reads Connection | `DELETE /cluster/ha/groups/{groupId}` |  |  | HA groups were replaced by HA rules in Proxmox VE 9, the only version targeted. |
+| GET `connections/[id]/ha/groups` | Drop | connection.view; closed to vDC tenants (404) | Reads Connection | `GET /cluster/ha/groups` |  |  | Proxmox VE 9 replaced high availability groups with rules, which the affinity-rules routes cover. |
+| POST `connections/[id]/ha/groups` | Drop | connection.manage; closed to vDC tenants (404) | Reads Connection | `POST /cluster/ha/groups` |  |  | Proxmox VE 9 replaced high availability groups with rules, which the affinity-rules routes cover. |
+| GET `connections/[id]/ha/groups/[groupId]` | Drop | connection.view; closed to vDC tenants (404) | Reads Connection | `GET /cluster/ha/groups/{groupId}` |  |  | Proxmox VE 9 replaced high availability groups with rules, which the affinity-rules routes cover. |
+| PUT `connections/[id]/ha/groups/[groupId]` | Drop | connection.manage; closed to vDC tenants (404) | Reads Connection | `PUT /cluster/ha/groups/{groupId}` |  |  | Proxmox VE 9 replaced high availability groups with rules, which the affinity-rules routes cover. |
+| DELETE `connections/[id]/ha/groups/[groupId]` | Drop | connection.manage; closed to vDC tenants (404) | Reads Connection | `DELETE /cluster/ha/groups/{groupId}` |  |  | Proxmox VE 9 replaced high availability groups with rules, which the affinity-rules routes cover. |
 | GET `connections/[id]/log-collection` | Phase 3 | connection.view on a PVE connection; closed to vDC tenants (404) | Reads Connection |  |  | Required<br>`GET /logfwd/{connectionId}` | Relays to the orchestrator, which installs and tracks the firewall log forwarders; 503 without it. |
 | PUT `connections/[id]/log-collection` | Phase 3 | connection.manage on a PVE connection; closed to vDC tenants (404) | Reads Connection |  |  | Required<br>`PUT /logfwd/{connectionId}` | Relays to the orchestrator, which installs and tracks the firewall log forwarders; 503 without it. |
 | POST `connections/[id]/log-collection/check` | Phase 3 | connection.manage on a PVE connection; closed to vDC tenants (404) | Reads Connection |  |  | Required<br>`POST /logfwd/{connectionId}/check` | Relays to the orchestrator, which installs and tracks the firewall log forwarders; 503 without it. |
@@ -648,7 +640,7 @@ The plan is to port behavior faithfully. These need a decision on whether to cop
 | POST `connections/[id]/guests/[type]/[node]/[vmid]/template` | Phase 1 | vm.config.hardware on the VM; vDC tenants only on guests in their own vDC | Reads Connection | `GET /cluster/resources?type=vm`<br>`POST /nodes/{node}/{type}/{vmid}/template` |  |  |  |
 | GET `connections/[id]/guests/[type]/[node]/[vmid]/unlock` | Phase 1 | vm.view on the VM; vDC tenants only on guests in their own vDC | Reads Connection | `GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/{type}/{vmid}/config` |  |  |  |
 | POST `connections/[id]/guests/[type]/[node]/[vmid]/unlock` | Phase 1 | vm.config.hardware on the VM; vDC tenants only on guests in their own vDC | Reads Connection, ManagedHost<br>Writes ssh_host_keys | `GET /cluster/resources?type=vm`<br>`GET /nodes/{nodeName}/network`<br>`GET /nodes/{node}/{type}/{vmid}/config` | `guest.unlock: sudo pct unlock {safeVmid}`<br>`guest.unlock: sudo qm unlock {safeVmid}` | Optional |  |
-| GET `connections/[id]/guests/cluster` | Phase 1 | vm.view on the connection; provider and MSP tenants only |  | `GET /cluster/resources`<br>`GET /cluster/status` |  |  | Ignores the connection id for its data: it reads the single cluster set in PVE_BASE_URL and PVE_API_TOKEN. Looks like dead legacy code. |
+| GET `connections/[id]/guests/cluster` | Drop | vm.view on the connection; provider and MSP tenants only |  | `GET /cluster/resources`<br>`GET /cluster/status` |  |  | It ignores the connection it is given, and nothing in the interface calls it. |
 | POST `connections/[id]/guests/trends` | Phase 1 | vm.view on the connection; vDC tenants see only guests in their own vDC | Reads Connection | `GET /cluster/resources?type=vm`<br>`GET /nodes/{node}/{type}/{vmid}/rrddata?timeframe=day&cf=AVERAGE`<br>`GET /nodes/{node}/{type}/{vmid}/rrddata?timeframe={timeframe}&cf=AVERAGE`<br>`GET /nodes/{node}/{type}/{vmid}/status/current` |  |  |  |
 
 ## Inventory, dashboard and tasks
@@ -719,7 +711,7 @@ The plan is to port behavior faithfully. These need a decision on whether to cop
 | GET `inventory/events` | Phase 1 | vm.view; events limited to the caller's connections, scope and vDC pools | Reads Connection, settings<br>Writes ManagedHost | `POST /cluster/ha/resources`<br>`GET /cluster/resources`<br>`GET /cluster/status`<br>`GET /nodes`<br>`GET /nodes/{nodeName}/network` |  |  | Server-sent events; subscribing starts the shared poller, and automatic HA enrolment (POST /cluster/ha/resources) runs only while someone is connected. |
 | POST `inventory/poll` | Phase 1 | connection.view | Reads Connection, settings<br>Writes ManagedHost | `POST /cluster/ha/resources`<br>`GET /cluster/resources`<br>`GET /cluster/status`<br>`GET /nodes`<br>`GET /nodes/{nodeName}/network` |  |  | Polls every PVE connection of the installation, and does nothing when nobody is subscribed to the event stream. |
 | GET `inventory/stream` | Phase 1 | vm.view; results limited to the caller's scope and vDC | Reads Connection, vdcs | `GET /cluster/ceph/status`<br>`GET /cluster/ha/resources`<br>`GET /cluster/resources?type=node`<br>`GET /cluster/resources?type=storage`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes`<br>`GET /nodes/{node}/network`<br>`GET /nodes/{node}/status`<br>and 8 more |  |  | Server-sent events; concurrent readers of a tenant share one fetch. Session only: it judges visibility on the user id, not on API tokens. |
-| GET `monitoring/summary` | Phase 1 | connection.view |  |  |  |  | Returns random made-up numbers and invented host names, never real data; consider not porting it. |
+| GET `monitoring/summary` | Drop | connection.view |  |  |  |  | It returns random numbers and invented host names. |
 | GET `resources/forecast-insights` | Phase 1 | connection.view; own tenant's connections, not narrowed to the caller's scope | Reads Connection, ManagedHost, settings<br>Writes datacenters, health_score_history, ssh_host_keys | `GET /cluster/resources?type=storage`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes`<br>`GET /nodes/{nodeName}/network`<br>`GET /nodes/{node}/rrddata?timeframe=month&cf=AVERAGE`<br>`GET /nodes/{node}/rrddata?timeframe=year&cf=AVERAGE`<br>`GET /nodes/{node}/storage/{storage}/rrddata?timeframe=year&cf=AVERAGE` | `node.power: sudo grep -H . /proc/uptime /sys/class/powercap/intel-rapl:*/name /sys/class/powercap/intel-rapl:*/energy_uj /sys/class/powercap/intel...` | Optional | Can write a health_score_history snapshot and a default datacenter row. Node power is read over SSH, so the orchestrator is only a possible transport. The text comes from the AI provider.<br>License gate: ai_insights, green_metrics.<br>Also calls: AI provider. |
 | GET `resources/optimization-plan` | Phase 1 | connection.view; own tenant's connections, not narrowed to the caller's scope | Reads Connection, ManagedHost, settings<br>Writes datacenters, health_score_history, ssh_host_keys | `GET /cluster/resources?type=storage`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes`<br>`GET /nodes/{nodeName}/network`<br>`GET /nodes/{node}/rrddata?timeframe=month&cf=AVERAGE`<br>`GET /nodes/{node}/rrddata?timeframe=year&cf=AVERAGE`<br>`GET /nodes/{node}/storage/{storage}/rrddata?timeframe=year&cf=AVERAGE` | `node.power: sudo grep -H . /proc/uptime /sys/class/powercap/intel-rapl:*/name /sys/class/powercap/intel-rapl:*/energy_uj /sys/class/powercap/intel...` | Optional | Can write a health_score_history snapshot and a default datacenter row. Node power is read over SSH, so the orchestrator is only a possible transport. The text comes from the AI provider.<br>License gate: ai_insights, green_metrics.<br>Also calls: AI provider. |
 | GET `resources/overview` | Phase 1 | connection.view; own tenant's connections, not narrowed to the caller's scope | Reads Connection, ManagedHost, settings<br>Writes datacenters, health_score_history, ssh_host_keys | `GET /cluster/resources?type=storage`<br>`GET /cluster/resources?type=vm`<br>`GET /nodes`<br>`GET /nodes/{nodeName}/network`<br>`GET /nodes/{node}/rrddata?timeframe=month&cf=AVERAGE`<br>`GET /nodes/{node}/rrddata?timeframe=year&cf=AVERAGE`<br>`GET /nodes/{node}/storage/{storage}/rrddata?timeframe=year&cf=AVERAGE` | `node.power: sudo grep -H . /proc/uptime /sys/class/powercap/intel-rapl:*/name /sys/class/powercap/intel-rapl:*/energy_uj /sys/class/powercap/intel...` | Optional | Can write a health_score_history snapshot and a default datacenter row. Node power is read over SSH, so the orchestrator is only a possible transport. |

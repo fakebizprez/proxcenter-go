@@ -29,7 +29,7 @@ Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `gol
 ## Rules for the rewrite
 
 - Go sits in front and passes everything it does not handle to Node, including WebSockets and live streams.
-- Port behavior faithfully, oddities included. Write down why any difference is intended.
+- Port behavior faithfully, oddities included. Write down why any difference is intended. The exception is the security gaps in `docs/security-fixes.md`, which Go must fix.
 - Record Node's behavior in the harness before porting a route. Switch the route to Go and delete the Node version in the same change.
 - Never weaken, skip or delete a comparison test. Harness changes are reviewed separately.
 - Never send the same change to Node and Go against one cluster, because a VM action could run twice.
