@@ -80,17 +80,23 @@ func ViewOf(c *api.Call) (v View, err error) {
 	return v, err
 }
 
+func (g Guest) pool() string {
+	if g.Pool == nil {
+		return ""
+	}
+	return *g.Pool
+}
+
+// has reports whether the caller's tenant has a guest.
+func (v View) has(g Guest) bool {
+	scope, masked := v.infra.Mask()
+	return !masked || scope.On(g.Connection).ShowsGuest(g.Node, g.pool())
+}
+
 // May reports whether the caller holds a permission on a guest that their tenant
 // has. An API token is never told about one, as in Node.
 func (v View) May(permission string, g Guest) bool {
-	pool := ""
-	if g.Pool != nil {
-		pool = *g.Pool
-	}
-	if scope, masked := v.infra.Mask(); masked && !scope.On(g.Connection).ShowsGuest(g.Node, pool) {
-		return false
-	}
-	return tenant.CanGuest(v.grants, permission, g.Connection, g.Node, tenant.Row{"type": g.Type, "vmid": g.id(), "tags": g.Tags, "pool": pool})
+	return v.has(g) && tenant.CanGuest(v.grants, permission, g.Connection, g.Node, tenant.Row{"type": g.Type, "vmid": g.id(), "tags": g.Tags, "pool": g.pool()})
 }
 
 // memory keeps what the pages of a cluster ask for again and again.
@@ -117,6 +123,17 @@ func read(ctx context.Context, k *api.Kit, connection, path string) ([]tenant.Ro
 	return proxmox.Get[[]tenant.Row](ctx, k.Proxmox, conn, path)
 }
 
+// guestOf reads a row of the list of guests. ok is false when it is not one.
+func guestOf(conn Connection, r tenant.Row) (g Guest, ok bool) {
+	g = Guest{Connection: conn.ID, ConnectionName: conn.Name, Name: loose.Text(r["name"]), Node: loose.Text(r["node"]), Type: loose.Text(r["type"]), Status: loose.Text(r["status"]), Tags: tenant.Tags(r["tags"])}
+	n, _ := loose.Numeric(r["vmid"])
+	g.VMID = int(n)
+	if pool := loose.Text(r["pool"]); pool != "" {
+		g.Pool = &pool
+	}
+	return g, g.VMID != 0 && g.Node != "" && (g.Type == "qemu" || g.Type == "lxc")
+}
+
 // guestsOf returns the guests of a connection without the templates, which never
 // run a node. ok is false when it does not answer.
 func guestsOf(ctx context.Context, k *api.Kit, conn Connection) (all []Guest, ok bool) {
@@ -133,15 +150,9 @@ func guestsOf(ctx context.Context, k *api.Kit, conn Connection) (all []Guest, ok
 	}
 	all = []Guest{}
 	for _, r := range rows {
-		g := Guest{Connection: conn.ID, ConnectionName: conn.Name, Name: loose.Text(r["name"]), Node: loose.Text(r["node"]), Type: loose.Text(r["type"]), Status: loose.Text(r["status"]), Tags: tenant.Tags(r["tags"])}
-		n, _ := loose.Numeric(r["vmid"])
-		if g.VMID = int(n); g.VMID == 0 || g.Node == "" || r["template"] == 1.0 || g.Type != "qemu" && g.Type != "lxc" {
-			continue
+		if g, ok := guestOf(conn, r); ok && r["template"] != 1.0 {
+			all = append(all, g)
 		}
-		if pool := loose.Text(r["pool"]); pool != "" {
-			g.Pool = &pool
-		}
-		all = append(all, g)
 	}
 	m.guests.Put(conn.ID+":", all, time.Minute)
 	return all, true
