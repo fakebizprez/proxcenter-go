@@ -510,6 +510,7 @@ func (s *Side) send(t testing.TB, step Step) obj {
 					continue
 				}
 			}
+			value = rateLimit(name, value)
 			headers[name] = value
 		}
 	}
@@ -541,6 +542,20 @@ func (s *Side) send(t testing.TB, step Step) obj {
 		out["body"] = s.mask.value(decoded, true)
 	}
 	return out
+}
+
+// rateLimit hides what is left of the current minute, and how many calls of a
+// token fell in it.
+func rateLimit(name, value string) string {
+	n, err := strconv.Atoi(value)
+	switch {
+	case err != nil:
+	case name == "Ratelimit-Reset" && n >= 0 && n <= 60:
+		return "<seconds left of a minute>"
+	case name == "Ratelimit-Remaining" && n > 0:
+		return "<some left>"
+	}
+	return value
 }
 
 // vary leaves out what Next.js adds for its own pages and for compression.
