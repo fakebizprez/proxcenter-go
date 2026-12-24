@@ -46,6 +46,7 @@ type Kit struct {
 	SSHNodes *nodessh.Resolver
 	Sessions *session.Sessions
 	Getenv   func(string) string
+	Version  string // of the server
 
 	front   *gateway.Gateway
 	shared  sync.Map // by type, see Shared
@@ -95,7 +96,7 @@ type Config struct {
 // New joins the shared parts.
 func New(c Config) (*Kit, error) {
 	k := &Kit{
-		DB: c.DB, Log: c.Log, Keys: c.Keys, Sessions: c.Sessions, Getenv: c.Getenv, front: c.Front,
+		DB: c.DB, Log: c.Log, Keys: c.Keys, Sessions: c.Sessions, Getenv: c.Getenv, Version: c.Version, front: c.Front,
 		Audit:   audit.New(c.DB, c.Log),
 		Tenants: tenant.New(c.DB),
 		Proxmox: proxmox.New(c.DB, c.Log, proxmox.TimeoutsFromEnv(c.Getenv, c.Log)),

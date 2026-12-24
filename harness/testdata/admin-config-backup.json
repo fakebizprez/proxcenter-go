@@ -1,0 +1,2516 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "export as a visitor"
+ },
+ {
+  "body": {
+   "error": "Forbidden"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "passphrase": "[redacted]"
+       },
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "Forbidden",
+      "id": "<nanoid 1 of \"export without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "export without the permission"
+ },
+ {
+  "body": {
+   "error": "Forbidden"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "passphrase": "[redacted]"
+       },
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "Forbidden",
+      "id": "<nanoid 1 of \"export as an administrator who is not a super admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "export as an administrator who is not a super admin"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "passphrase": "[redacted]"
+       },
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"export as a super admin of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "export as a super admin of another tenant"
+ },
+ {
+  "body": {
+   "code": "passphrase-too-short",
+   "error": "passphrase-too-short"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "passphrase": "[redacted]"
+       },
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "passphrase-too-short",
+      "id": "<nanoid 1 of \"export with a short passphrase\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "export with a short passphrase"
+ },
+ {
+  "body": {
+   "code": "passphrase-too-short",
+   "error": "passphrase-too-short"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {},
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "passphrase-too-short",
+      "id": "<nanoid 1 of \"export without a passphrase\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "export without a passphrase"
+ },
+ {
+  "body": {
+   "code": "passphrase-too-short",
+   "error": "passphrase-too-short"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "passphrase": "[redacted]"
+       },
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "passphrase-too-short",
+      "id": "<nanoid 1 of \"export with a number for a passphrase\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "export with a number for a passphrase"
+ },
+ {
+  "body": {
+   "code": "passphrase-too-short",
+   "error": "passphrase-too-short"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "passphrase-too-short",
+      "id": "<nanoid 1 of \"export broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "export broken JSON"
+ },
+ {
+  "body": {
+   "code": "passphrase-too-short",
+   "error": "passphrase-too-short"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": null,
+       "route": "/api/v1/admin/config-backup/export"
+      },
+      "error_message": "passphrase-too-short",
+      "id": "<nanoid 1 of \"export null\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "export null"
+ },
+ {
+  "body": {
+   "appVersion": "1.6.0",
+   "cipher": "aes-256-gcm",
+   "createdAt": "<time, 3 decimals, zone \"Z\">",
+   "data": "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",
+   "format": "proxcenter-config-backup",
+   "iv": "AP+gcIMLfln4JaaF",
+   "kdf": {
+    "N": 32768,
+    "name": "scrypt",
+    "p": 1,
+    "r": 8,
+    "salt": "88DjsYnEJqUbZcltnzhHGQ=="
+   },
+   "tag": "PlMAVO4ggT7vXmDdSMMUWg==",
+   "version": 1
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "export",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "migration": "<nanoid 1 of \"export\">",
+       "rows": 441,
+       "secrets": 4,
+       "tables": 57
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"export\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "configuration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Cache-Control": "no-store",
+   "Content-Disposition": "attachment; filename=\"proxcenter-config-20261224-192718.json\"",
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "export"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "export without a database"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "inspect as a visitor"
+ },
+ {
+  "body": {
+   "error": "Forbidden"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "inspect without the permission"
+ },
+ {
+  "body": {
+   "error": "Forbidden"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "inspect as an administrator who is not a super admin"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "inspect as a super admin of another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "appVersion": "1.5.9",
+    "compatibility": "same",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "migration": "<nanoid 1 of \"export\">",
+    "sections": [
+     {
+      "key": "connections",
+      "rows": 2
+     },
+     {
+      "key": "tenants",
+      "rows": 0
+     },
+     {
+      "key": "access",
+      "rows": 1
+     },
+     {
+      "key": "catalog",
+      "rows": 0
+     },
+     {
+      "key": "monitoring",
+      "rows": 0
+     },
+     {
+      "key": "automation",
+      "rows": 0
+     },
+     {
+      "key": "general",
+      "rows": 0
+     }
+    ],
+    "unknownTables": [
+     "audit_logs",
+     "future",
+     "Zebra"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "inspect"
+ },
+ {
+  "body": {
+   "data": {
+    "appVersion": "1.5.9",
+    "compatibility": "older",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "migration": "20260101000000_first",
+    "sections": [
+     {
+      "key": "connections",
+      "rows": 0
+     },
+     {
+      "key": "tenants",
+      "rows": 0
+     },
+     {
+      "key": "access",
+      "rows": 0
+     },
+     {
+      "key": "catalog",
+      "rows": 0
+     },
+     {
+      "key": "monitoring",
+      "rows": 0
+     },
+     {
+      "key": "automation",
+      "rows": 0
+     },
+     {
+      "key": "general",
+      "rows": 0
+     }
+    ],
+    "unknownTables": []
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "inspect an old one"
+ },
+ {
+  "body": {
+   "data": {
+    "appVersion": "1.5.9",
+    "compatibility": "newer",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "migration": "20270101000000_x",
+    "sections": [
+     {
+      "key": "connections",
+      "rows": 0
+     },
+     {
+      "key": "tenants",
+      "rows": 0
+     },
+     {
+      "key": "access",
+      "rows": 0
+     },
+     {
+      "key": "catalog",
+      "rows": 0
+     },
+     {
+      "key": "monitoring",
+      "rows": 0
+     },
+     {
+      "key": "automation",
+      "rows": 0
+     },
+     {
+      "key": "general",
+      "rows": 0
+     }
+    ],
+    "unknownTables": []
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "inspect a new one"
+ },
+ {
+  "body": {
+   "data": {
+    "appVersion": "1.5.9",
+    "compatibility": "unknown",
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "migration": null,
+    "sections": [
+     {
+      "key": "connections",
+      "rows": 0
+     },
+     {
+      "key": "tenants",
+      "rows": 0
+     },
+     {
+      "key": "access",
+      "rows": 0
+     },
+     {
+      "key": "catalog",
+      "rows": 0
+     },
+     {
+      "key": "monitoring",
+      "rows": 0
+     },
+     {
+      "key": "automation",
+      "rows": 0
+     },
+     {
+      "key": "general",
+      "rows": 0
+     }
+    ],
+    "unknownTables": []
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "inspect one that does not tell"
+ },
+ {
+  "body": {
+   "code": "missing-file",
+   "error": "missing-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect what is no form"
+ },
+ {
+  "body": {
+   "code": "missing-file",
+   "error": "missing-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect without a file"
+ },
+ {
+  "body": {
+   "code": "missing-file",
+   "error": "missing-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect an empty file"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect without a passphrase"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect with an empty passphrase"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect with a wrong passphrase"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect a text"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect null"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect another format"
+ },
+ {
+  "body": {
+   "code": "unsupported-version",
+   "error": "unsupported-version"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect another version"
+ },
+ {
+  "body": {
+   "code": "unsupported-version",
+   "error": "unsupported-version"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect a text for a version"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one without a key"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect another way to make a key"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one that takes a lot of memory"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with large blocks"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with many rounds"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with half a number"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "inspect one with an odd number"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with other salt"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with a short tag"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one without an iv"
+ },
+ {
+  "body": {
+   "code": "wrong-passphrase",
+   "error": "wrong-passphrase"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one that was cut"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one with a number for data"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect what is not JSON inside"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect one without tables"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect a list of tables"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect a table that is no list"
+ },
+ {
+  "body": {
+   "code": "invalid-file",
+   "error": "invalid-file"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "inspect a row that is no object"
+ }
+]
