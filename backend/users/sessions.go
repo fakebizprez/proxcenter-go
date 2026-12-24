@@ -133,8 +133,8 @@ func done(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"ok": true}})
 }
 
-// revokeSession ends one session. As in Node, the user keeps personal kubectl
-// access, which belongs to the user and not to a session.
+// revokeSession ends one session and takes away personal kubectl access, which
+// whoever used the session may have copied. Node leaves that access.
 func revokeSession(c *api.Call) error {
 	if err := superAdmin(c); err != nil {
 		return err
@@ -148,6 +148,9 @@ func revokeSession(c *api.Call) error {
 		}
 		if err != nil {
 			return fmt.Errorf("revoke a session: %w", err)
+		}
+		if err := kubectl.Lock(c.Context(), tx, user, "sessions revoked"); err != nil {
+			return err
 		}
 		_, err = c.Audit.RecordTx(c.Context(), tx, audit.Entry{
 			Action: "session_revoked_single", Category: "auth", ResourceType: "user", ResourceID: user, ResourceName: email, Details: map[string]any{"by": "admin"},

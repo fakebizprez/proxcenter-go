@@ -31,6 +31,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/kubectl"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -301,12 +302,24 @@ func (s *Store) Update(ctx context.Context, id string, c Change) (Tenant, error)
 }
 
 // signOut ends the sessions of the users whose default tenant this is, which
-// is where their sessions run. Enabling the tenant again does not revive them.
+// is where their sessions run, and takes away their personal kubectl access,
+// which Node leaves. Enabling the tenant again does not revive them.
 func signOut(ctx context.Context, tx pgx.Tx, tenantID string) error {
-	_, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = $2
-		WHERE revoked_at IS NULL AND user_id IN (SELECT user_id FROM user_tenants WHERE tenant_id = $1 AND is_default)`, tenantID, now())
+	rows, err := tx.Query(ctx, `SELECT user_id FROM user_tenants WHERE tenant_id = $1 AND is_default ORDER BY 1`, tenantID)
 	if err != nil {
 		return fmt.Errorf("sign out the users of a tenant: %w", err)
+	}
+	users, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("sign out the users of a tenant: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = $2 WHERE revoked_at IS NULL AND user_id = ANY($1)`, users, now()); err != nil {
+		return fmt.Errorf("sign out the users of a tenant: %w", err)
+	}
+	for _, user := range users {
+		if err := kubectl.Lock(ctx, tx, user, "tenant disabled"); err != nil {
+			return err
+		}
 	}
 	return nil
 }
