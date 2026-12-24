@@ -6,10 +6,7 @@
 
 import { Agent, setGlobalDispatcher } from 'undici'
 
-import { startUserAccessSweeper } from '@/lib/k8s/userAccess/sweeper'
-import { startRelayRetentionSweeper } from '@/lib/k8s/relay/retention'
 import { prisma } from '@/lib/db/prisma'
-import { getTrustedProxies } from '@/lib/net/clientIp'
 import { startBatchPump } from '@/lib/migration/batch-scheduler'
 import { resolveInstanceId, sweepOrphanedMigrationJobs } from '@/lib/migration/orphan-sweep'
 import { cleanupOrphanedWarmSources } from '@/lib/migration/warm/orphan-cleanup'
@@ -22,8 +19,6 @@ export async function registerNode(): Promise<void> {
   // behind every `request()` without an explicit one stays on h1; the explicit
   // Agents in lib/ pin `allowH2: false` themselves (see lib/http/insecure-fetch.ts).
   setGlobalDispatcher(new Agent({ allowH2: false }))
-
-  globalThis.__proxcenterTrustedProxies = getTrustedProxies
 
   if (process.env.DEMO_MODE === 'true') return
 
@@ -50,23 +45,6 @@ export async function registerNode(): Promise<void> {
     // Boot must never depend on the sweep: the rows stay non-terminal and the
     // next boot retries.
     console.error('[startup] orphaned migration sweep failed (non-fatal):', err)
-  }
-
-  try {
-    // Keeps the personal kubectl accesses in step with the rights of their
-    // users (an assignment that expires, an SSO sync, a token past its
-    // lifetime). One empty read per pass when nobody holds an access.
-    startUserAccessSweeper()
-  } catch (err) {
-    console.error('[startup] Kubernetes user access sweeper failed to start (non-fatal):', err)
-  }
-
-  try {
-    // The kubectl relay's ended sessions kept as long as each cluster says.
-    // One replica purges, under a lease.
-    startRelayRetentionSweeper()
-  } catch (err) {
-    console.error('[startup] kubectl relay retention sweeper failed to start (non-fatal):', err)
   }
 
   try {

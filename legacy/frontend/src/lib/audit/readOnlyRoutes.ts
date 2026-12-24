@@ -4,17 +4,10 @@
 // Every other mutating route must be wrapped; routeCoverage.test.ts enforces it.
 // Keys are route directories relative to src/app/api.
 export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
-  'internal/console-sessions/check': 'The WebSocket proxy asks whether the open consoles may stay open; changes nothing, and a console closed for its rights is audited inside under its opener',
-  'internal/k8s-exec/closed': 'The WebSocket proxy reports the end of a pod terminal; the route itself writes the closing audit row under the opener',
-  'internal/k8s-relay/authorize': 'The kubectl relay of start.js trades a relay token for the identity the orchestrator acts under; refused known tokens are audited inside, the calls by the orchestrator',
-  'internal/k8s-exec/consume': 'One-time pod terminal ticket redeemed by the WebSocket proxy; opening the terminal is audited',
   'v1/auth/ldap/diagnose': 'LDAP diagnostics, read-only',
   'v1/auth/ldap/test': 'LDAP connectivity test',
-  'v1/k8s/backup-targets/test': 'Read-only check of an S3 target (one ListObjectsV2), nothing is saved or written',
   'v1/backups/restore-drills/preflight': 'Preflight checks, read-only',
   'v1/k8s/clusters/[id]/helm/chart/inspect': 'Reads a chart from Artifact Hub, changes nothing',
-  'v1/k8s/clusters/[id]/shells': 'Probes which pod containers have a shell (sh -c "exit 0" once per image) to offer the terminal only where it opens; same right as the terminal, changes nothing, opening a terminal is audited',
-  'v1/k8s/clusters/validate': 'Parses a kubeconfig and tests the connection to the cluster, stores nothing',
   'v1/k8s/clusters/[id]/metrics/source/test': 'Tries the Prometheus source typed in the metrics Source window, stores nothing',
   'v1/connections/[id]/log-collection/preflight': 'Log forwarder preflight of each node, read-only',
   'v1/connections/[id]/log-collection/check': 'Compares the log forwarder of each node with what was installed, changes nothing on the nodes',

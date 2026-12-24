@@ -5,10 +5,10 @@
   "private": true,
   "scripts": {
     "predev": "prisma generate && node scripts/ensure-internal-token.js",
-    "dev": "concurrently \"next dev --turbopack\" \"node ws-proxy.js\"",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "prestart": "node scripts/ensure-internal-token.js",
-    "start": "concurrently \"next start\" \"node ws-proxy.js\"",
+    "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:css": "stylelint \"src/**/*.{css,js,jsx,ts,tsx}\"",

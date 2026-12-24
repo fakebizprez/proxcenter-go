@@ -62,7 +62,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | High availability writes do not validate the service id, and treat any failed read as "does not exist". | `app/api/v1/connections/[id]/ha/[sid]/route.ts:79` | Validate the id, and create only after a real "not found". Done in `backend/ha`. | No |
 | Deleting a connection skips the check for linked features when the orchestrator does not answer. | `lib/connections/connectionUsage.ts:29` | Rule 2. Done in `backend/connections` for links in the database. Links only the orchestrator knows wait for Phase 3. | No |
 | For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. Done in `backend/hypervisors`. | No |
-| Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. | No |
+| Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. Done in `backend/k8spods`, `backend/k8sobjects` and `backend/k8sclusters`. | No |
 
 ## Found while porting
 
@@ -151,6 +151,11 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A private key in the certificate field of an upload was stored in the clear. | Closed in `backend/certs`: certificates are written again before they are stored. |
 | The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
 | A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
+| Reading the kubectl accesses of a cluster deleted accounts in it with only `k8s.view`. | Closed in `backend/k8saccess`: a background job does it. |
+| The regular check of kubectl accounts emptied a namespace called `proxcenter-users` that someone else had made. | Closed in `backend/k8saccess`: it leaves that namespace alone. |
+| Whoever had the id of a pod terminal could connect to it. | Closed in `backend/k8spods`: only the web session that asked for it can, and its rights are checked again. |
+| The list of a registry could send its credentials to another server. | Closed in `backend/k8sregistry`. |
+| A line break in the secret of a backup target got into the credentials file of Velero. | Closed in `backend/k8stargets`. |
 
 ## Phase 3
 
