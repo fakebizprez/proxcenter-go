@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"time"
@@ -45,10 +46,15 @@ type Page struct {
 // Host is what the app needs from the program around it.
 type Host struct {
 	Vault Vault
-	// OpenPage shows a page of the web interface in its own window, and
-	// ClosePages closes them, as the user signs out.
-	OpenPage   func(Page) error
-	ClosePages func()
+	// OpenPage shows a page of the web interface in its own window.
+	OpenPage func(Page) error
+	// OpenShell shows a shell in its own window, and closes it with that.
+	OpenShell func(title string, shell io.ReadWriteCloser) error
+	// OpenScreen shows the screen of a guest in its own window. connect opens a
+	// connection that speaks VNC, with its password.
+	OpenScreen func(title string, connect func(context.Context) (io.ReadWriteCloser, string, error)) error
+	// CloseWindows closes all of these, as the user signs out.
+	CloseWindows func()
 	// Go starts background work.
 	Go func(func())
 }
@@ -78,6 +84,7 @@ type App struct {
 
 	page      *ui.Signal[string]
 	search    *ui.Signal[string]
+	opened    *ui.Signal[[2]string] // the guest whose details show, or none
 	inventory *ui.Signal[*client.Inventory]
 	read      *ui.Signal[time.Time] // when the inventory was read
 	stale     *ui.Signal[string]    // why it is old, or ""
@@ -104,7 +111,7 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
-		page: ui.NewSignal("overview"), search: ui.NewSignal(""), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		page: ui.NewSignal("overview"), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -270,11 +277,12 @@ func (a *App) save(cookies []*client.Cookie) {
 // leave goes back to the sign-in page. The session is over or given up.
 func (a *App) leave(why string) {
 	a.Close()
-	a.host.ClosePages()
+	a.host.CloseWindows()
 	a.user.Set(client.User{})
 	a.inventory.Set(nil)
 	a.stale.Set("")
 	a.search.Set("")
+	a.opened.Set([2]string{})
 	a.page.Set("overview")
 	a.save(nil)
 	a.problem.Set(why)
@@ -298,6 +306,8 @@ func (a *App) otherServer() {
 	a.needCode.Set(false)
 	a.stage.Set(Server)
 }
+
+const sessionOver = "Your session has ended. Sign in again."
 
 const readEvery = 30 * time.Second
 
@@ -338,7 +348,7 @@ func (a *App) refresh(fresh bool) {
 		case live.Err() != nil: // of a sign-in that is over
 			a.refresh(false)
 		case client.SignedOut(err):
-			a.leave("Your session has ended. Sign in again.")
+			a.leave(sessionOver)
 		case err != nil:
 			a.stale.Set("The server does not answer: " + err.Error())
 		case got != nil:
@@ -351,21 +361,13 @@ func (a *App) refresh(fresh bool) {
 
 // power starts or stops a guest.
 func (a *App) power(r Row, action string) {
-	c := a.client
-	a.work(func(ctx context.Context) error {
-		if err := c.Power(ctx, r.Cluster, r.Guest, action); err != nil {
+	a.change(r.Name+" "+said[action], func(ctx context.Context, c *client.Client) error {
+		if err := c.Power(ctx, r.ref(), action); err != nil {
 			return err
 		}
 		_ = c.Look(ctx) // only makes the change show sooner
 		return nil
-	}, func(err error) {
-		if err != nil {
-			a.notify(r.Name + ": " + err.Error())
-			return
-		}
-		a.notify(r.Name + ": " + said[action])
-		a.refresh(false)
-	})
+	}, func() { a.refresh(false) })
 }
 
 var said = map[string]string{
@@ -380,6 +382,10 @@ type Row struct {
 
 // key names a row in the whole inventory.
 func (r Row) key() [2]string { return [2]string{r.Cluster, r.Kind + "/" + itoa(r.VMID)} }
+
+func (r Row) ref() client.Ref {
+	return client.Ref{Cluster: r.Cluster, Kind: r.Kind, Node: r.Node, VMID: r.VMID}
+}
 
 func guestsOf(inv *client.Inventory) (out []Row) {
 	if inv == nil {

@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"image/png"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -12,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
-	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 const password = "correct-horse-9"
@@ -35,13 +37,17 @@ type window struct {
 	*ui.Tester
 	t      *testing.T
 	opened []string
+	shell  chan io.ReadWriteCloser
 	app    *App
 }
 
 func open(t *testing.T, vault Vault) *window {
 	t.Helper()
-	w := &window{t: t}
-	w.app = New(Host{Vault: vault, ClosePages: func() { w.opened = nil }, OpenPage: func(p Page) error {
+	w := &window{t: t, shell: make(chan io.ReadWriteCloser, 1)}
+	w.app = New(Host{Vault: vault, CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
+		w.shell <- shell
+		return nil
+	}, OpenPage: func(p Page) error {
 		if len(p.Cookies) == 0 || p.Fingerprint == "" {
 			return errors.New("the page would not sign in")
 		}
@@ -95,10 +101,7 @@ func (w *window) picture(name string) {
 }
 
 func TestApp(t *testing.T) {
-	server, pve, vault := servertest.Start(t), harness.NewPVE(t), &keeper{}
-	for _, action := range []string{"shutdown", "stop"} {
-		pve.Answer("POST /nodes/pve1/qemu/100/status/"+action, "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qm"+action+":100:root@pam!harness:")
-	}
+	server, pve, vault := servertest.Start(t), servertest.NewCluster(t), &keeper{}
 	w := open(t, vault)
 	w.until("Connect to ProxCenter", true)
 	w.picture("server")
@@ -124,8 +127,7 @@ func TestApp(t *testing.T) {
 		t.Error("the password was kept")
 	}
 
-	_, err := client.Send[any](t.Context(), w.app.client, http.MethodPost, "/api/v1/connections",
-		map[string]any{"name": "lab", "type": "pve", "baseUrl": pve.URL, "insecureTLS": true, "apiToken": harness.PVEToken})
+	_, err := client.Send[any](t.Context(), w.app.client, http.MethodPost, "/api/v1/connections", pve.Connection())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,10 +156,48 @@ func TestApp(t *testing.T) {
 	w.click("Shut down")
 	w.until("Its system is asked to shut down.", true)
 	w.click("Go on")
-	w.until("web: is shutting down", true)
+	w.until("web is shutting down", true)
 	if sent := changes(); len(sent) != 1 || !strings.Contains(sent[0], "/nodes/pve1/qemu/100/status/shutdown") {
 		t.Errorf("sent %q", sent)
 	}
+
+	// The details of a guest.
+	w.click("web")
+	w.click("Details")
+	w.until("cores", true)
+	w.picture("config")
+	w.click("Snapshots")
+	w.until("before the update", true)
+	w.click("Take a snapshot")
+	w.click("Name")
+	w.Type("now")
+	w.picture("take")
+	w.click("Take it")
+	w.until("The snapshot has started", true)
+	if sent := changes(); len(sent) != 1 || !strings.Contains(sent[0], "/nodes/pve1/qemu/100/snapshot") {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("before")
+	w.click("Roll back")
+	w.until("is lost", true)
+	w.picture("rollback")
+	w.click("Go on")
+	w.until("The rollback has started", true)
+	if sent := changes(); len(sent) != 1 || !strings.Contains(sent[0], "/snapshot/before/rollback") {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("Tasks")
+	w.until("qmstart", true)
+	w.picture("tasks")
+	w.click("Back")
+
+	w.click("Storage")
+	w.until("vztmpl", true)
+	w.picture("storage")
+	w.click("Running tasks")
+	w.until("Start VM", true)
+	w.click("Guests")
+	w.until("dns", true)
 
 	w.fill("Search guests", "infra pve2")
 	w.until("web", false)
@@ -167,6 +207,29 @@ func TestApp(t *testing.T) {
 	w.click("Nodes")
 	w.until("pve2", true)
 	w.picture("nodes")
+	pve.Play = func(ctx context.Context, conn *websocket.Conn) {
+		_, _, _ = conn.Read(ctx)
+		_ = conn.Write(ctx, websocket.MessageText, []byte("OK"))
+		_ = conn.Write(ctx, websocket.MessageBinary, []byte("root@pve1:~# "))
+		_, _, _ = conn.Read(ctx)
+	}
+	w.click("pve1")
+	w.click("Shell")
+	var shell io.ReadWriteCloser
+	for end := time.Now().Add(20 * time.Second); shell == nil && time.Now().Before(end); w.Frame() {
+		select {
+		case shell = <-w.shell:
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+	if shell == nil {
+		t.Fatalf("no shell opened, it shows %q", w.Texts())
+	}
+	prompt := make([]byte, 13)
+	if _, err := io.ReadFull(shell, prompt); err != nil || string(prompt) != "root@pve1:~# " {
+		t.Errorf("the shell said %q %v", prompt, err)
+	}
+	_ = shell.Close()
 	w.click("More pages")
 	w.click("Topology")
 	if !slices.Equal(w.opened, []string{server.URL + "/infrastructure/topology"}) {

@@ -39,6 +39,8 @@ var native = []page{
 	{id: "overview", title: "Overview", view: (*App).overview},
 	{id: "guests", title: "Guests", view: (*App).guests},
 	{id: "nodes", title: "Nodes", view: (*App).nodes},
+	{id: "storage", title: "Storage", view: (*App).storage},
+	{id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{id: "backups", title: "Backup servers", view: (*App).backups},
 }
 
@@ -194,6 +196,16 @@ func finds(r Row, search string) bool {
 }
 
 func (a *App) guests() {
+	ui.DynamicOn(a.opened.Get, func(key [2]string) {
+		if r := pick(guestsOf(a.inventory.Peek()), Row.key, key); r != nil {
+			a.guest(*r)
+		} else {
+			a.guestList()
+		}
+	})
+}
+
+func (a *App) guestList() {
 	order := ui.NewSignal(ui.SortOrder{Column: "Name"})
 	chosen := ui.NewSignal([2]string{})
 	shown := ui.NewMemoFunc(func() []Row {
@@ -203,35 +215,27 @@ func (a *App) guests() {
 		return rows
 	}, nil)
 	// The one the buttons act on, as long as it is there and shown.
-	current := ui.NewMemoFunc(func() *Row {
-		key, rows := chosen.Get(), shown.Get()
-		if i := slices.IndexFunc(rows, func(r Row) bool { return r.key() == key }); i >= 0 {
-			return &rows[i]
-		}
-		return nil
-	}, nil)
-	pending := ui.NewSignal(false)
-	var asked struct {
-		row    Row
-		action string
-	}
-	question, detail := ui.NewSignal(""), ui.NewSignal("")
+	current := ui.NewMemoFunc(func() *Row { return pick(shown.Get(), Row.key, chosen.Get()) }, nil)
+	q := questions()
 	do := func(r Row, action string) {
 		if action == client.Start {
 			a.power(r, action)
 			return
 		}
-		asked.row, asked.action = r, action
-		question.Set(verb[action] + " “" + r.Name + "”?")
-		detail.Set(consequence[action])
-		pending.Set(true)
+		q.ask(verb[action]+" “"+r.Name+"”?", consequence[action], func() { a.power(r, action) })
 	}
 
 	a.head("Guests", func() {
 		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
 		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
 	})
+	details := func(r Row) { a.opened.Set(r.key()) }
 	ui.Row().Style(bar).Children(func() {
+		ui.Button("Details").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if r := current.Peek(); r != nil {
+				details(*r)
+			}
+		})
 		for _, action := range []string{client.Start, client.Shutdown, client.Reboot, client.Stop} {
 			ui.Button(verb[action]).Disabled(func() bool { r := current.Get(); return r == nil || !may(*r, action) }).OnClick(func() {
 				if r := current.Peek(); r != nil {
@@ -242,8 +246,9 @@ func (a *App) guests() {
 	})
 	table := ui.Table(shown, Row.key, guestColumns, func(r Row, col int) {
 		ui.Text([...]string{itoa(r.VMID), r.Name, kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
-	}).Sort(order).Select(chosen).RowLabel(func(r Row) string { return r.Name }).Label("Guests")
+	}).Sort(order).Select(chosen).OnActivate(details).RowLabel(func(r Row) string { return r.Name }).Label("Guests")
 	table.CellMenu(func(m *ui.Menu, r Row, _ int) {
+		m.Item("Details").OnClick(func() { details(r) })
 		for _, action := range []string{client.Start, client.Shutdown, client.Reboot, client.Stop, client.Reset} {
 			if may(r, action) {
 				m.Item(verb[action]).OnClick(func() { do(r, action) })
@@ -252,8 +257,6 @@ func (a *App) guests() {
 	})
 	table.Rows.KeepOffset(true) // the order can change with each look
 	table.Style(s.Grow(1))
-	ui.AlertDialog(pending, question, detail, ui.AlertButton{Label: "Cancel"},
-		ui.AlertButton{Label: "Go on", Destructive: true, OnClick: func() { a.power(asked.row, asked.action) }})
 }
 
 var (
@@ -323,6 +326,8 @@ type host struct {
 	cluster, clusterName string
 }
 
+func (h host) key() [2]string { return [2]string{h.cluster, h.Name} }
+
 func (a *App) nodes() {
 	a.head("Nodes", nil)
 	shown := ui.NewMemoFunc(func() (out []host) {
@@ -335,10 +340,19 @@ func (a *App) nodes() {
 		}
 		return out
 	}, nil)
+	chosen := ui.NewSignal([2]string{})
+	current := ui.NewMemoFunc(func() *host { return pick(shown.Get(), host.key, chosen.Get()) }, nil)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Shell").Disabled(func() bool { h := current.Get(); return h == nil || h.Status != "online" }).OnClick(func() {
+			if h := current.Peek(); h != nil {
+				a.openShell(*h)
+			}
+		})
+	})
 	columns := []ui.TableColumn{{Title: "Node", MinWidth: 140}, {Title: "Cluster", Width: 140}, {Title: "Status", Width: 90}, {Title: "CPU", Width: 80, Align: s.End}, {Title: "Memory", Width: 160, Align: s.End}, {Title: "Guests", Width: 80, Align: s.End}, {Title: "Up", Width: 90, Align: s.End}}
-	ui.Table(shown, func(h host) [2]string { return [2]string{h.cluster, h.Name} }, columns, func(h host, col int) {
+	ui.Table(shown, host.key, columns, func(h host, col int) {
 		ui.Text([...]string{h.Name, h.clusterName, h.Status, percent(h.CPU, h.Status), size(h.Memory) + " of " + size(h.MaxMemory), itoa(len(h.Guests)), since(h.Uptime)}[col]).Style(single)
-	}).RowLabel(func(h host) string { return h.Name }).Label("Nodes").Style(s.Grow(1))
+	}).Select(chosen).RowLabel(func(h host) string { return h.Name }).Label("Nodes").Style(s.Grow(1))
 }
 
 func (a *App) backups() {

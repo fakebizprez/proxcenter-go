@@ -3,8 +3,6 @@ package client
 import (
 	"context"
 	"net/http"
-	"net/url"
-	"strconv"
 )
 
 // Power actions of a guest.
@@ -16,14 +14,10 @@ const (
 	Reset    = "reset"
 )
 
-func guestPath(cluster string, g Guest) string {
-	return "/api/v1/connections/" + url.PathEscape(cluster) + "/guests/" + url.PathEscape(g.Kind) + "/" + url.PathEscape(g.Node) + "/" + strconv.Itoa(g.VMID)
-}
-
 // Power asks a cluster to start or stop a guest. It returns when Proxmox has
 // taken the task, not when that is done.
-func (c *Client) Power(ctx context.Context, cluster string, g Guest, action string) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, guestPath(cluster, g)+"/"+action, nil)
+func (c *Client) Power(ctx context.Context, r Ref, action string) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, r.path()+"/"+action, nil)
 	return err
 }
 
