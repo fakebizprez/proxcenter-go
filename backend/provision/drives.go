@@ -99,6 +99,27 @@ func parseDrive(line string) (d drive, problem string) {
 	return d, ""
 }
 
+// Drive is a disk line in parts. Storage is empty for a drive with nothing in it.
+type Drive struct {
+	Storage, Volume string
+	Options         [][2]string
+}
+
+// Option returns an option of the line, or "".
+func (d Drive) Option(name string) string { return drive{options: d.Options}.option(name) }
+
+// ParseDrive reads a disk line. ok is false when it is not in the usual form.
+func ParseDrive(line string) (d Drive, ok bool) {
+	in, problem := parseDrive(line)
+	return Drive{in.storage, in.volume, in.options}, problem == ""
+}
+
+// IsDisk reports whether an option of a guest is a disk.
+func IsDisk(key, kind string) bool { return isDisk(key, kind) }
+
+// MiB reads a size as Proxmox writes it, such as "32G". It is 0 when it cannot.
+func MiB(size string) float64 { return mib(size) }
+
 // ownerOf returns the number of the guest a volume belongs to, or "".
 func ownerOf(volume string) string {
 	if m := ownerFolder.FindStringSubmatch(volume); m != nil {

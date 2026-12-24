@@ -3,10 +3,9 @@
 // migration and deletion of one. Ported from
 // legacy/frontend/src/app/api/v1/connections/[id]/guests, guests/[vmid] and vms.
 //
-// Package provision has creation, clone, configuration and disk changes.
-// Consoles, moves between virtual datacenters and moves between clusters stay in
-// Node. Of the moves between clusters, Go has the checks, the preparation and the
-// move without a copy.
+// Package provision has creation, clone, configuration and disk changes, and
+// package moves the copies to another cluster. Of those, this package has the
+// checks, the preparation and the move without a copy. Consoles stay in Node.
 //
 // Intended differences from Node:
 //
@@ -67,7 +66,7 @@ func Register(k *api.Kit) {
 	k.Path(keyPath+"/backups", map[string]api.Route{"GET": {Do: backups}})
 	k.Path(onePath, map[string]api.Route{"DELETE": {Do: list.remove, Token: "vm-delete", Audit: logged("")}})
 	k.Path(onePath+"/{action}", map[string]api.Route{"POST": {Do: power, Token: "vm-power", Audit: logged("execute")}})
-	for _, name := range []string{"console", "move-vdc", "remote-migrate", "spice"} {
+	for _, name := range []string{"console", "spice"} {
 		k.KeepInNode(onePath + "/" + name)
 	}
 	k.Path(onePath+"/status", map[string]api.Route{"GET": {Do: status, Token: "vm-status"}})

@@ -13,7 +13,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
-// This file has what the packages that make, copy and change guests need.
+// This file has what the packages that make, copy, move and change guests need.
 
 // Networks is what a tenant may name in a network card. Nil allows anything.
 type Networks struct{ of *networks }
@@ -128,4 +128,37 @@ func currentKey(c *api.Call, block string) error {
 		return api.Refuse(http.StatusConflict, "key_changed")
 	}
 	return nil
+}
+
+// Tunnels remembers for a moment which version of the migration tunnel the
+// nodes have. TooOld tells whether one can take a guest from another.
+type Tunnels = remotes
+
+// Tunnel is a target that is too old for the source.
+type Tunnel = tunnel
+
+// HighAvailability and Replication are what a guest had before it was prepared
+// for a move.
+type (
+	HighAvailability = haResource
+	Replication      = replication
+)
+
+// Replications returns the replication jobs of a guest.
+func Replications(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, vmid string) ([]Replication, error) {
+	return replicationsOf(ctx, client, conn, vmid)
+}
+
+// Snapshots returns the names of the snapshots of a guest.
+func Snapshots(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, kind, node, vmid string) ([]string, error) {
+	return guest{conn.ID, kind, node, vmid}.snapshotNames(ctx, client, conn)
+}
+
+// HasSSH reports whether a connection can run commands on its nodes.
+func HasSSH(c *api.Call, connection string) (bool, error) { return hasSSH(c, connection) }
+
+// Unreferenced decides whether Proxmox may destroy the disks named after a
+// guest that its configuration does not mention. If not, kept names them.
+func Unreferenced(c *api.Call, conn proxmox.Connection, kind, node, vmid string) (destroy bool, kept []string) {
+	return guest{conn.ID, kind, node, vmid}.unreferenced(c, conn)
 }

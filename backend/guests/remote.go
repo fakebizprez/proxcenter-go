@@ -67,10 +67,10 @@ func (r *remotes) version(ctx context.Context, p *proxmox.Client, conn proxmox.C
 	return ""
 }
 
-// tooOld returns why the target cannot take a guest from the source, or nil,
+// TooOld returns why the target cannot take a guest from the source, or nil,
 // also when a version is not known. Proxmox VE 9.3 changed the tunnel, and says
 // so only once the task runs.
-func (r *remotes) tooOld(ctx context.Context, p *proxmox.Client, kind string, source proxmox.Connection, node string, target proxmox.Connection, targetNode string) *tunnel {
+func (r *remotes) TooOld(ctx context.Context, p *proxmox.Client, kind string, source proxmox.Connection, node string, target proxmox.Connection, targetNode string) *tunnel {
 	t := tunnel{Package: "qemu-server", Required: "9.2.21"}
 	if kind == "lxc" {
 		t.Package, t.Required = "pve-container", "6.1.25"
@@ -361,7 +361,7 @@ func (r *remotes) clear(c *api.Call) error {
 		if err != nil {
 			return err
 		}
-		if old := r.tooOld(c.Context(), c.Proxmox, "qemu", conn, g.node, target, t.node); old != nil {
+		if old := r.TooOld(c.Context(), c.Proxmox, "qemu", conn, g.node, target, t.node); old != nil {
 			return &api.Refusal{Status: http.StatusConflict, Body: object{"error": old.String(), "code": "TARGET_TUNNEL_TOO_OLD", "context": old}}
 		}
 	}

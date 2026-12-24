@@ -132,7 +132,7 @@ func (d *Datacenter) Reserve(c *api.Call, conn proxmox.Connection, node, vmid st
 			return api.Refuse(http.StatusBadRequest, "The number of processors, the memory and the size of a disk must be numbers")
 		}
 	}
-	key := poolKey(conn.ID, d.Pool)
+	key := poolKey(c, conn.ID, d.Pool)
 	unlock, err := Lock(c.Context(), key)
 	if err != nil {
 		return err

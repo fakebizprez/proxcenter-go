@@ -19,6 +19,7 @@ package quota
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -128,7 +129,10 @@ func Lock(ctx context.Context, key string) (unlock func(), err error) {
 	}
 }
 
-func poolKey(connection, pool string) string { return "quota:" + connection + ":" + pool }
+// poolKey has the database too, because tests run several servers in one process.
+func poolKey(c *api.Call, connection, pool string) string {
+	return fmt.Sprintf("quota:%p:%s:%s", c.DB, connection, pool)
+}
 
 // Hold is what a request has reserved. The zero value holds nothing.
 type Hold struct{ ends []func() }
