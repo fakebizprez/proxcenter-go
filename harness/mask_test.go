@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -95,5 +96,24 @@ func TestMaskAPITokens(t *testing.T) {
 	if got, want := encode(m.value([]any{"AbcdefghIjklmnopqrst0", "abcdefghijklmnopqrst0@service-account.invalid"}, true)),
 		`["<nanoid 2 of \"\">","<nanoid 2 of \"\"> in lower case@service-account.invalid"]`; got != want {
 		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestMaskRecoveryKeys(t *testing.T) {
+	b64 := func(n int) string { return base64.StdEncoding.EncodeToString(make([]byte, n)) }
+	for in, want := range map[string]string{
+		strings.Repeat("AB27-", 38) + "AB": "<recovery key>",
+		strings.Repeat("AB27-", 37) + "AB": strings.Repeat("AB27-", 37) + "AB",
+		b64(1600):                          "<public half of a recovery key>",
+		b64(32) + "." + b64(1568) + "." + b64(12) + "." + b64(16) + "." + b64(32): "<sealed under a recovery key>",
+	} {
+		if got := testMasker().text(in, true); got != want {
+			t.Errorf("%.20s: got %v", in, got)
+		}
+	}
+	m := testMasker()
+	m.fixed = map[string]string{"1a2b3c4d": "<key>"}
+	if got := encode(m.value(obj{"1a2b3c4d": "1a2b3c4d", "x": "1a2b3c4d5"}, true)); got != `{"<key>":"<key>","x":"1a2b3c4d5"}` {
+		t.Errorf("got %s", got)
 	}
 }

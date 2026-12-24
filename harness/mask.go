@@ -33,6 +33,9 @@ var (
 	inside      = regexp.MustCompile(`\bc[a-z0-9]{24}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
 	apiSecret   = regexp.MustCompile(`^pxc_[A-Za-z0-9_-]{43}$`)
 	robotEmail  = regexp.MustCompile(`^([a-z0-9_-]{21})(@service-account\.invalid)$`)
+	recoveryKey = regexp.MustCompile(`^([A-Z2-7]{4}-){38}[A-Z2-7]{2}$`)
+	recoveryPub = regexp.MustCompile(`^[A-Za-z0-9+/]+==$`)
+	escrowed    = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=\.[A-Za-z0-9+/]+=\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+$`)
 	hexToken    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -41,6 +44,8 @@ var (
 type masker struct {
 	replace *strings.Replacer
 	numbers map[string]string // values such as ports
+	fixed   map[string]string // whole texts that a scenario names itself
+	learn   func()            // adds to fixed, after each answer
 	keys    func() (*secret.Keyring, error)
 	ids     map[string]string
 	step    string
@@ -97,6 +102,9 @@ func (m *masker) value(v any, number bool) any {
 // key masks an id used as a key. A field name can look like a nanoid, so only
 // one seen before as a value counts.
 func (m *masker) key(k string, number bool) string {
+	if name := m.fixed[k]; name != "" {
+		return name
+	}
 	if m.ids[k] != "" || cuid.MatchString(k) || uuid.MatchString(k) {
 		if s, ok := m.text(k, number).(string); ok {
 			return s
@@ -106,6 +114,9 @@ func (m *masker) key(k string, number bool) string {
 }
 
 func (m *masker) text(s string, number bool) any {
+	if name := m.fixed[s]; name != "" {
+		return name
+	}
 	// Columns that hold JSON as text are compared as JSON.
 	if len(s) > 1 && (s[0] == '{' || s[0] == '[') {
 		if v, err := decode([]byte(s)); err == nil {
@@ -146,6 +157,14 @@ func (m *masker) text(s string, number bool) any {
 			}
 		}
 		return m.id("nanoid", found[1]) + found[2]
+	case recoveryKey.MatchString(s):
+		return "<recovery key>"
+	case len(s) == 2136 && recoveryPub.MatchString(s):
+		return "<public half of a recovery key>"
+	case len(s) > 2136 && escrowed.MatchString(s):
+		return "<sealed under a recovery key>"
+	case strings.HasPrefix(s, "vault:v1:"):
+		return "<sealed by Vault>"
 	case uuid.MatchString(s):
 		return id("uuid")
 	case cuid.MatchString(s):

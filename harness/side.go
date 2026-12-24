@@ -210,7 +210,7 @@ func (l *Lab) Start(t testing.TB, name string, front Front, nodeOnly ...func(tes
 		replace: strings.NewReplacer(s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
 			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>"),
 		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>", pbs.Port(): "<pbs port>"},
-		keys:    s.Keyring, ids: map[string]string{}, started: time.Now(),
+		keys:    s.Keyring, ids: map[string]string{}, fixed: map[string]string{}, started: time.Now(),
 	}
 	s.loadTables(t)
 	if _, err := s.DB.Exec(context.Background(), `INSERT INTO ssh_host_keys (id, host, key_type, key_data, confirmed_at, last_used_at) VALUES ('harness', $1, $2, $3, now(), now())`,
@@ -494,6 +494,9 @@ func (s *Side) send(t testing.TB, step Step) obj {
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
 		return obj{"status": res.StatusCode, "failed": "the answer was cut off"}
+	}
+	if s.mask.learn != nil {
+		s.mask.learn()
 	}
 
 	out := obj{"status": res.StatusCode}
