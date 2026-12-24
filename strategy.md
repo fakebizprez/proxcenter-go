@@ -25,7 +25,7 @@ This strategy stays at the root of the project.
 ## Decisions made (December 2026)
 
 - **Dropped:** demo mode and the licensing screens.
-- **Kept:** tenants, virtual datacenters, GPU billing, ProxCenter's own high-availability setup, Kubernetes and hypervisor migration.
+- **Kept:** tenants, virtual datacenters, GPU billing, ProxCenter's own high-availability setup, Kubernetes and hypervisor migration. The high-availability setup moves to Phase 3, because every one of its routes only forwards to the orchestrator.
 - **Proxmox versions:** Proxmox VE 9, with the matching Proxmox Backup Server 4.
 - **Desktop system:** macOS only.
 - **Test cluster:** the hardware for a full cluster exists but is not set up. Real-cluster testing happens after everything is built and does not hold up earlier work.
@@ -47,14 +47,14 @@ This strategy stays at the root of the project.
 - There are 822 API route files, 106 database models, and about 306,000 lines across the API and shared libraries.
 - 601 of the 605 API test files replace internal modules with mocks. They describe behavior well but cannot test a Go server.
 - The published API description covers 180 paths, so most routes have no written contract yet.
-- 97 route files sit under `orchestrator`, and others call it indirectly. Those belong to Phase 3.
+- 97 route files sit under `orchestrator`, and others need it indirectly. Of 1,150 handlers, 248 belong to Phase 3 and 887 to Phase 1. `docs/routes.md` has the full list.
 - The largest areas are Kubernetes (about 41,000 lines) and hypervisor migration (about 30,000 lines).
 - The interface is a Next.js app, so Node must keep serving pages until Phase 2 ends, even after it stops serving the API.
 
 ## Stage 0: Groundwork
 
 1. **Freeze the reference version** by copying commit `8e9b48f6` into `legacy/` in the new project. Done: `legacy/` matches the commit exactly. Upstream changes daily, and a moving target was one of Anthropic's main problems. Review upstream fixes at the end of each stage.
-2. **List every route** in `docs/routes.md` with its permission, database tables, Proxmox calls, SSH commands and orchestrator use. Mark each one Phase 1, Phase 3 or drop.
+2. **List every route** with its permission, database tables, Proxmox calls, SSH commands and orchestrator use, each marked Phase 1, Phase 3 or drop. Done: see `docs/routes.md`, with source locations in `docs/routes.json`.
 3. **Settle licensing.** Port only AGPL Community code. Keep license-gated features out of Phase 1 until it is clear which terms cover them.
 4. **Build the comparison harness:**
    - It treats the server as a black box, so the same tests run against Node and Go.
@@ -83,7 +83,7 @@ This strategy stays at the root of the project.
 2. **Read-only infrastructure:** connections, inventory, nodes, guests, storage, tasks, metrics, the dashboard and the live inventory stream.
 3. **Guest changes:** power actions, configuration, snapshots, creation, templates, backups and Backup Server management.
 4. **Infrastructure changes:** networking, firewall, Ceph, high availability settings, node administration and SSH actions.
-5. **Administration:** users, roles, settings, tenants, virtual datacenters, compliance and incidents, GPU billing and ProxCenter's own high-availability setup, minus demo mode and licensing screens.
+5. **Administration:** users, roles, settings, tenants, virtual datacenters, compliance and GPU billing, minus demo mode and licensing screens.
 6. **Kubernetes:** only the parts that talk to clusters directly. Provisioning, Helm actions and the kubectl console wait for Phase 3.
 7. **Background jobs:** moved one at a time. Only one side may own a job, using the existing database lease where the job has one.
 8. **Consoles:** node shell, VM and container console, SPICE and Kubernetes terminals.
@@ -141,7 +141,7 @@ Test it on macOS, and record memory, CPU use and input delay. If the table or na
 ## Phase 3: Extras
 
 - These are new designs based on what we need, not copies of the closed orchestrator.
-- Suggested order: alert rules and notifications, metrics history, LDAP sign-in, reports, workload balancing, rolling updates, replication and site recovery, CVE scans, micro-segmentation, then Kubernetes provisioning.
+- Suggested order: alert rules, notifications and incidents, metrics history, LDAP sign-in, reports, workload balancing, rolling updates, replication and site recovery, backup restore drills, ProxCenter's own high-availability setup, CVE scans, micro-segmentation, then Kubernetes provisioning.
 - Automatic actions, such as balancing and failover, start as recommendations only. They act alone only after a trial period on the real cluster.
 - Each feature gets its own short design before any code.
 
