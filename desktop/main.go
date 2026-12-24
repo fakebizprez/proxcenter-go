@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -21,16 +22,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/desktop/app"
 	"github.com/fakebizprez/proxcenter-go/desktop/vnc"
 )
-
-// saveFile asks where to put a file and writes it there. Only the user may read
-// it, because reports name customers and machines.
-func saveFile(name string, raw []byte) (bool, error) {
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: name})
-	if err != nil || path == "" {
-		return false, err
-	}
-	return true, os.WriteFile(path, raw, 0o600)
-}
 
 // keychain keeps the server and the session of the user.
 type keychain struct{}
@@ -46,6 +37,35 @@ func (keychain) Load() ([]byte, error) {
 }
 
 func (keychain) Save(raw []byte) error { return mygo.Secrets.Set(secretName, raw) }
+
+func saveFile(name string, content []byte) (bool, error) {
+	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: name, CreateDirectories: true})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, os.WriteFile(path, content, 0o600)
+}
+
+// largest is the largest file the app reads whole. The server takes no larger
+// one either.
+const largest = 100 << 20
+
+func openFile() (string, []byte, error) {
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{})
+	if err != nil || len(paths) == 0 {
+		return "", nil, err
+	}
+	f, err := os.Open(paths[0])
+	if err != nil {
+		return "", nil, err
+	}
+	defer f.Close()
+	content, err := io.ReadAll(io.LimitReader(f, largest+1))
+	if err == nil && len(content) > largest {
+		err = errors.New("it is too large")
+	}
+	return filepath.Base(paths[0]), content, err
+}
 
 // windows are the open windows besides the main one.
 type windows map[*mygo.Window]bool
@@ -178,7 +198,7 @@ func web(address string) bool {
 func main() {
 	mygo.App.WhenReady(func() {
 		open := windows{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, CloseWindows: open.close})
+		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, OpenFile: openFile, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {

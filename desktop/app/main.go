@@ -30,31 +30,53 @@ func itoa(n int) string { return strconv.Itoa(n) }
 // page is a part of the app. One without a view is still a page of the web
 // interface.
 type page struct {
+	in        string // its section
 	id, title string
 	view      func(*App)
 	address   string
 }
 
+// The sections of the sidebar, in their order.
+const (
+	machines = "Machines"
+	hosts    = "Hosts"
+	copies   = "Backup"
+	happens  = "What happens"
+	provider = "Provider"
+	setup    = "Setup"
+)
+
+var sections = []string{machines, hosts, copies, happens, provider, setup}
+
 var native = []page{
-	{id: "overview", title: "Overview", view: (*App).overview},
-	{id: "guests", title: "Guests", view: (*App).guests},
-	{id: "images", title: "Images", view: (*App).images},
-	{id: "nodes", title: "Nodes", view: (*App).nodes},
-	{id: "storage", title: "Storage", view: (*App).storage},
-	{id: "ceph", title: "Ceph", view: (*App).cephs},
-	{id: "networks", title: "Networks", view: (*App).networks},
-	{id: "tasks", title: "Running tasks", view: (*App).tasks},
-	{id: "events", title: "Events", view: (*App).events},
-	{id: "alerts", title: "Alerts", view: (*App).alerts},
-	{id: "rules", title: "Alert rules", view: (*App).alerting},
-	{id: "backups", title: "Backup servers", view: (*App).backups},
-	{id: "jobs", title: "Backup jobs", view: (*App).jobs},
-	{id: "firewall", title: "Firewall", view: (*App).firewalls},
-	{id: "connections", title: "Connections", view: (*App).connections},
-	{id: "provider", title: "Provider", view: (*App).provider},
-	{id: "users", title: "Users", view: (*App).users},
-	{id: "roles", title: "Rights", view: (*App).kinds},
-	{id: "audit", title: "Audit log", view: (*App).audit},
+	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
+	{in: machines, id: "guests", title: "Guests", view: (*App).guests},
+	{in: machines, id: "busiest", title: "Busiest guests", view: (*App).busiest},
+	{in: machines, id: "images", title: "Images", view: (*App).images},
+	{in: hosts, id: "nodes", title: "Nodes", view: (*App).nodes},
+	{in: hosts, id: "balance", title: "Balance", view: (*App).balance},
+	{in: hosts, id: "storage", title: "Storage", view: (*App).storage},
+	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
+	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
+	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
+	{in: copies, id: "backups", title: "Backup servers", view: (*App).backups},
+	{in: copies, id: "jobs", title: "Backup jobs", view: (*App).jobs},
+	{in: happens, id: "tasks", title: "Running tasks", view: (*App).tasks},
+	{in: happens, id: "events", title: "Events", view: (*App).events},
+	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},
+	{in: happens, id: "rules", title: "Alert rules", view: (*App).alerting},
+	{in: happens, id: "audit", title: "Audit log", view: (*App).audit},
+	{in: provider, id: "tenants", title: "Tenants", view: (*App).tenants},
+	{in: provider, id: "vdcs", title: "Virtual datacenters", view: (*App).vdcs},
+	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
+	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
+	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
+	{in: provider, id: "costs", title: "Costs", view: (*App).costs},
+	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
+	{in: setup, id: "users", title: "Users", view: (*App).users},
+	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
+	{in: setup, id: "programs", title: "Programs", view: (*App).programs},
+	{in: setup, id: "server", title: "Server", view: (*App).server},
 }
 
 // old are the pages that still open from the web interface.
@@ -76,11 +98,15 @@ func (a *App) main() {
 	ui.Row().Style(fill).Children(func() {
 		ui.Column().Style(side).Children(func() {
 			ui.Sidebar(a.page, func() {
-				ui.SidebarSection("ProxCenter", nil, func() {
-					for _, p := range native {
-						ui.SidebarItem(p.id, nil, p.title)
-					}
-				})
+				for _, section := range sections {
+					ui.SidebarSection(section, ui.NewSignal(true), func() {
+						for _, p := range native {
+							if p.in == section {
+								ui.SidebarItem(p.id, nil, p.title)
+							}
+						}
+					})
+				}
 				ui.SidebarItem("web", nil, "More pages")
 			}).Label("Pages").Style(s.Width(s.Fill), s.Grow(1))
 			ui.Row().Style(bar).Children(func() {

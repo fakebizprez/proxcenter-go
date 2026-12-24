@@ -21,12 +21,12 @@ const SetupToken = "setup-token"
 // for and without users.
 func Start(t testing.TB) *httptest.Server {
 	t.Helper()
-	s, _ := StartDB(t)
-	return s
+	out, _ := StartDB(t)
+	return out
 }
 
-// StartDB also returns the database of the server, for rows that take time to
-// come about, such as the use of last month.
+// StartDB is Start, and returns the database too, for what a test cannot make
+// through the server.
 func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)

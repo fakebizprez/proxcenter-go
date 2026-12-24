@@ -47,10 +47,10 @@ func windowOf(t *testing.T, c *client.Client, fingerprint string) *window {
 	return w
 }
 
-// provider starts a server with one cluster, and opens the window of its first
+// ada starts a server with one cluster, and opens the window of its first
 // administrator. It returns the id of the cluster. sql adds rows to the
 // database that take time to come about.
-func provider(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string) {
+func ada(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string) {
 	t.Helper()
 	server, db := servertest.StartDB(t)
 	c, fingerprint := connected(t, server)
@@ -131,13 +131,6 @@ func (w *window) saves() *sync.Map {
 	return files
 }
 
-// visit opens one of the pages of the provider.
-func (w *window) visit(page string) {
-	w.t.Helper()
-	w.click("Provider")
-	w.click(page)
-}
-
 // choose opens the list of a field and takes one of its options.
 func (w *window) choose(field, option string) {
 	w.t.Helper()
@@ -153,8 +146,8 @@ func (w *window) choose(field, option string) {
 }
 
 func TestTenantsPage(t *testing.T) {
-	w, c, _, _ := provider(t)
-	w.visit("Tenants")
+	w, c, _, _ := ada(t)
+	w.click("Tenants")
 	w.until("Ids of guests", true)
 	w.click("New tenant")
 	w.until("Give the tenant a name.", true)
@@ -216,8 +209,8 @@ func TestTenantsPage(t *testing.T) {
 
 	// Bob is signed out as the tenant is paused.
 	bob := customer(t, c, tenantCalled(t, c, "Acme"), "eve@example.test", "")
-	bob.click("Provider")
-	bob.until("Only the provider of this server sees these pages", true)
+	bob.click("Tenants")
+	bob.until("Only the provider of this server sees this page", true)
 	w.until("1000 to 1999", true)
 	w.click("Acme")
 	w.click("Pause")

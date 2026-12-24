@@ -110,7 +110,7 @@ func (a *App) clusterName(id string) string {
 }
 
 func (a *App) vdcs() {
-	a.guarded("Virtual datacenters", []string{"admin.settings.vdcs", "admin.settings.view", "admin.settings"}, func(client.Held) {
+	a.guarded("Virtual datacenters", true, []string{"admin.settings.vdcs", "admin.settings.view", "admin.settings"}, func(client.Held) {
 		var which client.VDC
 		showing := ui.NewSignal("") // details, form, or the list
 		show := func(what string) func(client.VDC) {

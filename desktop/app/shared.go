@@ -18,7 +18,7 @@ var vdcReaders = []string{"admin.settings.view", "admin.settings.vdcs", "admin.s
 
 // sharedNetworks are the networks that reach over several clusters.
 func (a *App) sharedNetworks() {
-	a.guarded("Shared networks", vdcReaders, func(client.Held) {
+	a.guarded("Shared networks", true, vdcReaders, func(client.Held) {
 		var which client.SharedZone
 		opened := ui.NewSignal("")
 		ui.DynamicOn(opened.Get, func(id string) {
@@ -469,7 +469,7 @@ func (a *App) stretches() {
 }
 
 func (a *App) policies() {
-	a.guarded("Storage policies", vdcReaders, func(client.Held) {
+	a.guarded("Storage policies", true, vdcReaders, func(client.Held) {
 		a.byCluster("Storage policies", a.policiesOf)
 	})
 }

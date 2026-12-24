@@ -13,7 +13,7 @@ import (
 )
 
 func TestSharedNetworksPage(t *testing.T) {
-	w, c, pve, cluster := provider(t)
+	w, c, pve, cluster := ada(t)
 	ctx := t.Context()
 	pve.Room()
 	pve.Answer("GET /cluster/sdn/controllers", []any{map[string]any{"controller": "ec1", "type": "evpn", "asn": 65000, "peers": "10.0.0.1"}})
@@ -35,7 +35,7 @@ func TestSharedNetworksPage(t *testing.T) {
 	w.click("Guests")
 	w.click("Refresh") // the clusters to choose from
 	w.until("east", true)
-	w.visit("Shared networks")
+	w.click("Shared networks")
 	w.until("No zones.", true)
 	w.click("New zone")
 	w.fill("Name", "Everywhere")
@@ -104,7 +104,7 @@ func TestSharedNetworksPage(t *testing.T) {
 }
 
 func TestCollisions(t *testing.T) {
-	w, c, pve, _ := provider(t)
+	w, c, pve, _ := ada(t)
 	east := servertest.NewCluster(t)
 	for name, on := range map[string]*servertest.Cluster{"front": pve, "back": east} {
 		on.Room()
@@ -116,7 +116,7 @@ func TestCollisions(t *testing.T) {
 	if _, err := client.Send[any](t.Context(), c, http.MethodPost, "/api/v1/connections", body); err != nil {
 		t.Fatal(err)
 	}
-	w.visit("Shared networks")
+	w.click("Shared networks")
 	w.until("Numbers used twice", true)
 	w.click("Numbers used twice")
 	w.until("front", true)
@@ -125,11 +125,11 @@ func TestCollisions(t *testing.T) {
 }
 
 func TestPoliciesPage(t *testing.T) {
-	w, _, pve, _ := provider(t)
+	w, _, pve, _ := ada(t)
 	pve.Room()
 	w.click("Guests")
 	w.until("web", true) // the clusters to choose from
-	w.visit("Storage policies")
+	w.click("Storage policies")
 	w.until("No policies.", true)
 	w.click("New policy")
 	w.fill("Name", "Gold")
@@ -163,9 +163,9 @@ const usedCard = `INSERT INTO gpu_usage_hours (id, hour, connection_id, connecti
 	('h2', date_trunc('month', now() AT TIME ZONE 'UTC') + interval '1 hour', 'c', 'lab', 'pve1', 100, 'web', 'c:pve1:0000:01:00', '0x10de:0x2204', 'GeForce RTX 3090', 'v1', 'Lab', 'acme', 'Acme', 0, 3600)`
 
 func TestGraphicsPage(t *testing.T) {
-	w, c, pve, _ := provider(t, usedCard)
+	w, c, pve, _ := ada(t, usedCard)
 	pve.Graphics()
-	w.visit("Graphics cards")
+	w.click("Graphics cards")
 	w.until("GeForce RTX 3090", true)
 	w.click("GeForce RTX 3090")
 	w.click("Give it to a guest")
@@ -208,6 +208,6 @@ func TestGraphicsPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	bob := customer(t, c, tenantCalled(t, c, "Acme"), "bob@example.test", "role_tenant_admin")
-	bob.click("Provider")
-	bob.until("Only the provider of this server sees these pages", true)
+	bob.click("Tenants")
+	bob.until("Only the provider of this server sees this page", true)
 }

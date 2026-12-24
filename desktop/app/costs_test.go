@@ -9,8 +9,8 @@ const usedVDC = `INSERT INTO vdc_usage_history (id, vdc_id, vdc_name, tenant_id,
 	SELECT t || n, 'v' || t, 'Lab of ' || t, t, t, 'c1', 'p', date_trunc('month', now() AT TIME ZONE 'UTC') - interval '1 month' + n * interval '1 hour', 4, 8192, 102400, 2, 0, 0, '{"ceph": 102400}', 60 FROM generate_series(0, 47) n, unnest(ARRAY['Acme', 'Globex']) t`
 
 func TestCostsPage(t *testing.T) {
-	w, _, _, _ := provider(t, usedVDC)
-	w.visit("Costs")
+	w, _, _, _ := ada(t, usedVDC)
+	w.click("Costs")
 	w.until("Nothing was measured in this month.", true)
 	w.click("Earlier")
 	w.until("These have no price yet", true)
@@ -29,7 +29,8 @@ func TestCostsPage(t *testing.T) {
 	w.until("The prices are saved", true)
 	w.until("Together 11.52 EUR", true)
 	w.picture("costs")
-	w.choose("Tenant", "Acme")
+	w.click("Tenant")
+	w.click("Acme")
 	w.until("Together 5.76 EUR", true)
 	w.until("Lab of Globex", false)
 	files := w.saves()

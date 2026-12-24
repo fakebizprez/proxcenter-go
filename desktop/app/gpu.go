@@ -16,7 +16,7 @@ import (
 )
 
 func (a *App) graphics() {
-	a.guarded("Graphics cards", []string{"node.view", "vm.view"}, func(h client.Held) {
+	a.guarded("Graphics cards", true, []string{"node.view", "vm.view"}, func(h client.Held) {
 		ui.Row().Style(bar).Children(func() { ui.Text("Graphics cards").Style(title) })
 		if !h.Has("reports.view") {
 			a.graphicsCards()

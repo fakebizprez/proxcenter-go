@@ -23,7 +23,7 @@ type costLine struct {
 }
 
 func (a *App) costs() {
-	a.guarded("Costs", []string{"admin.settings.view"}, func(h client.Held) {
+	a.guarded("Costs", true, []string{"admin.settings.view"}, func(h client.Held) {
 		month, pricing, tenant := ui.NewSignal(thisMonth()), ui.NewSignal(false), ui.NewSignal("")
 		again := func() {}
 		ui.Row().Style(bar).Children(func() {

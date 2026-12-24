@@ -109,6 +109,9 @@ model Connection {
   licenseMapping     LicenseMapping?
   sdnVlanZones       SdnVlanZone[]
   sdnEvpnZoneMembers SdnEvpnZoneMember[]
+
+  loadHours LoadHour[]
+
 }
 
 model ManagedHost {
@@ -2750,4 +2753,31 @@ model EncryptionKekSettings {
   updatedBy String?  @map("updated_by")
 
   @@map("encryption_kek_settings")
+}
+
+/// Load of nodes, guests and storages by the hour, written by the Go server.
+/// See docs/load.md of the rewrite.
+model LoadHour {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  object       String
+  at           DateTime
+  readings     Int
+  cores        Float      @default(0)
+  cpuSum       Float      @default(0) @map("cpu_sum")
+  cpuPeak      Float      @default(0) @map("cpu_peak")
+  memorySum    Float      @default(0) @map("memory_sum")
+  memoryPeak   Float      @default(0) @map("memory_peak")
+  memorySize   Float      @default(0) @map("memory_size")
+  diskUsed     Float      @default(0) @map("disk_used")
+  diskSize     Float      @default(0) @map("disk_size")
+  netIn        Float      @default(0) @map("net_in")
+  netOut       Float      @default(0) @map("net_out")
+  diskRead     Float      @default(0) @map("disk_read")
+  diskWritten  Float      @default(0) @map("disk_written")
+
+  @@id([connectionId, kind, object, at])
+  @@index([at])
+  @@map("load_hours")
 }

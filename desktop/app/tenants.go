@@ -18,16 +18,24 @@ import (
 var wide = s.Of(s.Width(s.Fill))
 
 // guarded is a page only for users with one of some rights. It asks the server
-// for the rights, and says plainly who may open the page.
-func (a *App) guarded(name string, rights []string, view func(client.Held)) {
+// for the rights, and says plainly who may open the page. ours is for a page
+// that only the provider has.
+func (a *App) guarded(name string, ours bool, rights []string, view func(client.Held)) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Held, error) {
 		h, err := c.Held(ctx)
 		return []client.Held{h}, err
 	})
+	refuse := func(why string) {
+		ui.Row().Style(bar).Children(func() { ui.Text(name).Style(title) })
+		ui.Text(why).Style(muted, s.Padding(8, 12))
+	}
 	settled(l, func(h client.Held) {
+		if t := a.user.Peek().Tenant; ours && t != "" && t != client.Provider {
+			refuse("Only the provider of this server sees this page. You work in the tenant of a customer.")
+			return
+		}
 		if !h.Has(rights...) {
-			ui.Row().Style(bar).Children(func() { ui.Text(name).Style(title) })
-			ui.Text("You do not have the right to see this page. Ask an administrator for “"+rights[0]+"”.").Style(muted, s.Padding(8, 12))
+			refuse("You do not have the right to see this page. Ask an administrator for “" + rights[0] + "”.")
 			return
 		}
 		view(h)
@@ -45,32 +53,6 @@ func settled[T any](l *loaded[T], view func(T)) {
 			view(all[0])
 		}
 	})
-}
-
-// provided are the pages of the provider, which has customers on its clusters.
-// They share an entry of the sidebar, because it has no room for each.
-var provided = []page{
-	{title: "Tenants", view: (*App).tenants},
-	{title: "Virtual datacenters", view: (*App).vdcs},
-	{title: "Shared networks", view: (*App).sharedNetworks},
-	{title: "Storage policies", view: (*App).policies},
-	{title: "Graphics cards", view: (*App).graphics},
-	{title: "Costs", view: (*App).costs},
-}
-
-func (a *App) provider() {
-	if t := a.user.Peek().Tenant; t != "" && t != client.Provider {
-		ui.Row().Style(bar).Children(func() { ui.Text("Provider").Style(title) })
-		ui.Text("Only the provider of this server sees these pages. You work in the tenant of a customer.").Style(muted, s.Padding(8, 12))
-		return
-	}
-	var titles []string
-	for _, p := range provided {
-		titles = append(titles, p.title)
-	}
-	at := ui.NewSignal(0)
-	ui.Segmented(at, titles...).Style(s.Margin(8, 12))
-	ui.DynamicOn(at.Get, func(i int) { provided[i].view(a) })
 }
 
 // loss is something to delete for good, whose name must be typed first.
@@ -149,7 +131,7 @@ var yesNo = map[bool]string{true: "yes", false: "no"}
 var tenantKinds = map[string]string{"": "provider", client.Datacenters: "virtual datacenters", client.OwnClusters: "own clusters"}
 
 func (a *App) tenants() {
-	a.guarded("Tenants", []string{"admin.tenants", "admin.tenants.view"}, func(client.Held) {
+	a.guarded("Tenants", true, []string{"admin.tenants", "admin.tenants.view"}, func(client.Held) {
 		opened := ui.NewSignal("") // the tenant whose details show
 		var which client.Tenant
 		ui.DynamicOn(opened.Get, func(id string) {

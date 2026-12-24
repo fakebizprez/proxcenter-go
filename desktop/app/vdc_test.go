@@ -18,7 +18,7 @@ import (
 func (w *window) down(by float32) { w.Scroll(ui.Point{X: 500, Y: 400}, 0, by) }
 
 func TestVDCPage(t *testing.T) {
-	w, c, pve, cluster := provider(t)
+	w, c, pve, cluster := ada(t)
 	ctx := t.Context()
 	pve.Room()
 	vault := servertest.NewBackup(t)
@@ -31,7 +31,7 @@ func TestVDCPage(t *testing.T) {
 	if err := c.SavePolicy(ctx, cluster, client.Policy{Name: "Gold", Storage: "ceph"}); err != nil {
 		t.Fatal(err)
 	}
-	w.visit("Virtual datacenters")
+	w.click("Virtual datacenters")
 	w.until("No virtual datacenters.", true)
 	w.click("New datacenter")
 	w.until("Choose a cluster", true)
@@ -170,15 +170,15 @@ func TestVDCPage(t *testing.T) {
 
 	acme := tenantCalled(t, c, "Acme")
 	bob := customer(t, c, acme, "bob@example.test", "role_tenant_admin")
-	bob.click("Provider")
-	bob.until("Only the provider of this server sees these pages", true)
+	bob.click("Tenants")
+	bob.until("Only the provider of this server sees this page", true)
 	if strings.Contains(strings.Join(bob.Texts(), " "), "New datacenter") {
 		t.Error("a member may make datacenters")
 	}
 }
 
 func TestVDCMove(t *testing.T) {
-	w, c, pve, cluster := provider(t)
+	w, c, pve, cluster := ada(t)
 	ctx := t.Context()
 	pve.Room()
 	pve.Answer("GET /nodes/pve1/qemu/100/status/current", map[string]any{"status": "running", "vmid": 100})
@@ -204,7 +204,7 @@ func TestVDCMove(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	w.visit("Virtual datacenters")
+	w.click("Virtual datacenters")
 	w.until("Far", true)
 	w.click("Lab")
 	w.click("Details")
