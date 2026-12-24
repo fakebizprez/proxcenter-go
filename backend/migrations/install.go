@@ -204,8 +204,7 @@ func install(c *api.Call, t target, action string) error {
 	row := audit.Entry{Action: "run", Category: "migration", ResourceType: "node_packages", ResourceID: t.conn.ID + ":" + t.node, Details: object{"action": action, "connectionId": t.conn.ID, "node": t.node}, Status: "success"}
 	switch refusal := (*api.Refusal)(nil); {
 	case errors.As(err, &refusal):
-		body, _ := refusal.Body.(map[string]string)
-		row.Status, row.Error = "failure", cmp.Or(body["error"], fmt.Sprint(refusal.Status))
+		row.Status, row.Error = "failure", refusal.Error()
 	case err != nil:
 		row.Status, row.Error = "failure", "the server failed"
 	case !r.Success:

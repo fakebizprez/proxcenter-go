@@ -42,7 +42,7 @@ func TestChoices(t *testing.T) {
 	}
 	for body, want := range map[string]string{
 		`{"networkBridge": "vmbr0,tag=5"}`: "networkBridge must", `{"networkBridge": null}`: "networkBridge must", `{"migrationType": "hot"}`: "migrationType must", `{"migrationType": null}`: "migrationType must",
-		`{"transferMode": 5}`: "transferMode must", `{"vddkLibdir": "lib"}`: "vddkLibdir must", `{"vddkLibdir": ["/a"]}`: "vddkLibdir must", `{"diskPaths": ["/a", 5]}`: "diskPaths must", `{"diskPaths": ["/a\n"]}`: "diskPaths must",
+		`{"transferMode": 5}`: "transferMode must", `{"vddkLibdir": "lib"}`: "vddkLibdir must", `{"vddkLibdir": ["/a"]}`: "vddkLibdir must", `{"diskPaths": ["/a", 5]}`: "diskPaths must", `{"diskPaths": ["/mnt/hyperv/../../etc/shadow"]}`: "diskPaths must", `{"diskPaths": ["/a\n"]}`: "diskPaths must",
 		`{"vlanTag": true}`: "vlanTag must", `{"vlanTag": "x5"}`: "vlanTag must", `{"cpuType": "custom-a b"}`: "cpuType must", `{"zeroRateLimitMBps": "1e2"}`: "zeroRateLimitMBps must", `{"nfcConcurrency": true}`: "nfcConcurrency must",
 		`{"nics": [[]]}`: "nics[].index must", `{"nics": {}}`: "nics must be an array", `{"copyVmk": ["vmk0"]}`: "copyVmk must", `{"tempStorage": ["/tmp"]}`: "Invalid tempStorage", `{"macPolicy": 5}`: "macPolicy must",
 	} {
@@ -114,5 +114,28 @@ func TestOddMachines(t *testing.T) {
 	}
 	if err := create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1", "sourceVmName": null}`))); err != nil {
 		t.Errorf("a machine without a name: %v", err)
+	}
+}
+
+// Someone who may only migrate installs nothing, and the refusal is on record.
+func TestInstallNeedsTheNode(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, twoEnds, `UPDATE "Connection" SET "apiTokenEnc" = '`+sealed(t, k)+`'`,
+		`INSERT INTO rbac_permissions (id, name, category) VALUES ('p1', 'vm.migrate', 'vm') ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r1', 'Move', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r1', id FROM rbac_permissions WHERE name = 'vm.migrate'`,
+		`UPDATE rbac_user_roles SET role_id = 'r1' WHERE user_id = 'root'`)
+	for _, action := range []string{"install", "install-virt-v2v-backport", "install-virtio-win"} {
+		err := preflight(apitest.Call(t, k, `{"targetConnectionId": "target0001", "targetNode": "pve1", "action": "`+action+`"}`))
+		if err == nil || err.Error() != "Permission denied: node.manage" {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if err := setUp(apitest.Call(t, k, `{"targetConnectionId": "target0001", "targetNode": "pve1"}`)); err == nil || err.Error() != "Permission denied: node.manage" {
+		t.Errorf("setup: %v", err)
+	}
+	var n int
+	if err := k.DB.QueryRow(t.Context(), `SELECT count(*) FROM audit_logs WHERE resource_id = 'target0001:pve1' AND status = 'failure' AND error_message = 'Permission denied: node.manage'`).Scan(&n); err != nil || n != 3 {
+		t.Errorf("%d rows, %v", n, err)
 	}
 }

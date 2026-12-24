@@ -42,7 +42,7 @@ func (p prism) call(ctx context.Context, method, path string, body object) (obje
 		return nil, err
 	}
 	if !good(res) {
-		return nil, failed("Nutanix API %s %s failed: %s %s", method, path, res.Status, raw)
+		return nil, failed("Nutanix API %s %s failed: %s %s", method, path, res.Status, head(string(raw), 2000))
 	}
 	var out any
 	if json.Unmarshal(raw, &out) != nil {
@@ -122,6 +122,8 @@ func prismSize(disk any) float64 {
 
 func (vm prismVM) status() string { return status(vm.power, "ON", "-") }
 
+const mostPages = 100 // of 500 machines
+
 func nutanixList(c *api.Call) error {
 	s, err := view(c, "nutanix")
 	if err != nil {
@@ -130,7 +132,10 @@ func nutanixList(c *api.Call) error {
 	p := newPrism(s)
 	defer p.remote.close()
 	vms := []object{}
-	for offset := 0; ; {
+	for pages, offset := 0, 0; ; pages++ {
+		if pages == mostPages {
+			return api.Refuse(http.StatusInternalServerError, "Nutanix Prism Central lists too many machines")
+		}
 		page, err := p.call(c.Context(), http.MethodPost, "/vms/list", object{"kind": "vm", "length": 500, "offset": offset})
 		if err != nil {
 			return answer(http.StatusInternalServerError, err)

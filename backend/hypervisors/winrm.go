@@ -92,7 +92,7 @@ func (w *winRM) run(ctx context.Context, script string) (string, error) {
 
 func (w *winRM) output(ctx context.Context, in, command string) (stdout, stderr string, err error) {
 	streams := map[string]*strings.Builder{"stdout": {}, "stderr": {}}
-	for end := time.Now().Add(winLimit); time.Now().Before(end); {
+	for end := time.Now().Add(winLimit); time.Now().Before(end); wait(ctx, 500*time.Millisecond) {
 		text, err := w.post(ctx, winWait, winShell+"/Receive", in, `<rsp:Receive><rsp:DesiredStream CommandId="`+command+`">stdout stderr</rsp:DesiredStream></rsp:Receive>`)
 		if err != nil {
 			// The script has printed nothing for a minute and still runs.
@@ -114,13 +114,15 @@ func (w *winRM) output(ctx context.Context, in, command string) (stdout, stderr 
 		if strings.Contains(first(`<(?:[a-zA-Z0-9_]+:)?CommandState[^>]*?State="([^"]*)"`, text), "Done") {
 			return streams["stdout"].String(), streams["stderr"].String(), nil
 		}
-		select {
-		case <-ctx.Done():
-			return "", "", ctx.Err()
-		case <-time.After(500 * time.Millisecond):
-		}
 	}
 	return "", "", &Error{Message: "The Hyper-V host did not finish in time", Timeout: true}
+}
+
+func wait(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done(): // the next request fails
+	case <-time.After(d):
+	}
 }
 
 // encodeScript is the form powershell.exe takes a script in.

@@ -381,7 +381,7 @@ func (w *wish) readRun() error {
 	if paths, _ := w.Object["diskPaths"].([]any); len(paths) > 0 {
 		for _, p := range paths {
 			s, _ := p.(string)
-			if s == "" || controls(s) {
+			if s == "" || controls(s) || slices.Contains(strings.Split(strings.ReplaceAll(s, `\`, "/"), "/"), "..") {
 				return bad("diskPaths must list paths")
 			}
 		}

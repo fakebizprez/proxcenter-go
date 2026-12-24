@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -164,14 +165,19 @@ func hypervMount(path, share string) string {
 	parts := func(s string) []string { return strings.FieldsFunc(s, func(r rune) bool { return r == '\\' }) }
 	disk, folder := clean(path), clean(share)
 	if folder != "" && len(disk) > len(folder) && strings.EqualFold(disk[:len(folder)], folder) && disk[len(folder)] == '\\' {
-		if inside := parts(disk[len(folder):]); len(inside) > 0 {
+		// A ".." would lead out of the share.
+		if inside := parts(disk[len(folder):]); len(inside) > 0 && !slices.Contains(inside, "..") {
 			return root + strings.Join(inside, "/")
 		}
 	}
-	if all := parts(disk); len(all) > 0 {
-		return root + all[len(all)-1]
+	all := parts(disk)
+	switch {
+	case len(all) == 0:
+		return root + path
+	case all[len(all)-1] == "..":
+		return root
 	}
-	return root + path
+	return root + all[len(all)-1]
 }
 
 func newWinRM(s Source) *winRM {
