@@ -1,0 +1,2904 @@
+[
+ {
+  "body": {
+   "error": "Invalid body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Invalid body",
+      "id": "<nanoid 1 of \"broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "broken JSON"
+ },
+ {
+  "body": {
+   "error": "Invalid body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": 5,
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Invalid body",
+      "id": "<nanoid 1 of \"a body that is a number\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a body that is a number"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a body that is a list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a body that is a list"
+ },
+ {
+  "body": {
+   "error": "Issuer URL is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Issuer URL is required",
+      "id": "<nanoid 1 of \"no issuer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no issuer"
+ },
+ {
+  "body": {
+   "error": "Client ID is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": 5,
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Client ID is required",
+      "id": "<nanoid 1 of \"no client\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no client"
+ },
+ {
+  "body": {
+   "error": "Endpoints must be http or https URLs"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "token_url": "[redacted]",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Endpoints must be http or https URLs",
+      "id": "<nanoid 1 of \"an address that is none\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "an address that is none"
+ },
+ {
+  "body": {
+   "error": "Endpoints must be http or https URLs"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true,
+        "userinfo_url": "ftp://x"
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Endpoints must be http or https URLs",
+      "id": "<nanoid 1 of \"an address of another kind\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "an address of another kind"
+ },
+ {
+  "body": {
+   "error": "The identity provider must be reachable over https on a public address"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "http://93.184.215.14",
+        "trusted_endpoints": false
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "The identity provider must be reachable over https on a public address",
+      "id": "<nanoid 1 of \"a checked address without TLS\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a checked address without TLS"
+ },
+ {
+  "body": {
+   "error": "The identity provider must be reachable over https on a public address"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://10.0.0.1"
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "The identity provider must be reachable over https on a public address",
+      "id": "<nanoid 1 of \"a checked address in the network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a checked address in the network"
+ },
+ {
+  "body": {
+   "error": "The identity provider must be reachable over https on a public address"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "https://nothing.invalid"
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "The identity provider must be reachable over https on a public address",
+      "id": "<nanoid 1 of \"a checked address that does not exist\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a checked address that does not exist"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "http://10.0.0.1",
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a trusted address in the network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "http://10.0.0.1",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a trusted address in the network"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_domains": [],
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "callback_url": "<self>/api/auth/callback/oidc-acme",
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "cid",
+    "configured": true,
+    "default_role": "role_tenant_viewer",
+    "enabled": true,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": true,
+    "hasProxyPassword": false,
+    "issuer_url": "http://10.0.0.1",
+    "login_url": "<self>/login/acme-slug",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "roles": [
+     {
+      "id": "role_k8s_operator",
+      "is_system": true,
+      "name": "Kubernetes Operator"
+     },
+     {
+      "id": "role_k8s_project_member",
+      "is_system": true,
+      "name": "Kubernetes Project Member"
+     },
+     {
+      "id": "role_k8s_project_owner",
+      "is_system": true,
+      "name": "Kubernetes Project Owner"
+     },
+     {
+      "id": "role_k8s_project_viewer",
+      "is_system": true,
+      "name": "Kubernetes Project Viewer"
+     },
+     {
+      "id": "role_k8s_viewer",
+      "is_system": true,
+      "name": "Kubernetes Viewer"
+     },
+     {
+      "id": "role_mine",
+      "is_system": false,
+      "name": "Role role_mine"
+     },
+     {
+      "id": "role_pub",
+      "is_system": false,
+      "name": "Role role_pub"
+     },
+     {
+      "id": "role_tenant_admin",
+      "is_system": true,
+      "name": "Tenant Admin"
+     },
+     {
+      "id": "role_tenant_operator",
+      "is_system": true,
+      "name": "Tenant Operator"
+     },
+     {
+      "id": "role_tenant_viewer",
+      "is_system": true,
+      "name": "Tenant Viewer"
+     }
+    ],
+    "scopes": "openid profile email",
+    "self_service": false,
+    "show_local_login": true,
+    "tenant_id": "acme",
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     }
+    ],
+    "token_url": "",
+    "trusted_endpoints": true,
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "acme"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a trusted address, read"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "http://10.0.0.1",
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"trust is kept\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "http://10.0.0.1",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "http://10.0.0.1",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "trust is kept"
+ },
+ {
+  "body": {
+   "error": "Self-service requires at least one allowed e-mail domain"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "self_service": true,
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Self-service requires at least one allowed e-mail domain",
+      "id": "<nanoid 1 of \"self service needs a domain\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "self service needs a domain"
+ },
+ {
+  "body": {
+   "error": "The identity provider must be reachable over https on a public address"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "allowed_domains": "acme.test",
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": "http://10.0.0.1",
+        "self_service": true,
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "The identity provider must be reachable over https on a public address",
+      "id": "<nanoid 1 of \"self service ends trust\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "self service ends trust"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": null,
+       "self_service": true,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"self service\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [
+       "acme.test",
+       "b.example"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "http://10.0.0.1",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   },
+   "tenants": {
+    "added": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": true,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": true,
+      "operating_model": "iaas",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ],
+    "removed": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": true,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": false,
+      "operating_model": "iaas",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "self service"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_domains": [
+     "acme.test",
+     "b.example"
+    ],
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "callback_url": "<self>/api/auth/callback/oidc-acme",
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "cid",
+    "configured": true,
+    "default_role": "role_tenant_viewer",
+    "enabled": true,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": true,
+    "hasProxyPassword": false,
+    "issuer_url": "https://93.184.215.14/idp",
+    "login_url": "<self>/login/acme-slug",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "roles": [
+     {
+      "id": "role_k8s_operator",
+      "is_system": true,
+      "name": "Kubernetes Operator"
+     },
+     {
+      "id": "role_k8s_project_member",
+      "is_system": true,
+      "name": "Kubernetes Project Member"
+     },
+     {
+      "id": "role_k8s_project_owner",
+      "is_system": true,
+      "name": "Kubernetes Project Owner"
+     },
+     {
+      "id": "role_k8s_project_viewer",
+      "is_system": true,
+      "name": "Kubernetes Project Viewer"
+     },
+     {
+      "id": "role_k8s_viewer",
+      "is_system": true,
+      "name": "Kubernetes Viewer"
+     },
+     {
+      "id": "role_mine",
+      "is_system": false,
+      "name": "Role role_mine"
+     },
+     {
+      "id": "role_pub",
+      "is_system": false,
+      "name": "Role role_pub"
+     },
+     {
+      "id": "role_tenant_admin",
+      "is_system": true,
+      "name": "Tenant Admin"
+     },
+     {
+      "id": "role_tenant_operator",
+      "is_system": true,
+      "name": "Tenant Operator"
+     },
+     {
+      "id": "role_tenant_viewer",
+      "is_system": true,
+      "name": "Tenant Viewer"
+     }
+    ],
+    "scopes": "openid profile email",
+    "self_service": true,
+    "show_local_login": true,
+    "tenant_id": "acme",
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     }
+    ],
+    "token_url": "",
+    "trusted_endpoints": false,
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "acme"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "self service, read"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the end of self service\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [
+       "a.example"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [
+       "acme.test",
+       "b.example"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   },
+   "tenants": {
+    "added": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": true,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": false,
+      "operating_model": "iaas",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ],
+    "removed": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": true,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": true,
+      "operating_model": "iaas",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the end of self service"
+ },
+ {
+  "body": {
+   "error": "An outbound proxy applies to this identity provider, so its addresses cannot be checked"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "proxy_url": "http://proxy.example",
+        "trusted_endpoints": false
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "An outbound proxy applies to this identity provider, so its addresses cannot be checked",
+      "id": "<nanoid 1 of \"a checked address through a proxy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a checked address through a proxy"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": "http://proxy.example",
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a checked address past a proxy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": "93.184.215.14",
+      "proxy_password_enc": "<sealed v2: p>",
+      "proxy_url": "http://proxy.example",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [
+       "a.example"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a checked address past a proxy"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": "http://proxy.example",
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the proxy password is kept\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": "<sealed v2: p>",
+      "proxy_url": "http://proxy.example",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": "93.184.215.14",
+      "proxy_password_enc": "<sealed v2: p>",
+      "proxy_url": "http://proxy.example",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the proxy password is kept"
+ },
+ {
+  "body": {
+   "error": "Invalid proxy URL: expected http://host:port"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "proxy_url": "x",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Invalid proxy URL: expected http://host:port",
+      "id": "<nanoid 1 of \"a broken proxy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a broken proxy"
+ },
+ {
+  "body": {
+   "error": "Group mapping rows must target this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_tenant_viewer",
+          "tenant": "beta",
+          "vdc": ""
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Group mapping rows must target this tenant",
+      "id": "<nanoid 1 of \"a mapping for another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a mapping for another tenant"
+ },
+ {
+  "body": {
+   "error": "Group mapping rows must target this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_tenant_viewer",
+          "tenant": "",
+          "vdc": ""
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Group mapping rows must target this tenant",
+      "id": "<nanoid 1 of \"a mapping for the provider\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a mapping for the provider"
+ },
+ {
+  "body": {
+   "error": "Unknown vDC in group mapping"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_tenant_viewer",
+          "tenant": "acme",
+          "vdc": "vdc2"
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Unknown vDC in group mapping",
+      "id": "<nanoid 1 of \"a datacenter of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a datacenter of another tenant"
+ },
+ {
+  "body": {
+   "error": "The default role cannot be granted in this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "default_role": "viewer",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "The default role cannot be granted in this tenant",
+      "id": "<nanoid 1 of \"a default role of the provider\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a default role of the provider"
+ },
+ {
+  "body": {
+   "error": "A group mapping row uses a role that cannot be granted in this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_theirs",
+          "tenant": "acme",
+          "vdc": ""
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "A group mapping row uses a role that cannot be granted in this tenant",
+      "id": "<nanoid 1 of \"a role of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a role of another tenant"
+ },
+ {
+  "body": {
+   "error": "A group mapping row uses a role that cannot be granted in this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_desk",
+          "tenant": "acme",
+          "vdc": ""
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "A group mapping row uses a role that cannot be granted in this tenant",
+      "id": "<nanoid 1 of \"a role of the service desk\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a role of the service desk"
+ },
+ {
+  "body": {
+   "error": "A group mapping row uses a role that cannot be granted in this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_nic",
+          "tenant": "acme",
+          "vdc": ""
+         }
+        ],
+        "issuer_url": " https://93.184.215.14/idp ",
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "A group mapping row uses a role that cannot be granted in this tenant",
+      "id": "<nanoid 1 of \"a role with network rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a role with network rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": null,
+       "require_group": true,
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a published role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_mine",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "pub",
+        "tenantId": "acme",
+        "vdcId": "vdc1"
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": true,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": "<sealed v2: p>",
+      "proxy_url": "http://proxy.example",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a published role"
+ },
+ {
+  "body": {
+   "error": "Requiring a mapped group needs at least one group mapping row"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "tenantId": "acme"
+       },
+       "query": {},
+       "request": {
+        "client_id": " cid ",
+        "client_secret": "[redacted]",
+        "enabled": true,
+        "issuer_url": " https://93.184.215.14/idp ",
+        "require_group": true,
+        "trusted_endpoints": true
+       },
+       "route": "/api/v1/auth/oidc/connections/acme"
+      },
+      "error_message": "Requiring a mapped group needs at least one group mapping row",
+      "id": "<nanoid 1 of \"a group is needed but there is none\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a group is needed but there is none"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "a",
+      "claim_groups": "c",
+      "claim_name": "b",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "X",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": true,
+      "require_verified_email": true,
+      "scopes": "openid",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_mine",
+      "enabled": true,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "pub",
+        "tenantId": "acme",
+        "vdcId": "vdc1"
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": true,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "off"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "connection": "acme",
+       "enabled": true,
+       "issuer_url": "https://93.184.215.14/idp",
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"on without the local form\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "https://93.184.215.14/idp",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": true,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": false,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "a",
+      "claim_groups": "c",
+      "claim_name": "b",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "X",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": true,
+      "require_verified_email": true,
+      "scopes": "openid",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "on without the local form"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_domains": [],
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "callback_url": "<self>/api/auth/callback/oidc-acme",
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "cid",
+    "configured": true,
+    "default_role": "role_tenant_viewer",
+    "enabled": true,
+    "env_proxy": null,
+    "force_sso_redirect": true,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": true,
+    "hasProxyPassword": false,
+    "issuer_url": "https://93.184.215.14/idp",
+    "login_url": "<self>/login/acme-slug",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": true,
+    "roles": [
+     {
+      "id": "role_k8s_operator",
+      "is_system": true,
+      "name": "Kubernetes Operator"
+     },
+     {
+      "id": "role_k8s_project_member",
+      "is_system": true,
+      "name": "Kubernetes Project Member"
+     },
+     {
+      "id": "role_k8s_project_owner",
+      "is_system": true,
+      "name": "Kubernetes Project Owner"
+     },
+     {
+      "id": "role_k8s_project_viewer",
+      "is_system": true,
+      "name": "Kubernetes Project Viewer"
+     },
+     {
+      "id": "role_k8s_viewer",
+      "is_system": true,
+      "name": "Kubernetes Viewer"
+     },
+     {
+      "id": "role_mine",
+      "is_system": false,
+      "name": "Role role_mine"
+     },
+     {
+      "id": "role_pub",
+      "is_system": false,
+      "name": "Role role_pub"
+     },
+     {
+      "id": "role_tenant_admin",
+      "is_system": true,
+      "name": "Tenant Admin"
+     },
+     {
+      "id": "role_tenant_operator",
+      "is_system": true,
+      "name": "Tenant Operator"
+     },
+     {
+      "id": "role_tenant_viewer",
+      "is_system": true,
+      "name": "Tenant Viewer"
+     }
+    ],
+    "scopes": "openid profile email",
+    "self_service": false,
+    "show_local_login": false,
+    "tenant_id": "acme",
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     }
+    ],
+    "token_url": "",
+    "trusted_endpoints": true,
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "acme"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the end"
+ }
+]

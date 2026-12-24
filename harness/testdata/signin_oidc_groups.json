@@ -1,0 +1,5420 @@
+[
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"form token of guest\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "form token of guest"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: no groups claim\">&code_challenge=<code_challenge 2 of \"to the identity provider: no groups claim\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: no groups claim"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"no groups claim\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"no groups claim\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"no groups claim\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-1",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "no groups claim"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: groups that are no list\">&code_challenge=<code_challenge 2 of \"to the identity provider: groups that are no list\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: groups that are no list"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"groups that are no list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"groups that are no list\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":\"ops\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-2",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "groups that are no list"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: two groups, the first row wins\">&code_challenge=<code_challenge 2 of \"to the identity provider: two groups, the first row wins\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: two groups, the first row wins"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"two groups, the first row wins\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"two groups, the first row wins\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"no groups claim\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"two groups, the first row wins\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"view\",\" ops \",null,5],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-3",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "two groups, the first row wins"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: another group\">&code_challenge=<code_challenge 2 of \"to the identity provider: another group\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: another group"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"another group\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"another group\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"two groups, the first row wins\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"another group\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"view\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-4",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "another group"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: no group is left\">&code_challenge=<code_challenge 2 of \"to the identity provider: no group is left\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: no group is left"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"no group is left\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"no group is left\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":null,\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-5",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "no group is left"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: back in a group of a tenant\">&code_challenge=<code_challenge 2 of \"to the identity provider: back in a group of a tenant\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: back in a group of a tenant"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"back in a group of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"back in a group of a tenant\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"another group\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"back in a group of a tenant\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"acme\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-6",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "back in a group of a tenant"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: one more tenant\">&code_challenge=<code_challenge 2 of \"to the identity provider: one more tenant\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: one more tenant"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"one more tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"one more tenant\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"one more tenant\">",
+      "role_id": "role_tenant_operator",
+      "scope_target": "pool-vdc1",
+      "scope_type": "pool",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"back in a group of a tenant\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"one more tenant\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"acme\",\"vdc\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-7",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "one more tenant"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: from one tenant to the other\">&code_challenge=<code_challenge 2 of \"to the identity provider: from one tenant to the other\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: from one tenant to the other"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"from one tenant to the other\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"from one tenant to the other\">",
+      "role_id": "role_tenant_operator",
+      "scope_target": "pool-vdc1",
+      "scope_type": "pool",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"one more tenant\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"one more tenant\">",
+      "role_id": "role_tenant_operator",
+      "scope_target": "pool-vdc1",
+      "scope_type": "pool",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"from one tenant to the other\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"vdc\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-8",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "from one tenant to the other"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a datacenter of another tenant\">&code_challenge=<code_challenge 2 of \"to the identity provider: a datacenter of another tenant\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a datacenter of another tenant"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a datacenter of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"from one tenant to the other\">",
+      "role_id": "role_tenant_operator",
+      "scope_target": "pool-vdc1",
+      "scope_type": "pool",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"a datacenter of another tenant\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"wrongvdc\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-9",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a datacenter of another tenant"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role for every tenant\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role for every tenant\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role for every tenant"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role for every tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"a role for every tenant\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"a role for every tenant\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"a role for every tenant\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"desk\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-10",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role for every tenant"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role for the tenants it is published to\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role for the tenants it is published to\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role for the tenants it is published to"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role for the tenants it is published to\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"a role for the tenants it is published to\">",
+      "role_id": "role_pub",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ],
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"a role for every tenant\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"a role for every tenant\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"a role for the tenants it is published to\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"ann@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"pub\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of ann\",\"sub\":\"ann\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"no groups claim\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"no groups claim\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of ann",
+      "oidc_connection_id": "default",
+      "oidc_sub": "ann",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-11",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role for the tenants it is published to"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a new user in a tenant only\">&code_challenge=<code_challenge 2 of \"to the identity provider: a new user in a tenant only\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a new user in a tenant only"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a new user in a tenant only\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "beta",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "<nanoid 2 of \"a new user in a tenant only\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"a new user in a tenant only\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"a new user in a tenant only\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"a new user in a tenant only\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"bob@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"acme\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of bob\",\"sub\":\"bob\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a new user in a tenant only\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"a new user in a tenant only\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "bob@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a new user in a tenant only\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of bob",
+      "oidc_connection_id": "default",
+      "oidc_sub": "bob",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-12",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a new user in a tenant only"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a new user whose group says nothing\">&code_challenge=<code_challenge 2 of \"to the identity provider: a new user whose group says nothing\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a new user whose group says nothing"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a new user whose group says nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "carl@example.test",
+      "user_id": "<nanoid 2 of \"a new user whose group says nothing\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"a new user whose group says nothing\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"carl@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"nothing\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of carl\",\"sub\":\"carl\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a new user whose group says nothing\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a new user whose group says nothing\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "carl@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a new user whose group says nothing\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of carl",
+      "oidc_connection_id": "default",
+      "oidc_sub": "carl",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "tenant_viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-13",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a new user whose group says nothing"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role that is not published there\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role that is not published there\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role that is not published there"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role that is not published there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "dora@example.test",
+      "user_id": "<nanoid 2 of \"a role that is not published there\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"a role that is not published there\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"dora@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"unpublished\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of dora\",\"sub\":\"dora\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a role that is not published there\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a role that is not published there\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "dora@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a role that is not published there\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of dora",
+      "oidc_connection_id": "default",
+      "oidc_sub": "dora",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "pub",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-14",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role that is not published there"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role that is gone\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role that is gone\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role that is gone"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role that is gone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "emil@example.test",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"a role that is gone\">",
+      "role_id": "role_tenant_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 4 of \"a role that is gone\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 5 of \"a role that is gone\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"emil@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"lost\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of emil\",\"sub\":\"emil\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"a role that is gone\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "emil@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a role that is gone\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of emil",
+      "oidc_connection_id": "default",
+      "oidc_sub": "emil",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "missing",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-15",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role that is gone"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role of the provider in a tenant\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role of the provider in a tenant\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role of the provider in a tenant"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role of the provider in a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "fred@example.test",
+      "user_id": "<nanoid 2 of \"a role of the provider in a tenant\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"a role of the provider in a tenant\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"fred@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"system\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of fred\",\"sub\":\"fred\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a role of the provider in a tenant\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a role of the provider in a tenant\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "fred@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a role of the provider in a tenant\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of fred",
+      "oidc_connection_id": "default",
+      "oidc_sub": "fred",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-16",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role of the provider in a tenant"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: all roles at once\">&code_challenge=<code_challenge 2 of \"to the identity provider: all roles at once\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: all roles at once"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"all roles at once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "gina@example.test",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"all roles at once\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 4 of \"all roles at once\">",
+      "role_id": "role_desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 5 of \"all roles at once\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 6 of \"all roles at once\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 7 of \"all roles at once\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 8 of \"all roles at once\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"gina@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"ops\",\"view\",\"acme\",\"desk\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of gina\",\"sub\":\"gina\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "beta",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "<nanoid 2 of \"all roles at once\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "gina@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"all roles at once\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of gina",
+      "oidc_connection_id": "default",
+      "oidc_sub": "gina",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "operator",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-17",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "all roles at once"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a role given by hand stays\">&code_challenge=<code_challenge 2 of \"to the identity provider: a role given by hand stays\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a role given by hand stays"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a role given by hand stays\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "manual@example.test",
+      "user_id": "manual"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 2 of \"a role given by hand stays\">",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "manual"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 3 of \"a role given by hand stays\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"manual@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"ops\",\"acme\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of manual\",\"sub\":\"manual\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "manual"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "manual"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "manual"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "manual"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "manual@example.test",
+      "enabled": true,
+      "id": "manual",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of manual",
+      "oidc_connection_id": "default",
+      "oidc_sub": "manual",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "manual@example.test",
+      "enabled": true,
+      "id": "manual",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The manual",
+      "oidc_connection_id": "default",
+      "oidc_sub": "manual",
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-18",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a role given by hand stays"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a group is needed\">&code_challenge=<code_challenge 2 of \"to the identity provider: a group is needed\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a group is needed"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "connection": "default",
+       "provider": "oidc",
+       "reason": "no_mapped_group"
+      },
+      "error_message": "no_mapped_group",
+      "id": "<nanoid 1 of \"a group is needed\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "hugo@example.test",
+      "user_id": "manual"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "/login?error=OidcGroupRequired",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-19",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a group is needed"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a group is needed and there\">&code_challenge=<code_challenge 2 of \"to the identity provider: a group is needed and there\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a group is needed and there"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a group is needed and there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "hugo@example.test",
+      "user_id": "<nanoid 2 of \"a group is needed and there\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"a group is needed and there\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a group is needed and there\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"a group is needed and there\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"hugo@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"groups\":[\"ops\"],\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"name\":\"Name of hugo\",\"sub\":\"hugo\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"a group is needed and there\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"a group is needed and there\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "hugo@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"a group is needed and there\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of hugo",
+      "oidc_connection_id": "default",
+      "oidc_sub": "hugo",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "operator",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-20",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a group is needed and there"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: no new users\">&code_challenge=<code_challenge 2 of \"to the identity provider: no new users\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: no new users"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=AccessDenied",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-21",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "no new users"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: a service account address\">&code_challenge=<code_challenge 2 of \"to the identity provider: a service account address\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: a service account address"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=AccessDenied",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-22",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "a service account address"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: no address\">&code_challenge=<code_challenge 2 of \"to the identity provider: no address\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: no address"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Location": "<self>/api/auth/error?error=AccessDenied",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-23",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "no address"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: claims with other names\">&code_challenge=<code_challenge 2 of \"to the identity provider: claims with other names\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: claims with other names"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"claims with other names\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "jane@example.test",
+      "user_id": "<nanoid 2 of \"claims with other names\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"claims with other names\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"claims with other names\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"claims with other names\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"full\":\"Jane Doe\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"mail\":\"Jane@Example.test\",\"sub\":\"jane\",\"teams\":[\"ops\"]}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"claims with other names\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"claims with other names\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "jane@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"claims with other names\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Jane Doe",
+      "oidc_connection_id": "default",
+      "oidc_sub": "jane",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "operator",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-24",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "claims with other names"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: an old mapping\">&code_challenge=<code_challenge 2 of \"to the identity provider: an old mapping\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: an old mapping"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"an old mapping\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "kurt@example.test",
+      "user_id": "<nanoid 2 of \"an old mapping\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"an old mapping\">",
+      "role_id": "role_operator",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"an old mapping\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"an old mapping\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"kurt@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"mail\":\"kurt@example.test\",\"name\":\"Name of kurt\",\"sub\":\"kurt\",\"teams\":[\"b\",\"a\"]}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"an old mapping\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"an old mapping\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "kurt@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"an old mapping\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of kurt",
+      "oidc_connection_id": "default",
+      "oidc_sub": "kurt",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "operator",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-25",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "an old mapping"
+ },
+ {
+  "body": {
+   "url": "<idp>/authorize?client_id=proxcenter%20client&scope=openid%20profile%20email&response_type=code&redirect_uri=<self escaped>%2Fapi%2Fauth%2Fcallback%2Foidc&state=<state 1 of \"to the identity provider: without a mapping, a default that is gone\">&code_challenge=<code_challenge 2 of \"to the identity provider: without a mapping, a default that is gone\">&code_challenge_method=S256"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   },
+   {
+    "domain": "",
+    "expires in": "15m0s",
+    "httpOnly": true,
+    "maxAge": 900,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "to the identity provider: without a mapping, a default that is gone"
+ },
+ {
+  "body": "",
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.state",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": -1,
+    "name": "next-auth.pkce.code_verifier",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": ""
+   },
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "oidc"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"without a mapping, a default that is gone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "lena@example.test",
+      "user_id": "<nanoid 2 of \"without a mapping, a default that is gone\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<oidc grant 3 of \"without a mapping, a default that is gone\">",
+      "role_id": "role_viewer",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"without a mapping, a default that is gone\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"without a mapping, a default that is gone\">",
+      "id_token": "<sealed v2: <signed token {\"aud\":\"proxcenter client\",\"email\":\"lena@example.test\",\"email_verified\":true,\"exp\":\"now + 5m0s\",\"iat\":\"now + 0s\",\"iss\":\"<idp>\",\"mail\":\"lena@example.test\",\"name\":\"Name of lena\",\"sub\":\"lena\"}>>",
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 2 of \"without a mapping, a default that is gone\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 2 of \"without a mapping, a default that is gone\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "lena@example.test",
+      "enabled": true,
+      "id": "<nanoid 2 of \"without a mapping, a default that is gone\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Name of lena",
+      "oidc_connection_id": "default",
+      "oidc_sub": "lena",
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "missing",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Location": "<self>",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "client": "proxcenter+client",
+    "form": {
+     "code": "code-26",
+     "code_verifier": "<matches the challenge>",
+     "grant_type": "authorization_code",
+     "redirect_uri": "<self>/api/auth/callback/oidc"
+    },
+    "method": "POST",
+    "path": "/token",
+    "secret": "idp+secret%2F%2B%25",
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "accept": "application/json, application/jwk-set+json",
+    "method": "GET",
+    "path": "/keys"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 302,
+  "step": "without a mapping, a default that is gone"
+ }
+]

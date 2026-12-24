@@ -1,0 +1,1251 @@
+[
+ {
+  "body": {
+   "data": [
+    {
+     "browser": "Firefox",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": true,
+     "id": "session-ann",
+     "ipAddress": "192.0.2.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Linux",
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"
+    },
+    {
+     "browser": "Chrome",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "phone",
+     "ipAddress": null,
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "iOS",
+     "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1"
+    },
+    {
+     "browser": "Edge",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "edge",
+     "ipAddress": "198.51.100.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Windows",
+     "userAgent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "odd",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": "curl/8"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "none",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sessions"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the sessions of a visitor"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "browser": "Firefox",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": true,
+     "id": "session-stray",
+     "ipAddress": "192.0.2.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Linux",
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sessions of a user without a tenant"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "browser": "Firefox",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": true,
+     "id": "session-ann",
+     "ipAddress": "192.0.2.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Linux",
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"
+    },
+    {
+     "browser": "Chrome",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "phone",
+     "ipAddress": null,
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "iOS",
+     "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1"
+    },
+    {
+     "browser": "Edge",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "edge",
+     "ipAddress": "198.51.100.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Windows",
+     "userAgent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "odd",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": "curl/8"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "none",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a token has no sessions"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "sid": "phone"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/phone"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "phone",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "phone",
+      "id_token": null,
+      "ip_address": null,
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "phone",
+      "id_token": null,
+      "ip_address": null,
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end one"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "sid": "phone"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/phone"
+      },
+      "error_message": "Not found",
+      "id": "<nanoid 1 of \"end it again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "phone",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "end it again"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "sid": "edge"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/edge"
+      },
+      "error_message": "Not found",
+      "id": "<nanoid 1 of \"end one of someone else\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "edge",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "end one of someone else"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "sid": "nope"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/nope"
+      },
+      "error_message": "Not found",
+      "id": "<nanoid 1 of \"end one of nobody\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "end one of nobody"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "end one as a visitor"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "end one from another site"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method one does not have"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "sid": "edge"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/edge"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end one with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "edge",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "edge",
+      "id_token": null,
+      "ip_address": "198.51.100.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "edge",
+      "id_token": null,
+      "ip_address": "198.51.100.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end one with access to a cluster"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "browser": "Firefox",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": true,
+     "id": "session-ann",
+     "ipAddress": "192.0.2.7",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": "Linux",
+     "userAgent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "odd",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": "curl/8"
+    },
+    {
+     "browser": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "current": false,
+     "id": "none",
+     "ipAddress": "::1",
+     "lastSeenAt": "<time, 3 decimals, zone \"Z\">",
+     "os": null,
+     "userAgent": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the sessions that are left"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "end all others as a visitor"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "end all others from another site"
+ },
+ {
+  "body": {
+   "data": {
+    "revoked": 4
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/sessions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end all others\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "idle",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "none",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "odd",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "curl/8",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "old",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "idle",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "none",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "odd",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "curl/8",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "old",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end all others"
+ },
+ {
+  "body": {
+   "data": {
+    "revoked": 0
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/sessions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end all others again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end all others again"
+ },
+ {
+  "body": {
+   "data": {
+    "revoked": 7
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cluster": "Cluster",
+       "error": "unreachable",
+       "reason": "sessions revoked"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end all others with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "cluster/ann",
+      "resource_name": "x",
+      "resource_type": "kubernetesUserAccess",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "k8s_relay_tokens": {
+    "added": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay-annlive",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "p",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "revoked_by": null,
+      "revoked_reason": "sessions revoked",
+      "tenant_id": "default",
+      "token_hash": "hash-annlive",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay-annlive",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "p",
+      "revoked_at": null,
+      "revoked_by": null,
+      "revoked_reason": null,
+      "tenant_id": "default",
+      "token_hash": "hash-annlive",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "k8s_user_accesses": {
+    "added": [
+     {
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access-ann",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": "unreachable",
+      "service_account": "account",
+      "state": "revoke_pending",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access-ann",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": null,
+      "service_account": "account",
+      "state": "active",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "edge",
+      "id_token": null,
+      "ip_address": "198.51.100.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ended",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "idle",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "none",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "odd",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "curl/8",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "old",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "phone",
+      "id_token": null,
+      "ip_address": null,
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "edge",
+      "id_token": null,
+      "ip_address": "198.51.100.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140.0 Safari/537.36 Edg/140.0",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ended",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "idle",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "none",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "odd",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "curl/8",
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "old",
+      "id_token": null,
+      "ip_address": "::1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": null,
+      "user_id": "ann"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "phone",
+      "id_token": null,
+      "ip_address": null,
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) CriOS/140.0 Mobile Safari/604.1",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end all others with access to a cluster"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the sessions with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "end one with the database lost"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "sid": "session-ann"
+       },
+       "query": {},
+       "route": "/api/v1/auth/sessions/session-ann"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end the one in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "session-ann",
+      "resource_name": null,
+      "resource_type": "session",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-ann",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-ann",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end the one in use"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the sessions after that"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "end all others after that"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "end one after that"
+ }
+]

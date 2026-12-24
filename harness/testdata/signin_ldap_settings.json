@@ -1,0 +1,1213 @@
+[
+ {
+  "body": {
+   "data": {
+    "allowed_groups": [],
+    "base_dn": "",
+    "bind_dn": "",
+    "ca_cert": "",
+    "default_role": "role_viewer",
+    "email_attribute": "mail",
+    "enabled": false,
+    "group_attribute": "memberOf",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "name_attribute": "cn",
+    "require_group": false,
+    "tls_insecure": false,
+    "url": "",
+    "user_filter": "(uid={{username}})"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nothing is saved yet"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "limited to a connection"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "administrator of a tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "save as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "allowed_groups": [
+         " a ",
+         5,
+         "",
+         null
+        ],
+        "base_dn": "dc=example",
+        "bind_dn": "cn=bind",
+        "bind_password": "[redacted]",
+        "ca_cert": " -----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n",
+        "default_role": "role_operator",
+        "email_attribute": "email",
+        "enabled": true,
+        "group_attribute": "groups",
+        "group_role_mapping": {
+         "<json text>": [
+          {
+           "group": " cn=ops ",
+           "role": " role_operator "
+          },
+          {
+           "group": "x"
+          },
+          {
+           "group": "a",
+           "role": "role_viewer"
+          }
+         ]
+        },
+        "name_attribute": "displayName",
+        "require_group": true,
+        "tls_insecure": true,
+        "url": "ldaps://ldap.example",
+        "user_filter": "(cn={{username}})"
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "Permission denied: admin.settings",
+      "id": "<nanoid 1 of \"save as a viewer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save as a viewer"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "allowed_groups": [
+         " a ",
+         5,
+         "",
+         null
+        ],
+        "base_dn": "dc=example",
+        "bind_dn": "cn=bind",
+        "bind_password": "[redacted]",
+        "ca_cert": " -----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n",
+        "default_role": "role_operator",
+        "email_attribute": "email",
+        "enabled": true,
+        "group_attribute": "groups",
+        "group_role_mapping": {
+         "<json text>": [
+          {
+           "group": " cn=ops ",
+           "role": " role_operator "
+          },
+          {
+           "group": "x"
+          },
+          {
+           "group": "a",
+           "role": "role_viewer"
+          }
+         ]
+        },
+        "name_attribute": "displayName",
+        "require_group": true,
+        "tls_insecure": true,
+        "url": "ldaps://ldap.example",
+        "user_filter": "(cn={{username}})"
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"save as the administrator of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "customer@example.test",
+      "user_id": "customer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save as the administrator of a tenant"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"save broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "save broken JSON"
+ },
+ {
+  "body": {
+   "error": "LDAP URL is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "enabled": true
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "LDAP URL is required",
+      "id": "<nanoid 1 of \"no address\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no address"
+ },
+ {
+  "body": {
+   "error": "Base DN is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "enabled": true,
+        "url": "ldap://x"
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "Base DN is required",
+      "id": "<nanoid 1 of \"no base\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no base"
+ },
+ {
+  "body": {
+   "error": "The CA certificate must be in PEM format (-----BEGIN CERTIFICATE-----)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "ca_cert": "nonsense"
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "The CA certificate must be in PEM format (-----BEGIN CERTIFICATE-----)",
+      "id": "<nanoid 1 of \"a certificate that is none\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a certificate that is none"
+ },
+ {
+  "body": {
+   "error": "Only a super admin can set role_super_admin as the LDAP default role or a group mapping target"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "default_role": "super_admin"
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "Only a super admin can set role_super_admin as the LDAP default role or a group mapping target",
+      "id": "<nanoid 1 of \"a super admin by default, as a provider admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a super admin by default, as a provider admin"
+ },
+ {
+  "body": {
+   "error": "Only a super admin can set role_provider_admin as the LDAP default role or a group mapping target"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "group_role_mapping": [
+         {
+          "group": "g",
+          "role": "role_provider_admin"
+         }
+        ]
+       },
+       "route": "/api/v1/auth/ldap"
+      },
+      "error_message": "Only a super admin can set role_provider_admin as the LDAP default role or a group mapping target",
+      "id": "<nanoid 1 of \"a super admin by group, as a provider admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ldap",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a super admin by group, as a provider admin"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a super admin by default\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "super_admin",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a super admin by default"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_viewer",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "super_admin",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save nothing"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_groups": [],
+    "base_dn": "",
+    "bind_dn": "",
+    "ca_cert": "",
+    "default_role": "role_viewer",
+    "email_attribute": "mail",
+    "enabled": false,
+    "group_attribute": "memberOf",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasBindPassword": false,
+    "name_attribute": "cn",
+    "require_group": false,
+    "tls_insecure": false,
+    "url": "",
+    "user_filter": "(uid={{username}})"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the defaults"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": "dc=example",
+       "bindPasswordChanged": true,
+       "caCert": true,
+       "enabled": true,
+       "url": "ldaps://ldap.example"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save everything\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [
+       "a",
+       "5",
+       "null"
+      ],
+      "base_dn": "dc=example",
+      "bind_dn": "cn=bind",
+      "bind_password_enc": "<sealed v2: s3cret>",
+      "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_operator",
+      "email_attribute": "email",
+      "enabled": true,
+      "group_attribute": "groups",
+      "group_role_mapping": [
+       {
+        "group": "cn=ops",
+        "role": "role_operator"
+       },
+       {
+        "group": "a",
+        "role": "role_viewer"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "displayName",
+      "require_group": true,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "ldaps://ldap.example",
+      "user_filter": "(cn={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_viewer",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save everything"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_groups": [
+     "a",
+     "5",
+     "null"
+    ],
+    "base_dn": "dc=example",
+    "bind_dn": "cn=bind",
+    "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+    "default_role": "role_operator",
+    "email_attribute": "email",
+    "enabled": true,
+    "group_attribute": "groups",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "cn=ops",
+       "role": "role_operator"
+      },
+      {
+       "group": "a",
+       "role": "role_viewer"
+      }
+     ]
+    },
+    "hasBindPassword": true,
+    "name_attribute": "displayName",
+    "require_group": true,
+    "tls_insecure": true,
+    "url": "ldaps://ldap.example",
+    "user_filter": "(cn={{username}})"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "everything"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": "dc=example",
+       "bindPasswordChanged": false,
+       "caCert": true,
+       "enabled": true,
+       "url": "ldaps://ldap.example"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save without the password\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "dc=example",
+      "bind_dn": "cn=bind",
+      "bind_password_enc": "<sealed v2: s3cret>",
+      "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_operator",
+      "email_attribute": "email",
+      "enabled": true,
+      "group_attribute": "groups",
+      "group_role_mapping": [
+       {
+        "group": "a",
+        "role": "role_operator"
+       },
+       {
+        "group": "b",
+        "role": "role_viewer"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "displayName",
+      "require_group": true,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "ldaps://ldap.example",
+      "user_filter": "(cn={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [
+       "a",
+       "5",
+       "null"
+      ],
+      "base_dn": "dc=example",
+      "bind_dn": "cn=bind",
+      "bind_password_enc": "<sealed v2: s3cret>",
+      "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_operator",
+      "email_attribute": "email",
+      "enabled": true,
+      "group_attribute": "groups",
+      "group_role_mapping": [
+       {
+        "group": "cn=ops",
+        "role": "role_operator"
+       },
+       {
+        "group": "a",
+        "role": "role_viewer"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "displayName",
+      "require_group": true,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": true,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "ldaps://ldap.example",
+      "user_filter": "(cn={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save without the password"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_groups": [],
+    "base_dn": "dc=example",
+    "bind_dn": "cn=bind",
+    "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+    "default_role": "role_operator",
+    "email_attribute": "email",
+    "enabled": true,
+    "group_attribute": "groups",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "a",
+       "role": "role_operator"
+      },
+      {
+       "group": "b",
+       "role": "role_viewer"
+      }
+     ]
+    },
+    "hasBindPassword": true,
+    "name_attribute": "displayName",
+    "require_group": true,
+    "tls_insecure": true,
+    "url": "ldaps://ldap.example",
+    "user_filter": "(cn={{username}})"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "without the password"
+ },
+ {
+  "body": {
+   "data": {
+    "allowed_groups": [],
+    "base_dn": "dc=example",
+    "bind_dn": "cn=bind",
+    "ca_cert": "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----",
+    "default_role": "role_viewer",
+    "email_attribute": "email",
+    "enabled": true,
+    "group_attribute": "memberOf",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "b",
+       "role": "role_operator"
+      },
+      {
+       "group": "zz",
+       "role": "viewer"
+      }
+     ]
+    },
+    "hasBindPassword": true,
+    "name_attribute": "displayName",
+    "require_group": true,
+    "tls_insecure": true,
+    "url": "ldaps://ldap.example",
+    "user_filter": "(cn={{username}})"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "an old mapping"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ }
+]

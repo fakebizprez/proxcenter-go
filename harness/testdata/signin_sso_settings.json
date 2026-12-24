@@ -1,0 +1,2149 @@
+[
+ {
+  "body": {
+   "data": {
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": true,
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "",
+    "default_role": "viewer",
+    "enabled": false,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": false,
+    "hasProxyPassword": false,
+    "idp_verifies_email": false,
+    "issuer_url": "",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "require_verified_email": true,
+    "scopes": "openid profile email",
+    "show_local_login": true,
+    "tenants": [
+     {
+      "id": "default",
+      "name": "Default",
+      "slug": "default"
+     },
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     },
+     {
+      "id": "beta",
+      "name": "Tenant beta",
+      "slug": "beta-slug"
+     }
+    ],
+    "token_url": "",
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "beta"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nothing is saved yet"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "limited to a connection"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "administrator of a tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "save as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "authorization_url": "[redacted]",
+        "auto_provision": true,
+        "claim_email": "mail",
+        "claim_groups": "teams",
+        "claim_name": "cn",
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "default_role": "operator",
+        "enabled": true,
+        "force_sso_redirect": true,
+        "group_mapping_strategy": "cumulative",
+        "group_role_mapping": {
+         "<json text>": [
+          {
+           "group": " ops ",
+           "role": "operator"
+          }
+         ]
+        },
+        "idp_verifies_email": true,
+        "issuer_url": "<idp>/",
+        "provider_name": "Corp",
+        "proxy_bypass": "[redacted]",
+        "proxy_password": "[redacted]",
+        "proxy_url": " http://proxy.example:3128/x ",
+        "proxy_username": " u ",
+        "require_group": false,
+        "require_verified_email": false,
+        "scopes": "openid email",
+        "show_local_login": false,
+        "token_url": "[redacted]",
+        "userinfo_url": "https://idp.example/u"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Permission denied: admin.settings",
+      "id": "<nanoid 1 of \"save as a viewer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save as a viewer"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "authorization_url": "[redacted]",
+        "auto_provision": true,
+        "claim_email": "mail",
+        "claim_groups": "teams",
+        "claim_name": "cn",
+        "client_id": "cid",
+        "client_secret": "[redacted]",
+        "default_role": "operator",
+        "enabled": true,
+        "force_sso_redirect": true,
+        "group_mapping_strategy": "cumulative",
+        "group_role_mapping": {
+         "<json text>": [
+          {
+           "group": " ops ",
+           "role": "operator"
+          }
+         ]
+        },
+        "idp_verifies_email": true,
+        "issuer_url": "<idp>/",
+        "provider_name": "Corp",
+        "proxy_bypass": "[redacted]",
+        "proxy_password": "[redacted]",
+        "proxy_url": " http://proxy.example:3128/x ",
+        "proxy_username": " u ",
+        "require_group": false,
+        "require_verified_email": false,
+        "scopes": "openid email",
+        "show_local_login": false,
+        "token_url": "[redacted]",
+        "userinfo_url": "https://idp.example/u"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"save as the administrator of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "customer@example.test",
+      "user_id": "customer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save as the administrator of a tenant"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save from another site"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"save broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "save broken JSON"
+ },
+ {
+  "body": {
+   "error": "Cannot destructure property 'enabled' of '(intermediate value)' as it is null."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": null,
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Cannot destructure property 'enabled' of '(intermediate value)' as it is null.",
+      "id": "<nanoid 1 of \"save null\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "save null"
+ },
+ {
+  "body": {
+   "error": "Issuer URL is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "enabled": true
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Issuer URL is required",
+      "id": "<nanoid 1 of \"no issuer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no issuer"
+ },
+ {
+  "body": {
+   "error": "Client ID is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "enabled": true,
+        "issuer_url": "https://x"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Client ID is required",
+      "id": "<nanoid 1 of \"no client\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no client"
+ },
+ {
+  "body": {
+   "error": "Invalid proxy URL: expected http://host:port"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "proxy_url": "proxy"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Invalid proxy URL: expected http://host:port",
+      "id": "<nanoid 1 of \"a proxy that is no address\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a proxy that is no address"
+ },
+ {
+  "body": {
+   "error": "Invalid proxy URL: only http:// and https:// proxies are supported"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "proxy_url": "socks5://proxy"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Invalid proxy URL: only http:// and https:// proxies are supported",
+      "id": "<nanoid 1 of \"a proxy of another kind\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a proxy of another kind"
+ },
+ {
+  "body": {
+   "error": "Put the proxy credentials in the username and password fields, not in the URL"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "proxy_url": "http://u:p@proxy"
+       },
+       "route": "/api/v1/auth/oidc"
+      },
+      "error_message": "Put the proxy credentials in the username and password fields, not in the URL",
+      "id": "<nanoid 1 of \"a proxy with a password in it\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "oidc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a proxy with a password in it"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save nothing"
+ },
+ {
+  "body": {
+   "data": {
+    "app_origin": "<self>",
+    "authorization_url": "",
+    "auto_provision": false,
+    "claim_email": "email",
+    "claim_groups": "groups",
+    "claim_name": "name",
+    "client_id": "",
+    "default_role": "viewer",
+    "enabled": false,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "first_match",
+    "group_role_mapping": {
+     "<json text>": []
+    },
+    "hasClientSecret": false,
+    "hasProxyPassword": false,
+    "idp_verifies_email": false,
+    "issuer_url": "",
+    "provider_name": "SSO",
+    "proxy_bypass": "",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "require_verified_email": true,
+    "scopes": "openid profile email",
+    "show_local_login": true,
+    "tenants": [
+     {
+      "id": "default",
+      "name": "Default",
+      "slug": "default"
+     },
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     },
+     {
+      "id": "beta",
+      "name": "Tenant beta",
+      "slug": "beta-slug"
+     }
+    ],
+    "token_url": "",
+    "userinfo_url": "",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "beta"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the defaults"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "enabled": true,
+       "issuer_url": "<idp>/",
+       "proxyPasswordChanged": true,
+       "proxy_url": "http://proxy.example:3128",
+       "require_group": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save everything\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": "<sealed v2: p%w>",
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "viewer",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save everything"
+ },
+ {
+  "body": {
+   "data": {
+    "app_origin": "<self>",
+    "authorization_url": "https://idp.example/a",
+    "auto_provision": true,
+    "claim_email": "mail",
+    "claim_groups": "teams",
+    "claim_name": "cn",
+    "client_id": "cid",
+    "default_role": "operator",
+    "enabled": true,
+    "env_proxy": null,
+    "force_sso_redirect": true,
+    "group_mapping_strategy": "cumulative",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "ops",
+       "role": "operator",
+       "tenant": "default",
+       "vdc": ""
+      }
+     ]
+    },
+    "hasClientSecret": true,
+    "hasProxyPassword": true,
+    "idp_verifies_email": true,
+    "issuer_url": "<idp>/",
+    "provider_name": "Corp",
+    "proxy_bypass": ".corp",
+    "proxy_url": "http://proxy.example:3128",
+    "proxy_username": "u",
+    "require_group": false,
+    "require_verified_email": false,
+    "scopes": "openid email",
+    "show_local_login": false,
+    "tenants": [
+     {
+      "id": "default",
+      "name": "Default",
+      "slug": "default"
+     },
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     },
+     {
+      "id": "beta",
+      "name": "Tenant beta",
+      "slug": "beta-slug"
+     }
+    ],
+    "token_url": "https://idp.example/t",
+    "userinfo_url": "https://idp.example/u",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "beta"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "everything"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": "cid",
+       "enabled": true,
+       "issuer_url": "<idp>/",
+       "proxyPasswordChanged": false,
+       "proxy_url": "http://proxy.example:3128"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save without the secrets\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": "<sealed v2: p%w>",
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": "<sealed v2: p%w>",
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save without the secrets"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": "cid",
+       "enabled": true,
+       "issuer_url": "<idp>/",
+       "proxyPasswordChanged": false,
+       "proxy_url": "http://proxy.example:3128",
+       "require_group": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save without the proxy user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": null,
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": "<sealed v2: p%w>",
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save without the proxy user"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": "cid",
+       "enabled": false,
+       "issuer_url": "<idp>/",
+       "proxyPasswordChanged": false,
+       "proxy_url": null,
+       "require_group": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn it off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": null,
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn it off"
+ },
+ {
+  "body": {
+   "data": {
+    "app_origin": "<self>",
+    "authorization_url": "https://idp.example/a",
+    "auto_provision": true,
+    "claim_email": "mail",
+    "claim_groups": "teams",
+    "claim_name": "cn",
+    "client_id": "cid",
+    "default_role": "operator",
+    "enabled": false,
+    "env_proxy": null,
+    "force_sso_redirect": false,
+    "group_mapping_strategy": "cumulative",
+    "group_role_mapping": {
+     "<json text>": [
+      {
+       "group": "ops",
+       "role": "operator",
+       "tenant": "default",
+       "vdc": ""
+      }
+     ]
+    },
+    "hasClientSecret": true,
+    "hasProxyPassword": false,
+    "idp_verifies_email": true,
+    "issuer_url": "<idp>/",
+    "provider_name": "Corp",
+    "proxy_bypass": ".corp",
+    "proxy_url": "",
+    "proxy_username": "",
+    "require_group": false,
+    "require_verified_email": false,
+    "scopes": "openid email",
+    "show_local_login": true,
+    "tenants": [
+     {
+      "id": "default",
+      "name": "Default",
+      "slug": "default"
+     },
+     {
+      "id": "acme",
+      "name": "Tenant acme",
+      "slug": "acme-slug"
+     },
+     {
+      "id": "beta",
+      "name": "Tenant beta",
+      "slug": "beta-slug"
+     }
+    ],
+    "token_url": "https://idp.example/t",
+    "userinfo_url": "https://idp.example/u",
+    "vdcs": [
+     {
+      "id": "vdc1",
+      "name": "VDC vdc1",
+      "slug": "vdc1",
+      "tenantId": "beta"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turned off"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "test as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "test as a viewer"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "test as the administrator of a tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.settings"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "test limited to a connection"
+ },
+ {
+  "body": {
+   "endpoints": {
+    "authorization_endpoint": "<idp>/authorize",
+    "issuer": "<idp>",
+    "jwks_uri": "<idp>/keys",
+    "token_endpoint": "<idp>/token",
+    "userinfo_endpoint": "<idp>/userinfo"
+   },
+   "message": "Discovery successful for <idp>",
+   "success": true,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "discoveredIssuer": "<idp>",
+       "issuer_url": "<idp>//",
+       "proxy": null,
+       "success": true,
+       "via": "direct"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"test\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "test"
+ },
+ {
+  "body": {
+   "error": "Issuer URL is required",
+   "success": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "test without an issuer"
+ },
+ {
+  "body": {
+   "error": "Only http and https protocols are allowed",
+   "success": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "test another kind of address"
+ },
+ {
+  "body": {
+   "error": "Invalid URL",
+   "success": false
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "error": "Invalid URL",
+       "proxy": null
+      },
+      "error_message": "Invalid URL",
+      "id": "<nanoid 1 of \"test something that is no address\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "test something that is no address"
+ },
+ {
+  "body": {
+   "error": "Discovery endpoint returned HTTP 404",
+   "success": false,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/none/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "test an address with nothing"
+ },
+ {
+  "body": {
+   "endpoints": {
+    "authorization_endpoint": null,
+    "issuer": "<idp>/bare",
+    "token_endpoint": null,
+    "userinfo_endpoint": null
+   },
+   "error": "Missing required fields: authorization_endpoint, token_endpoint",
+   "success": false,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/bare/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "test a document without addresses"
+ },
+ {
+  "body": {
+   "error": "Cannot connect to 127.0.0.1:4 (ECONNREFUSED)",
+   "error_code": "unreachable",
+   "error_host": "127.0.0.1:4",
+   "error_status": null,
+   "success": false,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "error": "Cannot connect to 127.0.0.1:4 (ECONNREFUSED)",
+       "proxy": null
+      },
+      "error_message": "Cannot connect to 127.0.0.1:4 (ECONNREFUSED)",
+      "id": "<nanoid 1 of \"test an address nobody listens on\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "test an address nobody listens on"
+ },
+ {
+  "body": {
+   "error": "Cannot resolve nothing.invalid from the ProxCenter server. If this server reaches the Internet through an HTTP proxy, set it under Outbound proxy",
+   "error_code": "dns",
+   "error_host": "nothing.invalid",
+   "error_status": null,
+   "success": false,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "error": "Cannot resolve nothing.invalid from the ProxCenter server. If this server reaches the Internet through an HTTP proxy, set it under Outbound proxy",
+       "proxy": null
+      },
+      "error_message": "Cannot resolve nothing.invalid from the ProxCenter server. If this server reaches the Internet through an HTTP proxy, set it under Outbound proxy",
+      "id": "<nanoid 1 of \"test a name that does not exist\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "test a name that does not exist"
+ },
+ {
+  "body": {
+   "error": "invalid onRequestStart method",
+   "error_code": "other",
+   "error_host": "127.0.0.1:64777",
+   "error_status": null,
+   "proxy": "http://127.0.0.1:4",
+   "proxy_source": "settings",
+   "success": false,
+   "via": "proxy"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "error": "invalid onRequestStart method",
+       "proxy": "http://127.0.0.1:4"
+      },
+      "error_message": "invalid onRequestStart method",
+      "id": "<nanoid 1 of \"test through a proxy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "test through a proxy"
+ },
+ {
+  "body": {
+   "endpoints": {
+    "authorization_endpoint": "<idp>/authorize",
+    "issuer": "<idp>",
+    "jwks_uri": "<idp>/keys",
+    "token_endpoint": "<idp>/token",
+    "userinfo_endpoint": "<idp>/userinfo"
+   },
+   "message": "Discovery successful for <idp>",
+   "success": true,
+   "via": "direct"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "discoveredIssuer": "<idp>",
+       "issuer_url": "<idp>",
+       "proxy": null,
+       "success": true,
+       "via": "direct"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"test past a proxy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "idp": [
+   {
+    "accept": "application/json",
+    "method": "GET",
+    "path": "/.well-known/openid-configuration"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "test past a proxy"
+ },
+ {
+  "body": {
+   "error": "Invalid proxy URL: expected http://host:port",
+   "success": false
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "test with a broken proxy"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+   "success": false
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "test",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+       "proxy": null
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"test with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "test with broken JSON"
+ }
+]

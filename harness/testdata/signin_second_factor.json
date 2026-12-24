@@ -1,0 +1,3377 @@
+[
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"form token of guest\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "form token of guest"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=TOTP_REQUIRED"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a code is needed"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "malformed"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a code of the wrong form\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"a code of the wrong form\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a code of the wrong form"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "invalid_code"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a wrong code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"a wrong code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": null
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a wrong code"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"the code\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the code"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "invalid_code"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the code works once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"the code works once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the code works once"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the code of the step before\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"the code of the step before\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the code of the step before"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the code of the step after\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"the code of the step after\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the code of the step after"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "invalid_code"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a code from two steps ago\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"a code from two steps ago\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a code from two steps ago"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_recovery_low",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "remaining": 2
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a recovery code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "warning",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "2fa_recovery_used",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "remaining": 2
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a recovery code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"a recovery code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"a recovery code\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": "<time, 0 decimals, zone \"\">",
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a recovery code"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "invalid_recovery"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a recovery code works once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"a recovery code works once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a recovery code works once"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "malformed"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a recovery code in small letters\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"a recovery code in small letters\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a recovery code in small letters"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_recovery_low",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "remaining": 1
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the recovery codes run out\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "warning",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "2fa_recovery_used",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "remaining": 1
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"the recovery codes run out\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"the recovery codes run out\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 4 of \"the recovery codes run out\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": "<time, 0 decimals, zone \"\">",
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the recovery codes run out"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "reason": "invalid_code"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the fifth failure locks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "Invalid TOTP"
+      },
+      "error_message": "Invalid TOTP",
+      "id": "<nanoid 2 of \"the fifth failure locks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_locked",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "context": "login",
+       "failedAttempts": 5,
+       "key": "ann",
+       "kind": "totp",
+       "lockedUntil": "<time, 0 decimals, zone \"Z\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"the fifth failure locks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "ann",
+      "resource_name": "ann@example.test",
+      "resource_type": "login_totp",
+      "source": "app",
+      "status": "warning",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     },
+     {
+      "failed_count": 5,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 4,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the fifth failure locks"
+ },
+ {
+  "body": {
+   "url": "<self>/api/auth/error?error=Invalid%20credentials"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "context": "login",
+       "reason": "throttled"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the right code does not help\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials",
+       "reason": "2FA throttled"
+      },
+      "error_message": "2FA throttled",
+      "id": "<nanoid 2 of \"the right code does not help\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann@example.test",
+      "kind": "account",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "the right code does not help"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": true,
+    "enrolledAt": "<time, 3 decimals, zone \"Z\">",
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 1
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": false,
+    "enrolledAt": null,
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 0
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status without a second factor"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": true,
+    "enrolledAt": "<time, 3 decimals, zone \"Z\">",
+    "passwordRequired": false,
+    "recoveryCodesRemaining": 3
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status of a single sign-on user"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": false,
+    "enrolledAt": null,
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 0
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status of a user without a tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "status of a visitor"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method status does not have"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_login_failed",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "context": "reauth",
+       "reason": "throttled"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"new recovery codes while locked\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "new recovery codes while locked"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "new recovery codes with a wrong password"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "new recovery codes with a wrong code"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 3,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ],
+    "removed": [
+     {
+      "failed_count": 2,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "new recovery codes with values of the wrong type"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/auth/2fa/recovery-codes/regenerate"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"new recovery codes with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "regenerate",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "new recovery codes with broken JSON"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": null,
+       "route": "/api/v1/auth/2fa/recovery-codes/regenerate"
+      },
+      "error_message": "Cannot read properties of null (reading 'password')",
+      "id": "<nanoid 1 of \"new recovery codes with a null body\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "regenerate",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "new recovery codes with a null body"
+ },
+ {
+  "body": {
+   "error": "2FA is not enabled"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {},
+       "route": "/api/v1/auth/2fa/recovery-codes/regenerate"
+      },
+      "error_message": "2FA is not enabled",
+      "id": "<nanoid 1 of \"new recovery codes without a second factor\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "regenerate",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "new recovery codes without a second factor"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "new recovery codes for a visitor"
+ },
+ {
+  "body": {
+   "data": {
+    "recoveryCodes": [
+     "<recovery code 1 of \"new recovery codes\">",
+     "<recovery code 2 of \"new recovery codes\">",
+     "<recovery code 3 of \"new recovery codes\">",
+     "<recovery code 4 of \"new recovery codes\">",
+     "<recovery code 5 of \"new recovery codes\">",
+     "<recovery code 6 of \"new recovery codes\">",
+     "<recovery code 7 of \"new recovery codes\">",
+     "<recovery code 8 of \"new recovery codes\">",
+     "<recovery code 9 of \"new recovery codes\">",
+     "<recovery code 10 of \"new recovery codes\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_recovery_regenerated",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 11 of \"new recovery codes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 3,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 12 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 13 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 14 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 15 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 16 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 17 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 18 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 19 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 20 of \"new recovery codes\">",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 21 of \"new recovery codes\">",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": "<time, 0 decimals, zone \"\">",
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": "<time, 0 decimals, zone \"\">",
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-c",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "new recovery codes"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": true,
+    "enrolledAt": "<time, 3 decimals, zone \"Z\">",
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 10
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status with new codes"
+ },
+ {
+  "body": {
+   "data": {
+    "recoveryCodes": [
+     "<recovery code 1 of \"a single sign-on user needs only a code\">",
+     "<recovery code 2 of \"a single sign-on user needs only a code\">",
+     "<recovery code 3 of \"a single sign-on user needs only a code\">",
+     "<recovery code 4 of \"a single sign-on user needs only a code\">",
+     "<recovery code 5 of \"a single sign-on user needs only a code\">",
+     "<recovery code 6 of \"a single sign-on user needs only a code\">",
+     "<recovery code 7 of \"a single sign-on user needs only a code\">",
+     "<recovery code 8 of \"a single sign-on user needs only a code\">",
+     "<recovery code 9 of \"a single sign-on user needs only a code\">",
+     "<recovery code 10 of \"a single sign-on user needs only a code\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_recovery_regenerated",
+      "api_token_id": null,
+      "category": "auth",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 11 of \"a single sign-on user needs only a code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sso@example.test",
+      "user_id": "sso"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "added": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 12 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 13 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 14 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 15 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 16 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 17 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 18 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 19 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 20 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 21 of \"a single sign-on user needs only a code\">",
+      "user_id": "sso"
+     }
+    ],
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "sso-code-a",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "sso-code-b",
+      "user_id": "sso"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "sso-code-c",
+      "user_id": "sso"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "sso@example.test",
+      "enabled": true,
+      "id": "sso",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The sso",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": "<time step>",
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "oidc",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "sso@example.test",
+      "enabled": true,
+      "id": "sso",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The sso",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": null,
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a single sign-on user needs only a code"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "another site"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "turn it off for a visitor"
+ },
+ {
+  "body": {
+   "error": "2FA is not enabled"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {},
+       "route": "/api/v1/auth/2fa/disable"
+      },
+      "error_message": "2FA is not enabled",
+      "id": "<nanoid 1 of \"turn it off when it is off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "disable",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "bob@example.test",
+      "user_id": "bob"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "turn it off when it is off"
+ },
+ {
+  "body": {
+   "error": "Re-authentication failed"
+  },
+  "cookies": [],
+  "database": {
+   "login_throttles": {
+    "added": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "turn it off without a code"
+ },
+ {
+  "body": {
+   "code": "POLICY_LOCK",
+   "error": "Cannot disable 2FA: policy requires it on your account."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/disable"
+      },
+      "error_message": "Cannot disable 2FA: policy requires it on your account.",
+      "id": "<nanoid 1 of \"turn it off when it is required\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "disable",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "turn it off when it is required"
+ },
+ {
+  "body": {
+   "code": "POLICY_LOCK",
+   "error": "Cannot disable 2FA: policy requires it on your account."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/2fa/disable"
+      },
+      "error_message": "Cannot disable 2FA: policy requires it on your account.",
+      "id": "<nanoid 1 of \"turn it off when it is required of super admins\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "disable",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "turn it off when it is required of super admins"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_disabled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "by": "self"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn it off with a recovery code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "login_throttles": {
+    "removed": [
+     {
+      "failed_count": 1,
+      "first_failed_at": "<time, 0 decimals, zone \"\">",
+      "key": "ann",
+      "kind": "totp",
+      "last_failed_at": "<time, 0 decimals, zone \"\">",
+      "locked_until": null
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-c",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn it off with a recovery code"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_disabled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "by": "self"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn it off with a code\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-c",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn it off with a code"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "2fa_disabled",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "by": "self"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn it off with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     },
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cluster": "Cluster",
+       "error": "unreachable",
+       "reason": "second factor removed"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"turn it off with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "cluster/ann",
+      "resource_name": "x",
+      "resource_type": "kubernetesUserAccess",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ann@example.test",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "k8s_relay_tokens": {
+    "added": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay-annlive",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "p",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "revoked_by": null,
+      "revoked_reason": "second factor removed",
+      "tenant_id": "default",
+      "token_hash": "hash-annlive",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay-annlive",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "p",
+      "revoked_at": null,
+      "revoked_by": null,
+      "revoked_reason": null,
+      "tenant_id": "default",
+      "token_hash": "hash-annlive",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "k8s_user_accesses": {
+    "added": [
+     {
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access-ann",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": "unreachable",
+      "service_account": "account",
+      "state": "revoke_pending",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ],
+    "removed": [
+     {
+      "cluster_id": "cluster",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access-ann",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": null,
+      "service_account": "account",
+      "state": "active",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "x",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "user_totp_recovery_codes": {
+    "removed": [
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-a",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-b",
+      "user_id": "ann"
+     },
+     {
+      "code_hash": "<scrypt>",
+      "consumed_at": null,
+      "consumed_ip": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "ann-code-c",
+      "user_id": "ann"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ann@example.test",
+      "enabled": true,
+      "id": "ann",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The ann",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": true,
+      "totp_enrolled_at": "<time, 0 decimals, zone \"\">",
+      "totp_last_used_step": null,
+      "totp_secret_enc": "<sealed v2: <second factor secret 3 of \"the code\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn it off with access to a cluster"
+ },
+ {
+  "body": {
+   "data": {
+    "enabled": false,
+    "enrolledAt": null,
+    "passwordRequired": true,
+    "recoveryCodesRemaining": 0
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "status when it is off"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "status with the database lost"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "turn it off with the database lost"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "status of a session that has ended"
+ },
+ {
+  "body": {
+   "error": "Unauthorized"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "turn it off in a session that has ended"
+ }
+]
