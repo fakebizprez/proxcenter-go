@@ -217,7 +217,7 @@ func ivEvents() []Step {
 		tnGet("list with a grant on a guest", "scoped", path, 200).tnBefore(ivScope("vm", "{{conn}}:pve1:qemu:100")),
 		tnGet("list with a grant on a pool", "member", path, 200).tnBut("body", ivNarrow),
 		tnGet("list as an IaaS tenant", "acme", path, 200).tnBut("proxmox", ivLive),
-		tnGet("list the logs as an IaaS tenant", "acme", path+"?source=logs", 200).tnBut("proxmox", ivLive),
+		tnGet("list the logs as an IaaS tenant", "acme", path+"?source=logs", 200),
 		tnGet("list as a tenant without a vDC", "other", path, 200),
 		tnGet("list as an MSP tenant", "mia", path, 200),
 		tnGet("list of a node without a cluster", "mia", path, 200).tnBefore(guAnswers("GET /cluster/tasks", PVERefusal{501, "not implemented"}, "GET /cluster/log", PVERefusal{501, "not implemented"},
@@ -231,7 +231,7 @@ func ivEvents() []Step {
 func ivArchive() []Step {
 	const path = "/api/v1/events/archive?since=1790000000&until=1790100000"
 	return cnJoin(cnStage("nobody", "elsewhere", "viewer", "scoped", "member", "acme", "other", "mia"),
-		tnGet("list", "admin", path, 200).tnBefore(guAll(ivCluster, ivPool, tnSQL(ivPeople...), ivJournal, guAnswers(
+		tnGet("list", "admin", path, 200).tnBefore(guAll(ivCluster, ivPool, tnSQL(ivPeople...), tnSQL(`UPDATE "Connection" SET "createdAt" = now() + interval '2 days' WHERE id = 'c-mia'`), ivJournal, guAnswers(
 			"GET /nodes/pve1/tasks", list{
 				ivTask("pve1", "6BCD0001", "qmstart", "100", "root@pam", "starttime", 1790010081, "endtime", 1790010085, "status", "OK"),
 				ivTask("pve1", "6BCD0006", "srvreload", "networking", "root@pam", "starttime", 1790010086, "endtime", 1790210086, "status", "OK"),
@@ -259,7 +259,7 @@ func ivArchive() []Step {
 		tnGet("list with a grant on a guest", "scoped", path, 200).tnBefore(ivScope("vm", "{{conn}}:pve1:qemu:100")),
 		tnGet("list with a grant on a pool", "member", path, 200).tnBut("body", ivNarrow),
 		tnGet("list as an IaaS tenant", "acme", path, 200).tnBut("proxmox", ivLive),
-		tnGet("search for a host as an IaaS tenant", "acme", path+"&q=pve1", 200).tnBut("proxmox", ivLive),
+		tnGet("search for a host as an IaaS tenant", "acme", path+"&q=pve1", 200),
 		tnGet("list as a tenant without a vDC", "other", path, 200),
 		tnGet("list as an MSP tenant", "mia", path, 200),
 		tnGet("list when a node fails", "mia", path, 200).tnBefore(guAnswers("GET /nodes/pve2/tasks", PVERefusal{500, "no"}, "GET /cluster/resources", PVERefusal{500, "no"})),

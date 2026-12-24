@@ -36,7 +36,7 @@ type Connection struct {
 type Row = tenant.Row
 
 func query(c *api.Call, where string, args ...any) ([]Connection, error) {
-	rows, err := c.DB.Query(c.Context(), `SELECT id, name, tenant_id FROM "Connection" WHERE type = 'pve' AND `+where+` ORDER BY "createdAt" DESC, id`, args...)
+	rows, err := c.DB.Query(c.Context(), `SELECT id, name, tenant_id FROM "Connection" WHERE type = 'pve' AND `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list the connections: %w", err)
 	}
@@ -49,14 +49,14 @@ func query(c *api.Call, where string, args ...any) ([]Connection, error) {
 
 // Owned lists the connections of the caller's tenant, the newest first.
 func Owned(c *api.Call) ([]Connection, error) {
-	return query(c, "tenant_id = $1", c.Caller.Tenant)
+	return query(c, `tenant_id = $1 ORDER BY "createdAt" DESC, id`, c.Caller.Tenant)
 }
 
 // Visible lists the connections the tenant may see, also through a virtual
-// datacenter, the newest first.
+// datacenter, the oldest first.
 func Visible(c *api.Call, infra tenant.Infra) ([]Connection, error) {
 	ids, all := infra.Connections()
-	return query(c, "($1 OR id = ANY($2))", all, ids.Sorted())
+	return query(c, `($1 OR id = ANY($2)) ORDER BY "createdAt", id`, all, ids.Sorted())
 }
 
 // atOnce is how many clusters are asked at the same time.

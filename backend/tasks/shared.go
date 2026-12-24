@@ -18,6 +18,9 @@ import (
 
 // Register adds the routes.
 func Register(k *api.Kit) {
+	k.Path("/api/v1/tasks/running", map[string]api.Route{"GET": {Do: running}})
+	k.Path("/api/v1/events", map[string]api.Route{"GET": {Do: events}})
+	k.Path("/api/v1/events/archive", map[string]api.Route{"GET": {Do: archive}})
 	k.Path("/api/v1/tasks/shared", map[string]api.Route{"GET": {Do: listShared}})
 	k.Path("/api/v1/tasks/shared/{id}", map[string]api.Route{"GET": {Do: readShared}})
 }

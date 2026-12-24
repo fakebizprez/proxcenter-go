@@ -231,7 +231,7 @@ func storages(c *api.Call) error {
 		tenants []facet
 	)
 	if whole {
-		if conns, err = query(c, "true"); err == nil {
+		if conns, err = query(c, `true ORDER BY "createdAt" DESC, id`); err == nil {
 			tenants, err = facets(c)
 		}
 	} else {
