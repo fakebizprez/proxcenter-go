@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -19,7 +20,31 @@ const (
 	fwKeys  = "/api/v1/ssh/host-keys"
 	fwSudo  = "/api/v1/ssh/sudo-rules"
 	fwNotes = "/api/v1/secure-notes/key"
+
+	fwNoSession = "Go cannot look up the session and answers before the route runs, so it does not say what the route was for."
+	fwGlobally  = "Trusting or forgetting a key counts for the whole install. Node accepts a grant on one connection, and Go needs one over the whole tenant."
+	fwNamed     = "The harness names a random value after the first step that shows it, and in Go that is another one."
+	fwNoBody    = "Node writes the hash of the passphrase and the salt into the audit log. Go leaves the body out."
 )
+
+// fwAlso adds to the intended differences of a step.
+func (s Step) fwAlso(places ...string) Step {
+	before := s.Intended
+	s = s.tnBut(places...)
+	maps.Copy(s.Intended, before)
+	return s
+}
+
+// fwRefused marks a change that only Go refuses, for want of a grant over the
+// whole tenant.
+func (s Step) fwRefused(done bool, table, why string) Step {
+	const row = "database.audit_logs.added.0."
+	s = s.tnBut("status", why, "body", why, row+"error_message", why)
+	if done {
+		s = s.fwAlso(row+"status", why, "database."+table, why)
+	}
+	return s
+}
 
 func fwPrint(key string) string {
 	sum := sha256.Sum256([]byte(key))
@@ -89,9 +114,9 @@ func fwHostKeys() []Step {
 		tnGet("sudo rules with an odd collector", "admin", fwSudo, 200).tnBefore(sflow(`{"collectorTarget": "10.0.0.9;x", "samplingRate": 512, "pollingInterval": 30}`)),
 		tnGet("sudo rules with half a setting", "admin", fwSudo, 200).tnBefore(sflow(`{"collectorTarget": "10.0.0.9:6343", "samplingRate": 1.5, "pollingInterval": 30}`)),
 		tnGet("sudo rules with a broken setting", "admin", fwSudo, 200).tnBefore(sflow(`[1]`)),
-		tnLost("list, database lost", "admin", fwKeys),
-		tnLost("sudo rules, database lost", "admin", fwSudo),
-		Step{Name: "forget, database lost", As: "admin", Method: "DELETE", Path: fwKeys + "/shared.example", NoDatabase: true},
+		tnLost("list, database lost", "admin", fwKeys).tnBut("body.error", fwNoSession),
+		tnLost("sudo rules, database lost", "admin", fwSudo).tnBut("body", "Node sends an empty answer.", "headers.Content-Type", "Node sends an empty answer."),
+		Step{Name: "forget, database lost", As: "admin", Method: "DELETE", Path: fwKeys + "/shared.example", NoDatabase: true}.tnBut("body.error", fwNoSession),
 	)
 }
 
@@ -100,17 +125,30 @@ func fwScopedKeys() []Step {
 	users := []string{"nobody", "elsewhere", "acme", "acme-else", "other"}
 	steps := append(tnStage(users...), tnGet("visitor lists", "", fwKeys, 401).tnBefore(fwPins),
 		tnGet("visitor reads the sudo rules", "", fwSudo, 401), fwConfirm("visitor confirms", "", "node1.example:22", "two", 401), fwForget("visitor forgets", "", "node1.example", 401))
+	const code = "database.audit_logs.added.0.details.httpStatus"
 	ask := func(when string, before func(testing.TB, *Side), users ...string) {
 		for i, u := range users {
 			s := tnGet(u+" lists, "+when, u, fwKeys, 0)
 			if i == 0 {
 				s.Before = before
 			}
-			steps = append(steps, s, tnGet(u+" reads the sudo rules, "+when, u, fwSudo, 0),
+			rules := tnGet(u+" reads the sudo rules, "+when, u, fwSudo, 0)
+			changes := []Step{
 				fwConfirm(u+" confirms, "+when, u, "node1.example:22", "two", 0),
 				fwConfirm(u+" confirms a shared host, "+when, u, "shared.example:22", "five", 0),
 				fwForget(u+" forgets, "+when, u, "node1.example%3A2222", 0),
-				fwForget(u+" forgets a host of nobody, "+when, u, "gone.example", 0))
+				fwForget(u+" forgets a host of nobody, "+when, u, "gone.example", 0),
+			}
+			switch u {
+			case "elsewhere", "acme-else":
+				rules = rules.tnBut("status", tnRule1, "body", tnRule1)
+				for i := range changes {
+					changes[i] = changes[i].fwRefused(before != nil && i%2 == 0, "ssh_host_keys", fwGlobally).fwAlso(code, fwGlobally)
+				}
+			case "acme", "other":
+				rules = rules.tnBut("body.rules.11.id", fwNamed)
+			}
+			steps = append(append(steps, s, rules), changes...)
 		}
 	}
 	ask("as they are", nil, users...)
@@ -150,14 +188,21 @@ func fwNotesKey() []Step {
 	send := func(name, as, method string, body any, status int) Step {
 		return tnSend(name, as, method, fwNotes, body, status)
 	}
+	const row = "database.audit_logs.added.0."
+	noBody := func(s Step) Step { return s.tnBut(row+"details.request", fwNoBody) }
 	steps := append(tnStage("nobody", "elsewhere", "acme", "other"), tnGet("a visitor asks", "", fwNotes, 401), send("a visitor sets a key", "", "POST", first, 401))
 	for _, who := range []string{"nobody", "elsewhere"} {
-		steps = append(steps, tnGet(who+" asks", who, fwNotes, 0), send(who+" sets a key", who, "POST", first, 0),
-			send(who+" changes the key", who, "PUT", change, 0), send(who+" removes the key", who, "DELETE", nil, 0))
+		set, replace := send(who+" sets a key", who, "POST", first, 0), noBody(send(who+" changes the key", who, "PUT", change, 0))
+		if who == "nobody" {
+			set, replace = noBody(set).fwAlso(row+"id", fwNamed), replace.fwAlso(row+"id", fwNamed)
+		} else {
+			set = set.fwRefused(true, "secure_notes_keys", tnRule1).fwAlso(row+"details", tnRule1, row+"resource_id", tnRule1)
+		}
+		steps = append(steps, tnGet(who+" asks", who, fwNotes, 0), set, replace, send(who+" removes the key", who, "DELETE", nil, 0))
 	}
 	steps = append(steps,
 		tnGet("none yet", "admin", fwNotes, 200).tnBefore(tnSQL(`DELETE FROM secure_notes_keys`)),
-		send("change none", "admin", "PUT", change, 404),
+		noBody(send("change none", "admin", "PUT", change, 404)),
 		send("remove none", "admin", "DELETE", nil, 404),
 	)
 	for _, bad := range []struct {
@@ -167,14 +212,14 @@ func fwNotesKey() []Step {
 		{"a short salt", key("AAAA", a)}, {"too few rounds", key(saltA, a, "iterations", 99999)}, {"too many rounds", key(saltA, a, "iterations", 10000001)},
 		{"half a round", key(saltA, a, "iterations", 210000.5)}, {"rounds as text", key(saltA, a, "iterations", "210000")}, {"a hash in capitals", key(saltA, strings.ToUpper(a))}, {"no hash", obj{"salt": saltA, "iterations": 210000}},
 	} {
-		steps = append(steps, send("set a key with "+bad.name, "admin", "POST", bad.body, 400))
+		steps = append(steps, noBody(send("set a key with "+bad.name, "admin", "POST", bad.body, 400)))
 	}
 	steps = append(steps,
 		tnRaw("set a key with broken JSON", "admin", "POST", fwNotes, `{`, 400),
-		send("set a key", "admin", "POST", key(saltA, a, "previousKeys", list{wrapped(c)}, "passphrase", "not for you"), 201),
-		send("set another", "admin", "POST", key(saltB, b), 409),
-		tnGet("the key", "admin", fwNotes, 200),
-		tnGet("the key, as someone with one connection", "elsewhere", fwNotes, 200),
+		send("set a key", "admin", "POST", key(saltA, a, "previousKeys", list{wrapped(c)}, "passphrase", "not for you"), 201).tnBut("database.secure_notes_keys.added.0.proof_hash", fwNamed),
+		noBody(send("set another", "admin", "POST", key(saltB, b), 409)),
+		tnGet("the key", "admin", fwNotes, 200).tnBut("body.data.proofHash", fwNamed),
+		tnGet("the key, as someone with one connection", "elsewhere", fwNotes, 200).tnBut("body.data.proofHash", fwNamed),
 		tnGet("the tenant has none", "acme", fwNotes, 200),
 		send("the tenant sets its own", "acme", "POST", key(saltB, c), 201),
 		tnGet("another tenant has none", "other", fwNotes, 200),
@@ -189,19 +234,19 @@ func fwNotesKey() []Step {
 		{"an odd wrapped key", key(saltB, b, "proofSecret", secretA, "previousKeys", list{obj{"fingerprint": a[:16], "wrappedKey": "x"}})}, {"null as a key", key(saltB, b, "proofSecret", secretA, "previousKeys", list{nil})},
 		{"the same passphrase", key(saltB, a, "proofSecret", secretA, "previousKeys", list{wrapped(a)})},
 	} {
-		steps = append(steps, send("change the key with "+bad.name, "admin", "PUT", bad.body, 400))
+		steps = append(steps, noBody(send("change the key with "+bad.name, "admin", "PUT", bad.body, 400)))
 	}
 	return append(steps,
-		send("change the key", "admin", "PUT", change, 200),
-		send("change it with the old proof", "admin", "PUT", key(saltA, c, "proofSecret", secretA, "previousKeys", list{wrapped(a)}), 409),
-		send("change it again", "admin", "PUT", key(saltA, c, "iterations", 10000000, "proofSecret", secretB, "previousKeys", list{wrapped(b), wrapped(a)}), 200),
+		send("change the key", "admin", "PUT", change, 200).tnBut("database.secure_notes_keys.added.0.proof_hash", fwNamed, "database.secure_notes_keys.removed.0.proof_hash", fwNamed),
+		noBody(send("change it with the old proof", "admin", "PUT", key(saltA, c, "proofSecret", secretA, "previousKeys", list{wrapped(a)}), 409)),
+		send("change it again", "admin", "PUT", key(saltA, c, "iterations", 10000000, "proofSecret", secretB, "previousKeys", list{wrapped(b), wrapped(a)}), 200).tnBut("database.secure_notes_keys.removed.0.proof_hash", fwNamed),
 		tnGet("the key with the earlier ones", "admin", fwNotes, 200),
 		tnGet("earlier keys that cannot be read", "admin", fwNotes, 200).tnBefore(tnSQL(`UPDATE secure_notes_keys SET previous_keys = '[{"fingerprint": "x"}]' WHERE tenant_id = 'default'`)),
 		send("the tenant removes its own", "acme", "DELETE", nil, 200),
 		send("remove the key", "admin", "DELETE", nil, 200),
 		tnGet("none any more", "admin", fwNotes, 200),
-		tnLost("database lost", "admin", fwNotes),
-		Step{Name: "remove, database lost", As: "admin", Method: "DELETE", Path: fwNotes, NoDatabase: true},
+		tnLost("database lost", "admin", fwNotes).tnBut("body", "Node sends an empty answer.", "headers.Content-Type", "Node sends an empty answer."),
+		Step{Name: "remove, database lost", As: "admin", Method: "DELETE", Path: fwNotes, NoDatabase: true}.tnBut("body", "Node sends an empty answer.", "headers.Content-Type", "Node sends an empty answer."),
 	)
 }
 

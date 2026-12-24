@@ -207,9 +207,9 @@ func fwLogViews() []Step {
 		tnGet("no scope, as a tenant", "acme", fwLogs, 404),
 		tnGet("a scope in capitals, as a tenant", "acme", fwLogs+"scope=VM&node=pve1&vmType=qemu&vmid=100", 404),
 		tnGet("the first of two scopes counts, as a tenant", "acme", fwLogs+"scope=vm&scope=node&node=pve1&vmType=qemu&vmid=100&window=900", 200),
-		tnGet("Proxmox is down", "admin", fwLogs+"scope=cluster", 500).tnBefore(breakPVE(Down)),
+		tnGet("Proxmox is down", "admin", fwLogs+"scope=cluster", 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnGet("a guest, Proxmox is down", "admin", fwOwnLogs, 500),
-		tnLost("database lost", "admin", fwLogs+"scope=cluster").tnBefore(breakPVE(Healthy)),
+		fwLost("database lost", fwLogs+"scope=cluster").tnBefore(breakPVE(Healthy)),
 	)
 	return steps
 }
@@ -266,8 +266,6 @@ var fwGuestList = csAnswers(map[string]any{
 	"DELETE /nodes/pve2/lxc/200/firewall/rules/0": nil,
 })
 
-const fwReadAgain = "Go keeps nothing but what it read, so it reads a guest again after a change. Node changes its copy of the network cards without a look."
-
 func fwCoverage() []Step {
 	const coverage, guest = fwPath + "/coverage/{{conn}}", fwPath + "/vms/{{conn}}/pve1/qemu/100"
 	return append(tnStage(),
@@ -284,8 +282,8 @@ func fwCoverage() []Step {
 			"GET /nodes/pve2/qemu/100/firewall/options": obj{"enable": 1}, "GET /nodes/pve2/qemu/100/config": obj{"net0": "virtio=x,firewall=1"}})),
 		tnGet("a cluster without guests", "admin", coverage, 200).tnBefore(csAnswers(map[string]any{"GET /cluster/resources": nil})),
 		tnGet("unknown connection", "admin", fwPath+"/coverage/nope", 404),
-		tnGet("Proxmox is down", "admin", coverage, 500).tnBefore(breakPVE(Down)),
-		tnLost("database lost", "admin", coverage).tnBefore(breakPVE(Healthy)),
+		tnGet("Proxmox is down", "admin", coverage, 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
+		fwLost("database lost", coverage).tnBefore(breakPVE(Healthy)),
 	)
 }
 
@@ -301,7 +299,7 @@ func fwUsage() []Step {
 		tnGet("usage reads the other guest", "admin", usage, 200).tnBefore(csAnswers(map[string]any{"GET /nodes/pve2/lxc/200/firewall/rules": nil})),
 		tnGet("a cluster without guests", "admin", usage, 200).tnBefore(csAnswers(map[string]any{"GET /cluster/resources": list{}})),
 		tnGet("unknown connection", "admin", fwPath+"/group-usage/nope", 404),
-		tnGet("Proxmox is down", "admin", usage, 500).tnBefore(breakPVE(Down)),
-		tnLost("database lost", "admin", usage).tnBefore(breakPVE(Healthy)),
+		tnGet("Proxmox is down", "admin", usage, 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
+		fwLost("database lost", usage).tnBefore(breakPVE(Healthy)),
 	)
 }

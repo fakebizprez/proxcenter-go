@@ -24,11 +24,16 @@ const (
 	fwPath  = "/api/v1/firewall"
 	fwGuest = fwPath + "/vms/{{conn}}/pve1/qemu/100"
 
-	fwOwnFault = "Node answers as if Proxmox had failed. The fault is in the server itself, and Go says less."
+	fwNoDatabase = "Node says that the route does not exist when it cannot look up the tenant. Go says that the server failed."
 )
 
 func fwLine(vmid int, chain string, at time.Time, rest string) string {
 	return fmt.Sprintf("%d 6 %s %s %s", vmid, chain, at.Format("02/Jan/2006:15:04:05 -0700"), rest)
+}
+
+// fwLost is a step without the database.
+func fwLost(name, path string) Step {
+	return tnLost(name, "admin", path).tnBut("status", fwNoDatabase, "body.error", tnHidden)
 }
 
 // fwLog is a log as Proxmox gives it, numbered from 1.
@@ -182,15 +187,15 @@ func fwObjects() []Step {
 		tnSend("remove an entry escaped twice", "admin", "DELETE", ipsets+"/admins/entries/10.0.0.0%252F24", nil, 400),
 		tnSend("remove an odd entry", "admin", "DELETE", ipsets+"/admins/entries/10.0.0.0%20x", nil, 400),
 		tnSend("remove an entry that climbs", "admin", "DELETE", ipsets+"/admins/entries/a%2F..%2F..", nil, 400),
-		tnGet("aliases, Proxmox is down", "admin", aliases, 500).tnBefore(breakPVE(Down)),
+		tnGet("aliases, Proxmox is down", "admin", aliases, 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnGet("IP sets, Proxmox is down", "admin", ipsets, 500),
 		tnGet("status, Proxmox is down", "admin", fwPath+"?connectionId={{conn}}", 200),
 		tnSend("add an alias, Proxmox is down", "admin", "POST", aliases, obj{"name": "lab", "cidr": "10.1.0.0/16"}, 500),
 		tnSend("remove an entry, Proxmox is down", "admin", "DELETE", ipsets+"/admins/entries/10.0.0.0%2F24", nil, 500),
 		tnGet("aliases, Proxmox is back with none", "admin", aliases, 200).tnBefore(ndDo(breakPVE(Healthy), csAnswers(map[string]any{"GET /cluster/firewall/aliases": nil, "GET /cluster/firewall/ipset": nil}))),
 		tnGet("IP sets, none", "admin", ipsets, 200),
-		tnLost("aliases, database lost", "admin", aliases),
-		tnLost("status, database lost", "admin", fwPath+"?connectionId={{conn}}"),
+		fwLost("aliases, database lost", aliases),
+		fwLost("status, database lost", fwPath+"?connectionId={{conn}}"),
 	)
 }
 
@@ -208,9 +213,9 @@ func fwGroups() []Step {
 		tnSend("add a rule to an odd group", "admin", "POST", groups+"/a.b/rules", fwRule, 400),
 		tnSend("change a rule of an odd group", "admin", "PUT", groups+"/a.b/rules/x", fwRule, 400),
 		tnSend("remove a rule of an odd group", "admin", "DELETE", groups+"/a.b/rules/1", nil, 400),
-		tnGet("groups, Proxmox is down", "admin", groups, 500).tnBefore(breakPVE(Down)),
+		tnGet("groups, Proxmox is down", "admin", groups, 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnSend("add a rule, Proxmox is down", "admin", "POST", groups+"/web/rules", fwRule, 500),
-		tnLost("groups, database lost", "admin", groups).tnBefore(breakPVE(Healthy)),
+		fwLost("groups, database lost", groups).tnBefore(breakPVE(Healthy)),
 	)...)
 }
 
@@ -274,9 +279,9 @@ func fwRules() []Step {
 		tnGet("options, none set", "admin", cluster, 200).tnBefore(csAnswers(map[string]any{"GET /cluster/firewall/options": nil, "GET /cluster/firewall/rules": nil})),
 		tnGet("rules, none", "admin", cluster+"?type=rules", 200),
 		tnGet("a node that is not there", "admin", fwPath+"/nodes/{{conn}}/pve9", 500),
-		tnGet("a cluster that is down", "admin", cluster, 500).tnBefore(breakPVE(Down)),
+		tnGet("a cluster that is down", "admin", cluster, 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnSend("set options of a cluster that is down", "admin", "PUT", cluster, fwOptions, 500),
-		tnLost("a cluster, database lost", "admin", cluster).tnBefore(breakPVE(Healthy)),
+		fwLost("a cluster, database lost", cluster).tnBefore(breakPVE(Healthy)),
 	)
 }
 
@@ -316,9 +321,9 @@ func fwGuests() []Step {
 		tnGet("a page that is too large", "admin", fwGuest+"/log?page=0&size=9999&total=5000", 200),
 		tnGet("new lines of the log", "admin", fwGuest+"/log?page=0&after=44&size=100", 200),
 		tnGet("no log", "admin", fwGuest+"/log", 200).tnBefore(csAnswers(map[string]any{"GET /nodes/pve1/qemu/100/firewall/log": nil})),
-		tnGet("the log, Proxmox is down", "admin", fwGuest+"/log?page=0", 500).tnBefore(breakPVE(Down)),
+		tnGet("the log, Proxmox is down", "admin", fwGuest+"/log?page=0", 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnSend("turn the cards on, Proxmox is down", "admin", "PUT", nics, obj{"enable": true}, 500),
-		tnLost("a guest, database lost", "admin", fwGuest).tnBefore(breakPVE(Healthy)),
+		tnLost("a guest, database lost", "admin", fwGuest).tnBefore(breakPVE(Healthy)).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -350,7 +355,7 @@ func fwTenant() []Step {
 	}
 	return append(steps,
 		tnGet("own guest that is not found", "acme", fwGuest, 500).tnBefore(csAnswers(map[string]any{"GET /nodes/pve1/qemu/100/firewall/options": PVERefusal{500, "node pve1 cannot find guest 100"}})),
-		tnGet("own guest, Proxmox is down", "acme", fwGuest, 503).tnBefore(breakPVE(Down)),
+		tnGet("own guest, Proxmox is down", "acme", fwGuest, 503).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnSend("remove a rule, Proxmox is down", "acme", "DELETE", fwGuest+"/rules/1", nil, 503),
 	)
 }

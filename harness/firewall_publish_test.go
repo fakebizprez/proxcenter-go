@@ -153,9 +153,9 @@ func fwPublish() []Step {
 		publish("Proxmox refuses a rule", 502, fwOps(fwOp("rule.delete", fwHost, obj{"pos": 0}), fwOp("rule.add", fwHost, obj{"index": 0, "rule": fwFirst}))).tnBefore(ndDo(fwRuleBook("/nodes/pve1/firewall/rules", fwFirst), csAnswers(map[string]any{"POST /nodes/pve1/firewall/rules": PVERefusal{400, "Parameter verification failed."}}))),
 		publish("Proxmox saw another change", 409, fwOps(fwOp("options.set", fwCluster, obj{"options": obj{"enable": 1}}))).tnBefore(csAnswers(map[string]any{"PUT /cluster/firewall/options": PVERefusal{500, "detected modified configuration - file changed by other user? Try again."}})),
 		publish("a new rule is not on top", 409, fwOps(fwOp("rule.add", fwCluster, obj{"index": 1, "rule": fwFirst}))).tnBefore(csAnswers(map[string]any{"POST /cluster/firewall/rules": nil, "GET /cluster/firewall/rules": list{fwSecond}})),
-		publish("Proxmox is down", 502, fwOps(fwOp("rule.delete", fwCluster, obj{"pos": 0}))).tnBefore(breakPVE(Down)),
+		publish("Proxmox is down", 502, fwOps(fwOp("rule.delete", fwCluster, obj{"pos": 0}))).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnSend("an unknown connection", "admin", "POST", fwPath+"/publish/nope", fwOps(fwOp("guest.enable", fwScope, nil)), 404),
-		Step{Name: "database lost", As: "admin", Method: "POST", Path: fwPublished, JSON: fwOps(fwOp("guest.enable", fwScope, nil)), NoDatabase: true}.tnBefore(breakPVE(Healthy)),
+		Step{Name: "database lost", As: "admin", Method: "POST", Path: fwPublished, JSON: fwOps(fwOp("guest.enable", fwScope, nil)), NoDatabase: true}.tnBefore(breakPVE(Healthy)).tnBut("status", fwNoDatabase, "body.error", tnHidden),
 	)
 }
 
