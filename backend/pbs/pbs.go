@@ -183,7 +183,8 @@ func (s server) call(r proxmox.Request) (v any, ok bool, err error) {
 	if err != nil || raw == nil {
 		return nil, false, err
 	}
-	return v, true, json.Unmarshal(raw, &v)
+	err = json.Unmarshal(raw, &v)
+	return v, true, err
 }
 
 func (s server) get(path string) (any, error) {
