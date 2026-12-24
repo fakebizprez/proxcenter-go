@@ -23,7 +23,7 @@ func goServer(node string, s *Side) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.Background(func(ctx context.Context) { g.Run(ctx, log)() })
+	s.Background(func(ctx context.Context) { g.Run(ctx, log)(); g.Close() })
 	return g, nil
 }
 
