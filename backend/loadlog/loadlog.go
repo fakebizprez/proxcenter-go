@@ -195,3 +195,33 @@ func (r *recorder) store(ctx context.Context, connection string, hour time.Time,
 	}
 	return r.kit.DB.SendBatch(ctx, b).Close()
 }
+
+// Load is an average over some hours. CPU is a share of the cores and Memory is
+// in bytes.
+type Load struct {
+	Readings                       int
+	Cores, CPU, Memory, MemorySize float64
+}
+
+// Average returns the load of the nodes and guests of a connection since a
+// time, by kind and name.
+func Average(ctx context.Context, k *api.Kit, connection string, since time.Time) (map[[2]string]Load, error) {
+	rows, err := k.DB.Query(ctx, `SELECT kind, object, sum(readings)::int, max(cores), sum(cpu_sum) / sum(readings), sum(memory_sum) / sum(readings), max(memory_size)
+		FROM load_hours WHERE connection_id = $1 AND kind IN ('node', 'guest') AND at >= $2 GROUP BY kind, object`, connection, since)
+	if err != nil {
+		return nil, fmt.Errorf("read the average load: %w", err)
+	}
+	out := map[[2]string]Load{}
+	var (
+		key [2]string
+		l   Load
+	)
+	_, err = pgx.ForEachRow(rows, []any{&key[0], &key[1], &l.Readings, &l.Cores, &l.CPU, &l.Memory, &l.MemorySize}, func() error {
+		out[key] = l
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the average load: %w", err)
+	}
+	return out, nil
+}
