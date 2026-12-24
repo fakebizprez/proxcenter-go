@@ -4,25 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The server passes every request to Node, and no route has moved to Go yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The comparison harness in `harness/` works. The server passes every request to Node, and no route has moved to Go yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Go commands
 
-Run these in `backend/`. The database tests start their own temporary PostgreSQL 16 and apply the Prisma migrations from `legacy/`.
+There is one Go module, at the root. The tests start their own temporary PostgreSQL 16. The harness also runs the real Node app, so build that once with `harness/setup-legacy.sh`, and again after any change in `legacy/`.
 
 ```bash
-go build ./cmd/proxcenter
+go build ./backend/cmd/proxcenter
 go vet ./...
-go test -race ./...
-go test ./internal/authz -run TestCan    # one test
+go test -race ./...                              # everything, about 20 seconds
+go test ./backend/authz -run TestCan             # one test
+go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
 
 Go packages so far:
 
-- `internal/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
-- `internal/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
-- `internal/secret`: stored credentials, in the formats Node uses
-- `internal/pgtest`: a migrated database for tests
+- `backend/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
+- `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
+- `backend/secret`: stored credentials, in the formats Node uses
+- `harness`: runs the same steps on two sides and compares the answer, database rows, Proxmox calls and SSH commands. `core()` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
+- `harness/pgtest`: a migrated database for tests
+
+The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. There is no stand-in for Proxmox Backup Server yet.
 
 ## The plan in brief
 
@@ -79,23 +83,17 @@ The source being ported is `legacy/`, a copy of ProxCenter at commit `8e9b48f6`.
 
 ### Commands
 
-Run these in `legacy/frontend/`, not in the read-only checkout. Node 24.7 or later is required.
+Never use npm, npx, pnpm or yarn. `harness/setup-legacy.sh` installs and builds with Bun. The app still runs on Node 24.7 or later. Run the rest in `legacy/frontend/`, not in the read-only checkout.
 
 ```bash
-npm ci --legacy-peer-deps       # install
-npx prisma generate             # generate the database client
-npm run dev                     # Next.js plus the WebSocket proxy
-npm run build
-npm run lint
-npm run typecheck:strict
-npm test                        # full suite, needs PostgreSQL
-npm run test:scripts            # tests for scripts/
+bunx --no-install eslint src
+bunx --no-install tsc --noEmit
 
 # One test file, with PostgreSQL
-npx vitest run src/lib/rbac/infraScope.test.ts
+bunx --no-install vitest run src/lib/rbac/infraScope.test.ts
 
 # One pure unit test file, without a database
-npx vitest run --config vitest.unit.config.ts src/lib/proxmox/diskSize.test.ts
+bunx --no-install vitest run --config vitest.unit.config.ts src/lib/proxmox/diskSize.test.ts
 ```
 
 The full suite needs `psql` on the path and `POSTGRES_TEST_URL_BASE` set to a writable PostgreSQL. It creates a temporary schema and drops it afterwards.

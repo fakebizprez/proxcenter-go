@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fakebizprez/proxcenter-go/backend/internal/pgtest"
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
 
 func TestLoad(t *testing.T) {

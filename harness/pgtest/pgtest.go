@@ -7,40 +7,56 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
-	"strings"
+	"strconv"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// Server is a PostgreSQL server for tests.
+type Server struct {
+	admin string
+	count atomic.Int64
+}
+
+// Start starts a private server, or uses PROXCENTER_TEST_DATABASE_URL.
+func Start(t testing.TB) *Server {
+	t.Helper()
+	if admin := os.Getenv("PROXCENTER_TEST_DATABASE_URL"); admin != "" {
+		return &Server{admin: admin}
+	}
+	return &Server{admin: start(t)}
+}
+
 // New returns a pool on a new migrated database, removed with the test.
-func New(t *testing.T) *pgxpool.Pool {
+func New(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	pool := Start(t).Create(t, "")
+	migrate(t, pool)
+	return pool
+}
+
+// Create makes a database, removed with the test. With a template name, it is
+// an identical copy of that database, which must have no open connection.
+func (s *Server) Create(t testing.TB, template string) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	admin := os.Getenv("PROXCENTER_TEST_DATABASE_URL")
-	if admin == "" {
-		admin = start(t)
-	}
-	conn, err := pgx.Connect(ctx, admin)
-	if err != nil {
-		t.Fatalf("connect to the test server: %v", err)
-	}
-	defer conn.Close(ctx)
-	name := fmt.Sprintf("proxcenter_test_%d_%s", os.Getpid(), strings.ToLower(strings.Map(alnum, t.Name())))
-	if len(name) > 60 {
-		name = name[:60]
-	}
+	name := fmt.Sprintf("proxcenter_test_%d_%d", os.Getpid(), s.count.Add(1))
 	ident := pgx.Identifier{name}.Sanitize()
-	if _, err := conn.Exec(ctx, "CREATE DATABASE "+ident); err != nil {
-		t.Fatalf("create the test database: %v", err)
+	sql := "CREATE DATABASE " + ident
+	if template != "" {
+		sql += " TEMPLATE " + pgx.Identifier{template}.Sanitize()
 	}
-	config, err := pgxpool.ParseConfig(admin)
+	s.exec(t, sql)
+	config, err := pgxpool.ParseConfig(s.admin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,28 +67,50 @@ func New(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
-		if conn, err := pgx.Connect(ctx, admin); err == nil {
-			defer conn.Close(ctx)
-			if _, err := conn.Exec(ctx, "DROP DATABASE "+ident+" WITH (FORCE)"); err != nil {
-				t.Errorf("drop the test database: %v", err)
-			}
-		}
+		s.exec(t, "DROP DATABASE "+ident+" WITH (FORCE)")
 	})
-	migrate(t, pool)
 	return pool
 }
 
-func alnum(r rune) rune {
-	if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
-		return r
+// AllowConnections opens or closes a database to everyone but this package,
+// to test what happens when the server loses it.
+func (s *Server) AllowConnections(t testing.TB, database string, allow bool) {
+	t.Helper()
+	s.exec(t, fmt.Sprintf("ALTER DATABASE %s ALLOW_CONNECTIONS %t", pgx.Identifier{database}.Sanitize(), allow))
+	if !allow {
+		s.exec(t, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1", database)
 	}
-	return '_'
 }
 
-func migrate(t *testing.T, pool *pgxpool.Pool) {
+func (s *Server) exec(t testing.TB, sql string, args ...any) {
+	t.Helper()
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, s.admin)
+	if err != nil {
+		t.Errorf("connect to the test server: %v", err)
+		return
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, sql, args...); err != nil {
+		t.Errorf("%s: %v", sql, err)
+	}
+}
+
+// URL is the address of the pool's database in the form Prisma reads.
+func URL(pool *pgxpool.Pool) string {
+	c := pool.Config().ConnConfig
+	u := url.URL{Scheme: "postgresql", User: url.UserPassword(c.User, c.Password), Path: "/" + c.Database, RawQuery: "schema=public"}
+	if c.Password == "" {
+		u.User = url.User(c.User)
+	}
+	u.Host = net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port)))
+	return u.String()
+}
+
+func migrate(t testing.TB, pool *pgxpool.Pool) {
 	t.Helper()
 	_, self, _, _ := runtime.Caller(0)
-	files, err := filepath.Glob(filepath.Join(filepath.Dir(self), "../../../legacy/frontend/prisma/migrations/*/migration.sql"))
+	files, err := filepath.Glob(filepath.Join(filepath.Dir(self), "../../legacy/frontend/prisma/migrations/*/migration.sql"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no Prisma migrations found (%v)", err)
 	}
@@ -88,7 +126,7 @@ func migrate(t *testing.T, pool *pgxpool.Pool) {
 	}
 }
 
-func start(t *testing.T) string {
+func start(t testing.TB) string {
 	t.Helper()
 	bin := findBin(t)
 	// Not t.TempDir: its path is too long for a Unix socket.
@@ -117,7 +155,7 @@ func start(t *testing.T) string {
 	port := l.Addr().(*net.TCPAddr).Port
 	_ = l.Close()
 	logFile := filepath.Join(dir, "log")
-	options := fmt.Sprintf("-c listen_addresses='' -k %s -p %d -c fsync=off", dir, port)
+	options := fmt.Sprintf("-c listen_addresses=127.0.0.1 -k %s -p %d -c fsync=off -c max_connections=200", dir, port)
 	if err := run("pg_ctl", "-D", data, "-l", logFile, "-o", options, "-w", "start"); err != nil {
 		detail, _ := os.ReadFile(logFile)
 		t.Fatalf("%v\n%s", err, detail)
@@ -127,10 +165,10 @@ func start(t *testing.T) string {
 			t.Error(err)
 		}
 	})
-	return fmt.Sprintf("host=%s port=%d user=postgres dbname=postgres", dir, port)
+	return fmt.Sprintf("postgresql://postgres@127.0.0.1:%d/postgres?sslmode=disable", port)
 }
 
-func findBin(t *testing.T) string {
+func findBin(t testing.TB) string {
 	t.Helper()
 	dirs := []string{os.Getenv("PROXCENTER_TEST_PG_BIN"), "/opt/homebrew/opt/postgresql@16/bin", "/usr/lib/postgresql/16/bin"}
 	if p, err := exec.LookPath("postgres"); err == nil {

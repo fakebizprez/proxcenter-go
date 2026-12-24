@@ -56,7 +56,7 @@ This strategy stays at the root of the project.
 
 ## Stage 0: Groundwork
 
-1. **Freeze the reference version** by copying commit `8e9b48f6` into `legacy/` in the new project. Done: `legacy/` matches the commit exactly. Upstream changes daily, and a moving target was one of Anthropic's main problems. Review upstream fixes at the end of each stage.
+1. **Freeze the reference version** by copying commit `8e9b48f6` into `legacy/` in the new project. Done: `legacy/` matches the commit, except that `package.json` now names `openid-client` 5.7.1, which the app used without declaring, and Bun has its own lock file, `bun.lock`. Upstream changes daily, and a moving target was one of Anthropic's main problems. Review upstream fixes at the end of each stage.
 2. **List every route** with its permission, database tables, Proxmox calls, SSH commands and orchestrator use, each marked Phase 1, Phase 3 or drop. Done: see `docs/routes.md`, with source locations in `docs/routes.json`.
 3. **Settle licensing.** Done: port all code in `legacy/`, including features behind a license check, and leave the checks out. Keep ProxCenter's `LICENSE` and copyright notices, and publish our changes under the same license to anyone we give the software or network access to.
 4. **Build the comparison harness:**
@@ -68,7 +68,7 @@ This strategy stays at the root of the project.
    - Times and generated IDs are masked, but their format is still checked.
    - It also runs failure cases: Proxmox down, slow responses, expired tickets and lost database connections.
 
-**Done when** the harness passes Node against itself repeatedly, and catches bugs we plant on purpose.
+**Done when** the harness passes Node against itself repeatedly, and catches bugs we plant on purpose. Done for sign-in, connections, nodes, guests, SSH and audit. The stand-in Backup Server is still to be built, with the first route that needs it.
 
 ## Phase 1: Go backend
 

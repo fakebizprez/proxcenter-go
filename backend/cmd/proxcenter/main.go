@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/fakebizprez/proxcenter-go/backend/internal/gateway"
+	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 )
 
 func main() {

@@ -41,7 +41,7 @@ func TestVectorsMatchLegacyCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	theirs, err := os.ReadFile("../../../legacy/frontend/src/lib/crypto/keyring/testdata/kek-vectors.json")
+	theirs, err := os.ReadFile("../../legacy/frontend/src/lib/crypto/keyring/testdata/kek-vectors.json")
 	if errors.Is(err, os.ErrNotExist) {
 		t.Skip("the legacy copy has been removed")
 	}

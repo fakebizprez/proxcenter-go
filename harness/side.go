@@ -1,0 +1,522 @@
+// Package harness runs the same requests against two copies of ProxCenter and
+// compares everything they do: the answer, the database, the calls to Proxmox
+// and the commands sent over SSH.
+package harness
+
+import (
+	"bytes"
+	"context"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/secret"
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
+)
+
+const appSecret = "harness-app-secret"
+
+// Tables that each process writes on a timer, whatever is asked of it.
+var backgroundTables = map[string]bool{"encryption_key_holders": true, "scheduler_leases": true}
+
+// Front is what stands before Node on one side, such as the Go server. It gets
+// the address of Node.
+type Front func(node string, s *Side) (http.Handler, error)
+
+// Side is one complete copy of ProxCenter.
+type Side struct {
+	Name string
+	URL  string
+	DB   *pgxpool.Pool
+	PVE  *PVE
+	SSH  *SSH
+
+	server    *pgtest.Server
+	log       *lockedBuffer
+	clients   map[string]*http.Client
+	variables map[string]string
+	mask      *masker
+	tablesSQL string
+}
+
+// Lab holds what the sides share: one database server and one prepared
+// database, which every side gets an identical copy of.
+type Lab struct {
+	server   *pgtest.Server
+	template string
+}
+
+func frontend() string {
+	_, self, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(self), "../legacy/frontend")
+}
+
+// NewLab prepares the database. It needs the app built by setup-legacy.sh.
+func NewLab(t testing.TB) *Lab {
+	t.Helper()
+	if _, err := os.Stat(filepath.Join(frontend(), ".next/BUILD_ID")); err != nil {
+		t.Fatal("the reference app is not built: run harness/setup-legacy.sh")
+	}
+	server := pgtest.Start(t)
+	pool := server.Create(t, "")
+	name := pool.Config().ConnConfig.Database
+	for _, args := range [][]string{{"scripts/migrate-with-lock.js"}, {"node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"}} {
+		cmd := exec.Command("node", args...)
+		cmd.Dir, cmd.Env = frontend(), environment("DATABASE_URL="+pgtest.URL(pool))
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v\n%s", args, err, out)
+		}
+	}
+	addKeys(t, pool)
+	pool.Reset() // a template must have no connection
+	return &Lab{server: server, template: name}
+}
+
+// addKeys writes the keys of the install, sealed by the Go code. Node makes its
+// own otherwise, but takes 30 seconds to use the first one.
+func addKeys(t testing.TB, pool *pgxpool.Pool) {
+	t.Helper()
+	kek, err := secret.AppSecretKEK(appSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []struct{ kid, purpose, clear string }{{"0a1b2c3d", "dek", "harness data key, 32 bytes long."}, {"pepper", "pepper", appSecret}} {
+		wrapped, err := secret.Wrap(kek, []byte(k.clear))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(context.Background(), `INSERT INTO encryption_keys (kid, purpose, wrapped, kek_ref, state, activated_at) VALUES ($1, $2, $3, $4, 'active', now())`, k.kid, k.purpose, wrapped, secret.AppSecretKEKRef); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func environment(extra ...string) []string {
+	return append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TZ=UTC", "NEXT_TELEMETRY_DISABLED=1"}, extra...)
+}
+
+// Start starts one side and waits until it answers.
+func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
+	t.Helper()
+	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
+
+	nodeListener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	nodeAddress := nodeListener.Addr().String()
+	s.URL = "http://" + nodeAddress
+	if front != nil {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		handler, err := front("http://"+nodeAddress, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		server := &http.Server{Handler: handler}
+		go func() { _ = server.Serve(l) }()
+		t.Cleanup(func() { _ = server.Close() })
+		s.URL = "http://" + l.Addr().String()
+	}
+	_, port, _ := net.SplitHostPort(nodeAddress)
+	_ = nodeListener.Close()
+
+	cmd := exec.Command("node", "start.js")
+	cmd.Dir, cmd.Stdout, cmd.Stderr = frontend(), s.log, s.log
+	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port,
+		"APP_SECRET="+appSecret, "NEXTAUTH_SECRET=harness-nextauth-secret", "NEXTAUTH_URL="+s.URL, "APP_URL="+s.URL,
+		"TEMPLATE_CATALOG_AUTO_UPDATE=false", "PVE_TIMEOUT_MS=1500", "PVE_SLOW_READ_TIMEOUT_MS=2000")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	exited := make(chan struct{})
+	go func() { _ = cmd.Wait(); close(exited) }()
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		<-exited
+		if t.Failed() {
+			t.Logf("log of %s:\n%s", name, s.log.String())
+		}
+	})
+
+	sshPort := strconv.Itoa(s.SSH.Port)
+	pve, _ := url.Parse(s.PVE.URL)
+	self, _ := url.Parse(s.URL)
+	s.mask = &masker{
+		// The longest first: a replacer tries them in order.
+		replace: strings.NewReplacer(s.PVE.URL, "<pve>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
+			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>"),
+		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>"},
+		keys:    s.Keyring, ids: map[string]string{}, started: time.Now(),
+	}
+	s.loadTables(t)
+	if _, err := s.DB.Exec(context.Background(), `INSERT INTO ssh_host_keys (id, host, key_type, key_data, confirmed_at, last_used_at) VALUES ('harness', $1, $2, $3, now(), now())`,
+		"127.0.0.1:"+sshPort, s.SSH.HostKey.Type(), s.SSH.HostKey.Marshal()); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		res, err := http.Get(s.URL + "/api/health")
+		if err == nil {
+			_ = res.Body.Close()
+			if res.StatusCode == http.StatusOK && s.ready() {
+				return s
+			}
+		}
+		select {
+		case <-exited:
+			t.Fatalf("%s stopped while starting", name)
+		case <-time.After(50 * time.Millisecond):
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s did not start (%v)", name, err)
+		}
+	}
+}
+
+// ready waits for the first certificate, which Node makes in the background as
+// the last thing it does when it starts.
+func (s *Side) ready() bool { return strings.Contains(s.log.String(), "[tls] generated") }
+
+// Keyring opens the values this side has stored, with the Go code.
+func (s *Side) Keyring() (*secret.Keyring, error) {
+	kek, err := secret.AppSecretKEK(appSecret)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.DB.Query(context.Background(), `SELECT kid, wrapped, state FROM encryption_keys WHERE purpose = 'dek' AND kek_ref = $1`, secret.AppSecretKEKRef)
+	if err != nil {
+		return nil, err
+	}
+	keys, active := map[string][]byte{}, ""
+	var kid, wrapped, state string
+	_, err = pgx.ForEachRow(rows, []any{&kid, &wrapped, &state}, func() error {
+		key, err := secret.Unwrap(kek, wrapped)
+		if err != nil {
+			return err
+		}
+		keys[kid] = key
+		if state == "active" {
+			active = kid
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return secret.NewKeyring(appSecret, keys, active)
+}
+
+// BreakDatabase cuts the server off from its database, or lets it back.
+func (s *Side) BreakDatabase(t testing.TB, broken bool) {
+	s.server.AllowConnections(t, s.DB.Config().ConnConfig.Database, !broken)
+	s.DB.Reset() // this end was cut off as well
+}
+
+func (s *Side) loadTables(t testing.TB) {
+	t.Helper()
+	rows, err := s.DB.Query(context.Background(), `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var parts []string
+	for _, name := range names {
+		if !backgroundTables[name] {
+			parts = append(parts, fmt.Sprintf("SELECT '%s', to_jsonb(t)::text FROM %s t", name, pgx.Identifier{name}.Sanitize()))
+		}
+	}
+	s.tablesSQL = strings.Join(parts, " UNION ALL ")
+}
+
+type snapshot map[string]map[string]int // table, row, count
+
+func (s *Side) snapshot() (snapshot, error) {
+	rows, err := s.DB.Query(context.Background(), s.tablesSQL)
+	if err != nil {
+		return nil, err
+	}
+	out := snapshot{}
+	var table, row string
+	_, err = pgx.ForEachRow(rows, []any{&table, &row}, func() error {
+		if out[table] == nil {
+			out[table] = map[string]int{}
+		}
+		out[table][row]++
+		return nil
+	})
+	return out, err
+}
+
+func same(a, b snapshot) bool { return len(changes(a, b)) == 0 && len(changes(b, a)) == 0 }
+
+// changes returns the rows of b that are not in a, by table.
+func changes(a, b snapshot) map[string][]string {
+	out := map[string][]string{}
+	for table, rows := range b {
+		for row, n := range rows {
+			for range n - a[table][row] {
+				out[table] = append(out[table], row)
+			}
+		}
+	}
+	return out
+}
+
+// settled waits until the database stops changing: some writes, such as the
+// audit record, happen after the answer.
+func (s *Side) settled() (snapshot, error) {
+	last, err := s.snapshot()
+	quiet := 0
+	for range 40 {
+		if err != nil {
+			return nil, err
+		}
+		time.Sleep(50 * time.Millisecond)
+		var next snapshot
+		if next, err = s.snapshot(); err == nil && same(last, next) {
+			if quiet++; quiet == 3 {
+				return next, nil
+			}
+		} else {
+			quiet = 0
+		}
+		last = next
+	}
+	return nil, fmt.Errorf("the database keeps changing")
+}
+
+func (s *Side) client(actor string) *http.Client {
+	if s.clients[actor] == nil {
+		jar, _ := cookiejar.New(nil)
+		s.clients[actor] = &http.Client{Jar: jar, Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	}
+	return s.clients[actor]
+}
+
+// Headers that say how the answer was sent, not what it is.
+var transportHeaders = map[string]bool{"Date": true, "Connection": true, "Keep-Alive": true, "Transfer-Encoding": true, "Content-Length": true, "Set-Cookie": true}
+
+// Run sends one request and returns everything it caused, masked.
+func (s *Side) Run(t testing.TB, step Step) obj {
+	t.Helper()
+	if step.Before != nil {
+		step.Before(t, s)
+	}
+	before, err := s.settled()
+	if err != nil {
+		t.Fatalf("%s, before %q: %v", s.Name, step.Name, err)
+	}
+	s.PVE.take()
+	s.SSH.take()
+	if step.NoDatabase {
+		s.BreakDatabase(t, true)
+	}
+	s.mask.exact, s.mask.step, s.mask.count = true, step.Name, 0
+	seen := s.send(t, step)
+	if step.NoDatabase {
+		s.BreakDatabase(t, false)
+	}
+	after, err := s.settled()
+	if err != nil {
+		t.Fatalf("%s, after %q: %v", s.Name, step.Name, err)
+	}
+
+	s.mask.exact = false
+	database := obj{}
+	for name, rows := range map[string]map[string][]string{"removed": changes(after, before), "added": changes(before, after)} {
+		for table, r := range rows {
+			if database[table] == nil {
+				database[table] = obj{}
+			}
+			database[table].(obj)[name] = r
+		}
+	}
+	seen["database"] = s.maskRows(database)
+	seen["proxmox"] = s.maskAll(s.PVE.take())
+	seen["ssh"] = s.maskAll(s.SSH.take())
+	return seen
+}
+
+func (s *Side) maskAll(texts []string) list {
+	out := list{}
+	for _, text := range texts {
+		v, err := decode([]byte(text))
+		if err != nil {
+			v = text
+		}
+		out = append(out, s.mask.value(v, true))
+	}
+	return out
+}
+
+// maskRows puts rows in an order that does not depend on their ids, then
+// numbers the ids.
+func (s *Side) maskRows(database obj) obj {
+	tables := make([]string, 0, len(database))
+	for table := range database {
+		tables = append(tables, table)
+	}
+	sort.Strings(tables)
+	out := obj{}
+	for _, table := range tables {
+		t := obj{}
+		for _, kind := range []string{"removed", "added"} {
+			rows, _ := database[table].(obj)[kind].([]string)
+			order := func(row string) string { v, _ := decode([]byte(row)); return encode(s.mask.value(v, false)) }
+			sort.Slice(rows, func(i, j int) bool { return order(rows[i]) < order(rows[j]) })
+			if len(rows) > 0 {
+				t[kind] = s.maskAll(rows)
+			}
+		}
+		out[table] = t
+	}
+	return out
+}
+
+func (s *Side) fill(text string) string {
+	for name, value := range s.variables {
+		text = strings.ReplaceAll(text, "{{"+name+"}}", value)
+	}
+	return text
+}
+
+func (s *Side) send(t testing.TB, step Step) obj {
+	t.Helper()
+	var body io.Reader
+	contentType := ""
+	switch {
+	case step.Form != nil:
+		form := url.Values{}
+		for k, v := range step.Form {
+			form.Set(k, s.fill(v))
+		}
+		body, contentType = strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"
+	case step.JSON != nil:
+		body, contentType = strings.NewReader(s.fill(encode(step.JSON))), "application/json"
+	}
+	path := s.fill(step.Path)
+	if strings.Contains(path, "{{") {
+		t.Fatalf("%s, %q: %s has an unknown variable", s.Name, step.Name, path)
+	}
+	req, err := http.NewRequest(step.Method, s.URL+path, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Accept-Encoding", "identity") // compression is not compared
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	if step.Method != "GET" {
+		req.Header.Set("Origin", s.URL)
+	}
+	for k, v := range step.Header {
+		req.Header.Set(k, s.fill(v))
+	}
+	client := s.client(step.As)
+	res, err := client.Do(req)
+	if err != nil {
+		return obj{"failed": "the request got no answer: " + s.mask.replace.Replace(err.Error())}
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(res.Body)
+	if err != nil {
+		return obj{"status": res.StatusCode, "failed": "the answer was cut off"}
+	}
+
+	out := obj{"status": res.StatusCode}
+	headers := obj{}
+	for name, values := range res.Header {
+		if !transportHeaders[name] {
+			headers[name] = s.mask.replace.Replace(strings.Join(values, ", "))
+		}
+	}
+	out["headers"] = headers
+	cookies := list{}
+	for _, c := range res.Cookies() {
+		expires := ""
+		if !c.Expires.IsZero() {
+			expires = time.Until(c.Expires).Round(time.Minute).String()
+		}
+		cookies = append(cookies, obj{"name": c.Name, "value": s.mask.text(c.Value, true), "path": c.Path, "domain": c.Domain, "maxAge": c.MaxAge, "expires in": expires, "httpOnly": c.HttpOnly, "secure": c.Secure, "sameSite": int(c.SameSite)})
+	}
+	out["cookies"] = cookies
+
+	decoded, err := decode(raw)
+	if err != nil {
+		out["body"] = s.mask.replace.Replace(string(raw))
+		if bytes.ContainsRune(raw, 0) {
+			out["body"] = "binary " + hex.EncodeToString(raw)
+		}
+	} else {
+		for name, path := range step.Save {
+			value, ok := lookup(decoded, path)
+			if !ok {
+				t.Fatalf("%s, %q: no %s in %s", s.Name, step.Name, path, raw)
+			}
+			s.variables[name] = value
+		}
+		out["body"] = s.mask.value(decoded, true)
+	}
+	return out
+}
+
+func lookup(v any, path string) (string, bool) {
+	for _, key := range strings.Split(path, ".") {
+		switch t := v.(type) {
+		case map[string]any:
+			v = t[key]
+		case []any:
+			i, err := strconv.Atoi(key)
+			if err != nil || i < 0 || i >= len(t) {
+				return "", false
+			}
+			v = t[i]
+		default:
+			return "", false
+		}
+	}
+	if v == nil {
+		return "", false
+	}
+	return fmt.Sprint(v), true
+}
+
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.b.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.b.String()
+}

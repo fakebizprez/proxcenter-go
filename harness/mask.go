@@ -1,0 +1,191 @@
+package harness
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/secret"
+)
+
+// Values that differ between two correct runs are replaced, but only when they
+// have the right form. A time in another format stays as it is, and shows up as
+// a difference.
+var (
+	isoTime     = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?$`)
+	uuid        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	cuid        = regexp.MustCompile(`^c[a-z0-9]{24}$`)
+	nanoid      = regexp.MustCompile(`^[A-Za-z0-9_-]{21}$`)
+	hexadecimal = regexp.MustCompile(`^[0-9a-f]+$`)
+	mixed       = regexp.MustCompile(`[0-9A-Z_-]`)
+	longID      = regexp.MustCompile(`^[A-Za-z0-9_-]{32}$`)
+	argon2      = regexp.MustCompile(`^(\$argon2id\$v=\d+\$m=\d+,t=\d+,p=\d+)\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$`)
+	csrf        = regexp.MustCompile(`^[0-9a-f]{64}(\||%7C)[0-9a-f]{64}$`)
+	bcrypt      = regexp.MustCompile(`^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$`)
+	scrypt      = regexp.MustCompile(`^[0-9a-f]{32}:[0-9a-f]{128}$`)
+	jwe         = regexp.MustCompile(`^eyJ[\w-]+\.[\w-]*\.[\w-]+\.[\w-]+\.[\w-]+$`)
+	inside      = regexp.MustCompile(`\bc[a-z0-9]{24}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
+	hexToken    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+// masker rewrites what one side produced. Ids are named after the step and the
+// order in which they first appear, so a row that points at the wrong object is still a difference.
+type masker struct {
+	replace *strings.Replacer
+	numbers map[string]string // values such as ports
+	keys    func() (*secret.Keyring, error)
+	ids     map[string]string
+	step    string
+	count   int // ids first seen in this step
+	started time.Time
+	exact   bool // also compare the number of decimals in a time
+}
+
+func (m *masker) id(kind, value string) string {
+	if m.ids[value] == "" {
+		m.count++
+		m.ids[value] = fmt.Sprintf("<%s %d of %q>", kind, m.count, m.step)
+	}
+	return m.ids[value]
+}
+
+// value masks a decoded JSON value. With number false, ids become a plain
+// "<id>", which gives rows an order that does not depend on their ids.
+func (m *masker) value(v any, number bool) any {
+	switch v := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		keys := make([]string, 0, len(v))
+		for k := range v {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			out[m.key(k, number)] = m.value(v[k], number)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i := range v {
+			out[i] = m.value(v[i], number)
+		}
+		return out
+	case json.Number:
+		if s, ok := m.numbers[v.String()]; ok {
+			return s
+		}
+		if n, err := v.Int64(); err == nil {
+			if at := time.UnixMilli(n); at.After(m.started.Add(-time.Hour)) && at.Before(m.started.Add(time.Hour)) {
+				return "<time in ms>"
+			}
+		}
+		return v
+	case string:
+		return m.text(v, number)
+	}
+	return v
+}
+
+// key masks an id used as a key. A field name can look like a nanoid, so only
+// one seen before as a value counts.
+func (m *masker) key(k string, number bool) string {
+	if m.ids[k] != "" || cuid.MatchString(k) || uuid.MatchString(k) {
+		if s, ok := m.text(k, number).(string); ok {
+			return s
+		}
+	}
+	return m.replace.Replace(k)
+}
+
+func (m *masker) text(s string, number bool) any {
+	// Columns that hold JSON as text are compared as JSON.
+	if len(s) > 1 && (s[0] == '{' || s[0] == '[') {
+		if v, err := decode([]byte(s)); err == nil {
+			return map[string]any{"<json text>": m.value(v, number)}
+		}
+	}
+	id := func(kind string) string {
+		if !number {
+			return "<" + kind + ">"
+		}
+		return m.id(kind, s)
+	}
+	switch {
+	case isoTime.MatchString(s):
+		parts := isoTime.FindStringSubmatch(s)
+		if !m.exact {
+			parts[1] = "" // PostgreSQL drops zeros at the end
+		}
+		return fmt.Sprintf("<time, %d decimals, zone %q>", max(len(parts[1])-1, 0), parts[2])
+	case uuid.MatchString(s):
+		return id("uuid")
+	case cuid.MatchString(s):
+		return id("cuid")
+	case nanoid.MatchString(s) && mixed.MatchString(s):
+		return id("nanoid")
+	case longID.MatchString(s) && mixed.MatchString(s) && !hexadecimal.MatchString(s):
+		return id("nanoid 32")
+	case argon2.MatchString(s):
+		return "<password hash " + argon2.FindStringSubmatch(s)[1] + ">"
+	case csrf.MatchString(s):
+		return "<csrf token>"
+	case bcrypt.MatchString(s):
+		return "<bcrypt " + s[:7] + ">"
+	case scrypt.MatchString(s):
+		return "<scrypt>"
+	case jwe.MatchString(s):
+		return "<session token>"
+	case hexToken.MatchString(s):
+		return id("hash")
+	case secret.IsSealed(s):
+		format := "legacy"
+		if strings.HasPrefix(s, "v2:") {
+			format = "v2"
+		}
+		keys, err := m.keys()
+		if err != nil {
+			return "<sealed " + format + ", keys unreadable: " + err.Error() + ">"
+		}
+		plain, err := keys.Decrypt(s)
+		if err != nil {
+			return "<sealed " + format + ", cannot be opened>"
+		}
+		return "<sealed " + format + ": " + plain + ">"
+	}
+	// Ids inside a longer text, such as a path or "connection:node".
+	return inside.ReplaceAllStringFunc(m.replace.Replace(s), func(found string) string {
+		if !number {
+			return "<id>"
+		}
+		if uuid.MatchString(found) {
+			return m.id("uuid", found)
+		}
+		return m.id("cuid", found)
+	})
+}
+
+func decode(raw []byte) (any, error) {
+	d := json.NewDecoder(strings.NewReader(string(raw)))
+	d.UseNumber()
+	var v any
+	if err := d.Decode(&v); err != nil {
+		return nil, err
+	}
+	if d.More() {
+		return nil, fmt.Errorf("trailing data")
+	}
+	return v, nil
+}
+
+func encode(v any) string {
+	var b strings.Builder
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	if err := e.Encode(v); err != nil {
+		return fmt.Sprintf("<cannot encode: %v>", err)
+	}
+	return strings.TrimSpace(b.String())
+}

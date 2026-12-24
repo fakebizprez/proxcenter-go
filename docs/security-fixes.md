@@ -19,7 +19,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Gap | Source | Fix | Checked |
 |---|---|---|---|
 | A check with no resource passes for a grant on any single VM, node or connection, except for permissions that need a global grant. | `lib/rbac/index.ts:622` | Rule 1. The Go permission check already works this way, and each ported route must use it. | Yes |
-| A role whose default scopes are all damaged gives a global grant. | `lib/rbac/index.ts:138` | Such a role grants nothing. Done in `backend/internal/authz`. | Yes |
+| A role whose default scopes are all damaged gives a global grant. | `lib/rbac/index.ts:138` | Such a role grants nothing. Done in `backend/authz`. | Yes |
 | Someone who manages one connection can create new ones. | `app/api/v1/connections/route.ts:261` | Need a global `connection.manage` grant. | Yes |
 | Template deployment does not check the target for `vm.create`, and checks `vm.start` only for API tokens. | `app/api/v1/templates/deploy/route.ts:82` | Check both on the target, for every caller. | Yes |
 | Migration preflight can install packages as root with only `vm.migrate`, and leaves no audit record. | `app/api/v1/migrations/preflight/route.ts:68` | Move installs to their own action, need `node.manage` on the target node, and audit it. | Yes |
