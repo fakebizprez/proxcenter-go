@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 )
@@ -129,58 +128,29 @@ func (e Endpoint) String() string { return e.Host + ":" + strconv.Itoa(e.Port) }
 
 const mostEndpoints = 8
 
-// leaseWait is the time between two looks at a lease.
-var leaseWait = 2 * time.Second
-
 // ExportEndpoints asks for an export of a machine that is off, reads where its
 // disks would come from, and gives the export up again. Nothing is copied.
 func (v *VSphere) ExportEndpoints(ctx context.Context, vm string) ([]Endpoint, error) {
 	// The export must be given up also when the caller leaves while it starts.
 	kept := context.WithoutCancel(ctx)
-	text, err := v.call(kept, soapTimeout, `<urn:ExportVm><urn:_this type="VirtualMachine">`+escape(vm)+`</urn:_this></urn:ExportVm>`)
+	lease, err := v.Export(kept, vm, "")
 	if err != nil {
 		return nil, err
 	}
-	if fault := first(`<faultstring>([\s\S]*?)</faultstring>`, text); fault != "" {
-		return nil, failed("ExportVm failed: %s", fault)
-	}
-	lease := first(`<returnval type="HttpNfcLease">([^<]+)</returnval>`, text)
-	if lease == "" {
-		return nil, failed("ExportVm did not return an NFC lease")
-	}
-	defer func() {
-		_, _ = v.call(kept, soapTimeout, `<urn:HttpNfcLeaseAbort><urn:_this type="HttpNfcLease">`+escape(lease)+`</urn:_this></urn:HttpNfcLeaseAbort>`)
-	}()
-	for range 30 {
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-time.After(leaseWait):
-		}
-		text, err := v.call(ctx, soapTimeout, v.read("HttpNfcLease", []string{"state", "info", "error"}, lease))
-		if err != nil {
-			return nil, err
-		}
-		switch first(`<name>state</name>\s*<val[^>]*>([^<]+)</val>`, text) {
-		case "error":
-			return nil, failed("NFC lease error: %s", either(tag("localizedMessage", text), "Unknown lease error"))
-		case "ready":
-			self, _, _ := strings.Cut(pattern(`^https?://`).ReplaceAllString(v.URL, ""), "/")
-			return endpointsIn(text, self), nil
-		}
-	}
-	return nil, failed("NFC lease did not become ready within 60s")
+	defer v.AbortExport(kept, lease, "")
+	files, err := v.ExportFiles(ctx, lease)
+	return EndpointsOf(files), err
 }
 
 // Address is the form of a host name or address that may go into a command.
 var Address = pattern(`^[A-Za-z0-9.:_-]{1,253}$`)
 
-// endpointsIn reads the addresses of the disks of a lease, or all it has when
-// none is marked as a disk. self is the host that a * stands for.
-func endpointsIn(text, self string) []Endpoint {
+// EndpointsOf are the addresses of the disks of an export, or all it has when
+// none is marked as a disk.
+func EndpointsOf(files []ExportFile) []Endpoint {
 	var disks, all []Endpoint
-	for _, m := range pattern(`<deviceUrl>([\s\S]*?)</deviceUrl>`).FindAllStringSubmatch(text, -1) {
-		u, err := url.Parse(strings.Replace(tag("url", m[1]), "https://*/", "https://"+self+"/", 1))
+	for _, f := range files {
+		u, err := url.Parse(f.URL)
 		if err != nil || u.Scheme != "https" && u.Scheme != "http" {
 			continue
 		}
@@ -194,7 +164,7 @@ func endpointsIn(text, self string) []Endpoint {
 		if !Address.MatchString(e.Host) || e.Port < 1 || e.Port > 65535 {
 			continue
 		}
-		if all = append(all, e); strings.Contains(m[1], "<disk>true</disk>") {
+		if all = append(all, e); f.Disk {
 			disks = append(disks, e)
 		}
 	}

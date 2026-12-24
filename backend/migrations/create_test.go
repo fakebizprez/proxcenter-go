@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -69,6 +70,14 @@ const (
 		VALUES ('other', 'default', 'source0001', 'b', 'target0001', 'pve1', 's', 'queued', now(), now())`
 )
 
+// idle runs nothing.
+type idle struct{}
+
+func (idle) Instance() string            { return "here" }
+func (idle) Start(*http.Request, string) {}
+func (idle) Cancelled(string)            {}
+func (idle) Pump(string)                 {}
+
 func batchBody(vms string) string {
 	return `{"sourceConnectionId": "source0001", "targetConnectionId": "target0001", "targetStorage": "s", "vms": [` + vms + `]}`
 }
@@ -79,7 +88,7 @@ func TestSameMachineAtOnce(t *testing.T) {
 	k := apitest.New(t)
 	apitest.Exec(t, k, twoEnds, `UPDATE "Connection" SET "apiTokenEnc" = '`+sealed(t, k)+`'`)
 	err := apitest.Behind(t, k, []string{`SELECT pg_advisory_xact_lock(hashtext('migration-create:source0001'))`, oneJob}, func() error {
-		return create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1"}, {"sourceVmId": "b", "targetNode": "pve1"}`)))
+		return routes{idle{}}.create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1"}, {"sourceVmId": "b", "targetNode": "pve1"}`)))
 	})
 	var refused *api.Refusal
 	if !errors.As(err, &refused) || refused.Status != 409 || fmt.Sprintf("%v %v", refused.Body.(object)["sourceVmId"], refused.Body.(object)["jobId"]) != "b other" {
@@ -106,13 +115,13 @@ func TestOddMachines(t *testing.T) {
 		`{"sourceVmId": "a", "targetNode": "pve1;id"}`: "Invalid targetNode", `{"sourceVmId": "a", "targetNode": "../a"}`: "Invalid targetNode", `{"sourceVmId": 5, "targetNode": "a"}`: "Invalid sourceVmId", `{"sourceVmId": "a", "targetNode": ["a"]}`: "Missing required fields",
 		`{"sourceVmId": "a", "targetNode": "a", "sourceVmName": 5}`: "sourceVmName must", `{"sourceVmId": "a", "targetNode": "a", "vcenterHost": "a\nb"}`: "vcenterHost must", `{"sourceVmId": "a", "targetNode": "a", "vcenterCluster": {}}`: "vcenterCluster must",
 	} {
-		err := create(apitest.Call(t, k, batchBody(vm)))
+		err := routes{idle{}}.create(apitest.Call(t, k, batchBody(vm)))
 		var refused *api.Refusal
 		if !errors.As(err, &refused) || refused.Status != 400 || !strings.HasPrefix(fmt.Sprint(refused.Body.(object)["error"]), want) {
 			t.Errorf("%s: %v", vm, err)
 		}
 	}
-	if err := create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1", "sourceVmName": null}`))); err != nil {
+	if err := (routes{idle{}}).create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1", "sourceVmName": null}`))); err != nil {
 		t.Errorf("a machine without a name: %v", err)
 	}
 }
@@ -137,5 +146,31 @@ func TestInstallNeedsTheNode(t *testing.T) {
 	var n int
 	if err := k.DB.QueryRow(t.Context(), `SELECT count(*) FROM audit_logs WHERE resource_id = 'target0001:pve1' AND status = 'failure' AND error_message = 'Permission denied: node.manage'`).Scan(&n); err != nil || n != 3 {
 		t.Errorf("%d rows, %v", n, err)
+	}
+}
+
+// What a copy may read at is the lowest of its limits, shared by the copies that
+// go on at the moment.
+func TestSpeedOf(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, twoEnds)
+	apitest.Exec(t, k, oneJob)
+	apitest.Exec(t, k, `INSERT INTO migration_jobs (id, tenant_id, source_connection_id, source_vm_id, target_connection_id, target_node, target_storage, status, config, created_at, updated_at)
+		VALUES ('one', 'default', 'source0001', 'a', 'target0001', 'pve1', 's', 'full_copy', '{"copyRateLimit": {"mbps": 60}}', now(), now())`)
+	for _, c := range []struct {
+		change string
+		rate   int
+		reason string
+	}{
+		{`UPDATE "Connection" SET "migrationCopyRateLimitPerHostMBps" = 0 WHERE id = 'source0001'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE "Connection" SET "migrationCopyRateLimitPerHostMBps" = 100 WHERE id = 'source0001'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE migration_jobs SET copy_active_at = now() AT TIME ZONE 'UTC' WHERE id = 'other'`, 50, "source host cap 100 MB/s shared by 2 copies"},
+		{`UPDATE migration_jobs SET copy_active_at = copy_active_at - interval '1 minute' WHERE id = 'other'`, 60, "migration cap 60 MB/s"},
+		{`UPDATE migration_jobs SET config = '{}' WHERE id = 'one'`, 100, "source host cap 100 MB/s shared by 1 copy"},
+	} {
+		apitest.Exec(t, k, c.change)
+		if rate, reason, err := SpeedOf(t.Context(), k.DB, "one"); err != nil || rate != c.rate || reason != c.reason {
+			t.Errorf("%s: %d, %s, %v", c.change, rate, reason, err)
+		}
 	}
 }

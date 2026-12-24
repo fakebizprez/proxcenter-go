@@ -2,6 +2,7 @@ package migrations
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"net/http"
 	"regexp"
@@ -128,16 +129,17 @@ const fresh = 30 * time.Second
 func (j Job) copies(now time.Time) bool { return j.Copying != nil && now.Sub(j.Copying.Time) < fresh }
 
 // speed is what a job may copy at now, 0 for no limit: a part of the limit of
-// its batch, or its own, and of the limit of the host it reads from.
-func speed(ctx context.Context, db authz.Querier, j withConfig, own *Limit, perHost int, now time.Time) (int, error) {
+// its batch, or its own, and of the limit of the host it reads from. reason says
+// which of them it is.
+func speed(ctx context.Context, db authz.Querier, j withConfig, own *Limit, perHost int, now time.Time) (rate int, reason string, err error) {
 	rows, err := db.Query(ctx, `SELECT `+columns+` FROM migration_jobs WHERE tenant_id = $1 AND copy_active_at >= $2 AND (batch_id = $3 OR source_connection_id = $4) AND id <> $5`,
 		j.Tenant, now.UTC().Add(-fresh), j.Batch, j.Source, j.ID)
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	others, err := pgx.CollectRows(rows, pgx.RowToStructByName[withConfig])
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	batch, host := 1, 1
 	for _, o := range others {
@@ -148,11 +150,23 @@ func speed(ctx context.Context, db authz.Querier, j withConfig, own *Limit, perH
 			host++
 		}
 	}
-	mine, its := share(own.at(now), batch), share(perHost, host)
-	if mine == 0 || its != 0 && its < mine {
-		return its, nil
+	copies := func(n int) string {
+		if n == 1 {
+			return "1 copy"
+		}
+		return fmt.Sprintf("%d copies", n)
 	}
-	return mine, nil
+	limit := own.at(now)
+	mine, its := share(limit, batch), share(perHost, host)
+	switch {
+	case its != 0 && (mine == 0 || its < mine):
+		return its, fmt.Sprintf("source host cap %d MB/s shared by %s", perHost, copies(host)), nil
+	case mine == 0:
+		return 0, "no cap", nil
+	case j.Batch == nil:
+		return mine, fmt.Sprintf("migration cap %d MB/s", limit), nil
+	}
+	return mine, fmt.Sprintf("batch cap %d MB/s shared by %s", limit, copies(batch)), nil
 }
 
 // batchLimit reads the limit of a batch as it is stored.
@@ -200,7 +214,7 @@ func rate(c *api.Call) error {
 	}
 	var now *int
 	if at := time.Now(); j.copies(at) {
-		n, err := speed(c.Context(), c.DB, j.withConfig, own, host, at)
+		n, _, err := speed(c.Context(), c.DB, j.withConfig, own, host, at)
 		if err != nil {
 			return err
 		}

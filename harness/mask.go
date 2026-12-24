@@ -65,8 +65,16 @@ type masker struct {
 	// signatures are keys whose text signs values that differ between runs. A
 	// scenario names them itself, and must show elsewhere that they are right.
 	signatures map[string]bool
+	// timed are parts of a text that depend on the moment, such as how long a
+	// copy took, and what stands for them. A scenario names them itself.
+	timed []timed
 	// describe says what a random text is, for a scenario that knows more of it.
 	describe func(s string, number bool) (string, bool)
+}
+
+type timed struct {
+	text *regexp.Regexp
+	name string
 }
 
 // hide gives names to texts that differ between runs. Each text is followed by
@@ -149,6 +157,9 @@ func (m *masker) key(k string, number bool) string {
 }
 
 func (m *masker) text(s string, number bool) any {
+	for _, t := range m.timed {
+		s = t.text.ReplaceAllString(s, t.name)
+	}
 	if name := m.fixed[s]; name != "" {
 		return name
 	}

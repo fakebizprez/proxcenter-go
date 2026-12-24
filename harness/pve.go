@@ -36,7 +36,8 @@ type PVEPage struct {
 	Data  any
 }
 
-// PVEReply works out an answer from the form that was sent, for Answer.
+// PVEReply works out an answer from the form that was sent, or from the query of
+// a read, for Answer.
 type PVEReply func(form url.Values) any
 
 // PVEToken is the API token the stand-in accepts.
@@ -140,6 +141,9 @@ func (p *PVE) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if reply, ok := data.(PVEReply); ok {
+		if r.Method == http.MethodGet {
+			form = r.URL.Query()
+		}
 		data = reply(form)
 	}
 	if refusal, ok := data.(PVERefusal); ok {

@@ -175,7 +175,8 @@ const (
 	conversionProbe = `test -x /usr/bin/virt-v2v-in-place && echo v2v-in-place; test -f ` + driverISO + ` && echo virtio-win; ` +
 		`( test -f /usr/share/virt-tools/rhsrvany.exe || test -f /usr/share/virt-tools/pvvxsvc.exe ) && echo srvany; ` +
 		`command -v qemu-nbd >/dev/null && command -v nbd-client >/dev/null && nbdkit --filter=nozero nbd --version >/dev/null 2>&1 && echo nbd-chain; ` +
-		converterProbe + `; for d in /var/tmp /tmp; do df -P -B1 "$d" 2>/dev/null | awk -v d="$d" 'NR==2{print "v2v-space=" d "," $4 "," $6}'; done; true`
+		converterProbe + "; " + spaceProbe + "; true"
+	spaceProbe = `for d in /var/tmp /tmp; do df -P -B1 "$d" 2>/dev/null | awk -v d="$d" 'NR==2{print "v2v-space=" d "," $4 "," $6}'; done`
 )
 
 func converterIn(output string) converter {
@@ -207,23 +208,32 @@ type workspace struct {
 
 var spaceLine = regexp.MustCompile(`^v2v-space=(/var/tmp|/tmp),(\d+),(\S+)$`)
 
-// workspaceIn picks the folder for a conversion. virt-v2v wants 2 GiB in
-// /var/tmp, the changed blocks of the machine take up to 3 GiB there or in
-// /tmp, and /tmp must have room for sockets. It is nil when the node did not
-// tell about both.
-func workspaceIn(output string) *workspace {
-	const (
-		own     = 2 * gibibyte
-		changes = 3 * gibibyte
-		sockets = 64 << 20
-	)
-	free, mount := map[string]float64{}, map[string]string{}
+// roomIn reads the free bytes and the mount point of the folders for a
+// conversion.
+func roomIn(output string) (free map[string]float64, mount map[string]string) {
+	free, mount = map[string]float64{}, map[string]string{}
 	for _, w := range strings.Fields(output) {
 		if m := spaceLine.FindStringSubmatch(w); m != nil {
 			free[m[1]], _ = strconv.ParseFloat(m[2], 64)
 			mount[m[1]] = m[3]
 		}
 	}
+	return free, mount
+}
+
+const mebibyte = 1 << 20
+
+// workspaceIn picks the folder for a conversion. virt-v2v wants 2 GiB in
+// /var/tmp, the changed blocks of the machine take up to 3 GiB there or in
+// /tmp unless they go elsewhere, and /tmp must have room for sockets. It is nil
+// when the node did not tell about both.
+func workspaceIn(output string, elsewhere bool) *workspace {
+	const own, sockets = 2 * gibibyte, 64 * mebibyte
+	changes := 3.0 * gibibyte
+	if elsewhere {
+		changes = 0
+	}
+	free, mount := roomIn(output)
 	if len(free) < 2 {
 		return nil
 	}
@@ -247,6 +257,21 @@ type conversion struct {
 	Error     string     `json:"error,omitempty"`
 }
 
+// lacks names what a node lacks to convert a guest.
+func lacks(output string, windows bool) (missing []string) {
+	has := strings.Fields(output)
+	if !slices.Contains(has, "v2v-in-place") {
+		missing = append(missing, "virt-v2v-in-place (package virt-v2v)")
+	}
+	if windows && !slices.Contains(has, "virtio-win") {
+		missing = append(missing, "the VirtIO drivers for Windows ("+driverISO+")")
+	}
+	if windows && !slices.Contains(has, "srvany") {
+		missing = append(missing, "rhsrvany.exe (Windows first-boot helper)")
+	}
+	return missing
+}
+
 func (n node) conversion(ctx context.Context) (conversion, error) {
 	r, err := n.run(ctx, conversionProbe, 0)
 	if err != nil {
@@ -257,19 +282,9 @@ func (n node) conversion(ctx context.Context) (conversion, error) {
 		out.Error = cmp.Or(r.Error, "probe failed")
 		return out, nil
 	}
-	has := strings.Fields(r.Output)
-	if !slices.Contains(has, "v2v-in-place") {
-		const program = "virt-v2v-in-place (package virt-v2v)"
-		out.Linux, out.Windows = append(out.Linux, program), append(out.Windows, program)
-	}
-	if !slices.Contains(has, "virtio-win") {
-		out.Windows = append(out.Windows, "the VirtIO drivers for Windows ("+driverISO+")")
-	}
-	if !slices.Contains(has, "srvany") {
-		out.Windows = append(out.Windows, "rhsrvany.exe (Windows first-boot helper)")
-	}
+	out.Linux, out.Windows = append(out.Linux, lacks(r.Output, false)...), append(out.Windows, lacks(r.Output, true)...)
 	found := converterIn(r.Output)
-	out.Converter, out.Space = &found, workspaceIn(r.Output)
+	out.Converter, out.Space = &found, workspaceIn(r.Output, false)
 	return out, nil
 }
 

@@ -48,6 +48,13 @@ type Error struct {
 func (e *Error) Error() string { return e.Message }
 func (e *Error) Unwrap() error { return e.cause }
 
+// MaybeDone reports whether a change that failed may still have been made: no
+// answer came, or its task went on.
+func MaybeDone(err error) bool {
+	var e *Error
+	return err != nil && (!errors.As(err, &e) || e.Timeout || e.cause != nil)
+}
+
 func failed(format string, args ...any) error { return &Error{Message: fmt.Sprintf(format, args...)} }
 
 // Source is a connection to a hypervisor with its opened credentials.

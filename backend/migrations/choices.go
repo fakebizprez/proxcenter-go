@@ -13,9 +13,7 @@ import (
 )
 
 // The choices of a migration, as a request sends them. What comes out here is
-// stored on the job, and Node builds commands and the new machine from it. The
-// disks of a machine and an address of its own for a card are not here, because
-// a batch has neither.
+// stored on the job, and the engine builds commands and the new machine from it.
 
 // set reports whether a value was sent. An empty text counts as none.
 func set(v any) bool { return v != nil && v != "" }
@@ -119,6 +117,7 @@ type Card struct {
 	Tag     int    `json:"vlanTag,omitempty"`
 	Model   string `json:"model,omitempty"`
 	Address string `json:"macMode,omitempty"` // "" keeps that of the source
+	MAC     string `json:"mac,omitempty"`     // the address of its own, with "custom"
 }
 
 const mostCards = 32
@@ -161,9 +160,17 @@ func cardsOf(v any) ([]Card, error) {
 			return nil, fmt.Errorf("nics[%d].model must be one of %s", card.Index, strings.Join(cardModels, ", "))
 		}
 		switch mode := o["macMode"]; {
+		case !set(mode) || mode == "keep":
+			if set(o["mac"]) {
+				return nil, fmt.Errorf(`nics[%d].mac needs macMode "custom"`, card.Index)
+			}
 		case mode == "regenerate":
 			card.Address = "regenerate"
-		case set(mode) && mode != "keep":
+		case mode == "custom":
+			if card.Address, card.MAC = "custom", addressOf(o.String("mac")); card.MAC == "" {
+				return nil, fmt.Errorf("nics[%d].mac must be a unicast MAC address such as BC:24:11:12:34:56", card.Index)
+			}
+		default:
 			return nil, fmt.Errorf("nics[%d].macMode must be one of keep, regenerate, custom", card.Index)
 		}
 		out = append(out, card)
@@ -172,8 +179,44 @@ func cardsOf(v any) ([]Card, error) {
 	return out, nil
 }
 
+var addressForm = regexp.MustCompile(`^([0-9A-F]{2}:){5}[0-9A-F]{2}$`)
+
+// addressOf reads the address of a single card, "" when it is none.
+func addressOf(s string) string {
+	mac := strings.ReplaceAll(strings.ToUpper(strings.TrimSpace(s)), "-", ":")
+	if !addressForm.MatchString(mac) || strings.ContainsRune("13579BDF", rune(mac[1])) || mac == "00:00:00:00:00:00" {
+		return ""
+	}
+	return mac
+}
+
+// DiskOptions are the switches of a disk. nil leaves the choice to the server.
+type DiskOptions struct {
+	Discard  *bool `json:"discard,omitempty"`
+	IOThread *bool `json:"iothread,omitempty"`
+	SSD      *bool `json:"ssd,omitempty"`
+}
+
+// optionsOf reads the switches of a disk, and names the first that is none.
+func optionsOf(o object) (out DiskOptions, wrong string) {
+	for _, s := range []struct {
+		name string
+		to   **bool
+	}{{"discard", &out.Discard}, {"iothread", &out.IOThread}, {"ssd", &out.SSD}} {
+		if o[s.name] == nil {
+			continue
+		}
+		on, ok := o[s.name].(bool)
+		if !ok {
+			return out, s.name
+		}
+		*s.to = &on
+	}
+	return out, ""
+}
+
 // diskOptionsOf reads the switches of all disks, nil without any.
-func diskOptionsOf(v any) (object, error) {
+func diskOptionsOf(v any) (*DiskOptions, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -181,34 +224,105 @@ func diskOptionsOf(v any) (object, error) {
 	if !ok {
 		return nil, errors.New("diskOptions must be an object")
 	}
-	out := object{}
-	for _, name := range []string{"discard", "iothread", "ssd"} {
-		if o[name] == nil {
-			continue
-		}
-		on, ok := o[name].(bool)
-		if !ok {
-			return nil, fmt.Errorf("diskOptions.%s must be a boolean", name)
-		}
-		out[name] = on
+	out, wrong := optionsOf(o)
+	if wrong != "" {
+		return nil, fmt.Errorf("diskOptions.%s must be a boolean", wrong)
 	}
-	if len(out) == 0 {
+	if out == (DiskOptions{}) {
 		return nil, nil
 	}
+	return &out, nil
+}
+
+// DiskChoice is what the operator chose for one disk of the source.
+type DiskChoice struct {
+	Index   int    `json:"index"`
+	Exclude bool   `json:"exclude,omitempty"`
+	Storage string `json:"targetStorage,omitempty"`
+	Bus     string `json:"bus,omitempty"`
+	DiskOptions
+}
+
+const mostChoices = 64
+
+var diskBuses = []string{"auto", "scsi", "sata"}
+
+// disksOf reads the choices for single disks. One without a choice is left out.
+func disksOf(v any) ([]DiskChoice, error) {
+	if v == nil {
+		return nil, nil
+	}
+	rows, ok := v.([]any)
+	if !ok {
+		return nil, errors.New("disks must be an array")
+	}
+	if len(rows) > mostChoices {
+		return nil, fmt.Errorf("disks cannot hold more than %d entries", mostChoices)
+	}
+	var out []DiskChoice
+	seen := map[int]bool{}
+	for _, row := range rows {
+		o, ok := entry(row)
+		if !ok {
+			return nil, errors.New("disks entries must be objects")
+		}
+		var d DiskChoice
+		if d.Index, ok = within(o["index"], 0, mostChoices-1); !ok {
+			return nil, fmt.Errorf("disks[].index must be an integer between 0 and %d", mostChoices-1)
+		}
+		if seen[d.Index] {
+			return nil, fmt.Errorf("disks[].index %d is listed twice", d.Index)
+		}
+		seen[d.Index] = true
+		if d.Exclude, ok = o["exclude"].(bool); !ok && o["exclude"] != nil {
+			return nil, fmt.Errorf("disks[%d].exclude must be a boolean", d.Index)
+		}
+		if d.Exclude {
+			if d.Index == 0 {
+				return nil, errors.New("disks[0] is the boot disk and cannot be excluded")
+			}
+			out = append(out, d)
+			continue
+		}
+		if set(o["targetStorage"]) {
+			var err error
+			if d.Storage, err = nodessh.StorageName(o.String("targetStorage")); err != nil {
+				return nil, fmt.Errorf("disks[%d].targetStorage must be a storage name", d.Index)
+			}
+		}
+		if set(o["bus"]) {
+			if d.Bus = o.String("bus"); !slices.Contains(diskBuses, d.Bus) {
+				return nil, fmt.Errorf("disks[%d].bus must be one of %s", d.Index, strings.Join(diskBuses, ", "))
+			}
+			if d.Bus == "auto" {
+				d.Bus = ""
+			}
+		}
+		var wrong string
+		if d.DiskOptions, wrong = optionsOf(o); wrong != "" {
+			return nil, fmt.Errorf("disks[%d].%s must be a boolean", d.Index, wrong)
+		}
+		if d != (DiskChoice{Index: d.Index}) {
+			out = append(out, d)
+		}
+	}
+	slices.SortFunc(out, func(a, b DiskChoice) int { return a.Index - b.Index })
 	return out, nil
 }
 
-// wish is what a request asks for all machines of a batch.
+// wish is what a request asks for its machine, or for all machines of a batch.
 type wish struct {
 	loose.Object
 	source, target, storage string
 
-	config object // of every job, without what is about its machine
-	vmid   int    // 0 for the next free one
-	device string // the adapter of the source to copy through
-	tagged bool   // some card gets a VLAN
-	vmware bool   // some choice is for VMware alone
-	limit  *Limit // of the batch
+	config object   // of every job, without what is about its machine
+	vmid   int      // 0 for the next free one
+	device string   // the adapter of the source to copy through
+	tagged bool     // some card gets a VLAN
+	vmware bool     // some choice is for VMware alone
+	buses  bool     // some disk gets a bus of the caller's choice
+	macs   []string // addresses that cards get
+	limit  *Limit   // of the batch
 }
 
 // plain reads a text without control characters, or "" when none was sent.
@@ -263,6 +377,10 @@ func (w *wish) read() error {
 	if err != nil {
 		return bad(err.Error())
 	}
+	disks, err := disksOf(w.Object["disks"])
+	if err != nil {
+		return bad(err.Error())
+	}
 	policy := w.Object["macPolicy"]
 	if set(policy) && policy != "keep" && policy != "regenerate" {
 		return bad(`macPolicy must be "keep" or "regenerate"`)
@@ -288,6 +406,9 @@ func (w *wish) read() error {
 	if cards != nil {
 		w.config["nics"] = cards
 	}
+	if disks != nil {
+		w.config["disks"] = disks
+	}
 	if len(networks) > 0 {
 		w.config["networkMap"] = networks
 	}
@@ -297,7 +418,16 @@ func (w *wish) read() error {
 	if options != nil {
 		w.config["diskOptions"] = options
 	}
-	w.vmware = hardware != nil || cards != nil || len(networks) > 0
+	for _, c := range cards {
+		if c.MAC != "" {
+			if slices.Contains(w.macs, c.MAC) {
+				return bad("nics[].mac lists the same MAC address on two adapters")
+			}
+			w.macs = append(w.macs, c.MAC)
+		}
+	}
+	w.vmware = hardware != nil || cards != nil || disks != nil || len(networks) > 0
+	w.buses = slices.ContainsFunc(disks, func(d DiskChoice) bool { return d.Bus != "" })
 	w.tagged = tag != 0 || slices.ContainsFunc(cards, func(c Card) bool { return c.Tag != 0 }) || slices.ContainsFunc(networks, func(n Network) bool { return n.Tag != 0 })
 	w.device = w.String("copyVmk")
 	return nil
@@ -417,6 +547,9 @@ func (w *wish) fits(kind, sub string) error {
 	converts := w.is("warm") || w.is("cold") && fromVMware
 	if sent && !converts {
 		return bad("convertGuest is only available for warm migrations and offline migrations from VMware")
+	}
+	if w.buses && !(w.is("warm") && fromVMware) {
+		return bad("disks[].bus is only available for warm migrations from VMware")
 	}
 	if converts {
 		w.config["convertGuest"] = !sent || convert

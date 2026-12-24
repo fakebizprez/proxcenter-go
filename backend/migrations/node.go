@@ -76,24 +76,10 @@ func (n node) ssh() nodessh.Connection {
 }
 
 // runNode finds a node where a migration that runs in this product itself looks
-// for it: at its stored address, or else at that of the connection. A check
-// must look at the machine the migration will use.
+// for it, because a check must look at the machine the migration will use.
 func runNode(c *api.Call, conn proxmox.Connection, name string) (node, error) {
-	var address string
-	var own, shared int
-	err := c.DB.QueryRow(c.Context(), `SELECT coalesce(nullif(trim(m."sshAddress"), ''), m.ip, ''), coalesce(m."sshPort", 0), coalesce(c."sshPort", 0)
-		FROM "Connection" c LEFT JOIN "ManagedHost" m ON m."connectionId" = c.id AND m.node = $2 AND m.enabled WHERE c.id = $1`, conn.ID, name).Scan(&address, &own, &shared)
-	if err != nil {
-		return node{}, fmt.Errorf("find the address of a node: %w", err)
-	}
-	port := func(n int) int {
-		if n < 1 || n > 65535 {
-			return 0
-		}
-		return n
-	}
-	at := nodessh.Target{Host: cmp.Or(address, proxmox.Hostname(conn.BaseURL)), Port: cmp.Or(port(own), port(shared), 22)}
-	return node{c, name, conn, at, nodessh.OpMigrateWarm}, nil
+	at, err := NodeAddress(c.Context(), c.DB, conn, name)
+	return node{c, name, conn, at, nodessh.OpMigrateWarm}, err
 }
 
 // toolNode finds a node as the rest of the product does, for the tools of

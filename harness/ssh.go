@@ -3,12 +3,15 @@ package harness
 import (
 	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"io"
 	"net"
+	"regexp"
 	"slices"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/ssh"
 )
@@ -27,6 +30,8 @@ type SSH struct {
 	reply    func(command string) SSHReply
 	commands []string
 	anyOrder bool
+	together *regexp.Regexp
+	decodes  bool
 }
 
 func newSSH(t testing.TB) *SSH {
@@ -82,6 +87,35 @@ func (s *SSH) AnyOrder() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.anyOrder = true
+}
+
+// Together sorts neighboring commands that match, for a route that sends those at
+// the same time and keeps the order of the rest.
+func (s *SSH) Together(match *regexp.Regexp) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.together = match
+}
+
+// Decodes shows the text that a command brings in base64, so that it is compared
+// as text and the values in it are masked.
+func (s *SSH) Decodes() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.decodes = true
+}
+
+var inBase64 = regexp.MustCompile(`([A-Za-z0-9+/]{16,}={0,2})('(?:\\'')? *\| *base64 -d)`)
+
+func decoded(command string) string {
+	return inBase64.ReplaceAllStringFunc(command, func(found string) string {
+		m := inBase64.FindStringSubmatch(found)
+		text, err := base64.StdEncoding.DecodeString(m[1])
+		if err != nil || !utf8.Valid(text) {
+			return found
+		}
+		return string(text) + m[2]
+	})
 }
 
 // Answer sets the output of a command.
@@ -148,8 +182,21 @@ func (s *SSH) take() []string {
 	defer s.mu.Unlock()
 	commands := s.commands
 	s.commands = nil
+	for i := range commands {
+		if s.decodes {
+			commands[i] = decoded(commands[i])
+		}
+	}
 	if s.anyOrder {
 		slices.Sort(commands)
+	}
+	for from := 0; s.together != nil && from < len(commands); {
+		to := from
+		for to < len(commands) && s.together.MatchString(commands[to]) {
+			to++
+		}
+		slices.Sort(commands[from:to])
+		from = to + 1
 	}
 	return commands
 }

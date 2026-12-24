@@ -30,11 +30,12 @@ type Batch struct {
 	Updated   web.Time `json:"updatedAt" db:"updated_at"`
 }
 
-const batchColumns = `id, tenant_id, created_by, source_connection_id, target_connection_id, concurrency, copy_rate_limit, status, created_at, updated_at`
+// BatchColumns are the columns of a Batch.
+const BatchColumns = `id, tenant_id, created_by, source_connection_id, target_connection_id, concurrency, copy_rate_limit, status, created_at, updated_at`
 
-// seenBy reports whether the caller may see and steer a batch. Its machines go
+// SeenBy reports whether someone may see and steer a batch. Its machines go
 // to any node, so they need the right on both clusters.
-func (b Batch) seenBy(g authz.Grants, i tenant.Infra) bool {
+func (b Batch) SeenBy(g authz.Grants, i tenant.Infra) bool {
 	return i.CheckMigration(b.Source, b.Target) == nil && g.Can(permission, authz.Connection(b.Source)) && g.Can(permission, authz.Connection(b.Target))
 }
 
@@ -87,7 +88,7 @@ func batches(c *api.Call) error {
 	// The type of the source is shown although the source may belong to a tenant
 	// of the provider. As in Node, those the caller may not see count as well.
 	rows, err := c.DB.Query(c.Context(), `SELECT b.*, CASE WHEN s.type = 'vmware' AND s.sub_type = 'vcenter' THEN 'vcenter' ELSE s.type END AS source_type
-		FROM (SELECT `+batchColumns+`, ARRAY(SELECT status FROM migration_jobs WHERE batch_id = b.id) AS statuses FROM migration_batches b
+		FROM (SELECT `+BatchColumns+`, ARRAY(SELECT status FROM migration_jobs WHERE batch_id = b.id) AS statuses FROM migration_batches b
 			WHERE tenant_id = $1 AND ($2 = '' OR source_connection_id = $2)
 			AND (NOT $3 OR status IN ('running', 'paused') OR EXISTS (SELECT FROM migration_jobs WHERE batch_id = b.id AND status NOT IN ('queued', 'completed', 'failed', 'cancelled')))
 			ORDER BY created_at DESC LIMIT 20) b
@@ -101,7 +102,7 @@ func batches(c *api.Call) error {
 	}
 	seen := []shown{}
 	for _, b := range all {
-		if b.seenBy(g, infra) {
+		if b.SeenBy(g, infra) {
 			b.Total, b.Counts = len(b.Statuses), tallyOf(b.Statuses)
 			seen = append(seen, b)
 		}
@@ -119,12 +120,12 @@ func findBatch(c *api.Call, db authz.Querier, lock string) (Batch, error) {
 	if err != nil {
 		return Batch{}, err
 	}
-	rows, err := db.Query(c.Context(), `SELECT `+batchColumns+` FROM migration_batches WHERE id = $1 AND tenant_id = $2 `+lock, c.Param("id"), c.Caller.Tenant)
+	rows, err := db.Query(c.Context(), `SELECT `+BatchColumns+` FROM migration_batches WHERE id = $1 AND tenant_id = $2 `+lock, c.Param("id"), c.Caller.Tenant)
 	if err != nil {
 		return Batch{}, err
 	}
 	b, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Batch])
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !b.seenBy(g, infra) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !b.SeenBy(g, infra) {
 		return Batch{}, api.Refuse(http.StatusNotFound, "Migration batch not found")
 	}
 	return b, err
@@ -217,10 +218,11 @@ func pause(c *api.Call) error {
 	return ok(c, object{"status": "paused"})
 }
 
-// resume lets a paused batch go on. The batch pump of Node starts the next jobs,
-// within half a minute.
-func resume(c *api.Call) error {
+// resume lets a paused batch go on, and starts its next jobs.
+func (r routes) resume(c *api.Call) error {
+	id := ""
 	err := changeBatch(c, func(tx pgx.Tx, b Batch) error {
+		id = b.ID
 		if b.Status != "paused" {
 			return api.Refuse(http.StatusConflict, "Cannot resume a "+b.Status+" batch")
 		}
@@ -229,6 +231,7 @@ func resume(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	r.Pump(id)
 	return ok(c, object{"status": "running"})
 }
 
