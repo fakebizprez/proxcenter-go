@@ -310,7 +310,7 @@ func (a *area) startClusterReport(c *api.Call, frameworkID, id string) error {
 			if errors.As(err, &e) {
 				return document{}, errors.New("cluster unreadable: " + e.Code)
 			}
-			return document{}, err
+			return document{}, a.unread(err)
 		}
 		_, plain := risks.standing(found.value.checks, clusterCheck.printed)
 		return a.printPage(ctx, page{assessment: assess(plain, f, f.ClusterChecks), framework: f, looks: looks, kind: "Kubernetes cluster", target: name})

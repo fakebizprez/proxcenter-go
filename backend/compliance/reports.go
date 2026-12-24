@@ -3,6 +3,8 @@ package compliance
 import (
 	"cmp"
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"sync"
@@ -58,11 +60,18 @@ func (a *area) prepare(c *api.Call, frameworkID, connection string) (d draft, er
 	return d, err
 }
 
-// print makes the report.
+// unread logs why a report has nothing to show. The text it returns is for the
+// user, as those of the printer are.
+func (a *area) unread(err error) error {
+	a.Log.Error("cannot read what a report is about", "error", err)
+	return errors.New("the data for the report could not be read")
+}
+
+// print makes the report. The user may read its errors.
 func (a *area) print(ctx context.Context, d draft) (document, error) {
 	found, err := d.find(ctx)
 	if err != nil {
-		return document{}, err
+		return document{}, a.unread(err)
 	}
 	name := cmp.Or(d.conn.Name, d.conn.ID)
 	return a.printPage(ctx, page{
@@ -120,6 +129,7 @@ const running = "running"
 
 // reports are kept in memory: a restart loses them.
 type reports struct {
+	log  *slog.Logger
 	mu   sync.Mutex
 	jobs []*job // the oldest first
 }
@@ -162,7 +172,7 @@ func (rs *reports) start(ctx context.Context, j job, make func(context.Context) 
 	stored := &j
 	go func() {
 		defer stop()
-		made, err := make(ctx)
+		made, err := guarded(rs.log, func() (document, error) { return make(ctx) })
 		rs.mu.Lock()
 		defer rs.mu.Unlock()
 		stored.Status, stored.Finished = "done", time.Now().UnixMilli()

@@ -43,7 +43,7 @@ func Register(k *api.Kit) {
 	k.Path(root+"/profiles/{profileId}", map[string]api.Route{"GET": {Do: getProfile}, "PUT": {Do: putProfile, Audit: profile}, "DELETE": {Do: deleteProfile, Audit: profile}})
 	k.Path(root+"/profiles/{profileId}/activate", map[string]api.Route{"POST": {Do: activateProfile, Audit: apply}})
 
-	a := &area{Kit: k, collected: newShelf[place, *evidence](), audited: newShelf[clusterPlace, inspection](), reports: &reports{}}
+	a := &area{Kit: k, collected: newShelf[place, *evidence](k.Log), audited: newShelf[clusterPlace, inspection](k.Log), reports: &reports{log: k.Log}}
 	ledgerRoutes := func(path, kind, param string, l ledger, on func(func(*api.Call, string) error) func(*api.Call) error) {
 		add, drop := security(kind, param), security(kind, param)
 		add.Action, drop.Action, add.ResourceNameBodyField = "create", "delete", "check_id"

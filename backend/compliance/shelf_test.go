@@ -3,6 +3,7 @@ package compliance
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strconv"
 	"testing"
 	"testing/synctest"
@@ -15,7 +16,7 @@ func within(limit time.Duration) func(time.Duration) bool {
 
 func TestShelf(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		s := newShelf[string, int]()
+		s := newShelf[string, int](slog.New(slog.DiscardHandler))
 		runs := 0
 		var failure error
 		collect := func(ctx context.Context) (int, error) {
@@ -65,6 +66,9 @@ func TestShelf(t *testing.T) {
 		failure = nil
 		if n, err := get(t.Context(), "a", true); n != 5 || err != nil {
 			t.Errorf("after a failure: %d, %v", n, err)
+		}
+		if _, err := s.get(t.Context(), "crash", within(0), true, func(context.Context) (int, error) { panic("no") }); err != errCrashed || len(s.running) != 0 { //nolint:errorlint // the very one
+			t.Errorf("after a panic: %v", err)
 		}
 		if _, _ = get(t.Context(), "c", false); len(s.kept) != 2 {
 			t.Errorf("%d values are kept", len(s.kept))

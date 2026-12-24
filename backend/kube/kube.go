@@ -85,7 +85,7 @@ func refusal(status int, message string) *Error {
 
 const (
 	longestCall = 15 * time.Second
-	mostAnswer  = 128 << 20
+	mostAnswer  = 32 << 20 // of one list, which has 500 objects at most
 )
 
 // Client calls the API of one cluster.

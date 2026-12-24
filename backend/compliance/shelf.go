@@ -2,6 +2,9 @@ package compliance
 
 import (
 	"context"
+	"errors"
+	"log/slog"
+	"runtime/debug"
 	"sync"
 	"time"
 )
@@ -18,6 +21,7 @@ const (
 // all start from the same. Callers check the rights of the user first, each
 // time. Nobody may change a value they get.
 type shelf[K comparable, V any] struct {
+	log     *slog.Logger
 	mu      sync.Mutex
 	kept    map[K]kept[V]
 	running map[K]*flight[V]
@@ -34,8 +38,8 @@ type flight[V any] struct {
 	err   error
 }
 
-func newShelf[K comparable, V any]() *shelf[K, V] {
-	return &shelf[K, V]{kept: map[K]kept[V]{}, running: map[K]*flight[V]{}}
+func newShelf[K comparable, V any](log *slog.Logger) *shelf[K, V] {
+	return &shelf[K, V]{log: log, kept: map[K]kept[V]{}, running: map[K]*flight[V]{}}
 }
 
 // get returns what is kept when fresh accepts its age. It collects otherwise,
@@ -54,7 +58,7 @@ func (s *shelf[K, V]) get(ctx context.Context, key K, fresh func(age time.Durati
 		ctx, stop := context.WithTimeout(context.WithoutCancel(ctx), longestCollection)
 		go func() {
 			defer stop()
-			c.found.value, c.err = collect(ctx)
+			c.found.value, c.err = guarded(s.log, func() (V, error) { return collect(ctx) })
 			c.found.at = time.Now()
 			s.finish(key, c, keep)
 		}()
@@ -96,4 +100,18 @@ func (s *shelf[K, V]) finish(key K, c *flight[V], keep bool) {
 		delete(s.kept, oldest)
 	}
 	s.kept[key] = c.found
+}
+
+var errCrashed = errors.New("the server failed")
+
+// guarded turns a panic into an error and logs it. In the background nobody
+// else would catch it, and the server would end.
+func guarded[V any](log *slog.Logger, do func() (V, error)) (v V, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			log.Error("panic in the background", "panic", p, "stack", string(debug.Stack()))
+			err = errCrashed
+		}
+	}()
+	return do()
 }
