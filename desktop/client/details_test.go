@@ -68,6 +68,37 @@ func TestDetails(t *testing.T) {
 	}
 }
 
+func TestWatch(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx := t.Context()
+	if v, err := c.History(ctx); err != nil || len(v) == 0 || v[0].Cluster != id || v[0].Name != "web" || v[0].Who() != "root@pam" || v[0].Time.Unix() != 1766000000 {
+		t.Errorf("history %+v %v", v, err)
+	}
+	if _, err := Send[any](ctx, c, http.MethodPost, "/api/v1/alerts", map[string]any{"severity": "warn", "message": "hot", "source": "lab"}); err != nil {
+		t.Fatal(err)
+	}
+	v, err := c.Alerts(ctx, Active)
+	if err != nil || len(v) != 1 || v[0].Message != "hot" || v[0].Times != 1 || v[0].Last.IsZero() {
+		t.Fatalf("alerts %+v %v", v, err)
+	}
+	if err := c.MarkAlert(ctx, v[0].ID, Resolve); err != nil {
+		t.Error(err)
+	}
+	if v, err := c.Alerts(ctx, Active); err != nil || len(v) != 0 {
+		t.Errorf("open after it was resolved: %+v %v", v, err)
+	}
+	if v, err := c.Alerts(ctx, ""); err != nil || len(v) != 1 || v[0].Status != Resolved {
+		t.Errorf("all %+v %v", v, err)
+	}
+	all, total, err := c.Audit(ctx, "", 2, 1)
+	if err != nil || len(all) != 2 || total < 4 {
+		t.Errorf("audit log %+v %d %v", all, total, err)
+	}
+	if v, n, err := c.Audit(ctx, "login", 10, 0); err != nil || len(v) != 1 || n != 1 || v[0].Email != "ada@example.test" {
+		t.Errorf("sign-ins %+v %d %v", v, n, err)
+	}
+}
+
 func TestShell(t *testing.T) {
 	c, pve, id := signedIn(t)
 	pve.Play = func(ctx context.Context, conn *websocket.Conn) {

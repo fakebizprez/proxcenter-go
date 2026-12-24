@@ -203,6 +203,30 @@ func TestApp(t *testing.T) {
 	w.picture("storage")
 	w.click("Running tasks")
 	w.until("Start VM", true)
+
+	// What happened.
+	w.click("Events")
+	w.until("qmstart (web) - running", true)
+	w.picture("events")
+	w.fill("Search events", "nobody")
+	w.until("Nothing fits.", true)
+	if _, err := client.Send[any](t.Context(), w.app.client, http.MethodPost, "/api/v1/alerts", map[string]any{"severity": "crit", "message": "The disk is full", "source": "lab", "entityName": "pve1"}); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Alerts")
+	w.until("The disk is full", true)
+	w.click("The disk is full")
+	w.picture("alerts")
+	w.click("Acknowledge")
+	w.until("The disk is full", false)
+	w.click("Acknowledged")
+	w.until("The disk is full", true)
+	w.click("Audit log")
+	w.until("alerts", true)
+	w.picture("audit")
+	w.fill("Search the audit log", "snapshot")
+	w.until("alerts", false)
+
 	w.click("Guests")
 	w.until("dns", true)
 
@@ -307,6 +331,13 @@ func TestMay(t *testing.T) {
 		if all := strings.Join(got, " "); all != c.want {
 			t.Errorf("%s %s: %q, want %q", c.row.Kind, c.row.Status, all, c.want)
 		}
+	}
+}
+
+func TestFacts(t *testing.T) {
+	got := strings.Join(facts(client.Deed{Email: "ada@example.test", Status: "failure", Error: "no", Details: `{"node":"pve1","n":2}`}), "|")
+	if want := "Time: –|Who: ada@example.test|Result: failure|Error: no|n: 2|node: pve1"; got != want {
+		t.Errorf("%q, want %q", got, want)
 	}
 }
 

@@ -41,15 +41,18 @@ var native = []page{
 	{id: "nodes", title: "Nodes", view: (*App).nodes},
 	{id: "storage", title: "Storage", view: (*App).storage},
 	{id: "tasks", title: "Running tasks", view: (*App).tasks},
+	{id: "events", title: "Events", view: (*App).events},
+	{id: "alerts", title: "Alerts", view: (*App).alerts},
 	{id: "backups", title: "Backup servers", view: (*App).backups},
+	{id: "audit", title: "Audit log", view: (*App).audit},
 }
 
 // old are the pages that still open from the web interface.
 var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
-	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"}, {title: "Events", address: "/operations/events"},
-	{title: "Task center", address: "/operations/task-center"}, {title: "Alerts", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
-	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"}, {title: "Audit log", address: "/security/audit"},
+	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
+	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
+	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
 	{title: "Users", address: "/security/users"}, {title: "Roles", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 
@@ -186,13 +189,7 @@ func sortGuests(rows []Row, by ui.SortOrder) {
 
 // finds reports whether every word of a search is somewhere in a guest.
 func finds(r Row, search string) bool {
-	all := strings.ToLower(strings.Join([]string{itoa(r.VMID), r.Name, r.Node, r.ClusterName, r.Pool, r.Tags, r.Status}, " "))
-	for _, word := range strings.Fields(strings.ToLower(search)) {
-		if !strings.Contains(all, word) {
-			return false
-		}
-	}
-	return true
+	return has(search, itoa(r.VMID), r.Name, r.Node, r.ClusterName, r.Pool, r.Tags, r.Status)
 }
 
 func (a *App) guests() {
