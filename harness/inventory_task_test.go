@@ -109,7 +109,7 @@ func ivDetail() []Step {
 		tnSend("stop on an unknown connection", "admin", "DELETE", path("nope", "pve1", "qmstart", "100"), nil, 500),
 		tnGet("the cluster is down", "admin", start, 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 		tnGet("the end while the cluster is down", "admin", start+"?tail=1", 502),
-		tnLost("the database is lost", "admin", start).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", start).tnBut("body.error", tnHidden),
 	)
 }
 

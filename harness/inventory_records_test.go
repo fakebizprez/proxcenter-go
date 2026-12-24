@@ -42,10 +42,10 @@ func ivDashboards() []Step {
 		put("save another", "admin", obj{"name": "Mine", "widgets": widget}, 200),
 		put("save without widgets", "admin", obj{"name": "Mine"}, 400),
 		put("save widgets that are no list", "admin", obj{"widgets": obj{"a": 1}}, 400),
-		put("save with a number as name", "admin", obj{"name": 5, "widgets": widget}, 500).tnBut("body", ivUnread, "database", ivHalf),
-		put("save with null as name", "admin", obj{"name": nil, "widgets": widget}, 500).tnBut("body", ivUnread, "database", ivHalf),
-		tnRaw("save broken JSON", "admin", "PUT", path, `{`, 500).tnBut("body", ivUnread),
-		tnRaw("save null", "admin", "PUT", path, `null`, 500).tnBut("body", ivUnread),
+		put("save with a number as name", "admin", obj{"name": 5, "widgets": widget}, 500).tnBut("body.error", ivUnread, "database", ivHalf),
+		put("save with null as name", "admin", obj{"name": nil, "widgets": widget}, 500).tnBut("body.error", ivUnread, "database", ivHalf),
+		tnRaw("save broken JSON", "admin", "PUT", path, `{`, 500).tnBut("body.error", ivUnread),
+		tnRaw("save null", "admin", "PUT", path, `null`, 500).tnBut("body.error", ivUnread),
 		put("save as a visitor", "", obj{"widgets": widget}, 401),
 		tnGet("list", "admin", path+"?list=true", 200).tnBefore(tnSQL(`UPDATE "DashboardLayout" SET "isActive" = name = 'Mine'`)),
 		tnGet("read by name", "admin", path+"?name=Mine", 200),
@@ -57,7 +57,7 @@ func ivDashboards() []Step {
 		post("add without a name", "admin", obj{}, 400),
 		post("add with an empty name", "admin", obj{"name": "  "}, 400),
 		post("add with a number as name", "admin", obj{"name": 5}, 400),
-		tnRaw("add broken JSON", "admin", "POST", path, `[`, 500).tnBut("body", ivUnread),
+		tnRaw("add broken JSON", "admin", "POST", path, `[`, 500).tnBut("body.error", ivUnread),
 		post("add as a visitor", "", obj{"name": "x"}, 401),
 		post("add one too many", "admin", obj{"name": "More"}, 400).tnBefore(tnSQL(`INSERT INTO "DashboardLayout" (id, "userId", name, widgets, "isActive", sort_order, "updatedAt")
 			SELECT 'many-' || n, '{{admin id}}', 'Many ' || n, '[]', false, 50 + n, now() - interval '1 day' FROM generate_series(1, 16) n`)),
@@ -65,7 +65,7 @@ func ivDashboards() []Step {
 		patch("sort nothing", "admin", obj{}, 400),
 		patch("sort text", "admin", obj{"order": "Wide"}, 400),
 		patch("sort an empty list", "admin", obj{"order": list{}}, 200),
-		tnRaw("sort broken JSON", "admin", "PATCH", path, `x`, 500).tnBut("body", ivUnread),
+		tnRaw("sort broken JSON", "admin", "PATCH", path, `x`, 500).tnBut("body.error", ivUnread),
 		patch("sort as a visitor", "", obj{"order": list{}}, 401),
 		drop("delete the first", "admin", "?name=Default", 400),
 		drop("delete one that is not there", "admin", "?name=Nope", 404),
@@ -75,7 +75,7 @@ func ivDashboards() []Step {
 		tnGet("list what is left", "admin", path+"?list=true", 200),
 		drop("delete all", "admin", "", 200),
 		drop("delete all again", "nobody", "", 200),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -118,7 +118,7 @@ func ivHosts() []Step {
 		tag("tag with a number", "admin", obj{"connectionId": "{{conn}}", "node": "pve1", "tags": 5}, 200),
 		tag("tag without a node", "admin", obj{"connectionId": "{{conn}}"}, 400),
 		tag("tag without a connection", "admin", obj{"node": "pve1"}, 400),
-		tag("tag a node that is a number", "admin", obj{"connectionId": "{{conn}}", "node": 5, "tags": "x"}, 500).tnBut("body", tnHidden, "database.audit_logs.added.0.error_message", tnHidden),
+		tag("tag a node that is a number", "admin", obj{"connectionId": "{{conn}}", "node": 5, "tags": "x"}, 500).tnBut("body.error", tnHidden, "database.audit_logs.added.0.error_message", tnHidden),
 		tag("tag on an unknown connection", "admin", obj{"connectionId": "nope", "node": "pve1"}, 404),
 		tnRaw("tag with broken JSON", "admin", "PATCH", tags, `{`, 400),
 		tag("tag as a visitor", "", mine, 401),
@@ -133,7 +133,7 @@ func ivHosts() []Step {
 		tnSend("delete as another tenant", "mia", "DELETE", path, nil, 404),
 		tnSend("delete", "admin", "DELETE", path, nil, 200),
 		tnSend("delete again", "admin", "DELETE", path, nil, 404),
-		Step{Name: "the database is lost", As: "admin", Method: "DELETE", Path: path, NoDatabase: true}.tnBut("body", tnHidden),
+		Step{Name: "the database is lost", As: "admin", Method: "DELETE", Path: path, NoDatabase: true}.tnBut("body.error", tnHidden),
 	)
 }
 
@@ -161,8 +161,8 @@ func ivTags() []Step {
 		both("with a grant on a pool", "member", 200),
 		both("as an IaaS tenant", "acme", 200),
 		both("as an MSP tenant", "mia", 200),
-		tnLost("tags without a database", "admin", path).tnBut("body", tnHidden),
-		tnLost("tagged things without a database", "admin", entities).tnBut("body", tnHidden),
+		tnLost("tags without a database", "admin", path).tnBut("body.error", tnHidden),
+		tnLost("tagged things without a database", "admin", entities).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -184,7 +184,7 @@ func ivSharedTasks() []Step {
 		tnGet("list", "admin", path, 200).tnBefore(tnSQL(append(append([]string{}, tnAcmeVDC...), jobs...)...)),
 		tnGet("list as a visitor", "", path, 401),
 		tnGet("list without the permission", "nobody", path, 403),
-		tnGet("list with a grant on another connection", "elsewhere", path, 200).tnBut("body", ivTheirs),
+		tnGet("list with a grant on another connection", "elsewhere", path, 200).tnBut("body.data", ivTheirs),
 		tnGet("list as an IaaS tenant", "acme", path, 200),
 		tnGet("list as a tenant without a vDC", "other", path, 200),
 		tnGet("list as an MSP tenant", "mia", path, 200),
@@ -204,7 +204,7 @@ func ivSharedTasks() []Step {
 			`INSERT INTO migration_batches (id, source_connection_id, target_connection_id, updated_at) VALUES ('b-1', 'src', '{{conn}}', now() AT TIME ZONE 'UTC')`,
 			`UPDATE migration_jobs SET batch_id = 'b-1', started_at = NULL WHERE id = 'j-run'`)),
 		one("read one of a batch that waits", "admin", "j-run", 404),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -293,7 +293,7 @@ func ivWindows() []Step {
 		tnSend("delete as a viewer", "viewer", "DELETE", path+"/{{whole}}", nil, 403),
 		tnSend("delete", "admin", "DELETE", path+"/{{whole}}", nil, 200),
 		tnSend("delete again", "admin", "DELETE", path+"/{{whole}}", nil, 404),
-		tnLost("the database is lost", "admin", path).tnBut("status", ivForbids, "body", ivForbids),
+		tnLost("the database is lost", "admin", path).tnBut("status", ivForbids, "body.error", ivForbids),
 	)
 }
 
@@ -354,6 +354,6 @@ func ivPolicies() []Step {
 		tnSend("delete with its window", "admin", "DELETE", path+"/p-old", nil, 200),
 		tnSend("delete again", "admin", "DELETE", path+"/p-old", nil, 404),
 		tnGet("the names stay with Node", "admin", path+"?fields=names", 200).tnBefore(tnSQL(`DELETE FROM sla_policies WHERE name IN ('Elsewhere', 'Pool')`)),
-		Step{Name: "the database is lost", As: "admin", Method: "DELETE", Path: path + "/{{gold}}", NoDatabase: true}.tnBut("status", ivForbids, "body", ivForbids),
+		Step{Name: "the database is lost", As: "admin", Method: "DELETE", Path: path + "/{{gold}}", NoDatabase: true}.tnBut("status", ivForbids, "body.error", ivForbids),
 	)
 }

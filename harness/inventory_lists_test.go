@@ -97,8 +97,8 @@ func ivLists() []Step {
 		tnGet("hosts that refuse", "mia", hosts, 200),
 		tnGet("clusters that are down", "mia", clusters, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 		tnGet("hosts that are down", "mia", hosts, 200),
-		tnLost("clusters without a database", "admin", clusters).tnBut("body", tnHidden),
-		tnLost("hosts without a database", "admin", hosts).tnBut("body", tnHidden),
+		tnLost("clusters without a database", "admin", clusters).tnBut("body.error", tnHidden),
+		tnLost("hosts without a database", "admin", hosts).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -123,7 +123,7 @@ func ivStorage() []Step {
 		tnGet("list without the settings", "mia", path, 200).tnBefore(guAnswers("GET /storage", PVERefusal{500, "no"})),
 		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -185,7 +185,7 @@ func ivRunning() []Step {
 		tnGet("list of a node without a cluster", "mia", path, 200).tnBefore(noCluster),
 		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -224,7 +224,7 @@ func ivEvents() []Step {
 			"GET /nodes", list{obj{"node": "pve1"}, obj{"node": "pve2"}}, "GET /nodes/pve1/tasks", list{ivTask("pve1", "6BCD0009", "qmclone", "100", "root@pam", "starttime", 1790010081, "endtime", 1790010082, "status", "OK")}, "GET /nodes/pve2/tasks", PVERefusal{500, "no"})),
 		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
@@ -265,6 +265,6 @@ func ivArchive() []Step {
 		tnGet("list when a node fails", "mia", path, 200).tnBefore(guAnswers("GET /nodes/pve2/tasks", PVERefusal{500, "no"}, "GET /cluster/resources", PVERefusal{500, "no"})),
 		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }

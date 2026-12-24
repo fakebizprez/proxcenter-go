@@ -65,7 +65,7 @@ func ivDashboard() []Step {
 		tnGet("one node with Ceph", "admin", path, 200).tnBefore(guAnswers("GET /nodes", list{pveNode("pve1")}, "GET /cluster/ceph/status", obj{"health": obj{"status": "HEALTH_OK"}, "osdmap": obj{"osdmap": obj{"num_osds": 1}}})),
 		tnGet("the cluster refuses", "admin", path, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("both are down", "admin", path, 200).tnBefore(guAll(breakPVE(Down), cnBreakPBS(Down))).tnBut("proxmox", tnRepeated, "backup server", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 

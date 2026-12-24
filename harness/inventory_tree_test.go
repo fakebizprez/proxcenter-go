@@ -90,7 +90,7 @@ func ivTree() []Step {
 		tnGet("a node joins", "admin", again, 200).tnBefore(guAll(ivCluster, guAnswers("GET /nodes", list{pveNode("pve1"), pveNode("pve2"), pveNode("pve4")}, "GET /cluster/status", list{}))).tnBut("proxmox", ivGrowth),
 		tnGet("the cluster refuses", "admin", again, 200).tnBefore(breakPVE(Unauthorized)),
 		tnGet("the cluster is down", "admin", again, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
-		tnLost("the database is lost", "admin", path).tnBut("body", tnHidden),
+		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
 
