@@ -93,7 +93,7 @@ These start with the web process in `src/instrumentation-node.ts`. "One owner" m
 
 ### Decide before porting
 
-1. **License terms.** 193 Phase 1 handlers check for a paid feature, including all Kubernetes routes. The `LICENSE` file puts the code under the AGPL, but `package.json` says "Commercial" and the README calls Enterprise a commercial license. `strategy.md` keeps these out of Phase 1 until this is settled.
+1. **Paid features (decided).** 193 Phase 1 handlers check for a paid feature. Go ports them without the check, so they are free.
 2. **ProxCenter's own high availability.** Every one of its routes only forwards to the orchestrator. There is nothing to port, so it moved to Phase 3.
 3. **Incidents and restore drills.** These also need the orchestrator, so they are Phase 3.
 4. **LDAP sign-in.** The settings screens are Phase 1, but signing in needs the orchestrator. LDAP users cannot sign in until Phase 3.

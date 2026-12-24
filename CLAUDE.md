@@ -37,7 +37,7 @@ Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `gol
 - Go and Node must each be able to read the secrets and sessions the other writes.
 - Only one side may own a background job at a time.
 - Test every permission both ways: allowed users succeed and others are refused.
-- Port only AGPL Community code. Keep license-gated features out of Phase 1 until their terms are settled, and keep ProxCenter's `LICENSE` and copyright notices.
+- Port paid features whose code is in `legacy/` as free features. Leave out every license check, edition test and node limit, and note the missing check as an intended difference. Never copy or guess at the closed orchestrator's code. Keep ProxCenter's `LICENSE` and copyright notices.
 - A person reviews permissions, encryption, SSH commands and anything that deletes data.
 
 ## The reference codebase

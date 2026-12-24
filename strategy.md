@@ -27,6 +27,7 @@ This strategy stays at the root of the project.
 - **Dropped:** demo mode and the licensing screens.
 - **Kept:** tenants, virtual datacenters, GPU billing, ProxCenter's own high-availability setup, Kubernetes and hypervisor migration. The high-availability setup moves to Phase 3, because every one of its routes only forwards to the orchestrator.
 - **Also dropped:** the `monitoring/summary` route, the unused `connections/[id]/guests/cluster` route, and the high availability group routes that Proxmox VE 9 replaced with rules.
+- **Paid features:** every paid feature whose code is in `legacy/` is ported in Phase 1 and is free. Go has no license checks, editions or node limits. The owner decided this on the basis of the AGPL `LICENSE` file. Features that run inside the closed orchestrator stay in Phase 3 as our own designs.
 - **Security gaps:** Go fixes them instead of copying them. `docs/security-fixes.md` is the list.
 - **Proxmox versions:** Proxmox VE 9, with the matching Proxmox Backup Server 4.
 - **Desktop system:** macOS only.
@@ -57,7 +58,7 @@ This strategy stays at the root of the project.
 
 1. **Freeze the reference version** by copying commit `8e9b48f6` into `legacy/` in the new project. Done: `legacy/` matches the commit exactly. Upstream changes daily, and a moving target was one of Anthropic's main problems. Review upstream fixes at the end of each stage.
 2. **List every route** with its permission, database tables, Proxmox calls, SSH commands and orchestrator use, each marked Phase 1, Phase 3 or drop. Done: see `docs/routes.md`, with source locations in `docs/routes.json`.
-3. **Settle licensing.** Port only AGPL Community code. Keep license-gated features out of Phase 1 until it is clear which terms cover them.
+3. **Settle licensing.** Done: port all code in `legacy/`, including features behind a license check, and leave the checks out. Keep ProxCenter's `LICENSE` and copyright notices, and publish our changes under the same license to anyone we give the software or network access to.
 4. **Build the comparison harness:**
    - It treats the server as a black box, so the same tests run against Node and Go.
    - It uses a real PostgreSQL, with an identical fresh copy for each side.
