@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -154,6 +155,50 @@ func TestCheckPutsAClusterRight(t *testing.T) {
 	s.Put(t, "/api/v1/namespaces/proxcenter-users/serviceaccounts/"+account, "")
 	if ok, err := enforceCluster(t.Context(), k, "c1"); !ok || err != nil || count(t, k, `SELECT count(*) FROM k8s_user_accesses`) != 0 {
 		t.Errorf("an account that is gone: %v %v", ok, err)
+	}
+}
+
+func TestCheckLeavesTheNamespaceOfOthers(t *testing.T) {
+	k, s := stage(t)
+	s.Put(t,
+		"/api/v1/namespaces/"+home, `{"metadata":{"labels":{"app.kubernetes.io/managed-by":"someone"}}}`,
+		"/api/v1/namespaces/"+home+"/secrets/theirs", `{"type":"kubernetes.io/service-account-token"}`,
+		"/apis/rbac.authorization.k8s.io/v1/namespaces/"+home+"/rolebindings/theirs", `{"roleRef":{"kind":"ClusterRole","name":"edit"},"subjects":[{"kind":"User","name":"jane"}]}`,
+	)
+	if ok, err := enforceCluster(t.Context(), k, "c1"); !ok || err != nil {
+		t.Fatal(ok, err)
+	}
+	if got := s.Paths("theirs"); len(got) != 2 {
+		t.Errorf("left of theirs: %q", got)
+	}
+}
+
+// TestRightsReachTheClusterAtOnce takes a role away in a request, and waits
+// for much less than the regular check.
+func TestRightsReachTheClusterAtOnce(t *testing.T) {
+	k, s := stage(t)
+	Register(k)
+	k.Tree("/api/v1/rbac/unit-test", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		apitest.Exec(t, k, `DELETE FROM rbac_user_roles WHERE id = 'g1'`)
+		w.WriteHeader(http.StatusOK)
+	}))
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go k.Keys.Run(ctx)
+	go func() { defer close(done); k.Run(ctx) }()
+	defer func() { stop(); <-done }()
+	if _, _, err := give(t.Context(), k, cluster(t, k), "ann", "ann@example.test"); err != nil {
+		t.Fatal(err)
+	}
+	for answered := false; !answered; time.Sleep(time.Millisecond) { // the keys take a moment
+		w := httptest.NewRecorder()
+		k.Answer(w, httptest.NewRequest(http.MethodDelete, "/api/v1/rbac/unit-test", nil))
+		answered = w.Code == http.StatusOK
+	}
+	for end := time.Now().Add(20 * time.Second); len(s.Paths(accountName("ann"))) > 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("still there: %q", s.Paths(accountName("ann")))
+		}
 	}
 }
 

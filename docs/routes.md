@@ -6,12 +6,14 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 ## Moved to Go
 
-Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The three `/api/internal/*/consume` routes are gone, because only Node's sockets called them.
+Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.
 
 - `/api/acme/challenge/{token}`: GET
 - `/api/auth/[...nextauth]`: GET, POST
 - `/api/health`: GET
 - `/api/health/live`: GET
+- `/api/internal/ws/k8s-exec/{session}`: GET
+- `/ws/k8s-exec/{session}`: GET
 - `admin/config-backup/export`: POST
 - `admin/config-backup/import`: POST
 - `admin/config-backup/inspect`: POST
@@ -327,6 +329,53 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `inventory/events`: GET
 - `inventory/poll`: POST
 - `inventory/stream`: GET
+- `job`: background
+- `k8s/backup-targets`: GET, POST
+- `k8s/backup-targets/test`: POST
+- `k8s/backup-targets/{targetId}`: PATCH, DELETE
+- `k8s/clusters`: GET, POST
+- `k8s/clusters/counts`: GET
+- `k8s/clusters/validate`: POST
+- `k8s/clusters/{id}`: GET, PATCH, DELETE
+- `k8s/clusters/{id}/access`: GET
+- `k8s/clusters/{id}/actions`: POST
+- `k8s/clusters/{id}/events`: GET
+- `k8s/clusters/{id}/exec`: POST
+- `k8s/clusters/{id}/files`: GET
+- `k8s/clusters/{id}/files/download`: GET
+- `k8s/clusters/{id}/kubeconfig`: GET
+- `k8s/clusters/{id}/logs`: GET
+- `k8s/clusters/{id}/manifest`: GET, POST
+- `k8s/clusters/{id}/namespaces`: POST
+- `k8s/clusters/{id}/namespaces/{name}`: GET, PATCH, DELETE
+- `k8s/clusters/{id}/nodes/{node}/cordon`: POST
+- `k8s/clusters/{id}/nodes/{node}/drain`: POST
+- `k8s/clusters/{id}/projects`: GET, POST
+- `k8s/clusters/{id}/projects/exposure`: PATCH
+- `k8s/clusters/{id}/projects/{projectId}`: PATCH, DELETE
+- `k8s/clusters/{id}/projects/{projectId}/isolation`: POST
+- `k8s/clusters/{id}/projects/{projectId}/namespaces`: POST, DELETE
+- `k8s/clusters/{id}/pull-secrets`: POST, DELETE
+- `k8s/clusters/{id}/relay`: GET, POST, DELETE
+- `k8s/clusters/{id}/relay/sessions`: GET
+- `k8s/clusters/{id}/relay/sessions/{tokenId}`: DELETE
+- `k8s/clusters/{id}/relay/settings`: PATCH
+- `k8s/clusters/{id}/resources`: GET
+- `k8s/clusters/{id}/shells`: POST
+- `k8s/clusters/{id}/user-access`: GET, POST, DELETE
+- `k8s/clusters/{id}/user-access/limits`: GET, PUT
+- `k8s/clusters/{id}/user-access/settings`: PATCH
+- `k8s/projects`: GET
+- `k8s/registries`: GET, POST
+- `k8s/registries/{id}`: PATCH, DELETE
+- `k8s/registries/{id}/check`: POST
+- `k8s/registries/{id}/pull-secrets`: GET
+- `k8s/registries/{id}/repositories`: GET
+- `k8s/registries/{id}/tags`: GET
+- `k8s/registries/{id}/usage`: GET
+- `k8s/settings/audit`: GET, PUT
+- `k8s/settings/pod-access`: GET, PUT
+- `methods /k8s-relay/{cluster}/...`: all
 - `migrations`: GET
 - `migrations/batches`: GET, POST
 - `migrations/batches/cold-source-check`: POST
@@ -587,17 +636,17 @@ A script followed the code from each handler and recorded every database, Proxmo
 
 ## Endpoints that are not route files
 
-These are served by `start.js`, `ws-proxy.js` and `k8s-relay.js`, so the counts above leave them out. "In Go" marks what has moved.
+In Node these were not route files, so the counts above leave them out. "In Go" marks what has moved.
 
 | Endpoint | Purpose | Phase |
 |---|---|---|
 | `/api/internal/ws/shell/{sessionId}` | Node, VM and container shell | In Go |
 | `/api/internal/ws/console/{sessionId}` | VM and container console | In Go |
 | `/api/internal/ws/spice/{sessionId}` | SPICE console | In Go |
-| `/api/internal/ws/k8s-exec/{sessionId}` | Kubernetes pod terminal | Phase 1 |
-| `/k8s-relay/...` | kubectl access through ProxCenter, forwarded to the orchestrator | Phase 3 |
+| `/api/internal/ws/k8s-exec/{sessionId}` | Kubernetes pod terminal | In Go |
+| `/k8s-relay/...` | kubectl access through ProxCenter. Node forwarded it to the orchestrator, Go calls the cluster itself | In Go |
 
-The WebSocket paths also work without `/api/internal`. Their sessions live in the memory of the Node process, so each one must move to Go together with the route that opens it.
+The WebSocket paths also work without `/api/internal`. Their sessions live in the memory of the process that opened them.
 
 ## Background jobs
 
@@ -608,8 +657,8 @@ These start with the web process in `src/instrumentation-node.ts`. "In Go" marks
 | Encryption key heartbeat | No, each process needs it | In Go |
 | Moving stored secrets to the active key | Check when porting | In Go |
 | Expired session cleanup | No | In Go |
-| Kubernetes user access sync | No | Phase 1 |
-| kubectl relay history cleanup | Yes | Phase 3 |
+| Kubernetes user access sync | No | In Go |
+| kubectl relay history cleanup | Yes | In Go |
 | Audit log cleanup | Yes | In Go |
 | sFlow node setup | No | In Go |
 | sFlow port maps, which only the orchestrator reads | No | Phase 3 |

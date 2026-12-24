@@ -1,0 +1,8 @@
+{
+  "name": "ProxCenter",
+  "slug": "proxcenter",
+  "identifier": "com.fakebizprez.proxcenter",
+  "version": "0.1.0",
+  "out": "build",
+  "macos": { "minimumSystemVersion": "13.0" }
+}

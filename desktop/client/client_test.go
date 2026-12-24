@@ -3,40 +3,15 @@ package client
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/fakebizprez/proxcenter-go/backend/seed"
-	"github.com/fakebizprez/proxcenter-go/backend/server"
-	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
+	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 )
 
-const setupToken, password = "setup-token", "correct-horse-9"
-
-// realServer starts the Go server behind HTTPS.
-func realServer(t *testing.T) *httptest.Server {
-	t.Helper()
-	out := httptest.NewUnstartedServer(nil)
-	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_SETUP_TOKEN": setupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String()}
-	log := slog.New(slog.NewTextHandler(t.Output(), nil))
-	db := pgtest.New(t)
-	if err := seed.Run(t.Context(), db); err != nil {
-		t.Fatal(err)
-	}
-	s, err := server.New(server.Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string { return env[k] }}, db, log)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	wait := s.Run(ctx, log)
-	out.Config.Handler = s
-	out.StartTLS()
-	t.Cleanup(func() { out.Close(); cancel(); wait(); s.Close() })
-	return out
-}
+const password = "correct-horse-9"
 
 func trusted(t *testing.T, s *httptest.Server) *Client {
 	t.Helper()
@@ -55,7 +30,7 @@ func trusted(t *testing.T, s *httptest.Server) *Client {
 }
 
 func TestSignIn(t *testing.T) {
-	s := realServer(t)
+	s := servertest.Start(t)
 	c, ctx := trusted(t, s), t.Context()
 	if needed, err := c.NeedsSetup(ctx); err != nil || !needed {
 		t.Fatalf("a new server: %v %v", needed, err)
@@ -63,7 +38,7 @@ func TestSignIn(t *testing.T) {
 	if err := c.Setup(ctx, "wrong", "Ada", "ada@example.test", password); err == nil {
 		t.Error("a wrong token made the first user")
 	}
-	if err := c.Setup(ctx, setupToken, "Ada", "ada@example.test", password); err != nil {
+	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)
 	}
 	if o, err := c.Options(ctx); err != nil || !o.Local || o.SSO {
@@ -105,8 +80,8 @@ func TestSignIn(t *testing.T) {
 }
 
 func TestInventory(t *testing.T) {
-	c, ctx := trusted(t, realServer(t)), t.Context()
-	if err := c.Setup(ctx, setupToken, "Ada", "ada@example.test", password); err != nil {
+	c, ctx := trusted(t, servertest.Start(t)), t.Context()
+	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {

@@ -18,9 +18,6 @@ import {
   type TlsTrust,
 } from './tlsTrust'
 
-// tlsOptionsForSession in ws-proxy.js must keep the same rules.
-const { tlsOptionsForSession } = require('../../../ws-proxy.js')
-
 let authority: Awaited<ReturnType<typeof makeAuthority>>
 let foreign: Awaited<ReturnType<typeof makeAuthority>>
 let node: TestCert
@@ -163,19 +160,5 @@ describe('console sessions (ws-proxy.js)', () => {
   it('carries the anchor as plain data, none for an insecure connection', () => {
     expect(tlsSessionFields({ insecureDev: true, tls: clusterTrust() })).toEqual({ insecure: true, tls: null })
     expect(tlsSessionFields({ tls: clusterTrust() })).toEqual({ insecure: false, tls: clusterTrust() })
-  })
-
-  it('ws-proxy rebuilds the same options from the session', () => {
-    expect(tlsOptionsForSession({})).toEqual({ rejectUnauthorized: false }) // session older than the field
-    expect(tlsOptionsForSession({ insecure: true })).toEqual({ rejectUnauthorized: false })
-    expect(tlsOptionsForSession({ insecure: false, tls: null })).toEqual({ rejectUnauthorized: true })
-    expect(tlsOptionsForSession({ insecure: false, tls: clusterTrust() })).toEqual({ rejectUnauthorized: true, ca: authority.pem })
-    const noName = tlsOptionsForSession({ insecure: false, tls: clusterTrust(false) })
-    expect(noName.checkServerIdentity('x', {})).toBeUndefined()
-    const fp = pemFingerprint(pbs.certPem)
-    const exact = tlsOptionsForSession({ insecure: false, tls: { kind: 'certificate', pem: pbs.certPem, fingerprint: fp, checkName: true } })
-    expect(exact.allowPartialTrustChain).toBe(true)
-    expect(exact.checkServerIdentity('x', { fingerprint256: fp })).toBeUndefined()
-    expect(exact.checkServerIdentity('x', { fingerprint256: 'AA:BB' })).toBeInstanceOf(Error)
   })
 })

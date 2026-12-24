@@ -105,7 +105,7 @@ func TestSignInWhereNodeDiffers(t *testing.T) {
 		rows(1, `SELECT count(*) FROM k8s_relay_tokens WHERE user_id = $1 AND revoked_at IS NULL AND id LIKE '%old'`, id)
 	}
 	siBefore(signedIn("ann", "bob"), protect("ann"), siKubectl("ann"), showCode(firstSecret, 0))(t, s)
-	logged(do(post("turn it off", "ann", two+"/disable", obj{"password": password, "totpCode": "{{code}}"}, 200)), "turn it off", "2fa_disabled")
+	logged(do(post("turn it off", "ann", two+"/disable", obj{"password": password, "totpCode": "{{code}}"}, 200)), "turn it off", "2fa_disabled", "delete")
 	left("ann")
 	rows(1, `SELECT count(*) FROM users WHERE id = 'ann' AND NOT totp_enabled AND totp_secret_enc IS NULL`)
 	siKubectl("bob")(t, s)

@@ -251,16 +251,21 @@ func place(ns string) string {
 //     subject act as them, and so does any token Secret, which never ends;
 //   - an account that is not in want goes.
 //
+// A namespace of that name that someone else made is left alone. Node empties it.
 // Groups of the whole cluster, such as system:authenticated, are the business
 // of whoever runs it.
 func enforce(ctx context.Context, cl *k8s.Client, want map[string]Grants) (*drift, error) {
 	d := &drift{}
 	names := slices.Sorted(maps.Keys(want))
-	if _, err := cl.Get(ctx, k8s.Path(core+"/namespaces", home)); k8s.IsNotFound(err) {
+	ns, err := cl.Get(ctx, k8s.Path(core+"/namespaces", home))
+	switch {
+	case k8s.IsNotFound(err):
 		d.missing = names // and nothing that anyone could have widened
 		return d, nil
-	} else if err != nil {
+	case err != nil:
 		return nil, err
+	case len(names) == 0 && k8s.Text(ns, "metadata", "labels", managedBy) != "proxcenter":
+		return d, nil // someone else made it, and none of our accounts is in it
 	}
 	accounts, secrets := k8s.Path(core+"/namespaces", home, "serviceaccounts"), k8s.Path(core+"/namespaces", home, "secrets")
 	list, err := everything(ctx, cl, accounts, nil)

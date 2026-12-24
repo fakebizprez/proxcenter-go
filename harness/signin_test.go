@@ -325,9 +325,18 @@ func siKubectl(id string) func(testing.TB, *Side) {
 	}
 }
 
-const later = "Node calls the cluster at once. Go marks the access, and Node's sweeper takes it out within two minutes."
+const later = "Node calls the cluster before it answers. Go does it right after the answer, so its row comes last and has no request. The row of the request says who asked."
 
-var kubectlLater = map[string]string{"database.k8s_user_accesses.added.0.last_error": later, "database.audit_logs": later}
+// siRetried is why a later step has a row about a cluster that did not answer.
+const siRetried = "After each change of a session, Go tries again to take an access out of a cluster that did not answer."
+
+var kubectlLater = map[string]string{"database.audit_logs": later}
+
+// kubectlRow is kubectlLater where Node writes the rows in the same order.
+var kubectlRow = map[string]string{
+	"database.audit_logs.added.1.details.reason": later, "database.audit_logs.added.1.ip_address": later, "database.audit_logs.added.1.user_agent": later,
+	"database.audit_logs.added.1.user_email": later, "database.audit_logs.added.1.user_id": later,
+}
 
 func signinSecondFactor() []Step {
 	const who = "guest"
@@ -377,7 +386,7 @@ func signinSecondFactor() []Step {
 		after(post("turn it off when it is required of super admins", "ann", base+"/disable", obj{"password": password}, 409), query(`UPDATE users SET require_2fa_enrollment = false WHERE id = 'ann'`), query(`INSERT INTO security_policies (id, updated_at, require_2fa_for_super_admin) VALUES ('default', `+utc+`, true) ON CONFLICT (id) DO UPDATE SET require_2fa_for_super_admin = true`), query(`UPDATE rbac_user_roles SET role_id = 'role_super_admin' WHERE user_id = 'ann'`)),
 		after(post("turn it off with a recovery code", "ann", base+"/disable", obj{"password": password, "totpCode": "abcde-fghjk"}, 200), query(`UPDATE rbac_user_roles SET role_id = 'role_viewer' WHERE user_id = 'ann'`), protect("ann")),
 		after(post("turn it off with a code", "ann", base+"/disable", obj{"password": password, "totpCode": "{{code}}"}, 200), protect("ann"), showCode(firstSecret, 0)),
-		intended(after(post("turn it off with access to a cluster", "ann", base+"/disable", obj{"password": password, "totpCode": "{{code}}"}, 200), protect("ann"), showCode(firstSecret, 0), siKubectl("ann")), kubectlLater),
+		intended(after(post("turn it off with access to a cluster", "ann", base+"/disable", obj{"password": password, "totpCode": "{{code}}"}, 200), protect("ann"), showCode(firstSecret, 0), siKubectl("ann")), kubectlRow),
 		siGet("status when it is off", "ann", base+"/status", 200),
 		with(intended(siGet("status with the database lost", "ann", base+"/status", 500), crashed), func(s *Step) { s.NoDatabase = true }),
 		with(intended(post("turn it off with the database lost", "ann", base+"/disable", obj{}, 500), crashed), func(s *Step) { s.NoDatabase = true }),

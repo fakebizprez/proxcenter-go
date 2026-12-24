@@ -1,0 +1,405 @@
+// Package app is the desktop app: its state and its views. It opens no window
+// itself, so that tests can run it.
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/fakebizprez/proxcenter-go/desktop/client"
+)
+
+// Stage is what the window shows.
+type Stage int
+
+// The stages, in the order a new user meets them.
+const (
+	Connecting Stage = iota // with what was kept from the last time
+	Server                  // asks for the address
+	Trust                   // asks about a certificate
+	Setup                   // makes the first user
+	SignIn
+	Enroll // must set up a second factor first
+	Main
+)
+
+// Vault keeps a secret between runs, such as the keychain.
+type Vault interface {
+	Load() ([]byte, error) // nil when there is none
+	Save([]byte) error
+}
+
+// Page is a page of the web interface.
+type Page struct {
+	Title, Address string
+	Fingerprint    string         // of the certificate the user trusts, or ""
+	Cookies        []*http.Cookie // which sign it in
+}
+
+// Host is what the app needs from the program around it.
+type Host struct {
+	Vault Vault
+	// OpenPage shows a page of the web interface in its own window.
+	OpenPage func(Page) error
+	// OpenShell shows a shell in its own window, and closes it with that.
+	OpenShell func(title string, shell io.ReadWriteCloser) error
+	// OpenScreen shows the screen of a guest in its own window. connect opens a
+	// connection that speaks VNC, with its password.
+	OpenScreen func(title string, connect func(context.Context) (io.ReadWriteCloser, string, error)) error
+	// CloseWindows closes all of these, as the user signs out.
+	CloseWindows func()
+	// Go starts background work.
+	Go func(func())
+}
+
+// App is the state of the window. Its methods run on the main thread.
+type App struct {
+	host   Host
+	post   func(func()) // to the main thread
+	notify func(string)
+	client *client.Client
+	kept   kept
+
+	stage     *ui.Signal[Stage]
+	busy      *ui.Signal[bool]
+	problem   *ui.Signal[string]
+	address   *ui.Signal[string]
+	untrusted *ui.Signal[string] // the fingerprint asked about
+	changed   *ui.Signal[bool]   // another one was trusted before
+	options   *ui.Signal[client.Options]
+	name      *ui.Signal[string]
+	email     *ui.Signal[string]
+	password  *ui.Signal[string]
+	token     *ui.Signal[string]
+	code      *ui.Signal[string]
+	needCode  *ui.Signal[bool]
+	user      *ui.Signal[client.User]
+
+	page      *ui.Signal[string]
+	search    *ui.Signal[string]
+	opened    *ui.Signal[[2]string] // the guest whose details show, or none
+	inventory *ui.Signal[*client.Inventory]
+	read      *ui.Signal[time.Time] // when the inventory was read
+	stale     *ui.Signal[string]    // why it is old, or ""
+	reading   bool
+	stop      context.CancelFunc // of the live view
+	live      context.Context
+}
+
+// kept is what a run leaves for the next one.
+type kept struct {
+	Server      string           `json:"server"`
+	Fingerprint string           `json:"fingerprint,omitempty"`
+	Email       string           `json:"email,omitempty"`
+	Cookies     []*client.Cookie `json:"cookies,omitempty"`
+}
+
+// New returns the state of a window.
+func New(h Host) *App {
+	if h.Go == nil {
+		h.Go = func(f func()) { go f() }
+	}
+	return &App{
+		host: h, post: func(f func()) { f() }, notify: func(string) {},
+		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
+		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
+		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
+		page: ui.NewSignal("overview"), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+	}
+}
+
+// Close ends the background work.
+func (a *App) Close() {
+	if a.stop != nil {
+		a.stop()
+	}
+}
+
+// work runs f in the background and then done on the main thread.
+func (a *App) work(f func(context.Context) error, done func(error)) {
+	a.host.Go(func() {
+		err := f(context.Background())
+		a.post(func() { done(err) })
+	})
+}
+
+// step is work the user waits for. Its error shows on the page.
+func (a *App) step(f func(context.Context) error, done func()) {
+	if a.busy.Peek() {
+		return
+	}
+	a.busy.Set(true)
+	a.problem.Set("")
+	a.work(f, func(err error) {
+		a.busy.Set(false)
+		var no *client.Untrusted
+		switch {
+		case errors.As(err, &no):
+			a.untrusted.Set(no.Fingerprint)
+			a.changed.Set(a.kept.Fingerprint != "")
+			a.stage.Set(Trust)
+		case errors.Is(err, client.ErrCode):
+			a.needCode.Set(true)
+		case err != nil:
+			a.problem.Set(err.Error())
+			if a.stage.Peek() == Connecting {
+				a.stage.Set(Server)
+			}
+		default:
+			done()
+		}
+	})
+}
+
+// start signs in as the last time, or asks for a server.
+func (a *App) start() {
+	var saved kept
+	a.work(func(context.Context) error {
+		raw, err := a.host.Vault.Load()
+		if err != nil || raw == nil {
+			return err
+		}
+		return json.Unmarshal(raw, &saved)
+	}, func(err error) {
+		if err != nil || saved.Server == "" {
+			a.stage.Set(Server)
+			return
+		}
+		a.kept = saved
+		a.address.Set(saved.Server)
+		a.email.Set(saved.Email)
+		a.connect()
+	})
+}
+
+// connect finds out how to go on with the server the user named.
+func (a *App) connect() {
+	address := a.address.Peek()
+	if a.kept.Server != address {
+		a.kept = kept{Server: address}
+	}
+	cookies, fingerprint := a.kept.Cookies, a.kept.Fingerprint
+	var (
+		c       *client.Client
+		needed  bool
+		options client.Options
+		user    *client.User
+	)
+	a.step(func(ctx context.Context) (err error) {
+		if c, err = client.New(address, fingerprint); err != nil {
+			return err
+		}
+		if options, err = c.Options(ctx); err != nil {
+			return err
+		}
+		if needed, err = c.NeedsSetup(ctx); err != nil || needed || len(cookies) == 0 {
+			return err
+		}
+		c.Restore(cookies)
+		user, err = c.User(ctx)
+		return err
+	}, func() {
+		a.client = c
+		a.options.Set(options)
+		switch {
+		case needed:
+			a.stage.Set(Setup)
+		case user != nil:
+			a.enter(*user)
+		default:
+			a.stage.Set(SignIn)
+		}
+	})
+}
+
+// trust takes the certificate the user was asked about.
+func (a *App) trust() {
+	a.kept.Fingerprint = a.untrusted.Peek()
+	a.stage.Set(Connecting)
+	a.connect()
+}
+
+func (a *App) setup() {
+	c, token, name, email, password := a.client, a.token.Peek(), a.name.Peek(), a.email.Peek(), a.password.Peek()
+	a.step(func(ctx context.Context) error { return c.Setup(ctx, token, name, email, password) }, func() {
+		a.token.Set("")
+		a.signIn()
+	})
+}
+
+func (a *App) signIn() {
+	c, email, password, code := a.client, a.email.Peek(), a.password.Peek(), a.code.Peek()
+	var user *client.User
+	a.step(func(ctx context.Context) (err error) {
+		user, err = c.SignIn(ctx, email, password, code)
+		return err
+	}, func() { a.enter(*user) })
+}
+
+// enter opens the app for someone who is signed in.
+func (a *App) enter(u client.User) {
+	a.password.Set("")
+	a.code.Set("")
+	a.needCode.Set(false)
+	a.user.Set(u)
+	a.save(a.client.Cookies())
+	if u.Enroll {
+		a.stage.Set(Enroll)
+		return
+	}
+	a.stage.Set(Main)
+	a.follow()
+}
+
+func (a *App) save(cookies []*client.Cookie) {
+	a.kept.Email, a.kept.Cookies = a.email.Peek(), cookies
+	if u := a.user.Peek(); u.Email != "" {
+		a.kept.Email = u.Email
+	}
+	raw, err := json.Marshal(a.kept)
+	if err != nil {
+		return
+	}
+	a.work(func(context.Context) error { return a.host.Vault.Save(raw) }, func(err error) {
+		if err != nil {
+			a.notify("The sign-in could not be kept: " + err.Error())
+		}
+	})
+}
+
+// leave goes back to the sign-in page. The session is over or given up.
+func (a *App) leave(why string) {
+	a.Close()
+	a.host.CloseWindows()
+	a.user.Set(client.User{})
+	a.inventory.Set(nil)
+	a.stale.Set("")
+	a.search.Set("")
+	a.opened.Set([2]string{})
+	a.page.Set("overview")
+	a.save(nil)
+	a.problem.Set(why)
+	a.stage.Set(SignIn)
+}
+
+func (a *App) signOut() {
+	c := a.client
+	a.work(func(ctx context.Context) error { return c.SignOut(ctx) }, func(err error) {
+		if err != nil {
+			a.leave("You are signed out here, but the server could not be told: " + err.Error())
+			return
+		}
+		a.leave("")
+	})
+}
+
+// otherServer asks for another address.
+func (a *App) otherServer() {
+	a.problem.Set("")
+	a.needCode.Set(false)
+	a.stage.Set(Server)
+}
+
+const sessionOver = "Your session has ended. Sign in again."
+
+const readEvery = 30 * time.Second
+
+// follow reads the inventory now, and again when something changes or some time
+// has passed.
+func (a *App) follow() {
+	a.Close()
+	a.live, a.stop = context.WithCancel(context.Background())
+	ctx, c := a.live, a.client
+	a.refresh(false)
+	a.host.Go(func() {
+		for ctx.Err() == nil {
+			_ = c.Events(ctx, "/api/v1/inventory/events", func(e client.Event) {
+				if e.Name != "heartbeat" && e.Name != "connected" {
+					a.post(func() { a.refresh(false) })
+				}
+			})
+			select {
+			case <-ctx.Done():
+			case <-time.After(readEvery):
+				a.post(func() { a.refresh(false) })
+			}
+		}
+	})
+}
+
+// refresh reads the inventory. fresh asks the clusters themselves.
+func (a *App) refresh(fresh bool) {
+	if a.reading || a.stage.Peek() != Main {
+		return
+	}
+	a.reading = true
+	c, live := a.client, a.live
+	var got *client.Inventory
+	a.work(func(context.Context) (err error) { got, err = c.Inventory(live, fresh); return err }, func(err error) {
+		a.reading = false
+		switch {
+		case live.Err() != nil: // of a sign-in that is over
+			a.refresh(false)
+		case client.SignedOut(err):
+			a.leave(sessionOver)
+		case err != nil:
+			a.stale.Set("The server does not answer: " + err.Error())
+		case got != nil:
+			a.stale.Set("")
+			a.inventory.Set(got)
+			a.read.Set(time.Now())
+		}
+	})
+}
+
+// power starts or stops a guest.
+func (a *App) power(r Row, action string) {
+	a.change(r.Name+" "+said[action], func(ctx context.Context, c *client.Client) error {
+		if err := c.Power(ctx, r.ref(), action); err != nil {
+			return err
+		}
+		_ = c.Look(ctx) // only makes the change show sooner
+		return nil
+	}, func() { a.refresh(false) })
+}
+
+var said = map[string]string{
+	client.Start: "is starting", client.Shutdown: "is shutting down", client.Reboot: "is restarting", client.Stop: "is being stopped", client.Reset: "is being reset",
+}
+
+// Row is a guest with its cluster.
+type Row struct {
+	client.Guest
+	Cluster, ClusterName string
+}
+
+// key names a row in the whole inventory.
+func (r Row) key() [2]string { return [2]string{r.Cluster, r.Kind + "/" + itoa(r.VMID)} }
+
+func (r Row) ref() client.Ref {
+	return client.Ref{Cluster: r.Cluster, Kind: r.Kind, Node: r.Node, VMID: r.VMID}
+}
+
+func guestsOf(inv *client.Inventory) (out []Row) {
+	if inv == nil {
+		return nil
+	}
+	for _, c := range inv.Clusters {
+		for _, n := range c.Nodes {
+			for _, g := range n.Guests {
+				if g.Node == "" {
+					g.Node = n.Name
+				}
+				out = append(out, Row{g, c.ID, c.Name})
+			}
+		}
+	}
+	return slices.Clip(out)
+}

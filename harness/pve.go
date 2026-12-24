@@ -55,6 +55,12 @@ type PVE struct {
 	calls   []string
 }
 
+// NewPVE starts a stand-in for tests outside the harness.
+func NewPVE(t testing.TB) *PVE { return newPVE(t) }
+
+// Calls returns the calls since the last time, in a fixed order.
+func (p *PVE) Calls() []string { return p.take() }
+
 func newPVE(t testing.TB) *PVE {
 	p := &PVE{answers: map[string]any{
 		"GET /version":        obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"},

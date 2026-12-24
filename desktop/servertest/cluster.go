@@ -1,0 +1,68 @@
+package servertest
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/coder/websocket"
+
+	"github.com/fakebizprez/proxcenter-go/harness"
+)
+
+// Cluster stands in for a Proxmox VE cluster, with consoles.
+type Cluster struct {
+	*harness.PVE
+	URL string
+	// Play is the other end of a console.
+	Play func(context.Context, *websocket.Conn)
+}
+
+// Connection is the body that adds the cluster to a server.
+func (c *Cluster) Connection() map[string]any {
+	return map[string]any{"name": "lab", "type": "pve", "baseUrl": c.URL, "insecureTLS": true, "apiToken": harness.PVEToken}
+}
+
+// NewCluster starts a stand-in.
+func NewCluster(t testing.TB) *Cluster {
+	t.Helper()
+	c := &Cluster{PVE: harness.NewPVE(t)}
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/vncwebsocket") {
+			c.ServeHTTP(w, r)
+			return
+		}
+		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true, Subprotocols: []string{"binary"}})
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.CloseNow() }()
+		conn.SetReadLimit(-1)
+		c.Play(r.Context(), conn)
+	}))
+	t.Cleanup(s.Close)
+	c.URL = s.URL
+	const vm = "/nodes/pve1/qemu/100"
+	task := "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmstart:100:root@pam!harness:"
+	for call, answer := range map[string]any{
+		"POST " + vm + "/status/shutdown":           task,
+		"POST " + vm + "/vncproxy":                  map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
+		"POST /nodes/pve1/termproxy":                map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
+		"POST " + vm + "/snapshot":                  task,
+		"POST /nodes/pve1/vzdump":                   task,
+		"GET /nodes/pve1/storage/local/content":     []any{map[string]any{"volid": "local:backup/vzdump-qemu-100-2025_12_17-20_13_20.vma.zst", "vmid": 100, "ctime": 1766002400, "size": 3 << 30, "format": "vma.zst", "notes": "weekly", "protected": 1}},
+		"POST " + vm + "/snapshot/before/rollback":  task,
+		"DELETE " + vm + "/snapshot/before":         task,
+		"GET " + vm + "/snapshot":                   []any{map[string]any{"name": "before", "description": "before the update\n", "snaptime": 1766000000, "vmstate": 1}, map[string]any{"name": "current", "parent": "before"}},
+		"GET /nodes/pve1/tasks":                     []any{map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000, "endtime": 1766000005, "status": "OK"}},
+		"GET /nodes/pve1/tasks/" + task + "/status": map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000, "status": "stopped", "exitstatus": "OK"},
+		"GET /nodes/pve1/tasks/" + task + "/log":    []any{map[string]any{"n": 1, "t": "TASK OK"}},
+		"GET /cluster/tasks":                        []any{map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000}},
+		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup"}},
+	} {
+		c.Answer(call, answer)
+	}
+	return c
+}

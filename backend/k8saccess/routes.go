@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -53,6 +55,25 @@ func Register(k *api.Kit) {
 	k.Tree(relayPath, relayOf(k))
 
 	every(k, checkEvery, checkEvery, "cannot check the kubectl accesses", checkAll)
+	soon := make(chan struct{}, 1)
+	k.OnChange(func(_, path string) {
+		if changesRights(path) {
+			select {
+			case soon <- struct{}{}:
+			default: // one is waiting, and will see this change too
+			}
+		}
+	})
+	k.Background(func(ctx context.Context) {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-soon:
+				catchUp(ctx, k, which{}, "rights changed")
+			}
+		}
+	})
 	hold := lease.New(k.DB, k.Getenv, "k8s-relay-retention", 3*purgeEvery)
 	k.Background(func(ctx context.Context) { <-ctx.Done(); hold.Release() })
 	every(k, 90*time.Second, purgeEvery, "cannot remove old sessions of the kubectl relay", func(ctx context.Context, k *api.Kit) error {
@@ -61,6 +82,15 @@ func Register(k *api.Kit) {
 		}
 		return purge(ctx, k)
 	})
+}
+
+// changesRights reports whether a request can change who may do what: users,
+// their sessions, roles and tenants, and a sign-in, which may bring other roles.
+// It needs not be exact, because an access that is in step costs only a look
+// into the database.
+func changesRights(path string) bool {
+	return slices.ContainsFunc([]string{"/api/v1/users", "/api/v1/rbac/", "/api/v1/tenants", "/api/v1/auth/", "/api/v1/admin/sessions", "/api/v1/admin/users/", "/api/auth/callback/"},
+		func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 }
 
 // every runs a job after some time and then again and again.
