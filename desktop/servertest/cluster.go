@@ -51,6 +51,8 @@ func NewCluster(t testing.TB) *Cluster {
 		"POST " + vm + "/vncproxy":                  map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
 		"POST /nodes/pve1/termproxy":                map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
 		"POST " + vm + "/snapshot":                  task,
+		"POST /nodes/pve1/vzdump":                   task,
+		"GET /nodes/pve1/storage/local/content":     []any{map[string]any{"volid": "local:backup/vzdump-qemu-100-2025_12_17-20_13_20.vma.zst", "vmid": 100, "ctime": 1766002400, "size": 3 << 30, "format": "vma.zst", "notes": "weekly", "protected": 1}},
 		"POST " + vm + "/snapshot/before/rollback":  task,
 		"DELETE " + vm + "/snapshot/before":         task,
 		"GET " + vm + "/snapshot":                   []any{map[string]any{"name": "before", "description": "before the update\n", "snaptime": 1766000000, "vmstate": 1}, map[string]any{"name": "current", "parent": "before"}},

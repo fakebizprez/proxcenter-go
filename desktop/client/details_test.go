@@ -46,6 +46,9 @@ func TestDetails(t *testing.T) {
 	if v, missing, err := c.Storages(ctx); err != nil || len(v) != 1 || v[0].Name != "local" || len(missing) > 0 {
 		t.Errorf("storages %+v %v %v", v, missing, err)
 	}
+	if v, missing, err := c.Backups(ctx, web); err != nil || len(missing) > 0 || len(v) != 1 || v[0].Place() != "local on pve1" || v[0].Time != 1766002400 || !v[0].Protected || v[0].Comment != "weekly" {
+		t.Errorf("backups %+v %v %v", v, missing, err)
+	}
 	running, err := c.Running(ctx)
 	if err != nil || len(running) != 1 || running[0].Label != "Start VM" || running[0].Entity != "100" || running[0].Start.Unix() != 1766000000 {
 		t.Fatalf("running %+v %v", running, err)
@@ -55,13 +58,13 @@ func TestDetails(t *testing.T) {
 	}
 
 	pve.Calls()
-	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown)} {
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local")} {
 		if err != nil {
 			t.Error(err)
 		}
 	}
 	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown"} {
+	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump"} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not asked for:\n%s", want, calls)
 		}

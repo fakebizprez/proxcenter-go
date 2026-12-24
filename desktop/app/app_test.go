@@ -193,6 +193,19 @@ func TestApp(t *testing.T) {
 	if !slices.Equal(w.screens, []string{"web"}) {
 		t.Errorf("the screens %q opened", w.screens)
 	}
+	w.click("Backups")
+	w.until("local on pve1", true)
+	w.picture("backups")
+	w.click("Back up now")
+	w.until("Choose where", true)
+	w.until("Reading…", false)
+	w.click("local")
+	w.picture("backup")
+	w.click("Start")
+	w.until("The backup has started", true)
+	if sent := changes(); len(sent) != 1 || !strings.Contains(sent[0], "/nodes/pve1/vzdump") {
+		t.Errorf("sent %q", sent)
+	}
 	w.click("Tasks")
 	w.until("qmstart", true)
 	w.picture("tasks")

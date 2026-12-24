@@ -34,7 +34,7 @@ func (a *App) guest(r Row) {
 		ui.Button("Screen").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "running" }).OnClick(func() { a.openScreen(r) })
 	})
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Configuration", "Snapshots", "Tasks").Style(s.Padding(0, 12))
+	ui.Tabs(tab, "Configuration", "Snapshots", "Backups", "Tasks").Style(s.Padding(0, 12))
 	// Work in the background asks where it is, so it is no signal.
 	var place atomic.Pointer[client.Ref]
 	ui.Effect(func() {
@@ -45,7 +45,7 @@ func (a *App) guest(r Row) {
 		place.Store(&at)
 	})
 	ref := func() client.Ref { return *place.Load() }
-	ui.TabPanels(tab, func() { a.config(ref) }, func() { a.snapshots(r, ref) }, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
+	ui.TabPanels(tab, func() { a.config(ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 type setting struct{ name, value string }
@@ -124,6 +124,62 @@ func (a *App) snapshots(r Row, ref func() client.Ref) {
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { taking.Set(false) })
 			ui.PrimaryButton("Take it").Disabled(func() bool { return name.Get() == "" }).OnClick(take)
+		})
+	})
+}
+
+func (a *App) guestBackups(ref func() client.Ref) {
+	missing, asking := ui.NewSignal(""), ui.NewSignal(false)
+	c := ui.Current()
+	l := load(a, time.Minute, func(ctx context.Context, on *client.Client) ([]client.Backup, error) {
+		all, late, err := on.Backups(ctx, ref())
+		c.Post(func() { missing.Set(strings.Join(late, ", ")) })
+		return all, err
+	})
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Back up now").OnClick(func() { asking.Set(true) })
+		ui.Button("Refresh").OnClick(l.again)
+	})
+	ui.Show(func() bool { return missing.Get() != "" }, func() {
+		ui.Text(func() string { return "Not everything could be read: " + missing.Get() }).Style(warning, s.Padding(8, 12))
+	})
+	l.shows("No backups.")
+	yes := map[bool]string{true: "yes", false: "no"}
+	ui.Table(l.list, func(b client.Backup) string { return b.Server + "/" + b.ID }, []ui.TableColumn{{Title: "Made", Width: 150}, {Title: "Place", MinWidth: 180}, {Title: "Size", Width: 100, Align: s.End}, {Title: "Checked", Width: 80}, {Title: "Protected", Width: 90}, {Title: "Note", MinWidth: 150}}, func(b client.Backup, col int) {
+		ui.Text([...]string{when(int64(b.Time)), b.Place(), size(b.Size), yes[b.Verified], yes[b.Protected], strings.TrimSpace(b.Comment)}[col]).Style(single)
+	}).RowLabel(func(b client.Backup) string { return when(int64(b.Time)) }).Label("Backups").Style(s.Grow(1))
+
+	ui.Dialog(asking, func(panel ui.Element) {
+		panel.Label("Back up now").Style(s.Width(380))
+		to := ui.NewSignal("")
+		places := load(a, 0, func(ctx context.Context, on *client.Client) ([]client.Storage, error) {
+			all, _, err := on.Storages(ctx)
+			return slices.DeleteFunc(all, func(v client.Storage) bool { return !v.TakesBackups(ref()) }), err
+		})
+		ui.Text("Back up now").Style(title)
+		ui.Text("The guest keeps running. Choose where the backup goes.").Style(muted)
+		places.shows("No storage takes backups of this guest.")
+		ui.RadioGroup(func() {
+			names := func() string {
+				var out []string
+				for _, v := range places.list.Get() {
+					out = append(out, v.Name)
+				}
+				return strings.Join(out, "\n") // which no name has
+			}
+			ui.DynamicOn(names, func(all string) {
+				for _, name := range strings.Fields(all) {
+					ui.Radio(to, name, name)
+				}
+			})
+		}).Label("Storage")
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { asking.Set(false) })
+			ui.PrimaryButton("Start").Disabled(func() bool { return to.Get() == "" }).OnClick(func() {
+				storage := to.Peek()
+				asking.Set(false)
+				a.change("The backup has started", func(ctx context.Context, c *client.Client) error { return c.BackUp(ctx, ref(), storage) }, nil)
+			})
 		})
 	})
 }
