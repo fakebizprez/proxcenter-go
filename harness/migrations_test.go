@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -302,9 +303,11 @@ func mgTests() []Step {
 }
 
 func mgWave(more ...func(testing.TB, *Side)) []Step {
+	age := 0 // lists show the newest first, and two of the same age in any order
 	batch := func(id, status, tenant, source, target, cap string) string {
+		age++
 		return `INSERT INTO migration_batches (id, tenant_id, created_by, source_connection_id, target_connection_id, concurrency, copy_rate_limit, status, created_at, updated_at)
-			VALUES ('` + id + `', '` + tenant + `', '{{admin id}}', '` + source + `', '` + target + `', 2, ` + cap + `, '` + status + `', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')`
+			VALUES ('` + id + `', '` + tenant + `', '{{admin id}}', '` + source + `', '` + target + `', 2, ` + cap + `, '` + status + `', ` + mgAgo(strconv.Itoa(age)) + `, now() AT TIME ZONE 'UTC')`
 	}
 	in := func(id, status, batch, order, config string, more ...string) func(testing.TB, *Side) {
 		return mgJob(id, status, append([]string{"batch_id", "'" + batch + "'", "batch_order", order, "config", config}, more...)...)

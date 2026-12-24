@@ -12,9 +12,9 @@ func init() {
 // that Node starts no job of a batch that a step makes.
 func mkStage() []Step {
 	const batch = `INSERT INTO migration_batches (id, tenant_id, created_by, source_connection_id, target_connection_id, concurrency, status, created_at, updated_at)
-		VALUES ('still', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'paused', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC'),
-			('over', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'completed', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC'),
-			('empty', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'paused', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')`
+		VALUES ('still', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'paused', now() AT TIME ZONE 'UTC' - interval '1 minutes', now() AT TIME ZONE 'UTC'),
+			('over', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'completed', now() AT TIME ZONE 'UTC' - interval '2 minutes', now() AT TIME ZONE 'UTC'),
+			('empty', 'default', '{{admin id}}', 'vcsource01', '{{conn}}', 2, 'paused', now() AT TIME ZONE 'UTC' - interval '3 minutes', now() AT TIME ZONE 'UTC')`
 	more := []func(testing.TB, *Side){
 		tnSQL(mgHoldPump, batch,
 			`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", tenant_id, "migrationMaxParallel", "createdAt", "updatedAt")
