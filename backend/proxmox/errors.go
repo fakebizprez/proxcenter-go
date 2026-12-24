@@ -20,6 +20,29 @@ type StatusError struct {
 
 func (e *StatusError) Error() string { return e.Message }
 
+// MaybeDone reports whether Proxmox may have done, or may still do, what a
+// request asked although it failed: it got no answer, or a proxy answered
+// instead. pveproxy says 595 when it could not reach the node, so then nothing
+// happened, and 596 to 599 when the node did not answer in time.
+func MaybeDone(err error) bool {
+	var lost *ConnError
+	if errors.As(err, &lost) {
+		return lost.Sent
+	}
+	var e *StatusError
+	if !errors.As(err, &e) {
+		return false
+	}
+	switch s := e.Status; {
+	case s >= 200 && s < 300: // done, but the answer cannot be read
+		return true
+	case s == http.StatusBadGateway, s == http.StatusGatewayTimeout:
+		return true
+	default:
+		return s >= 596 && s <= 599
+	}
+}
+
 // Class says what a failed request tells about the host.
 type Class string
 
