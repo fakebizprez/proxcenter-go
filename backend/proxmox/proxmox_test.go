@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/netip"
 	"reflect"
@@ -700,6 +701,30 @@ func TestPathsCannotClimb(t *testing.T) {
 		_, err := newCall("PVE", Connection{BaseURL: "https://h", Token: token}, Request{Path: path}, time.Second, time.Second)
 		if (err == errClimbs) != want {
 			t.Errorf("%s: %v, want refused %v", path, err, want)
+		}
+	}
+}
+
+func TestStreamsCannotClimb(t *testing.T) {
+	asked := false
+	at := listen(t, func(c net.Conn) {
+		asked = true
+		_ = readRequest(c)
+		_, _ = io.WriteString(c, "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
+	})
+	c := newClient()
+	for path, refused := range map[string]bool{"/nodes/a/storage/../file-restore/list": true, "/nodes/%2e%2E/storage/x": true, "/nodes/a/storage/x..y/list": false} {
+		asked = false
+		r, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+at+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := c.Transport(Connection{}).RoundTrip(r)
+		if err == nil {
+			_ = res.Body.Close()
+		}
+		if (err == errClimbs) != refused || asked == refused {
+			t.Errorf("%s: %v, server asked %t", path, err, asked)
 		}
 	}
 }

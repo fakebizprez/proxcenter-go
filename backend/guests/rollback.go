@@ -62,7 +62,7 @@ func rollBack(c *api.Call) error {
 }
 
 func (g guest) checkSnapshotNetworks(c *api.Call, conn proxmox.Connection, name string) error {
-	allowed, err := allowedNetworks(c, g.conn)
+	allowed, err := allowedNetworks(c, c.Caller.Tenant, g.conn)
 	if err != nil || allowed == nil {
 		return err
 	}
@@ -110,6 +110,10 @@ func (g guest) restoreLimits(ctx context.Context, client *proxmox.Client, conn p
 	if err := client.WaitForTask(ctx, conn, g.node, task, proxmox.TaskWait{}); err != nil {
 		return err
 	}
+	return g.writeLimits(ctx, client, conn, policies)
+}
+
+func (g guest) writeLimits(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, policies map[string]tenant.StoragePolicy) error {
 	config, err := proxmox.Get[map[string]json.RawMessage](ctx, client, conn, g.path("/config"))
 	if err != nil {
 		return err

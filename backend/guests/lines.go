@@ -63,7 +63,7 @@ type network struct {
 
 // allowedNetworks reads the networks of the virtual datacenters of a tenant on
 // a cluster. It is nil when the tenant has none there, so nothing limits it.
-func allowedNetworks(c *api.Call, connection string) (*networks, error) {
+func allowedNetworks(c *api.Call, tenant, connection string) (*networks, error) {
 	type row struct {
 		VNets, Bridges, Pools []string
 		From, To              []int
@@ -74,7 +74,7 @@ func allowedNetworks(c *api.Call, connection string) (*networks, error) {
 		ARRAY(SELECT bridge FROM vdc_vlan_pools WHERE vdc_id = v.id ORDER BY id),
 		ARRAY(SELECT range_start FROM vdc_vlan_pools WHERE vdc_id = v.id ORDER BY id),
 		ARRAY(SELECT range_end FROM vdc_vlan_pools WHERE vdc_id = v.id ORDER BY id)
-		FROM vdcs v WHERE v.tenant_id = $1 AND v.connection_id = $2 AND v.enabled ORDER BY v.created_at, v.id`, c.Caller.Tenant, connection)
+		FROM vdcs v WHERE v.tenant_id = $1 AND v.connection_id = $2 AND v.enabled ORDER BY v.created_at, v.id`, tenant, connection)
 	if err != nil {
 		return nil, err
 	}

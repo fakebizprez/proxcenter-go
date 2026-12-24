@@ -1,0 +1,5191 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"no checksum\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "sums",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"no checksum\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "cannot read https://127.0.0.1:2/SUMS: fetch failed (ECONNREFUSED)",
+      "id": "<cuid 1 of \"no checksum\">",
+      "image_slug": "sums",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "no checksum"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"no checksum for what is there\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "bios": "seabios",
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "diskBus": "scsi",
+       "imageSlug": "sums",
+       "node": "pve1"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"no checksum for what is there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "300",
+      "resource_name": "sums-300",
+      "resource_type": "vm",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "sums",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"no checksum for what is there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "completed",
+      "error": null,
+      "id": "<cuid 1 of \"no checksum for what is there\">",
+      "image_slug": "sums",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "completed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "sums-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/sums.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "no checksum for what is there"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a storage that holds no disks\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "files",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a storage that holds no disks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "files"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "Storage 'files' (type 'cephfs') does not support VM disk images. Please select a storage that supports VM images (e.g. dir, NFS, RBD, LVM, ZFS).",
+      "id": "<cuid 1 of \"a storage that holds no disks\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/files",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a storage that holds no disks"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a storage that is not set up for disks\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "plain",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a storage that is not set up for disks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "plain"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "Storage 'plain' is not configured for VM disk images (content=\"iso,backup\"). Pick another storage in your vDC that includes \"images\" in its content types (e.g. local-lvm, ceph, NFS).",
+      "id": "<cuid 1 of \"a storage that is not set up for disks\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/plain",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a storage that is not set up for disks"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"an unknown storage\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "nope",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"an unknown storage\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "nope"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "PVE 501 /storage/nope: {\"data\":null}\n",
+      "id": "<cuid 1 of \"an unknown storage\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/nope",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "an unknown storage"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"nowhere to download to\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"nowhere to download to\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "No active, writable file-based storage with Import content enabled is available on node 'pve1'. Ask your Proxmox administrator to configure an import storage and, for a tenant, add it to the vDC (as an ISO library, or a storage policy). ProxCenter does not change storage content types automatically.",
+      "id": "<cuid 1 of \"nowhere to download to\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "nowhere to download to"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a list that fails\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "bios": "seabios",
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "diskBus": "scsi",
+       "imageSlug": "mirror",
+       "node": "pve1"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a list that fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "300",
+      "resource_name": "mirror-300",
+      "resource_type": "vm",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"a list that fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "completed",
+      "error": null,
+      "id": "<cuid 1 of \"a list that fails\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "completed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a list that fails"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"no right to download\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"no right to download\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "Cannot download to storage 'isos' on node 'pve1': the connection's API token is missing Datastore.AllocateTemplate on /storage/isos and Sys.AccessNetwork on /nodes/pve1 (or both Sys.Audit and Sys.Modify on /). PVEAdmin alone does not authorize URL downloads. With token privilege separation enabled, check both the user and token ACLs.",
+      "id": "<cuid 1 of \"no right to download\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "no right to download"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"the right to download from the root\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "bios": "seabios",
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "diskBus": "scsi",
+       "imageSlug": "mirror",
+       "node": "pve1"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"the right to download from the root\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "300",
+      "resource_name": "mirror-300",
+      "resource_type": "vm",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"the right to download from the root\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "completed",
+      "error": null,
+      "id": "<cuid 1 of \"the right to download from the root\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "completed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the right to download from the root"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a download that is refused\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a download that is refused\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "Proxmox refused the download to 'isos' on 'pve1' after the permission check. Recheck Datastore.AllocateTemplate on /storage/isos and Sys.AccessNetwork on /nodes/pve1 (or Sys.Audit and Sys.Modify on /). PVEAdmin alone does not authorize URL downloads. With token privilege separation enabled, check both the user and token ACLs. Original error: PVE 403 /nodes/pve1/storage/isos/download-url: {\"data\":null,\"message\":\"Permission check failed\"}\n",
+      "id": "<cuid 1 of \"a download that is refused\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a download that is refused"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a download that cannot start\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a download that cannot start\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "PVE 500 /nodes/pve1/storage/isos/download-url: {\"data\":null,\"message\":\"bad url\"}\n",
+      "id": "<cuid 1 of \"a download that cannot start\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a download that cannot start"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a download that fails\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a download that fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "PVE task failed: checksum mismatch",
+      "id": "<cuid 1 of \"a download that fails\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:download:1:root@pam!harness:",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a download that fails"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a download without a task\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "bios": "seabios",
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "diskBus": "scsi",
+       "imageSlug": "mirror",
+       "node": "pve1"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a download without a task\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "300",
+      "resource_name": "mirror-300",
+      "resource_type": "vm",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"a download without a task\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "completed",
+      "error": null,
+      "id": "<cuid 1 of \"a download without a task\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "completed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a download without a task"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a machine that is refused\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "cloudInit": {
+         "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+        },
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {
+         "networkBridge": "acmenet"
+        },
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a machine that is refused\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "cloudInit": {
+        "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+       },
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "acmenet",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "creating",
+      "error": "PVE 500 /nodes/pve1/qemu: {\"data\":null,\"message\":\"VM 300 already exists\"}\n",
+      "id": "<cuid 1 of \"a machine that is refused\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:download:1:root@pam!harness:",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio=BC:24:11:E8:E5:0F,bridge=acmenet"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/pools/apps",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a machine that is refused"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a machine whose task fails\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "cloudInit": {
+         "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+        },
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {
+         "networkBridge": "acmenet"
+        },
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a machine whose task fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "cloudInit": {
+        "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+       },
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "acmenet",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "creating",
+      "error": "PVE task failed: no space",
+      "id": "<cuid 1 of \"a machine whose task fails\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmcreate:1:root@pam!harness:",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio=BC:24:11:D4:F0:DC,bridge=acmenet"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/pools/apps",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a machine whose task fails"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a machine that is made at once\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "bios": "seabios",
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "diskBus": "scsi",
+       "imageSlug": "mirror",
+       "node": "pve1"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a machine that is made at once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "300",
+      "resource_name": "mirror-300",
+      "resource_type": "vm",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"a machine that is made at once\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "completed",
+      "error": null,
+      "id": "<cuid 1 of \"a machine that is made at once\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "completed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a machine that is made at once"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a setting that is refused\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "cloudInit": {
+         "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+        },
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {
+         "networkBridge": "acmenet"
+        },
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a setting that is refused\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "cloudInit": {
+        "ipconfig0": "ip=10.0.0.9/28,gw=10.0.0.1"
+       },
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "acmenet",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "configuring",
+      "error": "PVE 400 /nodes/pve1/qemu/300/config: {\"data\":null,\"message\":\"invalid format\"}\n",
+      "id": "<cuid 1 of \"a setting that is refused\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio=BC:24:11:83:92:9D,bridge=acmenet"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "ipconfig0": [
+      "ip=10.0.0.9/28,gw=10.0.0.1"
+     ],
+     "nameserver": [
+      "1.1.1.1 9.9.9.9"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/pools/apps",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a setting that is refused"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a disk that cannot grow\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a disk that cannot grow\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "configuring",
+      "error": "PVE 500 /nodes/pve1/qemu/300/resize: {\"data\":null,\"message\":\"shrinking disks is not supported\"}\n",
+      "id": "<cuid 1 of \"a disk that cannot grow\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a disk that cannot grow"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a machine that does not start\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a machine that does not start\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "starting",
+      "error": "PVE 500 /nodes/pve1/qemu/300/status/start: {\"data\":null,\"message\":\"no memory\"}\n",
+      "id": "<cuid 1 of \"a machine that does not start\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "agent": [
+      "1"
+     ],
+     "boot": [
+      "order=scsi0"
+     ],
+     "cores": [
+      "2"
+     ],
+     "cpu": [
+      "host"
+     ],
+     "ide2": [
+      "local-lvm:cloudinit"
+     ],
+     "memory": [
+      "2048"
+     ],
+     "name": [
+      "mirror-300"
+     ],
+     "net0": [
+      "virtio,bridge=vmbr0"
+     ],
+     "ostype": [
+      "l26"
+     ],
+     "scsi0": [
+      "local-lvm:0,import-from=isos:import/base.qcow2"
+     ],
+     "scsihw": [
+      "virtio-scsi-single"
+     ],
+     "serial0": [
+      "socket"
+     ],
+     "sockets": [
+      "1"
+     ],
+     "vga": [
+      "std"
+     ],
+     "vmid": [
+      "300"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "disk": [
+      "scsi0"
+     ],
+     "size": [
+      "20G"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/300/resize",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmcreate%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/300/status/start",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a machine that does not start"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"a full network\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {
+         "networkBridge": "acmetiny"
+        },
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a full network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "acmetiny",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "creating",
+      "error": "Subnet 10.0.1.0/30 is full — no free IP available",
+      "id": "<cuid 1 of \"a full network\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:download:1:root@pam!harness:",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/pools/apps",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a full network"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"an address in use\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "cloudInit": {
+         "ipconfig0": "ip=10.0.0.2/28"
+        },
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {
+         "networkBridge": "acmenet"
+        },
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"an address in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "cloudInit": {
+        "ipconfig0": "ip=10.0.0.2/28"
+       },
+       "downloadStorage": "isos",
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "acmenet",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "creating",
+      "error": "IP 10.0.0.2 passed in cloud-init ipconfig0 cannot be reserved in subnet 10.0.0.0/28: outside the subnet, the gateway, or already in use",
+      "id": "<cuid 1 of \"an address in use\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:download:1:root@pam!harness:",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "content": [
+      "import"
+     ],
+     "filename": [
+      "base.qcow2"
+     ],
+     "node": [
+      "pve1"
+     ],
+     "storage": [
+      "isos"
+     ],
+     "url": [
+      "https://mirror.example.test/base.img"
+     ],
+     "verify-certificates": [
+      "1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/storage/isos/download-url",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/nodes/pve1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/permissions",
+    "query": {
+     "path": [
+      "/storage/isos"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/isos/content",
+    "query": {
+     "content": [
+      "import"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Adownload%3A1%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/pools/apps",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "an address in use"
+ },
+ {
+  "body": {
+   "details": {
+    "fieldErrors": {
+     "cloudInit": [
+      "customFile must be like \"local:snippets/base.yaml\""
+     ]
+    },
+    "formErrors": []
+   },
+   "error": "Invalid input"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "cloudInit": {
+         "customFile": "9x:snippets/a.yaml"
+        },
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": "Invalid input",
+      "id": "<nanoid 1 of \"a file on a storage with an odd name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a file on a storage with an odd name"
+ },
+ {
+  "body": {
+   "error": "Connection not found: nope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "nope",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": "Connection not found: nope",
+      "id": "<nanoid 1 of \"an unknown connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "an unknown connection"
+ },
+ {
+  "body": {
+   "data": {
+    "deploymentId": "<cuid 1 of \"Proxmox is down\">",
+    "status": "pending",
+    "vmid": 300
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "templates",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionId": "<cuid 1 of \"add a connection\">",
+        "hardware": {},
+        "imageSlug": "mirror",
+        "node": "pve1",
+        "storage": "local-lvm",
+        "vmid": 300
+       },
+       "route": "/api/v1/templates/deploy"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "template",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "deployments": {
+    "added": [
+     {
+      "blueprint_id": null,
+      "blueprint_name": null,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "hardware": {
+        "agent": true,
+        "cores": 2,
+        "cpu": "host",
+        "diskSize": "20G",
+        "memory": 2048,
+        "networkBridge": "vmbr0",
+        "networkModel": "virtio",
+        "ostype": "l26",
+        "scsihw": "virtio-scsi-single",
+        "sockets": 1
+       },
+       "storage": "local-lvm"
+      },
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "current_step": "downloading",
+      "error": "other side closed",
+      "id": "<cuid 1 of \"Proxmox is down\">",
+      "image_slug": "mirror",
+      "node": "pve1",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "task_upid": null,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vm_name": null,
+      "vmid": 300
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.tenant.findUnique()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "no database"
+ }
+]

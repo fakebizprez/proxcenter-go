@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -115,6 +117,9 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 		}
 		delete(want, "step")
 		used := map[string]bool{}
+		if port {
+			narrow(step, want, seen[i], used)
+		}
 		for _, d := range differences(step.Name, "", want, seen[i]) {
 			intended := false
 			for place := range step.Intended {
@@ -133,6 +138,41 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 		}
 	}
 	return out
+}
+
+// Places for differences in the calls to Proxmox that leave the rest compared.
+const (
+	onlyReads = "proxmox: reads"            // what is changed must match
+	onlyMACs  = "proxmox: random addresses" // of network cards
+)
+
+var randomMAC = regexp.MustCompile(`BC:24:11(:[0-9A-F]{2}){3}`)
+
+// narrow takes intended differences of these kinds out of what is compared.
+func narrow(step Step, want, got obj, used map[string]bool) {
+	if _, ok := step.Intended[onlyMACs]; ok {
+		before, after := encode(want["proxmox"]), encode(got["proxmox"])
+		used[onlyMACs] = !slices.Equal(randomMAC.FindAllString(before, -1), randomMAC.FindAllString(after, -1))
+		for o, text := range map[*obj]string{&want: before, &got: after} {
+			(*o)["proxmox"], _ = decode([]byte(randomMAC.ReplaceAllString(text, "BC:24:11:XX:XX:XX")))
+		}
+	}
+	if _, ok := step.Intended[onlyReads]; ok {
+		split := func(o obj) string {
+			calls, _ := o["proxmox"].(list)
+			var rest, read list
+			for _, call := range calls {
+				if c, _ := call.(obj); c["method"] == "GET" {
+					read = append(read, call)
+				} else {
+					rest = append(rest, call)
+				}
+			}
+			o["proxmox"] = rest
+			return encode(read)
+		}
+		used[onlyReads] = split(want) != split(got)
+	}
 }
 
 func differences(step, place string, a, b any) []Difference {

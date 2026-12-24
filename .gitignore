@@ -10,7 +10,7 @@
 # Test binaries, coverage, and profiles
 *.test
 *.out
-coverage.*
+/coverage.*
 *.coverprofile
 profile.cov
 *.prof

@@ -311,6 +311,16 @@ func (t Type) Optional() Type {
 	}}
 }
 
+// Nullable accepts null.
+func (t Type) Nullable() Type {
+	return Type{check: func(v any) result {
+		if v == nil {
+			return result{value: v}
+		}
+		return t.check(v)
+	}}
+}
+
 // OptionalDate accepts what zod's union of text and a date does, null, or
 // nothing. JSON has no dates, so the other half of the union never matches.
 func OptionalDate() Type {

@@ -9,8 +9,6 @@ import (
 	"unicode"
 	"unicode/utf16"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
@@ -132,7 +130,7 @@ func writeNotes(c *api.Call) error {
 	}
 	notes, isText := in["content"].(string)
 	secret, sealed := in["secret"].(string)
-	print, valid := fingerprint(secret)
+	_, valid := fingerprint(secret)
 	switch {
 	case in.Has("content") && !isText || !in.Has("content") && !in.Has("secret"):
 		return api.Refuse(http.StatusBadRequest, "Content must be a string")
@@ -147,15 +145,8 @@ func writeNotes(c *api.Call) error {
 		}
 	}
 	if sealed {
-		// A browser that was unlocked before the passphrase changed still
-		// seals with the old key.
-		var proof string
-		err := c.DB.QueryRow(c.Context(), `SELECT proof_hash FROM secure_notes_keys WHERE tenant_id = $1`, c.Caller.Tenant).Scan(&proof)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		if err := currentKey(c, secret); err != nil {
 			return err
-		}
-		if !strings.HasPrefix(proof, print) {
-			return api.Refuse(http.StatusConflict, "key_changed")
 		}
 	}
 	conn, err := g.openKeyed(c)

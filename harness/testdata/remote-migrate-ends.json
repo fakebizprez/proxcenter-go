@@ -1,0 +1,3120 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshPort": 22,
+       "sshUser": "root",
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "task",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "task",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the task deletes the source\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "groups": [
+      "ops"
+     ],
+     "path": [
+      "/vms/100"
+     ],
+     "roles": [
+      "PVEVMAdmin"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/access/acl",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "path": [
+      "/vms/100"
+     ],
+     "roles": [
+      "PVEVMUser"
+     ],
+     "users": [
+      "joe@pve"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/access/acl",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "vms": [
+      "100"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/pools/free",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "enable"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "exclude"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/three",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "exclude": [
+      "7"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/four",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "vmid": [
+      "99,101"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/backup/one",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/aliases/one",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/ipset/set",
+    "query": {
+     "force": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules/0",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules/1",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/acl",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/apt/versions",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/options",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/apt/versions",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the task deletes the source"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "task",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "task",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the task deletes a source of a datacenter\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "groups": [
+      "ops"
+     ],
+     "path": [
+      "/vms/100"
+     ],
+     "roles": [
+      "PVEVMAdmin"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/access/acl",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "path": [
+      "/vms/100"
+     ],
+     "roles": [
+      "PVEVMUser"
+     ],
+     "users": [
+      "joe@pve"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/access/acl",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "vms": [
+      "100"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/pools/apps",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "enable"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "exclude"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/three",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "exclude": [
+      "7"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/four",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "vmid": [
+      "99,101"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/backup/one",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/aliases/one",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/ipset/set",
+    "query": {
+     "force": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules/0",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules/1",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/acl",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/options",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the task deletes a source of a datacenter"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "task",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "task",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the number is in use again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the number is in use again"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "task",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "task",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the leftovers cannot be removed\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "vms": [
+      "100"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/pools/free",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/access/acl",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the leftovers cannot be removed"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "task",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "task",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the task cannot delete the source\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "1"
+     ],
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/log",
+    "query": {
+     "limit": [
+      "5000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the task cannot delete the source"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the source goes away with SSH\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the source goes away with SSH"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the source has disks that may be of another\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100",
+    "query": {
+     "purge": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/snapshot",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {
+     "enabled": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/gold/content",
+    "query": {
+     "vmid": [
+      "100"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/log",
+    "query": {
+     "limit": [
+      "5000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the source has disks that may be of another"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the source has disks that nobody else has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100",
+    "query": {
+     "destroy-unreferenced-disks": [
+      "1"
+     ],
+     "purge": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {
+     "enabled": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/gold/content",
+    "query": {
+     "vmid": [
+      "100"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/log",
+    "query": {
+     "limit": [
+      "5000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the source has disks that nobody else has"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the source stays locked\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "ssh_host_keys": {
+    "added": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ],
+    "removed": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/log",
+    "query": {
+     "limit": [
+      "5000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "qm unlock 100"
+  ],
+  "status": 200,
+  "step": "the source stays locked"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the source cannot be deleted\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/qemu/100",
+    "query": {
+     "destroy-unreferenced-disks": [
+      "1"
+     ],
+     "purge": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage",
+    "query": {
+     "enabled": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/log",
+    "query": {
+     "limit": [
+      "5000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the source cannot be deleted"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the copy fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the copy fails"
+ },
+ {
+  "body": {
+   "data": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": {
+     "moveId": "<nanoid 1 of \"the copy of a datacenter fails\">",
+     "name": "Acme two"
+    }
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"the copy of a datacenter fails\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_moves": {
+    "added": [
+     {
+      "bridge_map": {},
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "delete_source": true,
+      "error": "The cross-cluster migration did not complete; the VM stays in its source vDC",
+      "finished_at": "<time, 0 decimals, zone \"\">",
+      "guest_name": "guest",
+      "heartbeat_at": "<time, 0 decimals, zone \"\">",
+      "holder": null,
+      "id": "<nanoid 1 of \"the copy of a datacenter fails\">",
+      "online": true,
+      "origin": "provider",
+      "requested_by": null,
+      "source_connection_id": "<cuid 1 of \"add a connection\">",
+      "source_node": "pve1",
+      "source_vdc_id": "v-acme",
+      "status": "failed",
+      "storage_map": {},
+      "target_connection_id": "c-two",
+      "target_node": "pve2",
+      "target_vdc_id": "v-two",
+      "target_vmid": 100,
+      "tenant_id": "acme",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmigrate:100:root@pam!harness:",
+      "vmid": 100,
+      "warnings": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A0001A2B3%3A0C4D5E6F%3A6BCD1234%3Aqmigrate%3A100%3Aroot%40pam!harness%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the copy of a datacenter fails"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1",
+        "type": "qemu",
+        "vmid": "100"
+       },
+       "query": {},
+       "request": {
+        "targetBridge": "vmbr0",
+        "targetConnectionId": "c-two",
+        "targetNode": "pve2",
+        "targetStorage": "lvm2",
+        "targetVmid": null
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/guests/qemu/pve1/100/remote-migrate"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"the answer is lost\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "the answer is lost"
+ },
+ {
+  "body": {
+   "data": null,
+   "details": {
+    "deleteSource": true,
+    "deletedBy": "ssh",
+    "online": true,
+    "sourceCluster": "lab",
+    "targetBridge": "vmbr0",
+    "targetCluster": "second",
+    "targetNode": "pve2",
+    "targetStorage": "lvm2",
+    "targetVdc": null
+   },
+   "message": "Cross-cluster migration of VM 100 to pve2@127.0.0.1 started",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "migrate",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "deleteSource": true,
+       "deletedBy": "ssh",
+       "online": true,
+       "restore": false,
+       "sourceNode": "pve1",
+       "targetCluster": "second",
+       "targetNode": "pve2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"Proxmox starts no task\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "100",
+      "resource_name": null,
+      "resource_type": "qemu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "online": [
+      "1"
+     ],
+     "target-bridge": [
+      "vmbr0"
+     ],
+     "target-endpoint": [
+      "apitoken=PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">,host=127.0.0.1,port=<pve port>,fingerprint=46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9"
+     ],
+     "target-storage": [
+      "lvm2"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/remote_migrate",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/two/api2/json/nodes/pve2/certificates/info",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "Proxmox starts no task"
+ }
+]

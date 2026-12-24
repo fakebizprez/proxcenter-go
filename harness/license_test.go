@@ -46,6 +46,7 @@ func (l *Lab) withLicense(t testing.TB) *Lab {
 	lab := *l
 	// Without a way out, asking for a new version does not depend on GitHub.
 	lab.Settings = map[string]string{"ORCHESTRATOR_URL": s.URL, "PROXCENTER_OFFLINE": "true"}
+	maps.Copy(lab.Settings, l.Settings)
 	if machine, err := os.Hostname(); err == nil {
 		lab.Mask = []string{machine, "<machine>"}
 	}

@@ -52,6 +52,13 @@ func Attach(r *http.Request) *http.Request {
 	return attach(r)
 }
 
+// Later returns r for work that goes on after the answer. A row of that work
+// does not stand in for the row of the request itself, as one written by the
+// handler does.
+func Later(r *http.Request) *http.Request {
+	return attach(r.WithContext(context.WithoutCancel(r.Context())))
+}
+
 func attach(r *http.Request) *http.Request {
 	s := &scope{request: r}
 	if outer := scopeOf(r.Context()); outer != nil {

@@ -1,11 +1,13 @@
 // Package pgtest gives a test its own PostgreSQL database with the schema the
-// Node server creates. It starts a private server in a temporary folder, or
-// uses the one named by PROXCENTER_TEST_DATABASE_URL.
+// Node server creates. The tests of one process share a private server in a
+// temporary folder, or use the one named by PROXCENTER_TEST_DATABASE_URL. macOS
+// allows only 32 PostgreSQL servers at once.
 package pgtest
 
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/url"
 	"os"
@@ -14,7 +16,9 @@ import (
 	"runtime"
 	"sort"
 	"strconv"
+	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -27,28 +31,72 @@ type Server struct {
 	count atomic.Int64
 }
 
-// Start starts a private server, or uses PROXCENTER_TEST_DATABASE_URL.
+var shared struct {
+	sync.Mutex
+	server   *Server
+	template string // a migrated database
+}
+
+// Start returns the server of this process and starts it if needed.
 func Start(t testing.TB) *Server {
 	t.Helper()
-	if admin := os.Getenv("PROXCENTER_TEST_DATABASE_URL"); admin != "" {
-		return &Server{admin: admin}
+	shared.Lock()
+	defer shared.Unlock()
+	return running(t)
+}
+
+func running(t testing.TB) *Server {
+	t.Helper()
+	if shared.server == nil {
+		admin := os.Getenv("PROXCENTER_TEST_DATABASE_URL")
+		if admin == "" {
+			admin = start(t)
+		}
+		shared.server = &Server{admin: admin}
 	}
-	return &Server{admin: start(t)}
+	return shared.server
 }
 
 // New returns a pool on a new migrated database, removed with the test.
 func New(t testing.TB) *pgxpool.Pool {
 	t.Helper()
-	pool := Start(t).Create(t, "")
-	migrate(t, pool)
-	return pool
+	if os.Getenv("PROXCENTER_TEST_DATABASE_URL") != "" {
+		pool := Start(t).Create(t, "") // a template would stay on that server
+		migrate(t, pool)
+		return pool
+	}
+	server, template := migrated(t)
+	return server.Create(t, template)
+}
+
+func migrated(t testing.TB) (*Server, string) {
+	t.Helper()
+	shared.Lock()
+	defer shared.Unlock()
+	server := running(t)
+	if shared.template == "" {
+		pool := server.create(t, "")
+		defer pool.Close()
+		migrate(t, pool)
+		shared.template = pool.Config().ConnConfig.Database
+	}
+	return server, shared.template
 }
 
 // Create makes a database, removed with the test. With a template name, it is
 // an identical copy of that database, which must have no open connection.
 func (s *Server) Create(t testing.TB, template string) *pgxpool.Pool {
 	t.Helper()
-	ctx := context.Background()
+	pool := s.create(t, template)
+	t.Cleanup(func() {
+		pool.Close()
+		s.exec(t, "DROP DATABASE "+pgx.Identifier{pool.Config().ConnConfig.Database}.Sanitize()+" WITH (FORCE)")
+	})
+	return pool
+}
+
+func (s *Server) create(t testing.TB, template string) *pgxpool.Pool {
+	t.Helper()
 	name := fmt.Sprintf("proxcenter_test_%d_%d", os.Getpid(), s.count.Add(1))
 	ident := pgx.Identifier{name}.Sanitize()
 	sql := "CREATE DATABASE " + ident
@@ -61,14 +109,10 @@ func (s *Server) Create(t testing.TB, template string) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	config.ConnConfig.Database = name
-	pool, err := pgxpool.NewWithConfig(ctx, config)
+	pool, err := pgxpool.NewWithConfig(context.Background(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		pool.Close()
-		s.exec(t, "DROP DATABASE "+ident+" WITH (FORCE)")
-	})
 	return pool
 }
 
@@ -129,13 +173,14 @@ func migrate(t testing.TB, pool *pgxpool.Pool) {
 func start(t testing.TB) string {
 	t.Helper()
 	bin := findBin(t)
-	// Not t.TempDir: its path is too long for a Unix socket.
+	// Not t.TempDir: its path is too long for a Unix socket, and the server
+	// lives longer than the test.
 	dir, err := os.MkdirTemp("", "pxcpg")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	data := filepath.Join(dir, "data")
+	stopWithProcess(t, filepath.Join(bin, "pg_ctl"), data, dir)
 	run := func(name string, args ...string) error {
 		cmd := exec.Command(filepath.Join(bin, name), args...)
 		cmd.Env = append(os.Environ(), "LC_ALL=C")
@@ -160,12 +205,27 @@ func start(t testing.TB) string {
 		detail, _ := os.ReadFile(logFile)
 		t.Fatalf("%v\n%s", err, detail)
 	}
-	t.Cleanup(func() {
-		if err := run("pg_ctl", "-D", data, "-m", "immediate", "-w", "stop"); err != nil {
-			t.Error(err)
-		}
-	})
 	return fmt.Sprintf("postgresql://postgres@127.0.0.1:%d/postgres?sslmode=disable", port)
+}
+
+// held keeps the pipes of the watchers open until this process ends.
+var held []io.Closer
+
+// stopWithProcess starts a watcher that stops the server and removes its folder
+// when this process ends, also when a test panics or is killed. The watcher
+// waits for the end of a pipe, which the system closes in every case.
+func stopWithProcess(t testing.TB, pgCtl, data, dir string) {
+	t.Helper()
+	cmd := exec.Command("/bin/sh", "-c", `read -r _; "$1" -D "$2" -m immediate -w stop; rm -rf "$3"`, "sh", pgCtl, data, dir)
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // Ctrl-C is not for the watcher
+	pipe, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	held = append(held, pipe)
 }
 
 func findBin(t testing.TB) string {

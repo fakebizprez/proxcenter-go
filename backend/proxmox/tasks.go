@@ -3,7 +3,6 @@ package proxmox
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -39,6 +38,12 @@ func (w TaskWait) withDefaults() TaskWait {
 	return w
 }
 
+// TaskError is a task that ended badly. Any other error of WaitForTask means
+// that the end was not seen.
+type TaskError struct{ Exit string }
+
+func (e *TaskError) Error() string { return "PVE task failed: " + e.Exit }
+
 // WaitForTask waits until a task of Proxmox VE ends, and returns an error if
 // it failed. node counts only when upid does not name one: a task is known
 // only to the node that runs it.
@@ -69,7 +74,7 @@ func (c *Client) WaitForTask(ctx context.Context, conn Connection, node, upid st
 	case exit == "":
 		exit = "unknown error"
 	}
-	return errors.New("PVE task failed: " + exit)
+	return &TaskError{exit}
 }
 
 // WaitForTaskStopped waits until a task is known to have stopped, however it

@@ -130,6 +130,7 @@ func New(db *pgxpool.Pool, log *slog.Logger, t Timeouts) *Client {
 
 // Transport sends HTTP requests with the certificate check of a connection,
 // for uploads and other streams. It adds no token and never tries another node.
+// Like PVE and PBS, it refuses a path that climbs.
 func (c *Client) Transport(conn Connection) http.RoundTripper {
 	k := transportKey{insecure: conn.InsecureTLS}
 	if !k.insecure && conn.Trust != nil {
@@ -142,7 +143,20 @@ func (c *Client) Transport(conn Connection) http.RoundTripper {
 		t = newTransport(k)
 		c.transports[k] = t
 	}
-	return t
+	return level{t}
+}
+
+// level refuses requests with a "." or ".." segment in their path.
+type level struct{ http.RoundTripper }
+
+func (l level) RoundTrip(r *http.Request) (*http.Response, error) {
+	if climbs(r.URL.EscapedPath()) {
+		if r.Body != nil {
+			_ = r.Body.Close()
+		}
+		return nil, errClimbs
+	}
+	return l.RoundTripper.RoundTrip(r)
 }
 
 // call is a request ready to go to any node.

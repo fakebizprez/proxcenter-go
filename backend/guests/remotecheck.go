@@ -82,7 +82,7 @@ func (r *remotes) check(c *api.Call) error {
 		return err
 	}
 	if !m.stays {
-		if old := r.tooOld(m.ctx, c.Proxmox, m.kind, m.from, m.node, m.to, m.toNode); old != nil {
+		if old := r.TooOld(m.ctx, c.Proxmox, m.kind, m.from, m.node, m.to, m.toNode); old != nil {
 			m.add("error", "TARGET_TUNNEL_TOO_OLD", "The target cluster must be upgraded to Proxmox VE 9.3 first", old.String(),
 				object{"pkg": old.Package, "source": old.Source, "target": old.Target, "required": old.Required}, nil)
 		}
