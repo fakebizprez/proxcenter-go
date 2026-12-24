@@ -91,30 +91,46 @@ type Lab struct {
 
 	server   *pgtest.Server
 	template string
+	original bool
 }
 
-// frontend is the folder of the built Node app. A second checkout can use the
-// build of the first through PROXCENTER_LEGACY.
-func frontend() string {
-	if dir := os.Getenv("PROXCENTER_LEGACY"); dir != "" {
-		return dir
+// app is the folder of a built Node app: the shrinking one in legacy, or the
+// original with every route. A second checkout can use the builds of the first
+// through the environment.
+func app(original bool) string {
+	name, dir := "PROXCENTER_LEGACY", "../legacy/frontend"
+	if original {
+		name, dir = "PROXCENTER_REFERENCE", "../.reference/legacy/frontend"
+	}
+	if set := os.Getenv(name); set != "" {
+		return set
 	}
 	_, self, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(self), "../legacy/frontend")
+	return filepath.Join(filepath.Dir(self), dir)
 }
 
-// NewLab prepares the database. It needs the app built by setup-legacy.sh.
+// Original returns a lab whose Node still has every route, for recording.
+func (l *Lab) Original() *Lab {
+	lab := *l
+	lab.original = true
+	return &lab
+}
+
+// NewLab prepares the database. It needs the apps built by setup-legacy.sh and
+// setup-reference.sh.
 func NewLab(t testing.TB) *Lab {
 	t.Helper()
-	if _, err := os.Stat(filepath.Join(frontend(), ".next/BUILD_ID")); err != nil {
-		t.Fatal("the reference app is not built: run harness/setup-legacy.sh")
+	for original, script := range map[bool]string{false: "setup-legacy.sh", true: "setup-reference.sh"} {
+		if _, err := os.Stat(filepath.Join(app(original), ".next/BUILD_ID")); err != nil {
+			t.Fatalf("a Node app is not built: run harness/%s", script)
+		}
 	}
 	server := pgtest.Start(t)
 	pool := server.Create(t, "")
 	name := pool.Config().ConnConfig.Database
 	for _, args := range [][]string{{"scripts/migrate-with-lock.js"}, {"node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"}} {
 		cmd := exec.Command("node", args...)
-		cmd.Dir, cmd.Env = frontend(), environment("DATABASE_URL="+pgtest.URL(pool))
+		cmd.Dir, cmd.Env = app(false), environment("DATABASE_URL="+pgtest.URL(pool))
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%s: %v\n%s", args, err, out)
 		}
@@ -204,7 +220,7 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	_ = nodeListener.Close()
 
 	cmd := exec.Command("node", "start.js")
-	cmd.Dir, cmd.Stdout, cmd.Stderr = frontend(), s.log, s.log
+	cmd.Dir, cmd.Stdout, cmd.Stderr = app(l.original), s.log, s.log
 	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
 	for name, value := range s.settings {
 		cmd.Env = append(cmd.Env, name+"="+value)

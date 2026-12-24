@@ -90,7 +90,8 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
-	if clean := path.Clean(r.URL.Path); clean == r.URL.Path {
+	// The path is judged as it was sent: a parameter may hold an encoded slash.
+	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent {
 		if _, pattern := g.routes.Handler(r); pattern != "" {
 			g.routes.ServeHTTP(w, r)
 			return

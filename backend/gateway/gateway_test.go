@@ -194,3 +194,15 @@ func TestHandlePathTakesEveryMethod(t *testing.T) {
 		}
 	}
 }
+
+func TestEncodedSlashStaysInTheParameter(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	g.HandlePath("/files/{name}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, r.PathValue("name")) }))
+	for path, want := range map[string]string{"/files/..%2F..%2Fetc": "../../etc", "/files/a%2Fb": "a/b", "/files/a": "a", "/files/../a": "", "/files//a": ""} {
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Body.String() != want || (want == "") != (w.Code == http.StatusTeapot) {
+			t.Errorf("%s: %d %q, want %q", path, w.Code, w.Body, want)
+		}
+	}
+}

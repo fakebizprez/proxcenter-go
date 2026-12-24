@@ -8,12 +8,12 @@ This repository is a planned rewrite of ProxCenter, a Proxmox datacenter managem
 
 ### Go commands
 
-There is one Go module, at the root. The tests start their own temporary PostgreSQL 16. The harness also runs the real Node app, so build that once with `harness/setup-legacy.sh`, and again after any change in `legacy/`.
+There is one Go module, at the root. The tests start their own temporary PostgreSQL 16. The harness runs two builds of the Node app. `harness/setup-legacy.sh` builds what is left in `legacy/`: run it again after any change there. `harness/setup-reference.sh` builds the original app with every route in `.reference/`, once. Recordings come only from that one.
 
 ```bash
 go build ./backend/cmd/proxcenter
 go vet ./...
-go test -race ./...                              # everything, about 20 seconds
+go test -race ./...                              # everything, about 2 minutes
 go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
@@ -21,7 +21,7 @@ go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 To port a route:
 
 1. Write its scenario in a new `harness/<area>_test.go` and add it to `scenarios` in `init`.
-2. Record Node with `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten, because Node's version is deleted afterwards.
+2. Record Node with `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten: delete it first, and never to hide a difference.
 3. Write the Go version in `backend/<area>` on top of `backend/api`, add it from `backend/server/<area>.go`, and explain each intended difference in the scenario.
 4. Delete Node's route and its entries in `routeAuthz.ts` and `readOnlyRoutes.ts`, run `harness/setup-legacy.sh`, and run the harness again.
 5. Update `docs/routes.md` and `docs/security-fixes.md`.
@@ -33,13 +33,22 @@ Go packages so far:
 - `backend/api`: what every route is built on. A `Call` knows the caller and has the checks: `Can`, `CanGlobally`, `Scope` for lists, `Infra` for the tenant, `PVE` and `PBS` to load a connection. A route that changes something must say how it is audited
 - `backend/keyring`, `backend/audit`, `backend/apitoken`, `backend/principal`, `backend/tenant`, `backend/proxmox`, `backend/nodessh`: the shared code behind `api`
 - `backend/web`: security headers, refusal of writes from other sites, and the form of answers
-- `backend/session`: reads the session cookie Node issues and checks the row behind it. Node still signs users in
+- `backend/session`: reads the session cookie Node issues and checks the row behind it
 - `backend/database`: opens `DATABASE_URL` the way Node does
-- `backend/favorites`: the first ported route
+- `backend/favorites`: the first ported route, and the shortest example
+- `backend/signin`: sign-in, single sign-on, second factor, first-run setup and own sessions
+- `backend/rbac`: roles and assignments. Call `rbac.Check`, `rbac.Reachable` or `rbac.Untouchable` when a route gives a role or acts on a user
+- `backend/users`, `backend/serviceaccounts`, `backend/encryption`, `backend/auditlog`, `backend/kubectl`: identity routes
+- `backend/settings` (with `schema`), `backend/branding`, `backend/broadcast`, `backend/syslog`, `backend/platform`: settings routes
+- `backend/tenants`, `backend/vdc`, `backend/vdcnet`, `backend/vdcgpu`, `backend/datacenter`, `backend/showback`, `backend/idp`: tenant routes
+- `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
+- `backend/api/apitest`: unit tests of handlers on a real database
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
 - `backend/secret`: stored credentials, in the formats Node uses
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
+
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 

@@ -8,7 +8,119 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`.
 
-- `favorites`: GET, POST and DELETE
+- `favorites`: GET, POST, DELETE
+- `/api/auth/[...nextauth]`: GET, POST
+- `/api/health`: GET
+- `/api/health/live`: GET
+- `admin/datacenters`: GET, POST
+- `admin/datacenters/{id}`: GET, PUT, DELETE
+- `admin/datacenters/{id}/assignments`: GET, PUT
+- `admin/green-assignments`: GET
+- `admin/sessions`: GET, DELETE
+- `admin/sessions/{sid}`: DELETE
+- `admin/showback`: GET
+- `admin/showback/export`: GET
+- `admin/showback/settings`: GET, PUT
+- `admin/tenant-networks`: GET, POST
+- `admin/tenant-networks/{id}`: GET, PUT, DELETE
+- `admin/tenant-networks/{id}/members`: POST, DELETE
+- `admin/tenant-networks/{id}/reachability`: POST
+- `admin/tenant-networks/{id}/sync`: POST
+- `admin/users/{id}/2fa/clear-requirement`: POST
+- `admin/users/{id}/2fa/disable`: POST
+- `admin/users/{id}/2fa/require`: POST
+- `admin/users/{id}/sessions`: DELETE
+- `admin/vdc-usage-history/deleted`: GET
+- `app/status`: GET
+- `audit`: GET
+- `audit/retention`: GET
+- `auth/2fa/disable`: POST
+- `auth/2fa/enroll/start`: POST
+- `auth/2fa/enroll/verify`: POST
+- `auth/2fa/recovery-codes/regenerate`: POST
+- `auth/2fa/status`: GET
+- `auth/ldap`: GET, PUT
+- `auth/me/tenants`: GET
+- `auth/oidc`: GET, PUT
+- `auth/oidc/connections`: GET
+- `auth/oidc/connections/[tenantId]`: GET, PUT, DELETE
+- `auth/oidc/logout-url`: GET
+- `auth/oidc/test`: POST
+- `auth/providers`: GET
+- `auth/sessions`: GET, DELETE
+- `auth/sessions/[sid]`: DELETE
+- `auth/setup`: GET, POST
+- `auth/switch-tenant`: POST
+- `broadcasts/active`: GET
+- `rbac/assignments`: GET, POST
+- `rbac/assignments/{id}`: GET, PATCH, DELETE
+- `rbac/effective`: GET
+- `rbac/permissions`: GET
+- `rbac/roles`: GET, POST
+- `rbac/roles/{id}`: GET, PATCH, DELETE
+- `rbac/service-desk-assignments`: GET, POST
+- `rbac/service-desk-assignments/{id}`: PATCH, DELETE
+- `service-accounts`: GET, POST
+- `service-accounts/{id}`: GET, PATCH, DELETE
+- `service-accounts/{id}/tokens`: GET, POST
+- `service-accounts/{id}/tokens/{tokenId}`: DELETE
+- `service-accounts/{id}/tokens/{tokenId}/rotate`: POST
+- `settings/ai`: GET, PUT
+- `settings/ai-actions`: GET, PUT
+- `settings/alerts/thresholds`: GET, PUT
+- `settings/api-tokens`: GET, POST
+- `settings/api-tokens/grantable-scopes`: GET
+- `settings/api-tokens/{id}`: DELETE
+- `settings/api-tokens/{id}/rotate`: POST
+- `settings/appearance`: GET, PUT
+- `settings/branding`: GET, PUT
+- `settings/branding/logo`: POST, DELETE
+- `settings/branding/public`: GET
+- `settings/branding/uploads/[filename]`: GET
+- `settings/broadcast`: GET, POST
+- `settings/broadcast/[id]`: PUT, DELETE
+- `settings/encryption`: GET
+- `settings/encryption/kek`: PUT
+- `settings/encryption/recover`: POST
+- `settings/encryption/recovery-key`: POST
+- `settings/encryption/rotate`: POST
+- `settings/green`: GET, PUT
+- `settings/guest-file-restore`: GET, PUT
+- `settings/login-background`: GET, POST, DELETE
+- `settings/login-background/serve/[filename]`: GET
+- `settings/map`: GET, PUT
+- `settings/reports-template`: GET, PUT
+- `settings/syslog`: GET, PUT
+- `settings/syslog/test`: POST
+- `settings/tls/certificates`: GET
+- `settings/vdc-moves`: GET, PUT
+- `settings/vdc-usage-history`: GET, PUT
+- `system/status`: GET
+- `system/status/history`: GET
+- `tenant/identity`: GET, PUT
+- `tenant/identity/test`: POST
+- `tenants`: GET, POST
+- `tenants/{id}`: GET, PUT, DELETE
+- `tenants/{id}/users`: GET, POST, DELETE
+- `users`: GET, POST
+- `users/{id}`: GET, PATCH, DELETE
+- `users/{id}/api-tokens`: GET
+- `vdc/moves`: GET
+- `vdc/moves/{moveId}`: GET
+- `vdcs`: GET
+- `vdcs/{id}/datacenters`: GET
+- `vdcs/{id}/evpn-networks`: GET
+- `vdcs/{id}/evpn-networks/{networkId}`: PUT
+- `vdcs/{id}/gpu/candidates`: GET
+- `vdcs/{id}/gpu/hours`: GET
+- `vdcs/{id}/gpu/quota`: GET, PUT
+- `vdcs/{id}/green`: GET
+- `vdcs/{id}/usage/history`: GET
+- `vdcs/{id}/vnets`: GET, POST
+- `vdcs/{id}/vnets/{vnet}`: GET, PUT, DELETE
+- `vdcs/{id}/vnets/{vnet}/ipam`: GET
+- `vdcs/{id}/vnets/{vnet}/ipam/next-free`: GET
+- `version/check`: GET
 
 ## How each phase was chosen
 

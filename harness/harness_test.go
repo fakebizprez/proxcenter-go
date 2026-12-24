@@ -41,7 +41,7 @@ func TestRecord(t *testing.T) {
 	if !ok {
 		t.Fatalf("no scenario is called %q", *record)
 	}
-	Record(t, *record, steps, Observe(t, NewLab(t).For(t, *record).Start(t, "node", nil), steps))
+	Record(t, *record, steps, Observe(t, NewLab(t).Original().For(t, *record).Start(t, "node", nil), steps))
 }
 
 func TestHarness(t *testing.T) {
@@ -49,9 +49,9 @@ func TestHarness(t *testing.T) {
 	tests := map[string]func(*testing.T){
 		// Node must match its recording, or a difference would prove nothing.
 		"node matches itself": func(t *testing.T) {
-			report(t, Compare(t, "core", core(), Observe(t, lab.Start(t, "node", nil), core()), false))
+			report(t, Compare(t, "core", core(), Observe(t, lab.Original().Start(t, "node", nil), core()), false))
 		},
-		"planted bugs are caught": func(t *testing.T) { testPlantedBugs(t, lab) },
+		"planted bugs are caught": func(t *testing.T) { testPlantedBugs(t, lab.Original()) },
 	}
 	for name, steps := range scenarios {
 		tests["go matches node in "+name] = func(t *testing.T) {

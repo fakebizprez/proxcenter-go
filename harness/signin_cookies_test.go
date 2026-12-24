@@ -54,7 +54,7 @@ func TestNextAuthOpensGoTokens(t *testing.T) {
 		}
 		cmd := exec.Command("node", "-e", `require("next-auth/jwt").decode({token: process.argv[1], secret: process.argv[2], salt: process.argv[3]})
 			.then(c => process.stdout.write(new URLSearchParams({id: c.id, value: c.value, life: c.exp - c.iat}).toString()))`, token, sessionSecret, purpose)
-		cmd.Dir = frontend()
+		cmd.Dir = app(true)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("%q: %v: %s", purpose, err, out)

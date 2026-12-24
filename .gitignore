@@ -45,3 +45,6 @@ __debug_bin*
 .Spotlight-V100
 .Trashes
 .fseventsd
+
+# The original Node app, built by harness/setup-reference.sh
+/.reference/

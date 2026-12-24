@@ -20,7 +20,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 |---|---|---|---|
 | A check with no resource passes for a grant on any single VM, node or connection, except for permissions that need a global grant. | `lib/rbac/index.ts:622` | Rule 1. The Go permission check already works this way, and each ported route must use it. | Yes |
 | A role whose default scopes are all damaged gives a global grant. | `lib/rbac/index.ts:138` | Such a role grants nothing. Done in `backend/authz`. | Yes |
-| With the free edition and no second tenant, Node makes every new user, and every user who signs in without a role, a super administrator. | `lib/auth/communitySuperAdmin.ts:97`, `app/api/v1/users/route.ts` | Grant nothing by default. The administrator picks a role. Seen in the harness. | Yes |
+| With the free edition and no second tenant, Node makes every new user, and every user who signs in without a role, a super administrator. | `lib/auth/communitySuperAdmin.ts:97`, `app/api/v1/users/route.ts` | Grant nothing by default. The administrator picks a role. Done in `backend/signin` and `backend/users`. | Yes |
 | Someone who manages one connection can create new ones. | `app/api/v1/connections/route.ts:261` | Need a global `connection.manage` grant. | Yes |
 | Template deployment does not check the target for `vm.create`, and checks `vm.start` only for API tokens. | `app/api/v1/templates/deploy/route.ts:82` | Check both on the target, for every caller. | Yes |
 | Migration preflight can install packages as root with only `vm.migrate`, and leaves no audit record. | `app/api/v1/migrations/preflight/route.ts:68` | Move installs to their own action, need `node.manage` on the target node, and audit it. | Yes |
@@ -63,6 +63,32 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Deleting a connection skips the check for linked features when the orchestrator does not answer. | `lib/connections/connectionUsage.ts:29` | Rule 2. | No |
 | For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. | No |
 | Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. | No |
+
+## Found while porting
+
+| Gap in Node | Go |
+|---|---|
+| Any signed-in user could read the visible roles and the permission list. | Closed in `backend/rbac`. |
+| An administrator of roles could give permissions they do not hold, or prolong a service desk assignment whose role they could not give. | Closed in `backend/rbac`. |
+| A token could be made with reading scopes its maker does not hold. | Closed in `backend/apitoken`. |
+| Reading a role, or someone's effective rights, showed protected users and users of other tenants. | Closed in `backend/rbac`. |
+| A service account with a protected role could be changed by an ordinary administrator. | Closed in `backend/serviceaccounts`. |
+| Key recovery reported success when no recovery key exists. | Closed in `backend/encryption`. |
+| First-run setup was open to anyone who reached the server first. | Closed in `backend/signin`: it needs the setup token, which is written to the log. |
+| Revoking one of your own sessions left kubectl access in place. | Closed in `backend/signin`. |
+| Address management of a tenant network showed guests of other tenants with the same number. | Closed in `backend/vdcnet`. |
+| A tenant saving its identity provider could restore an e-mail domain the provider had just removed. | Closed in `backend/tenants`. |
+| Tenant network routes accepted a grant on any connection. | Closed in `backend/vdcnet`: they check the vDC's own connection. |
+| Name servers of a shared EVPN network could be changed for vDCs where the user has no right. | Closed in `backend/vdcnet`. |
+| A zero byte in a request made the audit row fail. | Closed in `backend/audit`. |
+| An uploaded SVG logo is served without a content security policy, so its script runs when its address is opened. | Open. |
+| Single sign-on settings let an ordinary administrator choose a default role with network identity permissions. | Open. |
+| A new issuer or LDAP address keeps the stored secret, which is then sent to the new address. | Open. |
+| Someone with `admin.users` can set the password of a user who has more rights, and take over the account. | Open. |
+| Someone with `admin.apitokens` in the provider tenant can delete a super admin's tokens. | Open. |
+| Ending someone else's session leaves their kubectl access in place. | Open. |
+| A tenant network that is in use can be deleted while a node does not answer. | Open. |
+| When a cluster does not answer, its VNIs count as free, and two networks made at once can pass the quota or get one VNI. | Open. |
 
 ## Phase 3
 
