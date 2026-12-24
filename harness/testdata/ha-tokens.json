@@ -1,0 +1,1790 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<front>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<front>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<front>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "data": {
+    "sid": "vm:100"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reads",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "reads",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "nodes:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a service\">",
+      "token_prefix": "pxc_reads---",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reads",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "reads",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "nodes:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a service\">",
+      "token_prefix": "pxc_reads---",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ha/resources/vm%3A100",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a service"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "everything has no token entry"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "HA configuration updated"
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": [
+       "<cuid 1 of \"add a connection\">"
+      ],
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "narrow",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "narrow",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "ha:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"change a service\">",
+      "token_prefix": "pxc_narrow--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": [
+       "<cuid 1 of \"add a connection\">"
+      ],
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "narrow",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "narrow",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "ha:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"change a service\">",
+      "token_prefix": "pxc_narrow--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-resource-upsert",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/vm:100",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"change a service\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "narrow",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "59",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "state": [
+      "stopped"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/ha/resources/vm%3A100",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ha/resources/vm%3A100",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a service"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "ha:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/vm:100"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reads",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reads---"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a service without the scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change a service without the scope"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "HA configuration removed"
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writes",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "writes",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "ha:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"release a guest\">",
+      "token_prefix": "pxc_writes--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writes",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "writes",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "ha:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"release a guest\">",
+      "token_prefix": "pxc_writes--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-resource-delete",
+       "httpStatus": 200,
+       "method": "DELETE",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/vm:100",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"release a guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "59",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/ha/resources/vm%3A100",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "release a guest"
+ },
+ {
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ha/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "rules"
+ },
+ {
+  "body": {
+   "data": {
+    "rule": "r1"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "598",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ha/rules/r1",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a rule"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "HA affinity rule created"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-affinity-create",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/affinity-rules",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a rule\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "58",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "rule": [
+      "r1"
+     ],
+     "type": [
+      "node-affinity"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/ha/rules",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add a rule"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "ha:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/affinity-rules"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reads",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reads---"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a rule without the scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a rule without the scope"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "HA affinity rule updated"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-affinity-update",
+       "httpStatus": 200,
+       "method": "PUT",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/affinity-rules/r1",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a rule\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "narrow",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "58",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "type": [
+      "node-affinity"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/ha/rules/r1",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a rule"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "HA affinity rule deleted"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-affinity-delete",
+       "httpStatus": 200,
+       "method": "DELETE",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/affinity-rules/r1",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a rule\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "57",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/ha/rules/r1",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a rule"
+ },
+ {
+  "body": {
+   "data": {
+    "comment": "Auto-HA",
+    "enabled": false,
+    "group": "",
+    "max_relocate": 1,
+    "max_restart": 1,
+    "state": "started"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "597",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the settings"
+ },
+ {
+  "body": {
+   "data": {
+    "comment": "Auto-HA",
+    "enabled": true,
+    "group": "",
+    "max_relocate": 1,
+    "max_restart": 1,
+    "state": "started"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-auto-update",
+       "httpStatus": 200,
+       "method": "PUT",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/auto-ha",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save the settings\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "auto_ha:<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "comment": "Auto-HA",
+       "enabled": true,
+       "group": "",
+       "max_relocate": 1,
+       "max_restart": 1,
+       "state": "started"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "56",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save the settings"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "ha:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/auto-ha"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reads",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reads---"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save the settings without the scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save the settings without the scope"
+ },
+ {
+  "body": {
+   "data": {
+    "added": 0,
+    "errors": [
+     "vm:100: PVE 501 /cluster/ha/resources: {\"data\":null}\n",
+     "ct:200: PVE 501 /cluster/ha/resources: {\"data\":null}\n"
+    ],
+    "skipped": 0
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-auto-sync",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/auto-ha/sync",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add guests\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "narrow",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "57",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "comment": [
+      "Auto-HA"
+     ],
+     "max_relocate": [
+      "1"
+     ],
+     "max_restart": [
+      "1"
+     ],
+     "sid": [
+      "ct:200"
+     ],
+     "state": [
+      "started"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/ha/resources",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "comment": [
+      "Auto-HA"
+     ],
+     "max_relocate": [
+      "1"
+     ],
+     "max_restart": [
+      "1"
+     ],
+     "sid": [
+      "vm:100"
+     ],
+     "state": [
+      "started"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/ha/resources",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ha/resources",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add guests"
+ },
+ {
+  "body": {
+   "available": true,
+   "data": 101
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "guests",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "guests",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"the next id\">",
+      "token_prefix": "pxc_guests--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "guests",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "guests",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"the next id\">",
+      "token_prefix": "pxc_guests--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/nextid",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the next id"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "vms:read",
+    "vms:power",
+    "vms:write",
+    "vms:snapshot",
+    "vms:migrate",
+    "vms:delete"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/cluster/nextid"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reads",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reads---"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the next id without the scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the next id without the scope"
+ },
+ {
+  "body": {
+   "error": "Only a provider administrator can target a tenant vDC."
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "598",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the next id for a tenant"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "nodes:read",
+    "ha:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ha/vm:100"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "guests",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_guests--"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a service without the scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a service without the scope"
+ },
+ {
+  "body": {
+   "connection": "nope",
+   "error": "Connection not in token scope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "ha-resource-upsert",
+       "reason": "Connection not in token scope",
+       "status": 403,
+       "tokenPrefix": "pxc_narrow--"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"another connection than the token has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "another connection than the token has"
+ }
+]
