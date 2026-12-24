@@ -51,6 +51,7 @@ func vnets(r *request) error {
 
 var (
 	aliasText = regexp.MustCompile(`^[\w ()*+,\-./:;<=>?@\[\]^]{0,256}$`)
+	anyVNet   = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9]{0,31}$`) // as Proxmox allows them, however made
 	subnetID  = regexp.MustCompile(`^[a-z][a-z0-9]{0,7}-[0-9a-fA-F.:]+-\d{1,3}$`)
 	dnsLabel  = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
 	rangeEnds = regexp.MustCompile(`[\n,;]+`)

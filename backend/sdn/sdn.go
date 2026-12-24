@@ -201,13 +201,20 @@ func list(name, path string) func(*request) error {
 }
 
 func allocations(r *request) error {
-	return list("allocations", "/cluster/sdn/ipams/"+proxmox.Escape(r.Param("ipam"))+"/status")(r)
+	name := r.Param("ipam")
+	if !ipamID.MatchString(name) {
+		return bad("Invalid IPAM name")
+	}
+	return list("allocations", "/cluster/sdn/ipams/"+proxmox.Escape(name)+"/status")(r)
 }
 
 func rules(r *request) error {
 	name := r.Param("vnet")
 	if r.own != nil && !r.own.VNets.Has(name) {
 		return api.Refuse(http.StatusNotFound, "VNet not found")
+	}
+	if !anyVNet.MatchString(name) {
+		return bad("Invalid VNet name")
 	}
 	rows, err := get[[]any](r, vnetPath(name)+"/firewall/rules")
 	if err != nil {
