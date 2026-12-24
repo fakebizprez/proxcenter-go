@@ -1,10 +1,10 @@
 // Package k8sobjects shows the objects of a Kubernetes cluster with their events
-// and logs and who may do what, and does the daily work on them: restart, scale
-// and roll back workloads, delete pods, and cordon and drain nodes.
+// and logs and who may do what, applies YAML, and does the daily work on them:
+// restart, scale and roll back workloads, delete pods, and cordon and drain nodes.
 //
-// A member of a project sees the namespaces of the project only. Every call to
-// the cluster is made with the credential of the cluster, so the checks here are
-// all there is.
+// A member of a project sees the namespaces of the project only. Except for the
+// YAML of a member, every call to the cluster is made with the credential of the
+// cluster, so the checks here are all there is.
 package k8sobjects
 
 import (
@@ -31,6 +31,8 @@ func Register(k *api.Kit) {
 	k.Path(cluster+"/events", map[string]api.Route{"GET": {Do: events, Token: "k8s-cluster-events"}})
 	k.Path(cluster+"/logs", map[string]api.Route{"GET": {Do: logs}})
 	k.Path(cluster+"/access", map[string]api.Route{"GET": {Do: access}})
+	k.Path(cluster+"/manifest", map[string]api.Route{"GET": {Do: manifest},
+		"POST": {Do: applyManifest, Token: "k8s-cluster-manifest-apply", Audit: &audit.Route{Category: "k8s", ResourceType: "kubernetesResource"}}})
 	k.Path(cluster+"/actions", map[string]api.Route{"POST": {Do: act, Token: "k8s-cluster-action", Audit: &audit.Route{Category: "k8s", ResourceType: "kubernetesWorkload", ResourceNameBodyField: "name"}}})
 	k.Path(cluster+"/nodes/{node}/cordon", map[string]api.Route{"POST": {Do: cordon, Token: "k8s-node-cordon", Audit: node("cordon")}})
 	k.Path(cluster+"/nodes/{node}/drain", map[string]api.Route{"POST": {Do: drain, Token: "k8s-node-drain", Audit: node("drain")}})

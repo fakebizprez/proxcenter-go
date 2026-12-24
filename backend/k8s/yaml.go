@@ -200,7 +200,7 @@ type Pair struct {
 }
 
 // YAML writes a value. Lines are folded at width, or never when it is 0. The
-// keys of an Object are sorted, which is also the order of the API server.
+// keys of an Object are sorted, as kubectl shows them.
 func YAML(v any, width int) string {
 	w := yamlWriter{width}
 	return w.value(v, "", -1) + "\n"

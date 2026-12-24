@@ -105,7 +105,12 @@ var kubeKinds = map[string][]kubeKind{
 	"/apis/apiextensions.k8s.io/v1": {{"customresourcedefinitions", "CustomResourceDefinition", false}},
 	"/apis/shop.example.com/v1":     {{"widgets", "Widget", true}, {"gadgets", "Gadget", false}},
 	"/apis/kyverno.io/v1":           {{"clusterpolicies", "ClusterPolicy", false}, {"policies", "Policy", true}},
+	kubeQuiet:                       {{"validatingpolicies", "ValidatingPolicy", false}},
 }
+
+// kubeQuiet is a group the cluster does not list, so that it changes nothing for
+// the scenarios that look at every group.
+const kubeQuiet = "/apis/policies.kyverno.io/v1"
 
 // lanAddress returns an address of this machine that is not a loopback one and
 // that the address checks allow.
@@ -211,6 +216,17 @@ func (k *Kube) put(path string, o obj) {
 	}
 	o = maps.Clone(o)
 	o["metadata"] = meta
+	if plain, ok := o["stringData"].(obj); ok && kind.kind == "Secret" {
+		data := obj{}
+		if have, ok := o["data"].(obj); ok {
+			data = maps.Clone(have)
+		}
+		for key, value := range plain {
+			data[key] = base64.StdEncoding.EncodeToString(fmt.Append(nil, value))
+		}
+		delete(o, "stringData")
+		o["data"] = data
+	}
 	if o["apiVersion"] == nil {
 		o["apiVersion"], o["kind"] = strings.TrimPrefix(strings.TrimPrefix(group, "/apis/"), "/api/"), kind.kind
 	}
@@ -345,7 +361,7 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/apis":
 		groups := list{}
 		for _, group := range slices.Sorted(maps.Keys(kubeKinds)) {
-			if name, ok := strings.CutPrefix(group, "/apis/"); ok {
+			if name, ok := strings.CutPrefix(group, "/apis/"); ok && group != kubeQuiet {
 				g, v, _ := strings.Cut(name, "/")
 				version := obj{"groupVersion": name, "version": v}
 				groups = append(groups, obj{"name": g, "versions": list{version}, "preferredVersion": version})
