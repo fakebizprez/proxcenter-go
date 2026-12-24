@@ -25,6 +25,7 @@ const (
 
 	ndChecksNode = "Node checks the permission on the connection. Go checks it on the node, see docs/security-fixes.md."
 	ndCrash      = "Node answers with an empty page when a connection cannot be loaded here. Go says what is wrong in JSON."
+	ndAsksGuests = "Go asks the cluster which guests are of the tenant."
 	ndForeign    = "Node shows a tenant the disks of other guests on a shared storage. Go shows those of its own."
 	ndLive       = "Node knows the guests only from its inventory cache, which may be empty or old. Go asks the cluster."
 	ndKeyFirst   = "The first of these steps to use SSH stores the key of the host. For Go, that is the one with the sensors."

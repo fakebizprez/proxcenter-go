@@ -96,9 +96,9 @@ func ndContent() []Step {
 		ndWarm("admin"),
 		tnGet("content with a grant on a tag", "elsewhere", local, 200).tnBefore(ndScope("tag", "prod")).tnBut("proxmox", ndLive),
 		tnGet("content without a vDC", "other", local, 403),
-		tnGet("content of a library of a vDC", "acme", local, 200).tnBefore(tnSQL(append(append([]string{}, ndLibraries...), `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t-prod', 'acme-prod', 'Prod', 'iaas', now(), now())`)...)),
+		tnGet("content of a library of a vDC", "acme", local, 200).tnBefore(tnSQL(append(append([]string{}, ndLibraries...), `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t-prod', 'acme-prod', 'Prod', 'iaas', now(), now())`)...)).tnBut(onlyReads, ndAsksGuests),
 		tnGet("content of a library to read", "acme", library, 200),
-		tnGet("content of a storage of a vDC", "acme", lvm, 200).tnBut(onlyReads, "Go asks which guests are of the tenant.", "body.data.1", ndForeign, "body.data.2", ndForeign, "body.data.3", ndForeign),
+		tnGet("content of a storage of a vDC", "acme", lvm, 200).tnBut(onlyReads, ndAsksGuests, "body.data.1", ndForeign, "body.data.2", ndForeign, "body.data.3", ndForeign),
 		tnGet("content of a storage outside the vDC", "acme", path+"/thick/content", 403),
 		tnGet("content of a node outside the vDC", "acme", ndConn+"/pve2/storage/local/content", 403),
 
