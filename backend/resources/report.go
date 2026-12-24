@@ -1,23 +1,19 @@
 package resources
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/branding"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/printer"
 )
 
 var (
@@ -55,73 +51,14 @@ func (a *area) report(c *api.Call) error {
 	now := time.Now().UTC()
 	p := page{Overview: o, words: words[v.locale], looks: looks, made: longDay(now, v.locale)}
 	p.scope = o.scopeName(v, p.words["allClusters"])
-	pdf, err := printPage(c.Context(), c.Getenv("PROXCENTER_REPORTING_URL"), p.html())
+	pdf, err := printer.Print(c.Context(), c.Getenv("PROXCENTER_REPORTING_URL"), p.html())
 	if err != nil {
 		c.Log.Error("cannot make a report", "error", err)
 		return api.Refuse(http.StatusServiceUnavailable, err.Error())
 	}
-	name := fileName("capacity-"+p.scope+"-"+now.Format(time.DateOnly)) + ".pdf"
-	c.W.Header().Set("Content-Type", "application/pdf")
-	c.W.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
-	_, _ = c.W.Write(pdf) // the reader may have left
+	name := printer.FileName("capacity-"+p.scope+"-"+now.Format(time.DateOnly)) + ".pdf"
+	printer.Send(c.W, name, pdf)
 	return nil
-}
-
-const mostPDF = 64 << 20
-
-// printPage asks the program beside the server to make a PDF of a page.
-func printPage(ctx context.Context, address, html string) ([]byte, error) {
-	if address == "" {
-		return nil, errors.New("PDF renderer not configured (PROXCENTER_REPORTING_URL unset)")
-	}
-	ctx, stop := context.WithTimeout(ctx, 30*time.Second)
-	defer stop()
-	failed := func() error {
-		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return errors.New("renderer timed out")
-		}
-		return errors.New("fetch failed")
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address+"/render", strings.NewReader(html))
-	if err != nil {
-		return nil, failed()
-	}
-	req.Header.Set("Content-Type", "text/html")
-	res, err := outbound.Do(req)
-	if err != nil {
-		return nil, failed()
-	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(res.Body, mostPDF))
-	if res.StatusCode >= 300 {
-		why := []rune(string(body[:min(800, len(body))]))
-		return nil, fmt.Errorf("renderer returned %d: %s", res.StatusCode, string(why[:min(200, len(why))]))
-	}
-	if err != nil {
-		return nil, failed()
-	}
-	return body, nil
-}
-
-var (
-	slashes = regexp.MustCompile(`[/\\]+`)
-	quotes  = regexp.MustCompile("[\"'`<>]+")
-	dots    = regexp.MustCompile(`\.\.+`)
-	spaces  = regexp.MustCompile(`\s+`)
-	dashes  = regexp.MustCompile(`-+`)
-)
-
-// fileName makes a text safe as the name of a file and in a header.
-func fileName(s string) string {
-	s = quotes.ReplaceAllString(slashes.ReplaceAllString(dots.ReplaceAllString(s, ""), "-"), "-")
-	s = dashes.ReplaceAllString(spaces.ReplaceAllString(s, ""), "-")
-	s = strings.TrimSuffix(strings.TrimPrefix(s, "-"), "-")
-	return strings.Map(func(r rune) rune {
-		if r < ' ' || r >= utf8.RuneSelf-1 {
-			return -1
-		}
-		return r
-	}, s)
 }
 
 // page is the report before it is printed.
@@ -132,15 +69,13 @@ type page struct {
 	scope, made string
 }
 
-var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
-
 // word returns a text with its {names} filled in, escaped.
 func (p page) word(name string, values ...any) string {
 	s := p.words[name]
 	for i := 0; i < len(values); i += 2 {
 		s = strings.ReplaceAll(s, "{"+values[i].(string)+"}", fmt.Sprint(values[i+1]))
 	}
-	return escaper.Replace(s)
+	return printer.Escape(s)
 }
 
 func percent(n float64) string { return number(round(n)) + "%" }
@@ -158,7 +93,7 @@ func (l Limits) level(n float64) string {
 // cell is a cell of a table with a percentage.
 func (l Limits) cell(n float64) string { return marked(l.level(n), percent(n)) }
 
-func strong(name string) string { return "<strong>" + escaper.Replace(name) + "</strong>" }
+func strong(name string) string { return "<strong>" + printer.Escape(name) + "</strong>" }
 
 func size(bytes float64) string {
 	if bytes == 0 {
@@ -202,9 +137,9 @@ func (p page) html() string {
 	score := health(k.figures(), warnings, limits)
 	title := p.word("title")
 	if p.looks.Name != "" {
-		title = escaper.Replace(p.looks.Name) + " · " + title
+		title = printer.Escape(p.looks.Name) + " · " + title
 	}
-	color := escaper.Replace(p.looks.Color)
+	color := printer.Escape(p.looks.Color)
 
 	var cores, vcpu, memory, allocated float64
 	for _, c := range p.Clusters {
@@ -226,7 +161,7 @@ func (p page) html() string {
 	var b strings.Builder
 	b.WriteString("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>" + title + "</title>\n<style>\n" + strings.ReplaceAll(reportStyle, "BRAND", color) + "</style></head>\n<body>\n  <header>\n")
 	b.WriteString("    <div><h1>" + title + `</h1><div class="meta">` + p.word("scope", "scope", p.scope) + " · " + p.word("generated", "date", p.made) + "</div></div>\n    ")
-	b.WriteString(`<img src="` + escaper.Replace(p.looks.Logo) + `" alt="">` + "\n  </header>\n\n  <h2>" + p.word("summary") + "</h2>\n  <div class=\"kpis\">\n")
+	b.WriteString(`<img src="` + printer.Escape(p.looks.Logo) + `" alt="">` + "\n  </header>\n\n  <h2>" + p.word("summary") + "</h2>\n  <div class=\"kpis\">\n")
 	b.WriteString(kpi(p.word("healthScore"), fmt.Sprintf("%d/100", score), scored) +
 		kpi("CPU", percent(k.CPU.Used), limits.CPU.level(k.CPU.Used)) +
 		kpi("RAM", percent(k.RAM.Used), limits.RAM.level(k.RAM.Used)) +
@@ -267,9 +202,9 @@ func (p page) html() string {
 	for _, s := range p.Pools {
 		where := p.word("shared")
 		if s.Node != nil {
-			where = escaper.Replace(*s.Node)
+			where = printer.Escape(*s.Node)
 		}
-		rows.WriteString(row(plain(strong(s.Name)), plain(escaper.Replace(s.ConnectionName)), plain(where), limits.Storage.cell(s.Percent), plain(size(s.Used)+" / "+size(s.Total)), plain(p.days(s.Days))))
+		rows.WriteString(row(plain(strong(s.Name)), plain(printer.Escape(s.ConnectionName)), plain(where), limits.Storage.cell(s.Percent), plain(size(s.Used)+" / "+size(s.Total)), plain(p.days(s.Days))))
 	}
 	b.WriteString(table(p.word("pools"), []string{p.word("colPool"), p.word("colCluster"), p.word("colScope"), p.word("colUsage"), p.word("colCapacity"), p.word("colRunway")}, rows.String()))
 
@@ -279,7 +214,7 @@ func (p page) html() string {
 		if !n.Online {
 			name, cpu, ram = name+` <span class="crit">(`+p.word("offline")+")</span>", "-", "-"
 		}
-		rows.WriteString(row(plain(escaper.Replace(n.ConnectionName)), plain(name), marked(limits.CPU.level(n.CPU), cpu), marked(limits.RAM.level(n.RAM), ram), plain(perCore(n.VCPU, n.Cores)), plain(fmt.Sprintf("%d/%d", n.Running, n.Guests))))
+		rows.WriteString(row(plain(printer.Escape(n.ConnectionName)), plain(name), marked(limits.CPU.level(n.CPU), cpu), marked(limits.RAM.level(n.RAM), ram), plain(perCore(n.VCPU, n.Cores)), plain(fmt.Sprintf("%d/%d", n.Running, n.Guests))))
 	}
 	b.WriteString(table(p.word("nodes"), []string{p.word("colCluster"), p.word("colNode"), "CPU", "RAM", "vCPU:pCPU", p.word("guests")}, rows.String()))
 

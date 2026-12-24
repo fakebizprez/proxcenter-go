@@ -90,14 +90,6 @@ func TestWatts(t *testing.T) {
 	}
 }
 
-func TestFileName(t *testing.T) {
-	for in, want := range map[string]string{
-		"capacity-All clusters-2026": "capacity-Allclusters-2026", `capacity-../../etc/"x"`: "capacity-etc-x", "a\r\nb: é<c>": "ab:-c", "--": "",
-	} {
-		same(t, in, fileName(in), want)
-	}
-}
-
 func TestSize(t *testing.T) {
 	for in, want := range map[float64]string{0: "0 B", 1000: "1000 B", 1536: "1.5 KB", 5 << 30: "5 GB", 1 << 60: "1024 PB"} {
 		same(t, "size", size(in), want)
