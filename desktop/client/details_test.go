@@ -187,6 +187,50 @@ func TestCeph(t *testing.T) {
 	}
 }
 
+func TestNetworks(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Networks(ctx, id)
+	if err != nil || len(v.Zones) != 2 || len(v.VNets) != 1 || !v.Waiting {
+		t.Fatalf("networks %+v %v", v, err)
+	}
+	// What waits is laid over what is there.
+	zone, vnet := v.Zones[1], v.VNets[0]
+	if zone.ID != "lab" || zone.DHCP != "dnsmasq" || zone.Waits() != "will be made" || vnet.Alias != "Staff" || vnet.Aware != "" || vnet.Tag != "20" || vnet.Waits() != "will be changed" {
+		t.Errorf("zone %+v, network %+v", zone, vnet)
+	}
+	subnets, err := c.Subnets(ctx, id, "staff")
+	if err != nil || len(subnets) != 1 || subnets[0].DHCP() != "10.20.0.100-10.20.0.200" || !subnets[0].SNAT {
+		t.Fatalf("subnets %+v %v", subnets, err)
+	}
+	pve.Calls()
+	subnet := subnets[0]
+	subnet.SNAT = false
+	vnet.Tag = "21"
+	for name, err := range map[string]error{
+		"new zone":      c.SaveZone(ctx, id, true, Zone{ID: "wide", Type: "vxlan", Peers: "10.0.0.1, 10.0.0.2"}),
+		"zone":          c.SaveZone(ctx, id, false, Zone{ID: "office", Type: "vlan", Bridge: "vmbr1"}),
+		"new network":   c.SaveVNet(ctx, id, true, VNet{ID: "guests", Zone: "office", Tag: "30"}),
+		"network":       c.SaveVNet(ctx, id, false, vnet),
+		"new subnet":    c.SaveSubnet(ctx, id, "staff", true, Subnet{CIDR: "10.30.0.0/24"}, "10.30.0.5-10.30.0.9, 10.30.0.20-10.30.0.29"),
+		"subnet":        c.SaveSubnet(ctx, id, "staff", false, subnet, ""),
+		"subnet delete": c.DeleteSubnet(ctx, id, "staff", subnet.ID),
+		"delete":        c.DeleteVNet(ctx, id, "staff"),
+		"zone delete":   c.DeleteZone(ctx, id, "office"),
+		"apply":         c.ApplyNetworks(ctx, id),
+	} {
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`, `"path":"/api2/json/cluster/sdn","query"`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
 func TestRoles(t *testing.T) {
 	c, _, _ := signedIn(t)
 	ctx := t.Context()

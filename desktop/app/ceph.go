@@ -14,7 +14,10 @@ import (
 )
 
 // cephs shows the Ceph of one cluster at a time.
-func (a *App) cephs() {
+func (a *App) cephs() { a.byCluster("Ceph", a.ceph) }
+
+// byCluster is a page about one cluster at a time.
+func (a *App) byCluster(name string, view func(cluster string)) {
 	places, labels := map[string]string{}, []string{}
 	if inv := a.inventory.Peek(); inv != nil {
 		for _, c := range inv.Clusters {
@@ -28,14 +31,14 @@ func (a *App) cephs() {
 	}
 	chosen := ui.NewSignal(first(labels))
 	ui.Row().Style(bar).Children(func() {
-		ui.Text("Ceph").Style(title, push)
+		ui.Text(name).Style(title, push)
 		ui.Select(chosen, labels).Label("Cluster").Style(s.Width(240))
 	})
 	if len(labels) == 0 {
 		ui.Text("There is no cluster.").Style(muted, s.Padding(8, 12))
 		return
 	}
-	ui.DynamicOn(chosen.Get, func(label string) { a.ceph(places[label]) })
+	ui.DynamicOn(chosen.Get, func(label string) { view(places[label]) })
 }
 
 func (a *App) ceph(cluster string) {

@@ -41,6 +41,7 @@ var native = []page{
 	{id: "nodes", title: "Nodes", view: (*App).nodes},
 	{id: "storage", title: "Storage", view: (*App).storage},
 	{id: "ceph", title: "Ceph", view: (*App).cephs},
+	{id: "networks", title: "Networks", view: (*App).networks},
 	{id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{id: "events", title: "Events", view: (*App).events},
 	{id: "alerts", title: "Alerts", view: (*App).alerts},
@@ -57,7 +58,7 @@ var native = []page{
 var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
-	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
+	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Microsegmentation", address: "/automation/network"},
 	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
