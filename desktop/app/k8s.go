@@ -400,6 +400,10 @@ var kubePages = []struct {
 		{"Nodes", func(k *kubeView) { k.objects("node") }},
 		{"Events", (*kubeView).happened},
 	}},
+	{"Applications", []kubePage{{"By application", (*kubeView).applications}, {"GitOps", (*kubeView).gitOps}, {"Helm releases", (*kubeView).releases}}},
+	{"Use and costs", []kubePage{{"Use now", (*kubeView).use}, {"Costs", (*kubeView).costs}}},
+	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
+	{"Copies", []kubePage{{"Application backups", (*kubeView).saved}, {"Database", (*kubeView).database}}},
 }
 
 // kube shows one cluster.

@@ -16,10 +16,15 @@ import (
 // kubeWindow signs in to a new server and opens the page of Kubernetes.
 func kubeWindow(t *testing.T) (*window, *servertest.Kube) {
 	t.Helper()
+	return kubeOn(t, servertest.Start(t).URL)
+}
+
+func kubeOn(t *testing.T, server string) (*window, *servertest.Kube) {
+	t.Helper()
 	kube := servertest.NewKube(t)
 	w := open(t, &keeper{})
 	w.until("Connect to ProxCenter", true)
-	w.fill("Server", servertest.Start(t).URL)
+	w.fill("Server", server)
 	w.click("Connect")
 	w.until("Trust this certificate?", true)
 	w.click("Trust it")
@@ -162,6 +167,13 @@ func TestKubeClusters(t *testing.T) {
 func kubeOpen(t *testing.T) (*window, *servertest.Kube, string) {
 	t.Helper()
 	w, kube := kubeWindow(t)
+	return w, kube, w.opens(kube)
+}
+
+// opens adds a cluster and shows it.
+func (w *window) opens(kube *servertest.Kube) string {
+	t := w.t
+	t.Helper()
 	w.until("No Kubernetes clusters.", true)
 	id, err := w.app.client.AddKube(t.Context(), "lab", kube.Config(), "lab", false)
 	if err != nil {
@@ -172,7 +184,7 @@ func kubeOpen(t *testing.T) (*window, *servertest.Kube, string) {
 	w.click("lab")
 	w.click("Open")
 	w.until("Workloads", true)
-	return w, kube, id
+	return id
 }
 
 // sent fails unless one of the changes the cluster got is the call.

@@ -33,9 +33,18 @@ func NewKube(t *testing.T) *Kube {
 		"/api/v1/nodes/cp-1", node("cp-1", "10.0.0.10", "True", "control-plane"),
 		"/api/v1/nodes/worker-1", node("worker-1", "10.0.0.11", "False", "worker"),
 		"/api/v1", `{"resources":[{"name":"pods","kind":"Pod","namespaced":true},{"name":"configmaps","kind":"ConfigMap","namespaced":true},{"name":"secrets","kind":"Secret","namespaced":true},{"name":"namespaces","kind":"Namespace"}]}`,
+		"/apis", `{"groups":[{"name":"apps","preferredVersion":{"groupVersion":"apps/v1","version":"v1"}}]}`,
 		"/apis/apps/v1", `{"resources":[{"name":"deployments","kind":"Deployment","namespaced":true}]}`)
+	k.lacking(http.StatusNotFound)
 	k.shop()
 	return k
+}
+
+// lacking answers for the kinds of add-ons. 0 has them there.
+func (k *Kube) lacking(status int) {
+	for _, path := range []string{"policies.kyverno.io/v1/validatingpolicies", "metrics.k8s.io/v1beta1/nodes", "aquasecurity.github.io/v1alpha1/vulnerabilityreports"} {
+		k.Refuse("GET /apis/"+path, status)
+	}
 }
 
 // Password is the value in the secret of the stand-in.

@@ -65,7 +65,7 @@ var k8sWords = map[string]string{
 
 	"kyverno_not_installed":      "Kyverno, which checks the rules, was not installed by ProxCenter in this cluster.",
 	"identity_unknown":           "The cluster does not say who ProxCenter is there, so the rules could lock it out.",
-	"fail_closed_needs_replicas": "Kyverno needs more than one replica before the cluster may refuse what it cannot check.",
+	"fail_closed_needs_replicas": "Kyverno must run three times in the cluster before it may refuse what it cannot check.",
 	"incomplete":                 "A rule that is on misses its values.",
 	"invalid_cidr":               "This is no network such as 10.0.0.0/24.",
 	"invalid_ports":              "The ports must be numbers from 1 to 65535.",
@@ -114,6 +114,16 @@ var k8sWords = map[string]string{
 	"no_credentials":          "The registry has no password to share.",
 	"in_use":                  "A cluster still keeps its backups there.",
 	"invalid_connection":      "Choose another Proxmox connection.",
+
+	"invalid_currency": "This currency is not known.",
+	"invalid_rates":    "The prices must be numbers, and not all zero.",
+	"invalid_period":   "This time is not possible.",
+	"invalid_limit":    "This limit is not possible.",
+	"invalid_settings": "These settings are not possible.",
+	"invalid_release":  "This is not a Helm release.",
+	"invalid_revision": "This version is not there.",
+	"not_installed":    "It is not installed in the cluster.",
+	"user_not_found":   "This user is not there any more.",
 }
 
 // errPassword is no error of the session, although the server answers 401.
@@ -122,6 +132,9 @@ var errPassword = errors.New("The password or the code is wrong.") //nolint:stat
 func said(text string) string {
 	if words := k8sWords[text]; words != "" {
 		return words
+	}
+	if strings.Contains(text, " ") { // a text of the server, without a full stop
+		text = strings.ToUpper(text[:1]) + strings.TrimRight(text[1:], ".") + "."
 	}
 	return text
 }
@@ -148,11 +161,12 @@ func inWords(err error) error {
 		e.Message = strings.Join(words, " ")
 		return err
 	}
+	e.Message = said(e.Message)
 	for _, code := range []any{body.Code, body.Error, body.Message} {
 		if text, _ := code.(string); k8sWords[text] != "" {
 			e.Message = k8sWords[text]
 			if more, _ := body.Message.(string); more != "" && more != text { // where in the YAML, for example
-				e.Message += " " + more
+				e.Message += " " + said(more)
 			}
 			break
 		}

@@ -26,7 +26,7 @@ func TestKubeObjects(t *testing.T) {
 		t.Errorf("another namespace has %+v %v", all, err)
 	}
 	_, _, err = c.Objects(ctx, id, "nothing", "")
-	refused(t, err, "unknown or unsupported kind")
+	refused(t, err, "Unknown or unsupported kind.")
 	kube.Refuse("GET /api/v1/pods", 500)
 	_, _, err = c.Objects(ctx, id, "pod", "")
 	refused(t, err, "The cluster does not answer")
@@ -126,7 +126,7 @@ func TestKubeChanges(t *testing.T) {
 	}
 	sent("PATCH /apis/apps/v1/namespaces/shop/deployments/web/scale")
 	refused(t, c.Scale(ctx, web, 1001), "between 0 and 1000")
-	refused(t, c.Restart(ctx, settings), "action not available")
+	refused(t, c.Restart(ctx, settings), "Action not available")
 	v, err := c.Revisions(ctx, web)
 	if err != nil || len(v) != 2 || !v[0].Current || v[1].Number != 1 || v[1].Images[0] != "shop/web:1" {
 		t.Errorf("revisions %+v %v", v, err)

@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -18,6 +20,14 @@ const SetupToken = "setup-token"
 // Start starts a new server behind HTTPS, with a certificate nobody vouches
 // for and without users.
 func Start(t testing.TB) *httptest.Server {
+	t.Helper()
+	out, _ := StartWithDatabase(t)
+	return out
+}
+
+// StartWithDatabase also returns the database, for what only the closed
+// orchestrator writes there.
+func StartWithDatabase(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String()}
@@ -35,5 +45,5 @@ func Start(t testing.TB) *httptest.Server {
 	out.Config.Handler = s
 	out.StartTLS()
 	t.Cleanup(func() { out.CloseClientConnections(); out.Close(); cancel(); wait(); s.Close() })
-	return out
+	return out, db
 }

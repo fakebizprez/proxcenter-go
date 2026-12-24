@@ -26,11 +26,15 @@ func withKube(t *testing.T) (*Client, *servertest.Kube, string) {
 	return c, kube, id
 }
 
-// refused checks the words of a refusal.
+// refused checks the words of a refusal, which are always a sentence.
 func refused(t *testing.T, err error, words string) {
 	t.Helper()
 	if err == nil || !strings.Contains(err.Error(), words) {
 		t.Errorf("the refusal is %v, not %q", err, words)
+		return
+	}
+	if text := err.Error(); !strings.HasSuffix(text, ".") || strings.ToUpper(text[:1]) != text[:1] {
+		t.Errorf("%q is no sentence", text)
 	}
 	if SignedOut(err) {
 		t.Errorf("%v would sign the user out", err)

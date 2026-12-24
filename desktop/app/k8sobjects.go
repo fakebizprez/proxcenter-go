@@ -59,14 +59,15 @@ var kubeKinds = map[string]kubeKind{
 	"job":         {"Jobs", "job", false, []kubeColumn{col("Completed", 90, "completions"), col("State", 110, "status")}},
 	"cronjob": {"Cron jobs", "cron job", false, []kubeColumn{col("Schedule", 120, "schedule"), col("Paused", 70, "suspend").as(func(v map[string]string) string { return cmp.Or(yesNo(v["suspend"]), v["suspend"]) }),
 		col("Last start", 140, "lastSchedule").as(func(v map[string]string) string { return stamp(v["lastSchedule"]) })}},
-	"hpa":       {"Autoscalers", "autoscaler", false, []kubeColumn{wide("Scales", 130, "target"), col("Pods", 60, "replicas"), col("From, to", 90, "").as(func(v map[string]string) string { return v["minReplicas"] + ", " + v["maxReplicas"] }), wide("By", 120, "metrics")}},
-	"pod":       {"Pods", "pod", false, []kubeColumn{col("State", 130, "").as(func(v map[string]string) string { return cmp.Or(v["reason"], v["phase"]) }), col("Ready", 60, "ready"), col("Restarts", 75, "restarts"), col("Node", 110, "node"), col("Address", 105, "podIP")}},
-	"service":   {"Services", "service", false, []kubeColumn{col("Kind", 110, "type"), col("Address", 120, "clusterIP"), wide("Ports", 120, "ports")}},
-	"ingress":   {"Ingresses", "ingress", false, []kubeColumn{wide("Hosts", 200, "hosts")}},
-	"configmap": {"Config maps", "config map", false, []kubeColumn{wide("Keys", 80, "keys")}},
-	"secret":    {"Secrets", "secret", false, []kubeColumn{wide("Kind", 180, "type"), wide("Keys", 80, "keys")}},
-	"pvc":       {"Volume claims", "volume claim", false, []kubeColumn{col("State", 90, "status"), col("Size", 80, "capacity"), wide("Class", 110, "storageClass")}},
-	"pv":        {"Volumes", "volume", true, []kubeColumn{col("State", 90, "status"), col("Size", 80, "capacity"), wide("Class", 110, "storageClass"), wide("Driver", 130, "driver")}},
+	"hpa":           {"Autoscalers", "autoscaler", false, []kubeColumn{wide("Scales", 130, "target"), col("Pods", 60, "replicas"), col("From, to", 90, "").as(func(v map[string]string) string { return v["minReplicas"] + ", " + v["maxReplicas"] }), wide("By", 120, "metrics")}},
+	"pod":           {"Pods", "pod", false, []kubeColumn{col("State", 130, "").as(func(v map[string]string) string { return cmp.Or(v["reason"], v["phase"]) }), col("Ready", 60, "ready"), col("Restarts", 75, "restarts"), col("Node", 110, "node"), col("Address", 105, "podIP")}},
+	"service":       {"Services", "service", false, []kubeColumn{col("Kind", 110, "type"), col("Address", 120, "clusterIP"), wide("Ports", 120, "ports")}},
+	"ingress":       {"Ingresses", "ingress", false, []kubeColumn{wide("Hosts", 200, "hosts")}},
+	"networkpolicy": {"Network rules", "network rule", false, nil},
+	"configmap":     {"Config maps", "config map", false, []kubeColumn{wide("Keys", 80, "keys")}},
+	"secret":        {"Secrets", "secret", false, []kubeColumn{wide("Kind", 180, "type"), wide("Keys", 80, "keys")}},
+	"pvc":           {"Volume claims", "volume claim", false, []kubeColumn{col("State", 90, "status"), col("Size", 80, "capacity"), wide("Class", 110, "storageClass")}},
+	"pv":            {"Volumes", "volume", true, []kubeColumn{col("State", 90, "status"), col("Size", 80, "capacity"), wide("Class", 110, "storageClass"), wide("Driver", 130, "driver")}},
 	"storageclass": {"Storage classes", "storage class", true, []kubeColumn{wide("Driver", 170, "provisioner"), col("When unused", 110, "reclaimPolicy"), col("Can grow", 80, "").as(func(v map[string]string) string {
 		return cmp.Or(yesNo(v["allowVolumeExpansion"]), v["allowVolumeExpansion"])
 	}),
@@ -487,6 +488,9 @@ func (k *kubeView) object(r client.KubeRef) {
 		add("Log", func() { k.logs(r, l) })
 	case "deployment":
 		add("Earlier versions", func() { k.revisions(r, l.again) })
+	}
+	if slices.Contains([]string{"pod", "deployment", "statefulset", "daemonset", "job", "cronjob"}, r.Kind) {
+		add("Use", func() { k.history(r) })
 	}
 	add("What happened", func() { k.events(r.Namespace, r.Name) })
 	tab := ui.NewSignal(max(0, slices.Index(names, k.tab)))
