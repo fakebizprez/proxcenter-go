@@ -7,6 +7,8 @@
 //   - The details for joining a cluster need connection.manage.
 //   - The bodies of metric servers and notification endpoints stay out of the
 //     audit log, because headers of theirs can hold a credential.
+//   - Reading a metric server leaves an audit row, because the answer shows
+//     those headers.
 //   - The device mappings a virtual datacenter may see, and whether a user sees
 //     a guest, are asked of the cluster each time. Node keeps both in memory.
 package cluster
@@ -44,7 +46,7 @@ func Register(k *api.Kit) {
 		"POST": {Do: addMetrics, Audit: secret("cluster_metrics_server", "id")},
 	})
 	k.Path(base+"/metrics/server/{serverId}", map[string]api.Route{
-		"GET":    {Do: one("connection.manage", metricsPath)}, // its headers may hold a token
+		"GET":    {Do: one("connection.manage", metricsPath), Audit: row("server", "serverId")}, // its headers may hold a token
 		"PUT":    {Do: changeMetrics, Audit: secret("server", "serverId")},
 		"DELETE": {Do: remove(metricsPath), Audit: row("server", "serverId")},
 	})

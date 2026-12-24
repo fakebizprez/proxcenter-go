@@ -20,6 +20,7 @@ const clConn = "/api/v1/connections/{{conn}}"
 
 const (
 	clOnlyFound = "Node takes every failure for a missing entry, or finds the text 404 in the path. Go looks at what Proxmox answered."
+	clShown     = "The answer can show credentials in HTTP headers. Go writes down who asked. See the general rules of docs/security-fixes.md."
 	clSecret    = "The body can hold credentials under names the audit log does not recognize, such as HTTP headers. Go leaves it out of the row."
 )
 
@@ -238,6 +239,12 @@ func clNotifications() []Step {
 	const server, endpoint = clConn + "/cluster/metrics/server", clConn + "/cluster/notifications/endpoints"
 	const matcher, targets = clConn + "/cluster/notifications/matchers", clConn + "/cluster/notifications/targets"
 	hidden := func(s Step) Step { return s.tnBut("database.audit_logs.added.0.details.request", clSecret) }
+	shown := func(steps ...Step) []Step {
+		for i := range steps {
+			steps[i] = steps[i].tnBut("database.audit_logs", clShown)
+		}
+		return steps
+	}
 	send := func(name, method, path string, body any, status int) Step {
 		return tnSend(name, "admin", method, path, body, status)
 	}
@@ -251,10 +258,11 @@ func clNotifications() []Step {
 			"GET /cluster/notifications/endpoints", list{obj{"name": "smtp"}, "gotify", obj{"type": "webhook"}, obj{}}, "GET /cluster/notifications/endpoints/smtp", list{obj{"name": "mail", "type": "x"}}, "GET /cluster/notifications/endpoints/gotify", nil,
 			"GET /cluster/notifications/endpoints/smtp/mail", obj{"name": "mail", "server": "mx"}, "POST /cluster/notifications/endpoints/smtp", nil, "PUT /cluster/notifications/endpoints/smtp/mail", nil, "DELETE /cluster/notifications/endpoints/smtp/mail", nil,
 			"GET /cluster/notifications/matchers", list{obj{"name": "default"}}, "GET /cluster/notifications/matchers/default", nil, "POST /cluster/notifications/matchers", nil, "PUT /cluster/notifications/matchers/default", nil, "DELETE /cluster/notifications/matchers/default", nil))),
-		tnGet("a metric server as someone who may only look", "viewer", server+"/otel", 403),
-		tnGet("a metric server", "admin", server+"/otel", 200),
-		tnGet("an unknown metric server", "admin", server+"/nope", 500),
-		clRefused("a metric server", "GET", server+"/otel", nil, 404),
+		shown(tnGet("a metric server as someone who may only look", "viewer", server+"/otel", 403)),
+		shown(tnGet("a metric server", "admin", server+"/otel", 200)),
+		shown(tnGet("an unknown metric server", "admin", server+"/nope", 500)),
+		clRefused("a metric server", "GET", server+"/otel", nil, 404)[:1],
+		shown(clRefused("a metric server", "GET", server+"/otel", nil, 404)[1:]...),
 		clRefused("metric servers", "GET", server, nil, 404)[1:],
 		hidden(send("add a metric server", "POST", server, obj{"serverId": "graphite 1", "type": "graphite", "port": 2003, "disable": false, "verify-certificate": true, "path": "", "mtu": nil, "tags": list{"a", nil, 2}, "otel-headers": "Authorization=x"}, 200)),
 		hidden(send("add a metric server without an id", "POST", server, obj{"type": "graphite"}, 400)),
