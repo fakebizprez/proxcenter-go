@@ -163,6 +163,13 @@ func TestRequestsMatchNode(t *testing.T) {
 			}{"<é&>", []any{1, true, nil}}
 		}
 		data, err := c.do(t.Context(), v.Client, Connection{BaseURL: "http://" + at, Token: token}, r)
+		if climbs(v.Path) {
+			// Node resolves these, and so reaches another address than meant.
+			if err != errClimbs {
+				t.Errorf("%q was not refused: %v", v.Path, err)
+			}
+			continue
+		}
 		if v.Client == "pbs" && v.Form != nil {
 			if err == nil {
 				t.Error("a form went to a Backup Server")

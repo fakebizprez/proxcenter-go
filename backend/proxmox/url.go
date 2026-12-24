@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -214,6 +215,18 @@ func cleanPath(path string) string {
 		}
 	}
 	return "/" + strings.Join(out, "/")
+}
+
+// climbs reports whether a path has a segment "." or "..", also an encoded one.
+// Escape leaves dots alone, so a name ".." would turn, for example, the deletion
+// of a snapshot into the deletion of its guest.
+func climbs(path string) bool {
+	path, _, _ = strings.Cut(path, "?")
+	path, _, _ = strings.Cut(path, "#")
+	return slices.ContainsFunc(strings.FieldsFunc(path, func(c rune) bool { return c == '/' || c == '\\' }), func(part string) bool {
+		part = strings.ReplaceAll(strings.ToLower(part), "%2e", ".")
+		return part == "." || part == ".."
+	})
 }
 
 // escape encodes spaces, control characters, anything outside ASCII, and the

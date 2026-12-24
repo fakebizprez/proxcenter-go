@@ -55,7 +55,7 @@ func TestMissingSettings(t *testing.T) {
 			}
 		}
 	}
-	if _, err := c.PVE(t.Context(), Connection{BaseURL: "https://h", Token: token}, Request{Path: "/../../..//evil"}); err != errBadURL {
+	if _, err := c.PVE(t.Context(), Connection{BaseURL: "https://h", Token: token}, Request{Path: "/../../..//evil"}); err != errClimbs {
 		t.Error(err)
 	}
 	if _, err := c.PVE(t.Context(), Connection{BaseURL: "https://h", Token: token}, Request{Body: make(chan int)}); err == nil {
@@ -689,5 +689,17 @@ func TestHypervisorClient(t *testing.T) {
 	if res, err := HypervisorClient(false).Get(s.url); err == nil {
 		_ = res.Body.Close()
 		t.Error("a certificate nobody vouches for was accepted")
+	}
+}
+
+func TestPathsCannotClimb(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/nodes/a/qemu/1/snapshot/..": true, "/nodes/a/%2E%2e/b": true, "/nodes/./a": true, `/nodes/a\..\b`: true, "/a/..?x=1": true, "/a/..#b": true,
+		"/nodes/a/qemu/1": false, "/a/..b/c": false, "/a/...": false, "/a?path=/../b": false, "/a/%2F..": false,
+	} {
+		_, err := newCall("PVE", Connection{BaseURL: "https://h", Token: token}, Request{Path: path}, time.Second, time.Second)
+		if (err == errClimbs) != want {
+			t.Errorf("%s: %v, want refused %v", path, err, want)
+		}
 	}
 }

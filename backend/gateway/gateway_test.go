@@ -92,6 +92,10 @@ func TestOnlyRegisteredRoutesReachGo(t *testing.T) {
 		"GET /api/v1//things/7":        "node",
 		"GET /api/v1/things/7/":        "node",
 		"GET /api/v1/x/../other":       "node",
+		"GET /api/v1/things/%2e%2E":    "node",
+		"GET /api/v1/things/.%2E":      "node",
+		"GET /api/v1/things/%2e":       "node",
+		"GET /api/v1/things/a%2F..":    "go a/..",
 	} {
 		method, target, _ := strings.Cut(request, " ")
 		w := httptest.NewRecorder()

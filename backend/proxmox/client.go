@@ -163,6 +163,8 @@ type call struct {
 // does. The first pair steps over an escaped backslash.
 var plainSeparators = strings.NewReplacer(`\\`, `\\`, `\u2028`, "\u2028", `\u2029`, "\u2029")
 
+var errClimbs = errors.New("a path to Proxmox cannot hold a . or .. segment")
+
 func newCall(server string, conn Connection, r Request, usual, slow time.Duration) (*call, error) {
 	fetch := strings.ToLower(server) + "Fetch"
 	if conn.BaseURL == "" {
@@ -170,6 +172,9 @@ func newCall(server string, conn Connection, r Request, usual, slow time.Duratio
 	}
 	if conn.Token == "" {
 		return nil, errors.New(fetch + ": missing apiToken")
+	}
+	if climbs(r.Path) {
+		return nil, errClimbs
 	}
 	if strings.ContainsFunc(string(conn.Token), func(c rune) bool { return c < ' ' && c != '\t' || c == 0x7f }) {
 		return nil, errors.New("invalid Authorization header")

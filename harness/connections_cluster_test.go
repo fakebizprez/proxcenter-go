@@ -7,7 +7,7 @@ import (
 )
 
 func init() {
-	time.Local = time.UTC // the zone Node runs in here
+	time.Local = time.UTC // for every scenario, because Node runs in UTC here
 	for name, steps := range map[string][]Step{
 		"cluster-reads": clusterReads(), "cluster-pools": clusterPools(), "cluster-networks": clusterNetworks(),
 		"cluster-guests": clusterGuests(), "cluster-metrics": clusterMetrics(), "cluster-replication": clusterReplication(), "cluster-restore": clusterRestore(),
