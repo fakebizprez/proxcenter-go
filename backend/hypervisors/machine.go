@@ -47,6 +47,7 @@ type Machine struct {
 	Tools                  Tools
 	ToolsSaid              [2]string // the status and the running status, as vSphere gives them
 	Tracking               *bool     // changed block tracking, nil when not told
+	Stores                 []string  // ids of its datastores
 }
 
 // Tools is the state of VMware Tools in a guest.
@@ -128,6 +129,10 @@ func parseMachine(text string) *Machine {
 		Committed: number(first(`<committed>(\d+)</committed>`, get("storage.perDatastoreUsage"))),
 		NICs:      parseNICs(hardware), Snapshots: strings.Count(get("snapshot"), `<snapshot type="VirtualMachineSnapshot"`),
 	}
+	for _, at := range pattern(`<datastore[^>]*>([^<]+)</datastore>`).FindAllStringSubmatch(get("storage.perDatastoreUsage"), -1) {
+		m.Stores = append(m.Stores, strings.TrimSpace(at[1]))
+	}
+	m.Stores = unique(m.Stores)
 	m.ToolsSaid = [2]string{either(get("guest.toolsStatus"), get("summary.guest.toolsStatus")), either(get("guest.toolsRunningStatus"), get("summary.guest.toolsRunningStatus"))}
 	m.Tools = toolsOf(m.ToolsSaid[0], m.ToolsSaid[1])
 	m.Sockets = (m.CPUs + m.Cores - 1) / m.Cores
@@ -287,8 +292,12 @@ func (v *VSphere) finished(ctx context.Context, task, what string, within time.D
 func taskIn(text string) string { return first(`<returnval type="Task">([^<]+)</returnval>`, text) }
 
 // Snapshot makes a snapshot of the disks of a machine and returns its id. An
-// error does not mean that there is none: see SnapshotsNamed.
-func (v *VSphere) Snapshot(ctx context.Context, vm, name, description string, quiesce bool) (string, error) {
+// error does not mean that there is none: see SnapshotsNamed. Zero for within
+// means the usual time.
+func (v *VSphere) Snapshot(ctx context.Context, vm, name, description string, quiesce bool, within time.Duration) (string, error) {
+	if within == 0 {
+		within = snapshotTime
+	}
 	text, err := v.call(ctx, soapTimeout, `<urn:CreateSnapshot_Task><urn:_this type="VirtualMachine">`+escape(vm)+`</urn:_this><urn:name>`+escape(name)+`</urn:name><urn:description>`+escape(description)+
 		fmt.Sprintf(`</urn:description><urn:memory>false</urn:memory><urn:quiesce>%t</urn:quiesce></urn:CreateSnapshot_Task>`, quiesce))
 	if err != nil {
@@ -301,7 +310,7 @@ func (v *VSphere) Snapshot(ctx context.Context, vm, name, description string, qu
 	if task == "" {
 		return "", failed("No task returned from CreateSnapshot_Task")
 	}
-	done, err := v.finished(ctx, task, fmt.Sprintf(`Snapshot creation "%s" on VM %s`, name, vm), snapshotTime)
+	done, err := v.finished(ctx, task, fmt.Sprintf(`Snapshot creation "%s" on VM %s`, name, vm), within)
 	if done != "" && err != nil {
 		return "", failed("Snapshot creation failed: %s", err)
 	}
@@ -385,11 +394,11 @@ func (v *VSphere) Merge(ctx context.Context, vm string) (task string, err error)
 }
 
 // AwaitMerge waits for the task of Merge.
-func (v *VSphere) AwaitMerge(ctx context.Context, vm, task string) error {
+func (v *VSphere) AwaitMerge(ctx context.Context, vm, task string, within time.Duration) error {
 	if task == "" {
 		return nil
 	}
-	_, err := v.finished(ctx, task, "Disk consolidation of "+vm, mergeTime)
+	_, err := v.finished(ctx, task, "Disk consolidation of "+vm, within)
 	return err
 }
 

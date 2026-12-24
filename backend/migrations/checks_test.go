@@ -97,7 +97,7 @@ func TestWorkspaceIn(t *testing.T) {
 		{"v2v-space=/var/tmp,5368709120,/ v2v-space=/tmp,67108863,/tmp", "no /tmp"},
 	} {
 		got := ""
-		if w := workspaceIn(test.output); w != nil {
+		if w := workspaceIn(test.output, false); w != nil {
 			if got = w.Folder; !w.OK {
 				got = "no " + got
 			}

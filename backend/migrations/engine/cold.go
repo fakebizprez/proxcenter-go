@@ -911,7 +911,7 @@ func (c *cold) copyLive() error {
 		return errors.New("Live migration requires SSH to be configured on the ESXi connection. ESXi locks VMDK files while VMs run — SSH is needed to run vmkfstools clone on the host.")
 	}
 	c.log(info, "Creating snapshot on ESXi (base disk becomes read-only)...")
-	snapshot, err := c.v.Snapshot(c.ctx, c.want.VM, liveSnapshot, "ProxCenter live migration - do not delete manually", false)
+	snapshot, err := c.v.Snapshot(c.ctx, c.want.VM, liveSnapshot, "ProxCenter live migration - do not delete manually", false, 0)
 	if err != nil {
 		if left, lost := c.v.SnapshotsNamed(c.ctx, c.want.VM, liveSnapshot); lost != nil || len(left) > 0 {
 			c.log(warn, `The source may keep a snapshot "%s" of this migration: look in vSphere and remove it there`, liveSnapshot)

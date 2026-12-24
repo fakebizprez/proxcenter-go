@@ -146,7 +146,7 @@ func (c *v2v) freeze() error {
 	}
 	c.log(info, `Live migration: creating snapshot "%s" on source VM (VM stays running%s)...`, name, held)
 	take := func(note string, quiesce bool) (string, error) {
-		id, err := c.v.Snapshot(c.ctx, c.want.VM, name, note, quiesce)
+		id, err := c.v.Snapshot(c.ctx, c.want.VM, name, note, quiesce, 0)
 		if err == nil && id == "" {
 			err = errors.New("vSphere did not name the snapshot")
 		}

@@ -263,25 +263,26 @@ func NodeAddress(ctx context.Context, db authz.Querier, conn proxmox.Connection,
 // Quoted writes a text as JSON.stringify does.
 func Quoted(s string) string { return quoted(s) }
 
-// SpeedOf is what the job may copy at now, in MiB a second, 0 for no limit.
-func SpeedOf(ctx context.Context, db authz.Querier, id string) (int, error) {
+// SpeedOf is what the job may copy at now, in MiB a second, 0 for no limit, and
+// why.
+func SpeedOf(ctx context.Context, db authz.Querier, id string) (rate int, reason string, err error) {
 	rows, err := db.Query(ctx, `SELECT `+columns+` FROM migration_jobs WHERE id = $1`, id)
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	j, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[withConfig])
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	own, _ := limitOf(j.config()["copyRateLimit"])
 	if j.Batch != nil {
 		if own, err = batchLimit(ctx, db, j.Tenant, *j.Batch); err != nil {
-			return 0, err
+			return 0, "", err
 		}
 	}
 	host, _, err := settingOf(ctx, db, j.Tenant, j.Source, "migrationCopyRateLimitPerHostMBps")
 	if err != nil {
-		return 0, err
+		return 0, "", err
 	}
 	return speed(ctx, db, j, own, host, time.Now())
 }
