@@ -247,7 +247,7 @@ func pvVolumes() []Step {
 		tnSend("change to an address as the tenant", "acme", "PUT", path+"/{{mine}}", obj{"sourceType": "url", "downloadUrl": "https://a.example.test/x"}, 403),
 		tnSend("change the name as the tenant", "acme", "PUT", path+"/{{mine}}", obj{"name": "better"}, 200),
 		post("add while Proxmox refuses", "acme", volume("x", "local-lvm:vm-100-disk-0"), 500).tnBefore(guAnswers("GET /nodes/pve1/storage/local-lvm/content", PVERefusal{500, "no such storage on pve1\n"})),
-		post("add while Proxmox is down", "admin", volume("x", "local-lvm:vm-100-disk-0"), 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		post("add while Proxmox is down", "admin", volume("x", "local-lvm:vm-100-disk-0"), 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 	)
 }
 
@@ -458,7 +458,7 @@ func pvProbes() []Step {
 		tnGet("networks with a grant on another connection", "acme-else", options, 200).pvRule1(),
 		tnGet("networks as another tenant", "other", options, 200),
 		tnGet("networks of a disabled vDC", "acme", options, 200).tnBefore(tnSQL(`UPDATE vdcs SET enabled = false`)),
-		tnGet("an image while Proxmox is down", "admin", at(here, "pve1", "local", "by-url"), 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("an image while Proxmox is down", "admin", at(here, "pve1", "local", "by-url"), 200).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnLost("networks without a database", "admin", options).tnBut("body.error", tnHidden),
 	)
 }

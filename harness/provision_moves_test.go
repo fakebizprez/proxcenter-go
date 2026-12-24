@@ -273,7 +273,7 @@ func pvMoveOptions() []Step {
 		get("a guest with settings that are wrong", "acme", 200).tnBefore(tnSQL(`UPDATE settings SET value = '{"tenantSelfService": 5}' WHERE key = 'vdc.moves'`, `DELETE FROM vdc_moves`)),
 		get("a full datacenter that cannot be measured", "admin", 200).tnBefore(pvAt2("GET /pools/apps2", PVERefusal{500, "no"})).tnBut("body.data.target.storages.0.usedMb", pvNotZero),
 		get("a storage that cannot be measured", "admin", 200).tnBefore(guAll(pvClusters, pvAt2("GET /nodes/pve2/storage/gold2/content", PVERefusal{500, "no"}))),
-		get("a guest whose snapshots cannot be read", "admin", 200).tnBefore(guAll(pvClusters, guAnswers(no, PVERefusal{500, "no"}))).tnBut("status", pvNotRead, "body", pvNotRead, "proxmox", pvNotRead),
+		get("a guest whose snapshots cannot be read", "admin", 200).tnBefore(guAll(pvClusters, guAnswers(no, PVERefusal{500, "no"}))).tnBut("status", pvNotRead, "body", pvNotRead, onlyReads, pvNotRead),
 		get("a guest whose configuration cannot be read", "admin", 500).tnBefore(guAll(pvClusters, guAnswers("GET /nodes/pve1/qemu/100/config", PVERefusal{500, "no"}))),
 		get("as a visitor", "", 401).tnBefore(pvClusters),
 		get("without the permission", "nobody", 403),
@@ -285,7 +285,7 @@ func pvMoveOptions() []Step {
 		get("with a token", "", 401).tnWith("writer"),
 		get("without another datacenter", "admin", 200).tnBefore(tnSQL(`UPDATE vdcs SET enabled = false WHERE id = 'v-two'`)),
 		get("with a datacenter that is off", "acme", 404).tnBefore(tnSQL(`UPDATE vdcs SET enabled = false WHERE id = 'v-acme'`)),
-		get("while Proxmox is down", "admin", 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		get("while Proxmox is down", "admin", 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		tnLost("without a database", "admin", pvMovePath).tnBefore(guHealthy).tnBut("body.error", tnHidden),
 	)
 }
@@ -336,14 +336,14 @@ func pvMoveEnds() []Step {
 	}
 	locked := pvLeaver("lock", "migrate")
 	return append(guStage("acme"),
-		pvMoveStep("the copy leaves the source", "admin", 202).tnBefore(pvMoveReady(pvStays(locked), pvPatient(500*time.Millisecond))).tnBut("proxmox", pvSure),
-		do("the source has no lock", pvStays(pvLeaver())).tnBut("proxmox", pvSure),
+		pvMoveStep("the copy leaves the source", "admin", 202).tnBefore(pvMoveReady(pvStays(locked), pvPatient(500*time.Millisecond))).tnBut(onlyReads, pvSure),
+		do("the source has no lock", pvStays(pvLeaver())).tnBut(onlyReads, pvSure),
 		do("the source stays locked", pvStays(locked), func(_ testing.TB, s *Side) {
 			s.SSH.ReplyWith(func(string) SSHReply { return SSHReply{Error: "no such lock", Code: 1} })
 			delete(s.SSH.answers, "qm unlock 100")
 		}),
-		do("the source cannot be deleted", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{500, "VM is running"})).tnBut("proxmox", pvSure),
-		do("the source is deleted meanwhile", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{404, "not found"})).tnBut("proxmox", pvSure),
+		do("the source cannot be deleted", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{500, "VM is running"})).tnBut(onlyReads, pvSure),
+		do("the source is deleted meanwhile", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{404, "not found"})).tnBut(onlyReads, pvSure),
 		do("the source cannot be read", pvStays(PVERefusal{500, "no quorum"})),
 		do("the copy fails", pvStays(pvLeaver(), "GET /nodes/pve1/tasks/"+pvCopy+"/log", list{obj{"n": 1, "t": "aborted"}})),
 		do("the copy fails at once", guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "storage 'gold2' is not available on node 'pve2'"})),
@@ -404,7 +404,7 @@ func pvMoveBlocked() []Step {
 		pvMoveStep("with little", "acme-else", 403),
 		pvMoveStep("as another tenant", "other", 404),
 		pvMoveStep("with a token", "", 401).tnWith("writer"),
-		do("while Proxmox is down", 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		do("while Proxmox is down", 500).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		do("without a database", 0).tnBefore(guHealthy).pvLost().tnBut("body.error", tnHidden),
 	)
 }
@@ -490,21 +490,21 @@ var pvCaptured = obj{"capture": obj{"ha": obj{"sid": "vm:100", "state": "started
 func pvAcross() []Step {
 	do := func(name string, more ...any) Step { return pvAcrossStep(name, "admin", 200, more...) }
 	return append(guStage("elsewhere"),
-		do("copy a guest").tnBefore(pvMoveReady(pvStays(pvLeaver("lock", "migrate")), pvFreely, pvPatient(500*time.Millisecond))).tnBut("proxmox", pvReadOnce),
-		do("move a guest", "delete", true, "targetVmid", "500", "bwlimit", 1000, "online", false).tnBefore(pvAgain(pvStays(pvLeaver("lock", "migrate")), pvFreely, pvAt2("GET /nodes/pve2/qemu/500/config", obj{"smbios1": pvBoard}))).tnBut("proxmox", pvReadOnce+" "+pvSure),
-		do("move a guest of a datacenter", "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()))).tnBut("proxmox", pvReadOnce+" "+pvSure),
-		do("copy a guest of a datacenter").tnBefore(pvAgain(pvStays(pvLeaver()))).tnBut("proxmox", pvReadOnce),
-		do("move a guest of a datacenter elsewhere", "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()), tnSQL(`UPDATE vdcs SET enabled = false WHERE id = 'v-two'`))).tnBut("proxmox", pvReadOnce+" "+pvSure),
+		do("copy a guest").tnBefore(pvMoveReady(pvStays(pvLeaver("lock", "migrate")), pvFreely, pvPatient(500*time.Millisecond))).tnBut(onlyReads, pvReadOnce),
+		do("move a guest", "delete", true, "targetVmid", "500", "bwlimit", 1000, "online", false).tnBefore(pvAgain(pvStays(pvLeaver("lock", "migrate")), pvFreely, pvAt2("GET /nodes/pve2/qemu/500/config", obj{"smbios1": pvBoard}))).tnBut(onlyReads, pvReadOnce+" "+pvSure),
+		do("move a guest of a datacenter", "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()))).tnBut(onlyReads, pvReadOnce+" "+pvSure),
+		do("copy a guest of a datacenter").tnBefore(pvAgain(pvStays(pvLeaver()))).tnBut(onlyReads, pvReadOnce),
+		do("move a guest of a datacenter elsewhere", "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()), tnSQL(`UPDATE vdcs SET enabled = false WHERE id = 'v-two'`))).tnBut(onlyReads, pvReadOnce+" "+pvSure),
 		guPost("copy a container", "admin", pvAcrossCT, pvTo(), 200).tnBefore(pvAgain(pvFreely, pvBox(obj{"hostname": "dns", "lock": "migrate"}), tnSQL(`UPDATE vdcs SET enabled = true WHERE id = 'v-two'`))),
-		guPost("move a container", "admin", pvAcrossCT, pvTo("delete", true, "targetVmid", ""), 200).tnBefore(pvAgain(pvFreely, pvBox(obj{"hostname": "dns"}), pvAt2("GET /nodes/pve2/lxc/200/config", obj{"hostname": "dns"}))).tnBut("proxmox", pvSure),
+		guPost("move a container", "admin", pvAcrossCT, pvTo("delete", true, "targetVmid", ""), 200).tnBefore(pvAgain(pvFreely, pvBox(obj{"hostname": "dns"}), pvAt2("GET /nodes/pve2/lxc/200/config", obj{"hostname": "dns"}))).tnBut(onlyReads, pvSure),
 		guPost("move a container of a datacenter", "admin", pvAcrossCT, pvTo(), 409).tnBefore(pvAgain(pvBox(nil))),
-		do("restore what was cleared", "restore", pvCaptured).tnBefore(pvAgain(pvStays(pvLeaver()), pvFreely, pvAt2("GET /cluster/ha/groups", list{obj{"group": "g"}}, "POST /cluster/ha/resources", nil, "GET /cluster/replication", list{obj{"id": "100-0", "guest": 100}, obj{"id": "100-2", "guest": 100}}, "POST /cluster/replication", nil))).tnBut("proxmox", pvReadOnce),
-		do("restore what is refused, with deletion", "restore", pvCaptured, "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()), pvFreely, pvAt2("GET /cluster/ha/groups", list{}, "POST /cluster/ha/resources", PVERefusal{500, "no"}, "GET /cluster/replication", list{}, "POST /cluster/replication", nil))).tnBut("proxmox", pvReadOnce),
-		do("put back what was cleared", "restore", pvCaptured).tnBefore(pvAgain(pvFreely, guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"}, "GET /cluster/ha/groups", PVERefusal{500, "ha groups have been migrated to rules"}, "POST /cluster/ha/resources", nil, "POST /cluster/replication", PVERefusal{500, "no"}))).tnBut("proxmox", pvReadOnce),
-		do("leave what was cleared", "restore", obj{"capture": obj{"ha": nil, "replication": list{}, "snapshotsDeleted": list{}}, "rollbackOnFailure": false}).tnBefore(pvAgain(pvFreely, guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"}))).tnBut("proxmox", pvReadOnce),
-		do("restore something malformed", "restore", obj{"capture": obj{"ha": obj{"sid": 5}, "replication": list{}, "snapshotsDeleted": list{}}}).tnBefore(pvAgain(pvFreely, guAnswers("GET /cluster/replication", list{obj{"id": "100-0", "guest": 100, "target": "pve2"}}))).tnBut("proxmox", pvReadOnce),
+		do("restore what was cleared", "restore", pvCaptured).tnBefore(pvAgain(pvStays(pvLeaver()), pvFreely, pvAt2("GET /cluster/ha/groups", list{obj{"group": "g"}}, "POST /cluster/ha/resources", nil, "GET /cluster/replication", list{obj{"id": "100-0", "guest": 100}, obj{"id": "100-2", "guest": 100}}, "POST /cluster/replication", nil))).tnBut(onlyReads, pvReadOnce),
+		do("restore what is refused, with deletion", "restore", pvCaptured, "delete", true).tnBefore(pvAgain(pvStays(pvLeaver()), pvFreely, pvAt2("GET /cluster/ha/groups", list{}, "POST /cluster/ha/resources", PVERefusal{500, "no"}, "GET /cluster/replication", list{}, "POST /cluster/replication", nil))).tnBut(onlyReads, pvReadOnce),
+		do("put back what was cleared", "restore", pvCaptured).tnBefore(pvAgain(pvFreely, guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"}, "GET /cluster/ha/groups", PVERefusal{500, "ha groups have been migrated to rules"}, "POST /cluster/ha/resources", nil, "POST /cluster/replication", PVERefusal{500, "no"}))).tnBut(onlyReads, pvReadOnce),
+		do("leave what was cleared", "restore", obj{"capture": obj{"ha": nil, "replication": list{}, "snapshotsDeleted": list{}}, "rollbackOnFailure": false}).tnBefore(pvAgain(pvFreely, guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"}))).tnBut(onlyReads, pvReadOnce),
+		do("restore something malformed", "restore", obj{"capture": obj{"ha": obj{"sid": 5}, "replication": list{}, "snapshotsDeleted": list{}}}).tnBefore(pvAgain(pvFreely, guAnswers("GET /cluster/replication", list{obj{"id": "100-0", "guest": 100, "target": "pve2"}}))).tnBut(onlyReads, pvReadOnce),
 		pvAcrossStep("copy with a grant on the guest and the target", "elsewhere", 200).tnBefore(pvAgain(pvFreely, pvStays(pvLeaver()), pvProviderGrant("vm", "{{conn}}:pve1:qemu:100"),
-			tnSQL(`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g9', 'elsewhere', 'r_all', 'connection', 'c-two', 'default', now())`))).tnBut("proxmox", pvReadOnce),
+			tnSQL(`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g9', 'elsewhere', 'r_all', 'connection', 'c-two', 'default', now())`))).tnBut(onlyReads, pvReadOnce),
 	)
 }
 
@@ -541,22 +541,22 @@ func pvAcrossEnds() []Step {
 	}
 	shared := guAnswers("GET /nodes/pve1/storage", list{obj{"storage": "gold", "shared": 1, "content": "images"}}, "GET /nodes/pve1/storage/gold/content", list{obj{"volid": "gold:vm-100-disk-1", "content": "images", "vmid": 100}, obj{"volid": "gold:vm-100-disk-77", "content": "images", "vmid": 100}})
 	return append(guStage(),
-		pvAcrossStep("the task deletes the source", "admin", 200, "delete", true).tnBefore(pvMoveReady(pvFreely, pvEdges, noSSH, leaves("free", false), pvPatient(500*time.Millisecond))).tnBut("proxmox", pvReadOnce),
+		pvAcrossStep("the task deletes the source", "admin", 200, "delete", true).tnBefore(pvMoveReady(pvFreely, pvEdges, noSSH, leaves("free", false), pvPatient(500*time.Millisecond))).tnBut(onlyReads, pvReadOnce),
 		do("the task deletes a source of a datacenter", noSSH, leaves("apps", false), pvEdges).tnBut("body.details.targetVdc", pvEarly, "database", pvEarly, "proxmox", pvEarly),
-		do("the number is in use again", noSSH, leaves("free", true)).tnBut("proxmox", pvReadOnce),
-		do("the leftovers cannot be removed", noSSH, leaves("free", false), guAnswers("PUT /pools/free", PVERefusal{500, "no"}, "GET /access/acl", PVERefusal{500, "no"}, "GET /nodes/pve1/qemu/100/firewall/rules", PVERefusal{500, "no"}, "GET /cluster/backup", PVERefusal{500, "no"})).tnBut("proxmox", pvReadOnce),
-		do("the task cannot delete the source", noSSH, pvStays(pvLeaver("lock", "migrate"))).tnBut("proxmox", pvReadOnce),
-		do("the source goes away with SSH", tnSQL(`UPDATE "Connection" SET "sshEnabled" = true`), leaves("free", false)).tnBut("proxmox", pvReadOnce),
-		do("the source has disks that may be of another", pvStays(pvLeaver()), shared, pvAt2("GET /cluster/resources", list{guGuest("qemu", 100, "pve2", "", "")})).tnBut("proxmox", pvReadOnce+" "+pvSure),
-		do("the source has disks that nobody else has", pvStays(pvLeaver()), shared, pvAt2("GET /cluster/resources", list{})).tnBut("proxmox", pvReadOnce+" "+pvSure),
+		do("the number is in use again", noSSH, leaves("free", true)).tnBut(onlyReads, pvReadOnce),
+		do("the leftovers cannot be removed", noSSH, leaves("free", false), guAnswers("PUT /pools/free", PVERefusal{500, "no"}, "GET /access/acl", PVERefusal{500, "no"}, "GET /nodes/pve1/qemu/100/firewall/rules", PVERefusal{500, "no"}, "GET /cluster/backup", PVERefusal{500, "no"})).tnBut(onlyReads, pvReadOnce),
+		do("the task cannot delete the source", noSSH, pvStays(pvLeaver("lock", "migrate"))).tnBut(onlyReads, pvReadOnce),
+		do("the source goes away with SSH", tnSQL(`UPDATE "Connection" SET "sshEnabled" = true`), leaves("free", false)).tnBut(onlyReads, pvReadOnce),
+		do("the source has disks that may be of another", pvStays(pvLeaver()), shared, pvAt2("GET /cluster/resources", list{guGuest("qemu", 100, "pve2", "", "")})).tnBut(onlyReads, pvReadOnce+" "+pvSure),
+		do("the source has disks that nobody else has", pvStays(pvLeaver()), shared, pvAt2("GET /cluster/resources", list{})).tnBut(onlyReads, pvReadOnce+" "+pvSure),
 		do("the source stays locked", pvStays(pvLeaver("lock", "migrate")), func(_ testing.TB, s *Side) {
 			s.SSH.ReplyWith(func(string) SSHReply { return SSHReply{Error: "no", Code: 1} })
 			delete(s.SSH.answers, "qm unlock 100")
-		}).tnBut("proxmox", pvReadOnce),
-		do("the source cannot be deleted", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{500, "no"})).tnBut("proxmox", pvReadOnce+" "+pvSure),
-		do("the copy fails", guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"})).tnBut("proxmox", pvReadOnce),
-		do("the copy of a datacenter fails", guAnswers("GET /cluster/resources", list{guGuest("qemu", 100, "pve1", "apps", "")}, "GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"})).tnBut("database.vdc_moves.added.0.bridge_map", pvEarly, "database.vdc_moves.added.0.storage_map", pvEarly, "proxmox", pvReadOnce),
-		pvAcrossStep("the answer is lost", "admin", 500).tnBefore(pvAgain(pvFreely, pvLostCopy(nil))).tnBut("status", pvLookedUp, "body", pvLookedUp, "database", pvLookedUp, "proxmox", pvLookedUp),
+		}).tnBut(onlyReads, pvReadOnce),
+		do("the source cannot be deleted", pvStays(pvLeaver(), "DELETE /nodes/pve1/qemu/100", PVERefusal{500, "no"})).tnBut(onlyReads, pvReadOnce+" "+pvSure),
+		do("the copy fails", guAnswers("GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"})).tnBut(onlyReads, pvReadOnce),
+		do("the copy of a datacenter fails", guAnswers("GET /cluster/resources", list{guGuest("qemu", 100, "pve1", "apps", "")}, "GET /nodes/pve1/tasks/"+pvCopy+"/status", obj{"status": "stopped", "exitstatus": "aborted"})).tnBut("database.vdc_moves.added.0.bridge_map", pvEarly, "database.vdc_moves.added.0.storage_map", pvEarly, onlyReads, pvReadOnce),
+		pvAcrossStep("the answer is lost", "admin", 500).tnBefore(pvAgain(pvFreely, pvLostCopy(nil))).tnBut("status", pvLookedUp, "body", pvLookedUp, "database", pvLookedUp, onlyReads, pvLookedUp),
 		do("Proxmox starts no task", guAnswers("POST /nodes/pve1/qemu/100/remote_migrate", nil)),
 	)
 }
@@ -598,11 +598,11 @@ func pvAcrossFails() []Step {
 		do("with a token that reads", 403).tnWith("reader"),
 		do("with a token for one connection", 403).tnWith("narrow"),
 		do("delete with a token that may not", 403, "delete", true).tnWith("mover").tnBefore(tnTokens("mover: vms:migrate")),
-		do("with a token", 200).tnWith("mover").tnBefore(guAll(pvClusters, pvFreely, pvStays(pvLeaver()), pvPatient(500*time.Millisecond))).tnBut("proxmox", pvReadOnce),
+		do("with a token", 200).tnWith("mover").tnBefore(guAll(pvClusters, pvFreely, pvStays(pvLeaver()), pvPatient(500*time.Millisecond))).tnBut(onlyReads, pvReadOnce),
 		pvAcrossStep("to a cluster of the provider", "other", 403).tnBefore(msp),
 		pvAcrossStep("between its own clusters", "other", 200).tnBefore(guAll(pvClusters, pvFreely, pvStays(pvLeaver()), pvPatient(500*time.Millisecond),
-			tnSQL(`WITH mine AS (DELETE FROM provider_connections WHERE connection_id = 'c-two') UPDATE "Connection" SET tenant_id = 'globex' WHERE id = 'c-two'`))).tnBut("proxmox", pvReadOnce),
-		do("while Proxmox is down", 400).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+			tnSQL(`WITH mine AS (DELETE FROM provider_connections WHERE connection_id = 'c-two') UPDATE "Connection" SET tenant_id = 'globex' WHERE id = 'c-two'`))).tnBut(onlyReads, pvReadOnce),
+		do("while Proxmox is down", 400).tnBefore(breakPVE(Down)).tnBut(onlyReads, tnRepeated),
 		do("without a database", 0).tnBefore(guHealthy).pvLost().tnBut("body.error", tnHidden),
 	)
 }
