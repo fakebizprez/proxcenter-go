@@ -151,6 +151,9 @@ func inWords(err error) error {
 	for _, code := range []any{body.Code, body.Error, body.Message} {
 		if text, _ := code.(string); k8sWords[text] != "" {
 			e.Message = k8sWords[text]
+			if more, _ := body.Message.(string); more != "" && more != text { // where in the YAML, for example
+				e.Message += " " + more
+			}
 			break
 		}
 	}

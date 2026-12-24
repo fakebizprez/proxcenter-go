@@ -341,10 +341,100 @@ func (a *App) joining(opened *ui.Signal[*client.Kube], done func()) {
 	})
 }
 
+// kubeView is what the pages of one cluster share.
+type kubeView struct {
+	a         *App
+	id, name  string
+	namespace *ui.Signal[string] // "" is all
+	names     *loaded[string]    // of the namespaces
+	opened    *ui.Signal[client.KubeRef]
+	trail     []client.KubeRef // where Back leads
+	tab       string           // to show first of the next object
+	asking    *ui.Signal[*asked]
+	changed   *ui.Signal[int] // counts what was added, so that lists are read again
+}
+
+// open shows an object.
+func (k *kubeView) open(r client.KubeRef) {
+	r.Cluster = k.id
+	if now := k.opened.Peek(); now.Name != "" {
+		k.trail = append(k.trail, now)
+	}
+	k.opened.Set(r)
+}
+
+func (k *kubeView) back() {
+	var last client.KubeRef
+	if n := len(k.trail); n > 0 {
+		last, k.trail = k.trail[n-1], k.trail[:n-1]
+	}
+	k.opened.Set(last)
+}
+
+// do asks the server for a change and says how it went.
+func (k *kubeView) do(done string, f func(context.Context, *client.Client) error, after func()) {
+	k.a.change(done, f, after)
+}
+
+// places are the namespaces to choose from, after all of them.
+func (k *kubeView) places() []string { return append([]string{""}, k.names.list.Get()...) }
+
+type kubePage struct {
+	title string
+	view  func(*kubeView)
+}
+
+// kubePages are the pages of a cluster, in groups.
+var kubePages = []struct {
+	title string
+	pages []kubePage
+}{
+	{"Objects", []kubePage{
+		{"Workloads", func(k *kubeView) {
+			k.objects("deployment", "statefulset", "daemonset", "job", "cronjob", "replicaset", "hpa")
+		}},
+		{"Pods", func(k *kubeView) { k.objects("pod") }},
+		{"Services and ingress", func(k *kubeView) { k.objects("service", "ingress") }},
+		{"Config", func(k *kubeView) { k.objects("configmap", "secret") }},
+		{"Storage", func(k *kubeView) { k.objects("pvc", "pv", "storageclass") }},
+		{"Nodes", func(k *kubeView) { k.objects("node") }},
+		{"Events", (*kubeView).happened},
+	}},
+}
+
 // kube shows one cluster.
-func (a *App) kube(k kubeRef, back func()) {
-	ui.Row().Style(bar).Children(func() {
-		ui.Button("Back").OnClick(back)
-		ui.Text(k.name).Style(title, single)
+func (a *App) kube(at kubeRef, back func()) {
+	k := &kubeView{a: a, id: at.id, name: at.name, namespace: ui.NewSignal(""), opened: ui.NewSignal(client.KubeRef{}), asking: ui.NewSignal[*asked](nil), changed: ui.NewSignal(0)}
+	k.names = load(a, 0, func(ctx context.Context, c *client.Client) ([]string, error) { return c.Namespaces(ctx, at.id) })
+	group, writing := ui.NewSignal(0), ui.NewSignal(false)
+	tabs := make([]*ui.Signal[int], len(kubePages))
+	titles := make([]string, len(kubePages))
+	for i, g := range kubePages {
+		tabs[i], titles[i] = ui.NewSignal(0), g.title
+	}
+	ui.DynamicOn(k.opened.Get, func(r client.KubeRef) {
+		if r.Name != "" {
+			k.object(r)
+			return
+		}
+		ui.Row().Style(bar).Children(func() {
+			ui.Button("Back").OnClick(back)
+			ui.Text(at.name).Style(title, single, push)
+			ui.SelectNamed(k.namespace, k.places, func(name string) string { return cmp.Or(name, "All namespaces") }).Label("Namespace").Style(s.MaxWidth(240))
+			ui.Button("Add from YAML").OnClick(func() { writing.Set(true) })
+		})
+		if len(titles) > 1 {
+			ui.Row().Style(s.Padding(0, 12, 4)).Children(func() { ui.Segmented(group, titles...) })
+		}
+		ui.DynamicOn(group.Get, func(g int) {
+			names, views := make([]string, len(kubePages[g].pages)), make([]func(), len(kubePages[g].pages))
+			for i, p := range kubePages[g].pages {
+				names[i], views[i] = p.title, func() { p.view(k) }
+			}
+			ui.Tabs(tabs[g], names...).Style(s.Padding(0, 12))
+			ui.TabPanels(tabs[g], views...).Style(s.Grow(1), s.Align(s.Stretch))
+		})
 	})
+	k.importing(writing)
+	k.containers()
 }
