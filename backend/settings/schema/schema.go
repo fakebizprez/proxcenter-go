@@ -8,6 +8,7 @@ package schema
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -257,6 +258,15 @@ func (t Type) Pattern(pattern string, ok func(string) bool, message string) Type
 	})
 }
 
+// Check needs text that ok accepts, and shows message for other text.
+func (t Type) Check(format, message string, ok func(string) bool) Type {
+	return t.then(func(r *result) {
+		if !ok(r.value.(string)) {
+			r.add(false, Issue{"code": "invalid_format", "format": format, "message": message})
+		}
+	})
+}
+
 // Refine needs a value that ok accepts. Without a path, the message is about
 // the value itself, which can be nil for a field that is not there.
 func (t Type) Refine(ok func(any) bool, message string, path ...any) Type {
@@ -318,6 +328,22 @@ func (t Type) Nullable() Type {
 			return result{value: v}
 		}
 		return t.check(v)
+	}}
+}
+
+// OrEmpty accepts empty text as well. Zod makes a union of it, which has a
+// message of its own for a value of the wrong type.
+func (t Type) OrEmpty() Type {
+	return Type{check: func(v any) result {
+		if v == "" {
+			return result{value: v}
+		}
+		if _, ok := v.(string); ok {
+			return t.check(v)
+		}
+		r := result{value: v}
+		r.add(true, Issue{"code": "invalid_union", "message": "Invalid input"})
+		return r
 	}}
 }
 
@@ -401,6 +427,48 @@ func Object(fields ...Field) Type {
 		}
 		return r
 	}}
+}
+
+// Map accepts an object with any keys. key and value say what each looks like.
+func Map(key, value Type) Type {
+	return Type{check: func(v any) result {
+		in, ok := v.(map[string]any)
+		if !ok {
+			return wrongType("record", v)
+		}
+		out := map[string]any{}
+		r := result{value: out}
+		for _, name := range slices.Sorted(maps.Keys(in)) {
+			if len(key.check(name).problems) > 0 {
+				r.add(false, Issue{"code": "invalid_key", "origin": "record", "message": "Invalid key in record", "path": []any{name}})
+				continue
+			}
+			out[name] = r.take(value, name, in[name])
+		}
+		return r
+	}}
+}
+
+// Flat is the form some routes answer with: the messages about the whole value,
+// and those about each of its fields.
+type Flat struct {
+	Form   []string            `json:"formErrors"`
+	Fields map[string][]string `json:"fieldErrors"`
+}
+
+// Flatten returns the flat form of issues.
+func Flatten(issues []Issue) Flat {
+	flat := Flat{[]string{}, map[string][]string{}}
+	for _, i := range issues {
+		message := i["message"].(string)
+		if path := i["path"].([]any); len(path) == 0 {
+			flat.Form = append(flat.Form, message)
+		} else {
+			field := fmt.Sprint(path[0])
+			flat.Fields[field] = append(flat.Fields[field], message)
+		}
+	}
+	return flat
 }
 
 // IsSpace reports whether JavaScript's trim removes a character.

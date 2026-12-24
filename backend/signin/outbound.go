@@ -378,3 +378,14 @@ func certificateProblem(err error) string {
 	}
 	return ""
 }
+
+// EnvironmentProxy returns the proxy of the environment, for the Proxy field of
+// an http.Transport.
+func EnvironmentProxy(getenv func(string) string) func(*http.Request) (*url.URL, error) {
+	return func(r *http.Request) (*url.URL, error) {
+		if route := proxyFor(proxySettings{}, r.URL, getenv); route != nil {
+			return route.url, nil
+		}
+		return nil, nil
+	}
+}
