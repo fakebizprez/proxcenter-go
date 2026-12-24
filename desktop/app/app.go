@@ -331,6 +331,14 @@ func (a *App) leave(why string) {
 	a.save(nil)
 	a.problem.Set(why)
 	a.stage.Set(SignIn)
+	// The ways to sign in may have changed since the app connected.
+	c := a.client
+	var options client.Options
+	a.work(func(ctx context.Context) (err error) { options, err = c.Options(ctx); return err }, func(err error) {
+		if err == nil && a.client == c {
+			a.options.Set(options)
+		}
+	})
 }
 
 func (a *App) signOut() {

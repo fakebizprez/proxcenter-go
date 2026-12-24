@@ -5,8 +5,6 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import MappingOrderButtons from './MappingOrderButtons'
-import { LdapTestChecks, LdapUserLookupDiagnostic } from './LdapDiagnostics'
-import type { LdapTestCheck } from './LdapDiagnostics'
 import { moveMappingRow } from '@/lib/settings/mappingOrder'
 
 import {
@@ -64,7 +62,6 @@ interface RbacRole {
 interface LdapTestResult {
   success: boolean
   message: string
-  checks?: LdapTestCheck[]
 }
 
 /**
@@ -224,13 +221,10 @@ export default function LdapConfigTab() {
 
       const data = await res.json()
 
-      // With `checks` (orchestrator >= roadmap#38) the list says what was and
-      // was not verified; the summary line then stays short and localized.
-      const checks = Array.isArray(data.checks) ? data.checks : []
       if (res.ok && data.success) {
-        setTestResult({ success: true, message: checks.length ? t('ldap.checks.successSummary') : (data.message || t('ldap.testSuccess')), checks })
+        setTestResult({ success: true, message: data.message || t('ldap.testSuccess') })
       } else {
-        setTestResult({ success: false, message: data.error || data.message || t('ldap.testFailed'), checks })
+        setTestResult({ success: false, message: data.error || data.message || t('ldap.testFailed') })
       }
     } catch (e) {
       setTestResult({ success: false, message: t('ldap.connectionError') })
@@ -270,7 +264,6 @@ export default function LdapConfigTab() {
           data-testid='ldap-test-result'
         >
           {testResult.message}
-          <LdapTestChecks checks={testResult.checks} />
         </Alert>
       )}
 
@@ -612,18 +605,6 @@ export default function LdapConfigTab() {
           )}
         </CardContent>
       </Card>
-
-      {/* Diagnostic de recherche d'utilisateur (roadmap#38), en lecture seule */}
-      <LdapUserLookupDiagnostic
-        config={config}
-        groupMappings={groupMappings}
-        disabled={!config.enabled}
-        roleLabel={roleId => {
-          const role = availableRoles.find(r => r.id === roleId)
-          if (!role) return roleId
-          return role.is_system ? t(`rbac.roles.${role.id}`) : role.name
-        }}
-      />
 
       {/* Aide Active Directory */}
       <Card variant='outlined' sx={{ bgcolor: 'action.hover' }}>

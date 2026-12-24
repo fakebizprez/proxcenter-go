@@ -68,6 +68,7 @@ var native = []page{
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
 	{in: setup, id: "users", title: "Users", view: (*App).users},
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
+	{in: setup, id: "signin", title: "Sign-in", view: (*App).signingIn},
 	{in: setup, id: "programs", title: "Programs", view: (*App).programs},
 	{in: setup, id: "server", title: "Server", view: (*App).server},
 }

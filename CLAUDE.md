@@ -36,7 +36,7 @@ Go packages so far:
 - `backend/session`: reads the session cookie Node issues and checks the row behind it
 - `backend/database`: opens `DATABASE_URL` the way Node does
 - `backend/favorites`: the first ported route, and the shortest example
-- `backend/signin`: sign-in, single sign-on, second factor, first-run setup and own sessions
+- `backend/signin`: sign-in, single sign-on, the LDAP directory (see `docs/ldap.md`), second factor, first-run setup and own sessions. `signin/ldaptest` is a directory for tests
 - `backend/rbac`: roles and assignments. Call `rbac.Check`, `rbac.Reachable` or `rbac.Untouchable` when a route gives a role or acts on a user
 - `backend/users`, `backend/serviceaccounts`, `backend/encryption`, `backend/auditlog`, `backend/kubectl`: identity routes
 - `backend/settings` (with `schema`), `backend/branding`, `backend/broadcast`, `backend/syslog`, `backend/platform`: settings routes

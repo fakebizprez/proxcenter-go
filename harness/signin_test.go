@@ -237,12 +237,14 @@ func signinPassword() []Step {
 		header(try("from another site", "old", password, 200), "Origin", "https://evil.example"),
 		auth("LDAP is not set up", who, "/callback/ldap", 401, "username", "ann", "password", "x"),
 		auth("LDAP without a password", who, "/callback/ldap", 401, "username", "ann"),
-		after(auth("LDAP without the orchestrator", who, "/callback/ldap", 401, "username", "Ann", "password", "x"), query(`INSERT INTO ldap_config (id, enabled, url, base_dn, created_at, updated_at) VALUES ('default', true, 'ldap://127.0.0.1:1', 'dc=example', `+utc+`, `+utc+`)`)),
+		intended(after(auth("LDAP without the orchestrator", who, "/callback/ldap", 401, "username", "Ann", "password", "x"), query(`INSERT INTO ldap_config (id, enabled, url, base_dn, created_at, updated_at) VALUES ('default', true, 'ldap://127.0.0.1:1', 'dc=example', `+utc+`, `+utc+`)`)), map[string]string{"body.url": siDirectory, "database.audit_logs": siDirectory}),
 		with(intended(try("the database is lost", "old", password, 500), crashed), func(s *Step) { s.NoDatabase = true }),
 		with(intended(auth("LDAP with the database lost", who, "/callback/ldap", 500, "username", "ann", "password", "x"), crashed), func(s *Step) { s.NoDatabase = true }),
 		try("the database is back", "old", password, 200),
 	}
 }
+
+const siDirectory = "Go asks the directory itself. Here it does not answer: the user reads the usual words, and the audit log has the reason. See docs/ldap.md."
 
 func signinLockout() []Step {
 	const who = "guest"

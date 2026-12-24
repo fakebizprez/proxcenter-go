@@ -140,11 +140,13 @@ func (a *App) askSignIn() {
 		ui.Button(func() string { return "Sign in with " + a.options.Get().SSOName }).Disabled(a.busy).OnClick(a.signInWith)
 	})
 	a.said()
-	if a.options.Peek().Local {
-		a.ask("Sign in", a.signIn, a.other)
-	} else {
-		ui.Row().Style(buttons).Children(a.other)
-	}
+	ui.DynamicOn(func() bool { return a.options.Get().Local }, func(local bool) {
+		if local {
+			a.ask("Sign in", a.signIn, a.other)
+		} else {
+			ui.Row().Style(buttons).Children(a.other)
+		}
+	})
 }
 
 func (a *App) askEnroll() {
