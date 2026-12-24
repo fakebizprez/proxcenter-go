@@ -1,0 +1,82 @@
+package configbackup
+
+import "slices"
+
+// table is one that an operator would have to fill by hand after losing the
+// database. History, sessions, licenses, the identity of the installation and
+// known SSH host keys are left out.
+type table struct {
+	name string
+	// exported limits the rows in a file, and those a restore deletes.
+	exported string
+	// imported limits the rows of a file, for a table that points at one that is
+	// not in it.
+	imported string
+	// kept are rows a restore changes instead of deleting them.
+	kept string
+	// after names tables this one needs without a foreign key, because of a
+	// trigger.
+	after []string
+}
+
+type section struct {
+	key    string
+	tables []table
+}
+
+func plain(names ...string) (out []table) {
+	for _, name := range names {
+		out = append(out, table{name: name})
+	}
+	return out
+}
+
+var knownPermission = "permission_id IN (SELECT id FROM rbac_permissions)"
+
+// sections must hold the same tables as config-backup/tables.ts of Node.
+var sections = []section{
+	{"connections", append(append([]table{{name: "Connection", after: []string{"tenants"}}},
+		plain("ManagedHost", "provider_connections", "sdn_vlan_zones", "sdn_evpn_zones", "sdn_evpn_zone_members", "storage_policies", "datacenters", "connection_green_config", "node_green_config")...),
+		table{name: "license_mappings", imported: "license_id IN (SELECT id FROM licenses)"})},
+	{"tenants", append(append([]table{{name: "tenants", kept: "id = 'default'"}}, // a trigger forbids to delete the provider
+		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations")...),
+		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"})},
+	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
+		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
+		plain("api_tokens", "ldap_config", "oidc_config", "security_policies"))},
+	{"catalog", plain("custom_images", "blueprints", "catalog_grants")},
+	{"monitoring", plain("alert_rules", "alert_rule_owners", "alert_silences", "event_rules", "notification_channels", "report_schedules", "compliance_profiles", "compliance_profile_checks", "compliance_risk_acceptances", "broadcast_messages", "sla_policies", "sla_maintenance_windows")},
+	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents")},
+	{"general", append([]table{{name: "settings", exported: "key NOT IN ('syslog_orchestrator_cursor', 'templates.catalog.status', 'templates.catalog.builds')"}},
+		plain("uploaded_assets", "tls_certificates", "DashboardLayout", "user_preferences", "favorites")...)},
+}
+
+// tables returns the tables of all sections.
+func tables() (out []table) {
+	for _, s := range sections {
+		out = append(out, s.tables...)
+	}
+	return out
+}
+
+// ordered puts every table after those it points at, and otherwise keeps the
+// order.
+func ordered(names []string, parents map[string][]string) []string {
+	var out []string
+	seen := map[string]bool{}
+	var visit func(string)
+	visit = func(name string) {
+		if seen[name] || !slices.Contains(names, name) {
+			return
+		}
+		seen[name] = true
+		for _, p := range parents[name] {
+			visit(p)
+		}
+		out = append(out, name)
+	}
+	for _, name := range names {
+		visit(name)
+	}
+	return out
+}
