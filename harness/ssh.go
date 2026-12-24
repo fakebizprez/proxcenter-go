@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"slices"
 	"sync"
 	"testing"
 
@@ -25,6 +26,7 @@ type SSH struct {
 	answers  map[string]string
 	reply    func(command string) SSHReply
 	commands []string
+	anyOrder bool
 }
 
 func newSSH(t testing.TB) *SSH {
@@ -72,6 +74,14 @@ func (s *SSH) ReplyWith(reply func(command string) SSHReply) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reply = reply
+}
+
+// AnyOrder says that commands are sent at the same time, so that only which
+// ones are sent is compared, as it is for calls to Proxmox.
+func (s *SSH) AnyOrder(yes bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.anyOrder = yes
 }
 
 // Answer sets the output of a command.
@@ -138,5 +148,8 @@ func (s *SSH) take() []string {
 	defer s.mu.Unlock()
 	commands := s.commands
 	s.commands = nil
+	if s.anyOrder {
+		slices.Sort(commands)
+	}
 	return commands
 }
