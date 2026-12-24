@@ -54,7 +54,7 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 	}
 	for _, c := range []struct{ sql, value string }{{"timestamp >= $%d", f.Start}, {"timestamp <= $%d", f.End}} {
 		if c.value != "" {
-			at, err := parseDate(c.value)
+			at, err := ParseDate(c.value)
 			if err != nil {
 				return page, err
 			}
@@ -152,9 +152,9 @@ func (l *Log) nameTokens(ctx context.Context, rows []Row) error {
 	return nil
 }
 
-// parseDate reads the ISO forms that JavaScript's Date reads: a date alone is
+// ParseDate reads the ISO forms that JavaScript's Date reads: a date alone is
 // UTC, and a time without a zone is local.
-func parseDate(s string) (time.Time, error) {
+func ParseDate(s string) (time.Time, error) {
 	for _, layout := range []string{
 		time.RFC3339, "2006-01-02T15:04Z07:00", "2006-01-02", "2006-01", "2006", "2006-01-02T15:04:05", "2006-01-02T15:04",
 	} {

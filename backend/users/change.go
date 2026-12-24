@@ -240,7 +240,7 @@ func checkRole(c *api.Call, tx pgx.Tx, user string, self, provider bool, e *edit
 		tenants = []string{authz.DefaultTenant}
 	}
 	for _, t := range tenants {
-		if _, err := rbac.Check(c, tx, rbac.Grant{Role: e.role, Tenant: t, User: user, Scope: authz.Scope{Type: authz.ScopeInherit}}); err != nil {
+		if err := rbac.Check(c, tx, rbac.Grant{Role: e.role, Tenant: t, User: user, Scope: authz.Scope{Type: authz.ScopeInherit}}); err != nil {
 			return err
 		}
 	}

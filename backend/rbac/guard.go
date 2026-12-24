@@ -179,49 +179,57 @@ type Grant struct {
 //     Node has no such rule, so there an administrator of users can give any
 //     role that is not protected.
 //
-// It returns the name of the role. It does not check that the caller may grant
-// roles at all, or in that tenant.
-func Check(c *api.Call, db DB, g Grant) (name string, err error) {
+// It does not check that the caller may grant roles at all, or in that tenant.
+func Check(c *api.Call, db DB, g Grant) error {
+	r, err := checkRole(c, db, g)
+	if err != nil {
+		return err
+	}
+	return holdsAll(c, db, r.permissions, authz.RoleScopes(g.Scope, r.defaults))
+}
+
+// checkRole has the rules that do not need the scope.
+func checkRole(c *api.Call, db DB, g Grant) (*role, error) {
 	ctx := c.Context()
 	protected := slices.Contains(authz.ProtectedRoles, g.Role)
 	if g.Tenant != authz.DefaultTenant && (protected || slices.Contains(providerRoles, g.Role)) {
-		return "", api.Refuse(http.StatusBadRequest, "This role can only be assigned in the provider tenant (default)")
+		return nil, api.Refuse(http.StatusBadRequest, "This role can only be assigned in the provider tenant (default)")
 	}
 	if g.Role == authz.SuperAdminRole {
 		var account bool
 		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND service_account)`, g.User).Scan(&account); err != nil {
-			return "", fmt.Errorf("look for a service account: %w", err)
+			return nil, fmt.Errorf("look for a service account: %w", err)
 		}
 		if account {
-			return "", api.Refuse(http.StatusBadRequest, "A service account cannot be a super admin")
+			return nil, api.Refuse(http.StatusBadRequest, "A service account cannot be a super admin")
 		}
 	}
 	super, err := Super(c)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if !super {
 		if protected {
-			return "", errNoRole
+			return nil, errNoRole
 		}
 		if err := Untouchable(c, db, g.User); err != nil {
-			return "", err
+			return nil, err
 		}
 	}
 	r, err := loadRole(ctx, db, g.Role)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if r != nil && r.is("service_desk") && super {
-		return "", api.Refuse(http.StatusBadRequest, "A service desk role is assigned from the service desk assignments, not per tenant")
+		return nil, api.Refuse(http.StatusBadRequest, "A service desk role is assigned from the service desk assignments, not per tenant")
 	}
 	if r == nil || !r.assignable(g.Tenant) {
-		return "", errNoRole
+		return nil, errNoRole
 	}
 	if !super && r.networkIdentity() {
-		return "", api.Refuse(http.StatusForbidden, "Only a super admin may grant NIC identity permissions")
+		return nil, api.Refuse(http.StatusForbidden, "Only a super admin may grant NIC identity permissions")
 	}
-	return r.name, holdsAll(c, db, r.permissions, authz.RoleScopes(g.Scope, r.defaults))
+	return r, nil
 }
 
 // holdsAll refuses to give permissions that the caller does not hold. A token

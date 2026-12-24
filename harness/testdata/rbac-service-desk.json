@@ -1,0 +1,3710 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"ralf gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"ralf signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"ralf signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ralf@example.test",
+      "enabled": true,
+      "id": "ralf",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Ralf",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ralf@example.test",
+      "enabled": true,
+      "id": "ralf",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Ralf",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "ralf@example.test",
+    "id": "ralf",
+    "name": "Ralf",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"vera gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"vera signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"vera signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vera@example.test",
+      "enabled": true,
+      "id": "vera",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vera",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vera@example.test",
+      "enabled": true,
+      "id": "vera",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vera",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "vera@example.test",
+    "id": "vera",
+    "name": "Vera",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"tom gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"tom signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"tom signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "tom@example.test",
+    "id": "tom",
+    "name": "Tom",
+    "role": "user",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"rory gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rory gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"rory signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "rory@example.test",
+      "user_id": "rory"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"rory signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "rory"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "rory@example.test",
+      "enabled": true,
+      "id": "rory",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Rory",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "rory@example.test",
+      "enabled": true,
+      "id": "rory",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Rory",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rory signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "rory@example.test",
+    "id": "rory",
+    "name": "Rory",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rory reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"boss gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "boss gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"boss signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "boss@example.test",
+      "user_id": "boss"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"boss signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "boss"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "boss signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "boss@example.test",
+    "id": "boss",
+    "name": "Boss",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "boss reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor lists"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer lists"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "tenant administrator lists"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a grant on one connection lists"
+ },
+ {
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list none"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor adds"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "Permission denied: admin.rbac",
+      "id": "<nanoid 1 of \"viewer adds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer adds"
+ },
+ {
+  "body": {
+   "error": "This operation is only available from the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "This operation is only available from the provider tenant",
+      "id": "<nanoid 1 of \"tenant administrator adds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "tenant administrator adds"
+ },
+ {
+  "body": {
+   "error": "user_id and role_id are required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "user_id and role_id are required",
+      "id": "<nanoid 1 of \"add without a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a role"
+ },
+ {
+  "body": {
+   "error": "You cannot change your own roles"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "ralf"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "You cannot change your own roles",
+      "id": "<nanoid 1 of \"add for oneself\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for oneself"
+ },
+ {
+  "body": {
+   "error": "User not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "nobody"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"add for nobody\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "add for nobody"
+ },
+ {
+  "body": {
+   "error": "User not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "boss"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "User not found",
+      "id": "<nanoid 1 of \"add for a protected user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "add for a protected user"
+ },
+ {
+  "body": {
+   "error": "Role not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-tenant",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "Role not found",
+      "id": "<nanoid 1 of \"add a role that is not for the service desk\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "add a role that is not for the service desk"
+ },
+ {
+  "body": {
+   "error": "Only a super admin may grant NIC identity permissions"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-dnic",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "Only a super admin may grant NIC identity permissions",
+      "id": "<nanoid 1 of \"add a network identity role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a network identity role"
+ },
+ {
+  "body": {
+   "error": "tenant_ids must be a list of tenant ids"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "all_tenants": false,
+        "role_id": "r-desk",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "tenant_ids must be a list of tenant ids",
+      "id": "<nanoid 1 of \"add with tenants that are no list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with tenants that are no list"
+ },
+ {
+  "body": {
+   "error": "Select at least one tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "all_tenants": false,
+        "role_id": "r-desk",
+        "tenant_ids": [
+         ""
+        ],
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "Select at least one tenant",
+      "id": "<nanoid 1 of \"add with no tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with no tenant"
+ },
+ {
+  "body": {
+   "error": "The role is not published to: off"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "all_tenants": false,
+        "role_id": "r-desk",
+        "tenant_ids": [
+         "off",
+         "acme"
+        ],
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "The role is not published to: off",
+      "id": "<nanoid 1 of \"add with a tenant the role is not for\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a tenant the role is not for"
+ },
+ {
+  "body": {
+   "error": "Invalid expires_at"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "expires_at": "soon",
+        "role_id": "r-desk",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "Invalid expires_at",
+      "id": "<nanoid 1 of \"add with a bad expiry\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a bad expiry"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": true,
+    "expires_at": null,
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "ralf@example.test",
+    "id": "sda_<nanoid 12 1 of \"add\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-desk",
+     "name": "Desk"
+    },
+    "tenant_ids": [],
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Acme"
+     },
+     {
+      "id": "vapor",
+      "name": "Vapor"
+     }
+    ],
+    "user": {
+     "email": "dora@example.test",
+     "id": "dora",
+     "name": "Dora"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_assigned",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": true,
+       "role_id": "r-desk",
+       "tenant_ids": [],
+       "tenants": [
+        "acme",
+        "vapor"
+       ],
+       "user_id": "dora"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": "dora@example.test → Desk",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": true,
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [],
+      "user_id": "dora"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add\">_acme",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "dora"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add\">_vapor",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "dora"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "dora"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "dora"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "dora"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add"
+ },
+ {
+  "body": {
+   "error": "This user already holds this service desk role"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "role_id": "r-desk",
+        "user_id": "dora"
+       },
+       "route": "/api/v1/rbac/service-desk-assignments"
+      },
+      "error_message": "This user already holds this service desk role",
+      "id": "<nanoid 1 of \"add again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "add again"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": true,
+    "expires_at": null,
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "ralf@example.test",
+    "id": "sda_<nanoid 12 1 of \"add what is not held\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-dstart",
+     "name": "Desk start"
+    },
+    "tenant_ids": [],
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Acme"
+     },
+     {
+      "id": "vapor",
+      "name": "Vapor"
+     }
+    ],
+    "user": {
+     "email": "dirk@example.test",
+     "id": "dirk",
+     "name": "Dirk"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_assigned",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": true,
+       "role_id": "r-dstart",
+       "tenant_ids": [],
+       "tenants": [
+        "acme",
+        "vapor"
+       ],
+       "user_id": "dirk"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add what is not held\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add what is not held\">",
+      "resource_name": "dirk@example.test → Desk start",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": true,
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add what is not held\">",
+      "role_id": "r-dstart",
+      "tenant_ids": [],
+      "user_id": "dirk"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add what is not held\">_acme",
+      "role_id": "r-dstart",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "dirk"
+     },
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add what is not held\">_vapor",
+      "role_id": "r-dstart",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "dirk"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "dirk"
+     },
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "dirk"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add what is not held"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": false,
+    "expires_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "admin@example.test",
+    "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-dnic",
+     "name": "Desk nic"
+    },
+    "tenant_ids": [
+     "vapor"
+    ],
+    "tenants": [
+     {
+      "id": "vapor",
+      "name": "Vapor"
+     }
+    ],
+    "user": {
+     "email": "vera@example.test",
+     "id": "vera",
+     "name": "Vera"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_assigned",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": false,
+       "role_id": "r-dnic",
+       "tenant_ids": [
+        "vapor"
+       ],
+       "tenants": [
+        "vapor"
+       ],
+       "user_id": "vera"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add for one tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "resource_name": "vera@example.test → Desk nic",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [
+       "vapor"
+      ],
+      "user_id": "vera"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sd_<nanoid 12 1 of \"add for one tenant\">_vapor",
+      "role_id": "r-dnic",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add for one tenant"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "all_tenants": false,
+     "expires_at": "<time, 3 decimals, zone \"Z\">",
+     "granted_at": "<time, 3 decimals, zone \"Z\">",
+     "granted_by_email": "admin@example.test",
+     "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+     "role": {
+      "color": "#6366f1",
+      "id": "r-dnic",
+      "name": "Desk nic"
+     },
+     "tenant_ids": [
+      "vapor"
+     ],
+     "tenants": [
+      {
+       "id": "vapor",
+       "name": "Vapor"
+      }
+     ],
+     "user": {
+      "email": "vera@example.test",
+      "id": "vera",
+      "name": "Vera"
+     }
+    },
+    {
+     "all_tenants": true,
+     "expires_at": null,
+     "granted_at": "<time, 3 decimals, zone \"Z\">",
+     "granted_by_email": "ralf@example.test",
+     "id": "sda_<nanoid 12 1 of \"add\">",
+     "role": {
+      "color": "#6366f1",
+      "id": "r-desk",
+      "name": "Desk"
+     },
+     "tenant_ids": [],
+     "tenants": [
+      {
+       "id": "acme",
+       "name": "Acme"
+      },
+      {
+       "id": "vapor",
+       "name": "Vapor"
+      }
+     ],
+     "user": {
+      "email": "dora@example.test",
+      "id": "dora",
+      "name": "Dora"
+     }
+    },
+    {
+     "all_tenants": true,
+     "expires_at": null,
+     "granted_at": "<time, 3 decimals, zone \"Z\">",
+     "granted_by_email": "ralf@example.test",
+     "id": "sda_<nanoid 12 1 of \"add what is not held\">",
+     "role": {
+      "color": "#6366f1",
+      "id": "r-dstart",
+      "name": "Desk start"
+     },
+     "tenant_ids": [],
+     "tenants": [
+      {
+       "id": "acme",
+       "name": "Acme"
+      },
+      {
+       "id": "vapor",
+       "name": "Vapor"
+      }
+     ],
+     "user": {
+      "email": "dirk@example.test",
+      "id": "dirk",
+      "name": "Dirk"
+     }
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list them"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor changes"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "PATCH",
+       "params": {
+        "id": "sda_<nanoid 12 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "all_tenants": true
+       },
+       "route": "/api/v1/rbac/service-desk-assignments/<nanoid 12 1 of \"add\">"
+      },
+      "error_message": "Permission denied: admin.rbac",
+      "id": "<nanoid 1 of \"viewer changes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer changes"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": true,
+    "expires_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "admin@example.test",
+    "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-dnic",
+     "name": "Desk nic"
+    },
+    "tenant_ids": [],
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Acme"
+     },
+     {
+      "id": "vapor",
+      "name": "Vapor"
+     }
+    ],
+    "user": {
+     "email": "vera@example.test",
+     "id": "vera",
+     "name": "Vera"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": true,
+       "expires_at": "<time, 0 decimals, zone \"Z\">",
+       "tenant_ids": [],
+       "tenants_added": [
+        "acme"
+       ],
+       "tenants_removed": []
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change the own one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "resource_name": "vera@example.test → Desk nic",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": true,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [],
+      "user_id": "vera"
+     }
+    ],
+    "removed": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [
+       "vapor"
+      ],
+      "user_id": "vera"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sd_<nanoid 12 1 of \"add for one tenant\">_acme",
+      "role_id": "r-dnic",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change the own one"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": false,
+    "expires_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "admin@example.test",
+    "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-dnic",
+     "name": "Desk nic"
+    },
+    "tenant_ids": [
+     "acme",
+     "vapor"
+    ],
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Acme"
+     },
+     {
+      "id": "vapor",
+      "name": "Vapor"
+     }
+    ],
+    "user": {
+     "email": "vera@example.test",
+     "id": "vera",
+     "name": "Vera"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": false,
+       "expires_at": "<time, 0 decimals, zone \"Z\">",
+       "tenant_ids": [
+        "acme",
+        "vapor"
+       ],
+       "tenants_added": [],
+       "tenants_removed": []
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"widen a network identity role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "resource_name": "vera@example.test → Desk nic",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [
+       "acme",
+       "vapor"
+      ],
+      "user_id": "vera"
+     }
+    ],
+    "removed": [
+     {
+      "all_tenants": true,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [],
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "widen a network identity role"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": false,
+    "expires_at": null,
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "ralf@example.test",
+    "id": "sda_<nanoid 12 1 of \"add\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-desk",
+     "name": "Desk"
+    },
+    "tenant_ids": [
+     "acme"
+    ],
+    "tenants": [
+     {
+      "id": "acme",
+      "name": "Acme"
+     }
+    ],
+    "user": {
+     "email": "dora@example.test",
+     "id": "dora",
+     "name": "Dora"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": false,
+       "expires_at": null,
+       "tenant_ids": [
+        "acme"
+       ],
+       "tenants_added": [],
+       "tenants_removed": [
+        "vapor"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"narrow to one tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": "dora@example.test → Desk",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": false,
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [
+       "acme"
+      ],
+      "user_id": "dora"
+     }
+    ],
+    "removed": [
+     {
+      "all_tenants": true,
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [],
+      "user_id": "dora"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add\">_vapor",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "dora"
+     }
+    ]
+   },
+   "user_tenants": {
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "dora"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "narrow to one tenant"
+ },
+ {
+  "body": {
+   "error": "The role is not published to: nope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "sda_<nanoid 12 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "tenant_ids": [
+         "nope"
+        ]
+       },
+       "route": "/api/v1/rbac/service-desk-assignments/<nanoid 12 1 of \"add\">"
+      },
+      "error_message": "The role is not published to: nope",
+      "id": "<nanoid 1 of \"change to a bad tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change to a bad tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "all_tenants": false,
+    "expires_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_at": "<time, 3 decimals, zone \"Z\">",
+    "granted_by_email": "ralf@example.test",
+    "id": "sda_<nanoid 12 1 of \"add\">",
+    "role": {
+     "color": "#6366f1",
+     "id": "r-desk",
+     "name": "Desk"
+    },
+    "tenant_ids": [
+     "acme"
+    ],
+    "tenants": [],
+    "user": {
+     "email": "dora@example.test",
+     "id": "dora",
+     "name": "Dora"
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "all_tenants": false,
+       "expires_at": "<time, 0 decimals, zone \"Z\">",
+       "tenant_ids": [
+        "acme"
+       ],
+       "tenants_added": [],
+       "tenants_removed": [
+        "acme"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"expire\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": "dora@example.test → Desk",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "added": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [
+       "acme"
+      ],
+      "user_id": "dora"
+     }
+    ],
+    "removed": [
+     {
+      "all_tenants": false,
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [
+       "acme"
+      ],
+      "user_id": "dora"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sd_<nanoid 12 1 of \"add\">_acme",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "dora"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "dora"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "dora"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "expire"
+ },
+ {
+  "body": {
+   "error": "Assignment not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "PATCH",
+       "params": {
+        "id": "nope"
+       },
+       "query": {},
+       "request": {
+        "all_tenants": true
+       },
+       "route": "/api/v1/rbac/service-desk-assignments/nope"
+      },
+      "error_message": "Assignment not found",
+      "id": "<nanoid 1 of \"change an unknown one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "change an unknown one"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor removes"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "sda_<nanoid 12 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/service-desk-assignments/<nanoid 12 1 of \"add\">"
+      },
+      "error_message": "Permission denied: admin.rbac",
+      "id": "<nanoid 1 of \"viewer removes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "viewer removes"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.rbac"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "sda_<nanoid 12 1 of \"add for one tenant\">"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/service-desk-assignments/<nanoid 12 1 of \"add for one tenant\">"
+      },
+      "error_message": "Permission denied: admin.rbac",
+      "id": "<nanoid 1 of \"remove the own one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "remove the own one"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_revoked",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "tenants_removed": []
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"remove\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": "dora@example.test → Desk",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "removed": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "ralf",
+      "id": "sda_<nanoid 12 1 of \"add\">",
+      "role_id": "r-desk",
+      "tenant_ids": [
+       "acme"
+      ],
+      "user_id": "dora"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "remove"
+ },
+ {
+  "body": {
+   "error": "Assignment not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "sda_<nanoid 12 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/service-desk-assignments/<nanoid 12 1 of \"add\">"
+      },
+      "error_message": "Assignment not found",
+      "id": "<nanoid 1 of \"remove again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "remove again"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_service_desk_revoked",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "tenants_removed": [
+        "vapor",
+        "acme"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"remove a network identity role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "resource_name": "vera@example.test → Desk nic",
+      "resource_type": "rbac_service_desk_assignment",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "rbac_service_desk_assignments": {
+    "removed": [
+     {
+      "all_tenants": false,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sda_<nanoid 12 1 of \"add for one tenant\">",
+      "role_id": "r-dnic",
+      "tenant_ids": [
+       "acme",
+       "vapor"
+      ],
+      "user_id": "vera"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sd_<nanoid 12 1 of \"add for one tenant\">_acme",
+      "role_id": "r-dnic",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "vera"
+     },
+     {
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "<nanoid 1 of \"first administrator\">",
+      "id": "sd_<nanoid 12 1 of \"add for one tenant\">_vapor",
+      "role_id": "r-dnic",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "user_tenants": {
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "vera"
+     },
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "remove a network identity role"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "list without a database"
+ }
+]
