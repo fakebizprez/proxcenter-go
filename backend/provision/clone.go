@@ -225,8 +225,12 @@ func (g guest) forCopy(c *api.Call, from guest, in cloneInput, source object, ho
 		}
 		more = more.onto(in.Storage)
 	}
+	vcpus, err := processors(c, d, g.conn, g.node, g.kind, source)
+	if err != nil {
+		return "", none, err
+	}
 	err = d.Reserve(c, g.conn, from.node, g.vmid, quota.Amount{
-		VCPUs: VCPUs(source), Memory: Memory(source), Storage: more.all, ByStorage: more.on, VMs: 1,
+		VCPUs: vcpus, Memory: Memory(source), Storage: more.all, ByStorage: more.on, VMs: 1,
 	}, hold)
 	if err != nil || g.kind != "qemu" {
 		return d.Pool, none, err

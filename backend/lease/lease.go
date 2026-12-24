@@ -46,3 +46,19 @@ func (l *Lease) Release() {
 	defer cancel()
 	_, _ = l.db.Exec(ctx, `DELETE FROM scheduler_leases WHERE name = $1 AND holder = $2`, l.name, l.holder)
 }
+
+// Every calls f after a while, and then again and again, until ctx ends. A call
+// that takes long delays the next one.
+func Every(ctx context.Context, first, every time.Duration, f func(context.Context)) {
+	t := time.NewTimer(first)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		t.Reset(every)
+		f(ctx)
+	}
+}

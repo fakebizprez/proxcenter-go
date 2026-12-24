@@ -3,8 +3,10 @@ package vdcnet
 import (
 	"errors"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
@@ -57,5 +59,31 @@ func TestDeleteEVPNZoneInUse(t *testing.T) {
 	var members int
 	if err := w.DB.QueryRow(w.ctx, `SELECT count(*) FROM sdn_evpn_zone_members`).Scan(&members); err != nil || members != 2 || len(*calls) != 0 {
 		t.Errorf("%d members are left, %v, changes: %q", members, err, *calls)
+	}
+}
+
+// A cluster that joins just before a zone is deleted must not keep it.
+func TestDeleteEVPNZoneWaits(t *testing.T) {
+	w, calls, _ := stage(t)
+	w.exec(t, `UPDATE vdcs SET evpn_zone_id = NULL`)
+	done := make(chan error, 1)
+	if err := w.alone(func() error {
+		go func() { done <- deleteZone(w.call(t, "", "ez")) }()
+		select {
+		case err := <-done:
+			t.Error("the zone is deleted while it changes:", err)
+			done <- err
+		case <-time.After(300 * time.Millisecond):
+		}
+		w.exec(t, `INSERT INTO sdn_evpn_zone_members (id, zone_id, connection_id, controller, controller_created, adopted, created_at) VALUES ('m2', 'ez', 'c2', 'ec1', true, false, now())`)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(*calls, func(call string) bool { return strings.HasPrefix(call, "DELETE") }) {
+		t.Errorf("the zone stays in the cluster: %q", *calls)
 	}
 }

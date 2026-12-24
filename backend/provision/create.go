@@ -219,8 +219,12 @@ func (g guest) forDatacenter(c *api.Call, body loose.Object, more *growth, hold 
 		return err
 	}
 	body["pool"] = d.Pool
+	vcpus, err := processors(c, d, g.conn, g.node, g.kind, body)
+	if err != nil {
+		return err
+	}
 	return d.Reserve(c, g.conn, g.node, g.vmid, quota.Amount{
-		VCPUs: VCPUs(body), Memory: Memory(body), Storage: more.all, ByStorage: more.on, VMs: 1,
+		VCPUs: vcpus, Memory: Memory(body), Storage: more.all, ByStorage: more.on, VMs: 1,
 	}, hold)
 }
 

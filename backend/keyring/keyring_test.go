@@ -270,12 +270,11 @@ func TestCreatesKeysOnce(t *testing.T) {
 	}
 
 	k := i.process()
-	i.beat(k)
+	i.refresh(k)
 	if k.Pepper() != i.AppSecret || len(k.kids) != 1 || k.active != "" {
 		t.Errorf("holds %v, active %q", k.kids, k.active)
 	}
-	i.exec(`UPDATE encryption_keys SET state = 'active' WHERE state = 'pending'`)
-	i.beat(k)
+	i.beat(k) // the only process uses its key at once
 	if i.count(`encryption_keys`) != 2 || k.active == "" {
 		t.Error("made another key, or does not use the active one")
 	}

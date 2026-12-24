@@ -56,6 +56,11 @@ func (m *masker) opened(plain string, number bool) string {
 	if name := m.fixed[plain]; name != "" {
 		return name
 	}
+	if m.describe != nil {
+		if name, ok := m.describe(plain, number); ok {
+			return name
+		}
+	}
 	if name, ok := m.random(plain, number); ok {
 		return name
 	}

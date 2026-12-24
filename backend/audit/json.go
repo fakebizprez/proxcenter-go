@@ -123,6 +123,9 @@ func write(b *strings.Builder, v any, redact bool) {
 	case float64:
 		b.WriteString(number(v))
 	case string:
+		if redact {
+			v = HidePassword(v)
+		}
 		b.WriteString(quote(v))
 	case []any:
 		b.WriteByte('[')
@@ -219,6 +222,24 @@ func truncate(s string, limit int) string {
 }
 
 const redacted = "[redacted]"
+
+var addressPassword = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.-]*://[^/?#\s:@]*:)[^/?#\s]*@`)
+
+// HidePassword masks the password in every address of a text, such as
+// http://user:password@host.
+func HidePassword(text string) string {
+	return addressPassword.ReplaceAllString(text, "${1}"+redacted+"@")
+}
+
+// Address is an address without what may let someone in: its password, and what
+// follows the path, where a signature or a token is.
+func Address(text string) string {
+	place, _, more := strings.Cut(HidePassword(text), "?")
+	if more {
+		place += "?" + redacted
+	}
+	return place
+}
 
 // Which keys hold a credential. A name that only mentions one, such as
 // tokenId, stays readable.

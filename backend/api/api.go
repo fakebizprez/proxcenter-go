@@ -114,6 +114,10 @@ func New(c Config) (*Kit, error) {
 		ownURLs: []string{c.Getenv("NEXTAUTH_URL"), c.Getenv("APP_URL")},
 	}
 	k.Audit.HideHosts = k.hideHosts
+	k.Keys.Record = func(ctx context.Context, tx pgx.Tx, action, kid string, details map[string]any) error {
+		_, err := k.Audit.RecordTx(ctx, tx, audit.Entry{Action: action, Category: "security", ResourceType: "encryption_key", ResourceID: kid, Details: details})
+		return err
+	}
 	k.SSH = nodessh.New(c.DB, c.Keys, k.recordRefusedCommand, c.Log)
 	k.SSHNodes = &nodessh.Resolver{DB: c.DB, Networks: networks{k}}
 	var err error

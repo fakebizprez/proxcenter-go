@@ -65,6 +65,8 @@ type masker struct {
 	// signatures are keys whose text signs values that differ between runs. A
 	// scenario names them itself, and must show elsewhere that they are right.
 	signatures map[string]bool
+	// describe says what a random text is, for a scenario that knows more of it.
+	describe func(s string, number bool) (string, bool)
 }
 
 // hide gives names to texts that differ between runs. Each text is followed by
@@ -153,6 +155,11 @@ func (m *masker) text(s string, number bool) any {
 	s = relayToken.ReplaceAllString(s, "<kubectl token>")
 	if relayStart.MatchString(s) {
 		return "<start of a kubectl token>"
+	}
+	if m.describe != nil {
+		if name, ok := m.describe(s, number); ok {
+			return name
+		}
 	}
 	// Columns that hold JSON as text are compared as JSON.
 	if len(s) > 1 && (s[0] == '{' || s[0] == '[') {
