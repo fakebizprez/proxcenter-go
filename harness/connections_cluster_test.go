@@ -297,7 +297,7 @@ func clusterMetrics() []Step {
 		post("graphs with a grant on another connection", "elsewhere", obj{"paths": list{node}}, 200),
 		post("graphs", "admin", obj{"paths": list{node, guest, "/nodes/pve9", "/nodes/pve2/lxc/200", "/cluster", node + "/x/y"}, "timeframe": "day"}, 200),
 		post("graphs of a window", "admin", obj{"paths": list{node, guest}, "from": 1001, "to": 1200}, 200).tnBut("body.meta.from", "The clock moves between two runs.", "body.meta.to", "The clock moves between two runs."),
-		post("graphs with a grant on a pool", "member", obj{"paths": list{node, guest}}, 200).tnBut("body", cnCache, "proxmox", cnCache),
+		post("graphs with a grant on a pool", "member", obj{"paths": list{node, guest}}, 200).tnBut("body.data./nodes/pve1/qemu/100", cnCache, "body.meta", cnCache, "proxmox", cnCache),
 		post("graphs as a tenant with a vDC", "acme", obj{"paths": list{node, guest, "/nodes/pve2/lxc/200"}}, 200),
 		post("no graphs", "admin", obj{}, 200),
 		post("too many graphs", "admin", obj{"paths": many}, 400),
