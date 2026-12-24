@@ -145,3 +145,22 @@ func TestMaskRecoveryKeys(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestMaskSignatures(t *testing.T) {
+	m := testMasker()
+	m.signatures = map[string]bool{"token": true}
+	got := encode(m.value(obj{"token": "abcd", "other": obj{"token": ""}, "kind": "abcd"}, false))
+	if want := `{"kind":"abcd","other":{"token":""},"token":"<signature of 4 characters>"}`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestFrames(t *testing.T) {
+	got := encode(frames("Hi\x1e{\"a\":1}\nthere\x1ebroken\n\x1e{\"b\":2}\n"))
+	if want := `["Hi",{"frame":{"a":1}},"there",{"frame":"broken frame: broken"},{"frame":{"b":2}}]`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if text, ok := lookup(obj{"a": list{obj{"b": "x"}}}, "a.0"); !ok || text != `{"b":"x"}` {
+		t.Errorf("saves %s", text)
+	}
+}
