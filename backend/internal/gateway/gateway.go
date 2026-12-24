@@ -1,0 +1,119 @@
+// Package gateway puts the Go server in front of Node. Go answers the routes
+// it has taken over, and everything else goes to Node unchanged, including
+// WebSockets and live streams.
+package gateway
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/netip"
+	"net/url"
+	"path"
+	"strings"
+	"time"
+)
+
+// Gateway is the front HTTP handler. Register routes with Handle before
+// serving.
+type Gateway struct {
+	routes *http.ServeMux
+	node   *httputil.ReverseProxy
+}
+
+// New returns a gateway in front of the Node server at nodeURL.
+//
+// Node must be on a loopback address. It adds the address of any other peer to
+// X-Forwarded-For, which would make every request look like it came from Go.
+func New(nodeURL string, log *slog.Logger) (*Gateway, error) {
+	u, err := url.Parse(nodeURL)
+	if err != nil {
+		return nil, fmt.Errorf("Node URL: %w", err)
+	}
+	if u.Scheme != "http" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.User != nil {
+		return nil, fmt.Errorf("Node URL %q: want http://host:port", u.Redacted())
+	}
+	if ip, err := netip.ParseAddr(u.Hostname()); u.Hostname() != "localhost" && (err != nil || !ip.IsLoopback()) {
+		return nil, fmt.Errorf("Node URL %q: Node must be on a loopback address", u.Redacted())
+	}
+	return &Gateway{
+		routes: http.NewServeMux(),
+		node: &httputil.ReverseProxy{
+			Rewrite: func(r *httputil.ProxyRequest) { rewrite(r, u.Host) },
+			Transport: &http.Transport{
+				DialContext:         (&net.Dialer{Timeout: 5 * time.Second}).DialContext,
+				MaxIdleConnsPerHost: 64,
+				IdleConnTimeout:     4 * time.Second, // below Node's own 5 s
+				DisableCompression:  true,            // pass bodies through as they are
+			},
+			FlushInterval: -1,
+			ErrorLog:      slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+			ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+				if r.Context().Err() != nil {
+					return // the client left
+				}
+				var tooLarge *http.MaxBytesError
+				if errors.As(err, &tooLarge) {
+					w.WriteHeader(http.StatusRequestEntityTooLarge)
+					return
+				}
+				log.Error("node is not answering", "method", r.Method, "path", r.URL.Path, "error", err)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadGateway)
+				_, _ = w.Write([]byte(`{"error":"Bad gateway"}`))
+			},
+		},
+	}, nil
+}
+
+// Handle takes a route over from Node. The pattern needs a method, because the
+// methods of one path can move at different times.
+func (g *Gateway) Handle(pattern string, h http.Handler) {
+	method, _, ok := strings.Cut(pattern, " ")
+	if !ok || method == "" {
+		panic(fmt.Sprintf("gateway: pattern %q names no method", pattern))
+	}
+	g.routes.Handle(pattern, h)
+}
+
+func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// An unusual path goes to Node as it is. ServeMux would redirect it.
+	if clean := path.Clean(r.URL.Path); clean == r.URL.Path {
+		if _, pattern := g.routes.Handler(r); pattern != "" {
+			g.routes.ServeHTTP(w, r)
+			return
+		}
+	}
+	g.node.ServeHTTP(w, r)
+}
+
+func rewrite(r *httputil.ProxyRequest, host string) {
+	r.Out.URL.Scheme = "http"
+	r.Out.URL.Host = host
+	r.Out.URL.RawQuery = r.In.URL.RawQuery // keep what Go would drop as malformed
+	r.Out.Host = r.In.Host                 // Node compares it with Origin
+
+	// ReverseProxy drops these. Node reads them by position from the right, so
+	// they pass through and the peer is added the way Node adds it itself.
+	for _, name := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto"} {
+		if v := r.In.Header[name]; v != nil {
+			r.Out.Header[name] = append([]string(nil), v...)
+		}
+	}
+	peer, err := netip.ParseAddrPort(r.In.RemoteAddr)
+	if err != nil {
+		return
+	}
+	ip := peer.Addr().Unmap().WithZone("")
+	if ip.IsLoopback() {
+		return // a reverse proxy on this host, which already named its client
+	}
+	sent := strings.Join(r.In.Header["X-Forwarded-For"], ", ")
+	if sent != "" {
+		sent += ", "
+	}
+	r.Out.Header.Set("X-Forwarded-For", sent+ip.String())
+}

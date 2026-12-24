@@ -1,0 +1,178 @@
+package gateway
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func newGateway(t *testing.T, node http.HandlerFunc) *Gateway {
+	t.Helper()
+	upstream := httptest.NewServer(node)
+	t.Cleanup(upstream.Close)
+	g, err := New(upstream.URL, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g
+}
+
+func TestPassesRequestsThroughUnchanged(t *testing.T) {
+	var got *http.Request
+	var body string
+	g := newGateway(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got, body = r, string(b)
+		w.Header().Add("Set-Cookie", "a=1")
+		w.Header().Add("Set-Cookie", "b=2")
+		w.WriteHeader(http.StatusTeapot)
+		_, _ = io.WriteString(w, "from node")
+	})
+	r := httptest.NewRequest("PUT", "http://pve.example.test:3000/api/v1/x/a%2Fb//c?q=1;2&bad=%zz", strings.NewReader("payload"))
+	r.Header.Set("Cookie", "session=s")
+	r.Header.Set("Origin", "http://pve.example.test:3000")
+	r.Header.Set("X-Forwarded-Proto", "https")
+	w := httptest.NewRecorder()
+	g.ServeHTTP(w, r)
+
+	if w.Code != http.StatusTeapot || w.Body.String() != "from node" || len(w.Header()["Set-Cookie"]) != 2 {
+		t.Errorf("response changed: %d %q %v", w.Code, w.Body, w.Header())
+	}
+	if got.Method != "PUT" || got.RequestURI != "/api/v1/x/a%2Fb//c?q=1;2&bad=%zz" || body != "payload" {
+		t.Errorf("request changed: %s %s %q", got.Method, got.RequestURI, body)
+	}
+	if got.Host != "pve.example.test:3000" || got.Header.Get("Cookie") != "session=s" || got.Header.Get("X-Forwarded-Proto") != "https" {
+		t.Errorf("headers changed: %s %v", got.Host, got.Header)
+	}
+}
+
+func TestForwardedFor(t *testing.T) {
+	var got []string
+	g := newGateway(t, func(_ http.ResponseWriter, r *http.Request) { got = r.Header["X-Forwarded-For"] })
+	for _, tt := range []struct{ peer, sent, want string }{
+		{"203.0.113.9:5000", "", "203.0.113.9"},
+		{"203.0.113.9:5000", "10.0.0.1", "10.0.0.1, 203.0.113.9"},
+		{"[::ffff:203.0.113.9]:5000", "", "203.0.113.9"},
+		{"127.0.0.1:5000", "198.51.100.4", "198.51.100.4"},
+		{"[::1]:5000", "", ""},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = tt.peer
+		if tt.sent != "" {
+			r.Header.Set("X-Forwarded-For", tt.sent)
+		}
+		g.ServeHTTP(httptest.NewRecorder(), r)
+		if strings.Join(got, "|") != tt.want {
+			t.Errorf("peer %s sent %q: Node saw %q, want %q", tt.peer, tt.sent, got, tt.want)
+		}
+	}
+}
+
+func TestOnlyRegisteredRoutesReachGo(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "node") })
+	g.Handle("GET /api/v1/things/{id}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "go "+r.PathValue("id"))
+	}))
+	for request, want := range map[string]string{
+		"GET /api/v1/things/7":   "go 7",
+		"POST /api/v1/things/7":  "node",
+		"GET /api/v1/things":     "node",
+		"GET /api/v1//things/7":  "node",
+		"GET /api/v1/things/7/":  "node",
+		"GET /api/v1/x/../other": "node",
+	} {
+		method, target, _ := strings.Cut(request, " ")
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest(method, target, nil))
+		if w.Code != 200 || w.Body.String() != want {
+			t.Errorf("%s: %d %q, want %q", request, w.Code, w.Body, want)
+		}
+	}
+}
+
+func TestStreamsWithoutBuffering(t *testing.T) {
+	release := make(chan struct{})
+	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: 1\n\n")
+		w.(http.Flusher).Flush()
+		<-release
+	})
+	front := httptest.NewServer(g)
+	defer front.Close()
+	defer close(release)
+	client := http.Client{Timeout: 5 * time.Second}
+	res, err := client.Get(front.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if line, err := bufio.NewReader(res.Body).ReadString('\n'); err != nil || line != "data: 1\n" {
+		t.Errorf("got %q, %v before Node finished", line, err)
+	}
+}
+
+func TestPassesWebSocketUpgrades(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Upgrade") != "websocket" || r.URL.Path != "/ws/console/s1" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		conn, rw, err := http.NewResponseController(w).Hijack()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = rw.WriteString("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+		_ = rw.Flush()
+		_, _ = io.CopyN(conn, rw, 4)
+	})
+	front := httptest.NewServer(g)
+	defer front.Close()
+	conn, err := net.Dial("tcp", front.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	fmt.Fprintf(conn, "GET /ws/console/s1 HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n")
+	br := bufio.NewReader(conn)
+	res, err := http.ReadResponse(br, nil)
+	if err != nil || res.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("no upgrade: %v %v", res, err)
+	}
+	fmt.Fprint(conn, "ping")
+	echo := make([]byte, 4)
+	if _, err := io.ReadFull(br, echo); err != nil || string(echo) != "ping" {
+		t.Errorf("echo %q, %v", echo, err)
+	}
+}
+
+func TestNodeDown(t *testing.T) {
+	g, err := New("http://127.0.0.1:1", slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	g.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "Bad gateway") {
+		t.Errorf("got %d %q", w.Code, w.Body)
+	}
+}
+
+func TestRefusesUnsafeNodeURL(t *testing.T) {
+	for _, u := range []string{"", "node:3000", "https://127.0.0.1", "http://10.0.0.5:3000", "http://node.example.test", "http://127.0.0.1/base", "http://u:p@127.0.0.1"} {
+		if _, err := New(u, slog.New(slog.DiscardHandler)); err == nil {
+			t.Errorf("%q was accepted", u)
+		} else if strings.Contains(err.Error(), ":p@") {
+			t.Errorf("the error shows a password: %v", err)
+		}
+	}
+}

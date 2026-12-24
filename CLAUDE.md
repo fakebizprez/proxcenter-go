@@ -4,9 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/` and the route list in `docs/routes.md`: there is no Go module, no build and no new tests yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The server passes every request to Node, and no route has moved to Go yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
-Update this file with real build, lint and test commands when the first code lands.
+### Go commands
+
+Run these in `backend/`. The database tests start their own temporary PostgreSQL 16 and apply the Prisma migrations from `legacy/`.
+
+```bash
+go build ./cmd/proxcenter
+go vet ./...
+go test -race ./...
+go test ./internal/authz -run TestCan    # one test
+```
+
+Go packages so far:
+
+- `internal/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
+- `internal/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
+- `internal/secret`: stored credentials, in the formats Node uses
+- `internal/pgtest`: a migrated database for tests
 
 ## The plan in brief
 
