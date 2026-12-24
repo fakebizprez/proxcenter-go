@@ -39,7 +39,6 @@ const OWN_PREFERENCES = "Self-service: the caller's own preferences, keyed by th
 const EVERY_USER = 'Every signed-in user:'
 
 export const ROUTES_WITHOUT_PERMISSION_CHECK: Readonly<Record<string, string>> = {
-  'acme/challenge/[token]': 'Public: the certificate authority fetches the HTTP-01 challenge without credentials',
   'internal/alert-config': 'Internal: authenticated by the orchestrator API key, compared in constant time',
   'internal/console-sessions/check': 'Internal: ws-proxy asks whether the open consoles may stay open; authenticated by APP_SECRET, compared in constant time; the openers\' rights are read inside',
   'internal/k8s-exec/closed': 'Internal: ws-proxy reports the end of a pod terminal; authenticated by APP_SECRET, compared in constant time',

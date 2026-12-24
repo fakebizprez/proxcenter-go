@@ -35,7 +35,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Deleting a Backup Server binding ignores the virtual datacenter in the URL. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/[bindingId]/route.ts:18` | Check that the binding belongs to it. Done in `backend/vdcadmin`. | No |
 | Deleting a virtual datacenter continues when the check for remaining guests fails. | `lib/vdc/index.ts:994` | Rule 2. Done in `backend/vdcadmin`. | No |
 | Revoking one session leaves the user's kubectl access in place. | `lib/auth/sessions.ts:183` | Decide what one session should revoke, then make it consistent. Every way to end a session now takes kubectl access away. Done in `backend/signin` and `backend/users`. | No |
-| The repeated check of console rights keeps the console open when the lookup fails. | `lib/console/rightsCheck.ts:314` | Retry briefly, then close the console. | No |
+| The repeated check of console rights keeps the console open when the lookup fails. | `lib/console/rightsCheck.ts:314` | Retry briefly, then close the console. Done in `backend/console` and `backend/socket`. | No |
 | First-run setup is open to anyone who can reach the server until a user exists. | `app/api/v1/auth/setup/route.ts:35` | Always need the setup token. Done in `backend/signin`. | No |
 | Login lockouts can be listed and lifted across all tenants. | `lib/auth/loginLockout.ts:306` | Limit to the caller's tenant, except for the provider. Done in `backend/compliance`. | No |
 | Someone limited to some machines can lift any alert silence in the tenant. | `app/api/v1/alerts/silence/route.ts:100` | Use the same scope check as creating one. Done in `backend/alerts`. | No |
@@ -146,6 +146,9 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A Hyper-V disk path with `..` led out of the share. | Closed in `backend/hypervisors`. |
 | A batch of migrations stored a bridge, node, library folder and disk paths without checking them. | Closed in `backend/migrations`. |
 | Single sign-on settings put the password of the proxy in the audit log. | Closed in `backend/audit`. |
+| Whoever had the one-time id of a console could connect to it, without a session. | Closed in `backend/console`: only the web session that asked for it can. |
+| The shell of a node needed `node.console` on the connection, not on the node. | Closed in `backend/console`. |
+| A private key in the certificate field of an upload was stored in the clear. | Closed in `backend/certs`: certificates are written again before they are stored. |
 | The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
 | A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
 

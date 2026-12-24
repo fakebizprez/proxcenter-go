@@ -60,6 +60,9 @@ Go packages so far:
 - `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
 - `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
 - `backend/migrations`: lists, checks, batches and the operator's decisions. Node still runs the migrations and starts the jobs of a batch. The package comment lists the states of a job and who changes them
+- `backend/edge`: the listeners, HTTPS, redirects and the load balancer. `backend/certs`: certificates and ACME, with `dns` for the providers
+- `backend/console`: consoles and shells. `backend/socket`: the WebSockets of pages, and the repeated check of the rights behind them
+- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database

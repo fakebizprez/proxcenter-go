@@ -2,33 +2,19 @@
 // NEXT_RUNTIME === 'nodejs' check so the Edge bundle tree-shakes it.
 // Runs once when the server process starts (both `next start` and the
 // standalone start.js), after the Docker entrypoint has applied migrations.
-// Replaces the dead one-shot upload-import script (M8): legacy on-disk
-// uploads are imported into uploaded_assets so all HA nodes serve identical
-// branding, login backgrounds and compliance PDF logos.
-import path from 'node:path'
+// Most of this work is in the Go server now.
 
 import { Agent, setGlobalDispatcher } from 'undici'
 
-import { startAuditRetentionSweeper } from '@/lib/audit/retentionSweeper'
-import { startSessionSweeper } from '@/lib/auth/sessionSweeper'
 import { startUserAccessSweeper } from '@/lib/k8s/userAccess/sweeper'
 import { startRelayRetentionSweeper } from '@/lib/k8s/relay/retention'
-import { startHostHistorySampler } from '@/lib/platform/history'
-import { backfillEmailLogos } from '@/lib/branding/emailLogo'
-import { importDiskAssets } from '@/lib/branding/importDiskAssets'
 import { prisma } from '@/lib/db/prisma'
 import { getTrustedProxies } from '@/lib/net/clientIp'
-import { sealLegacyPbsTokenSecrets } from '@/lib/db/vdcPbsBindings'
 import { startBatchPump } from '@/lib/migration/batch-scheduler'
 import { resolveInstanceId, sweepOrphanedMigrationJobs } from '@/lib/migration/orphan-sweep'
 import { cleanupOrphanedWarmSources } from '@/lib/migration/warm/orphan-cleanup'
-import { startPortMapRefresher, startSFlowReconciler } from '@/lib/sflow/reconciler'
 import { startOrchestratorAuditRelay } from '@/lib/syslog/orchestratorRelay'
-import { startVdcUsageSampler } from '@/lib/vdc/usageHistory/sampler'
 import { loadKeyring, startKeyringHeartbeat } from '@/lib/crypto/keyring/keyring'
-import { startKeyMigration } from '@/lib/crypto/keyring/migrationScheduler'
-import { startTlsListener } from '@/lib/tls/bootstrap'
-import { startTlsReconciler } from '@/lib/tls/reconciler'
 
 export async function registerNode(): Promise<void> {
   // undici 8 negotiates HTTP/2 through ALPN by default. Every hypervisor API we
@@ -50,42 +36,6 @@ export async function registerNode(): Promise<void> {
     console.error('[startup] keyring load failed:', (err as Error).message)
   }
   startKeyringHeartbeat()
-  // Moves the stored secrets to the active data key, a minute at a time.
-  startKeyMigration()
-
-  try {
-    const root = path.join(process.cwd(), 'data', 'uploads')
-    const res = await importDiskAssets(root)
-    if (res.imported > 0 || res.skipped > 0) {
-      console.log(`[startup] disk-asset import: imported=${res.imported} skipped=${res.skipped}`)
-    }
-  } catch (err) {
-    // Boot must never depend on this import: the assets are also served
-    // from disk on node 1, and the next boot retries.
-    console.error('[startup] disk-asset import failed (non-fatal):', err)
-  }
-
-  try {
-    // After the disk import, so imported logos get their copy too: logos
-    // uploaded before the emails carried one get the PNG copy they need.
-    const created = await backfillEmailLogos()
-    if (created > 0) console.log(`[startup] email logo copies created: ${created}`)
-  } catch (err) {
-    // Boot must never depend on this: until a copy exists the emails show
-    // the brand name, and the next boot retries.
-    console.error('[startup] email logo backfill failed (non-fatal):', err)
-  }
-
-  try {
-    // vDC PBS token secrets written before they were encrypted are still in
-    // clear in the database: encrypted in place, once.
-    const sealed = await sealLegacyPbsTokenSecrets()
-    if (sealed > 0) console.log(`[startup] vDC PBS token secrets encrypted: ${sealed}`)
-  } catch (err) {
-    // Boot must never depend on this: a plaintext row is still read as is,
-    // and the next boot retries.
-    console.error('[startup] vDC PBS token secret encryption failed (non-fatal):', err)
-  }
 
   try {
     const swept = await sweepOrphanedMigrationJobs({ prisma, instanceId: resolveInstanceId() })
@@ -103,17 +53,6 @@ export async function registerNode(): Promise<void> {
   }
 
   try {
-    // Bounds how long a dead session row's ipAddress/userAgent survives for a
-    // user who never signs in again. Runs on every HA replica; no leader
-    // election needed since the purge is an idempotent deleteMany.
-    startSessionSweeper()
-  } catch (err) {
-    // Boot must never depend on this: the rows stay in place and the next
-    // boot retries starting the sweeper.
-    console.error('[startup] session sweeper failed to start (non-fatal):', err)
-  }
-
-  try {
     // Keeps the personal kubectl accesses in step with the rights of their
     // users (an assignment that expires, an SSO sync, a token past its
     // lifetime). One empty read per pass when nobody holds an access.
@@ -128,51 +67,6 @@ export async function registerNode(): Promise<void> {
     startRelayRetentionSweeper()
   } catch (err) {
     console.error('[startup] kubectl relay retention sweeper failed to start (non-fatal):', err)
-  }
-
-  try {
-    // Applies the audit retention of the security policy, which used to be
-    // saved and never read. Every replica starts it; a database lease lets
-    // exactly one of them purge.
-    startAuditRetentionSweeper()
-  } catch (err) {
-    // Boot must never depend on this: the rows stay in place and the next
-    // boot retries starting the sweeper.
-    console.error('[startup] audit retention sweeper failed to start (non-fatal):', err)
-  }
-
-  try {
-    // OVS forgets its sFlow configuration when a node's bridges are recreated,
-    // so a reboot silently stops the flow panels. Nothing used to notice.
-    // Idempotent, so it runs on every replica without leader election.
-    startSFlowReconciler()
-    // The port maps attribute the sFlow samples to guests, so to the zones of the volume history: pushed on a timer,
-    // not only when somebody opens Settings > sFlow.
-    startPortMapRefresher()
-  } catch (err) {
-    // Boot must never depend on this: the nodes simply stay as they are and
-    // the next boot retries starting the reconciler.
-    console.error('[startup] sFlow reconciler failed to start (non-fatal):', err)
-  }
-
-  try {
-    // vDC usage history (#902): measures every vDC at the cadence set in the
-    // vDC settings, whether or not anybody opens a page. Every replica starts
-    // it; a database lease lets exactly one of them sample.
-    startVdcUsageSampler()
-  } catch (err) {
-    // Boot must never depend on this: the history simply misses the periods
-    // until the next boot starts the sampler.
-    console.error('[startup] vDC usage sampler failed to start (non-fatal):', err)
-  }
-
-  try {
-    // Platform status: host load and memory of the last 24 hours, kept in
-    // memory so the charts are already drawn when an administrator opens the
-    // tab. Every replica samples its own host.
-    startHostHistorySampler()
-  } catch (err) {
-    console.error('[startup] host history sampler failed to start (non-fatal):', err)
   }
 
   try {
@@ -196,19 +90,5 @@ export async function registerNode(): Promise<void> {
     // Boot must never depend on this: the rows stay in the database and the
     // next boot resumes from the cursor.
     console.error('[startup] orchestrator audit relay failed to start (non-fatal):', err)
-  }
-
-  try {
-    // Opens the built-in HTTPS listener when the operator turned it on, and
-    // forges the first self-signed certificate on a fresh database. A failure
-    // leaves the plain HTTP listener up, which is the way back in.
-    await startTlsListener()
-
-    // Hourly: reload a certificate renewed by another replica, renew an ACME
-    // one before it expires, purge spent challenges. Idempotent, and the
-    // renewal itself is taken under an advisory lock.
-    startTlsReconciler()
-  } catch (err) {
-    console.error('[startup] TLS listener failed to start (non-fatal):', err)
   }
 }
