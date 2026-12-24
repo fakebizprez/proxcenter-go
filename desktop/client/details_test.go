@@ -102,6 +102,60 @@ func TestWatch(t *testing.T) {
 	}
 }
 
+func TestAccounts(t *testing.T) {
+	c, _, cluster := signedIn(t)
+	ctx := t.Context()
+	if err := c.AddAccount(ctx, "Bob", "bob@example.test", "another-horse-7"); err != nil {
+		t.Fatal(err)
+	}
+	bob := func() Account {
+		t.Helper()
+		all, err := c.Accounts(ctx)
+		for _, v := range all {
+			if v.Email == "bob@example.test" {
+				return v
+			}
+		}
+		t.Fatalf("no Bob in %+v %v", all, err)
+		return Account{}
+	}
+	if v := bob(); !v.Enabled || v.Super || v.Factor || v.Last != nil || v.Provider != "credentials" {
+		t.Errorf("a new user %+v", v)
+	}
+	roles, err := c.Roles(ctx)
+	if err != nil || len(roles) < 5 {
+		t.Fatalf("roles %+v %v", roles, err)
+	}
+	id := bob().ID
+	if err := c.GiveRole(ctx, id, "role_viewer", OneCluster, cluster); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Assignments(ctx, id)
+	if err != nil || len(got) != 1 || got[0].Role.ID != "role_viewer" || got[0].Scope != OneCluster || got[0].Target != cluster {
+		t.Fatalf("assignments %+v %v", got, err)
+	}
+	if err := c.TakeRole(ctx, got[0].ID); err != nil {
+		t.Error(err)
+	}
+	if got, err := c.Assignments(ctx, id); err != nil || len(got) != 0 {
+		t.Errorf("left %+v %v", got, err)
+	}
+	for _, err := range []error{c.SetPassword(ctx, id, "a-third-horse-5"), c.EndSessions(ctx, id), c.EnableAccount(ctx, id, false)} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	if bob().Enabled {
+		t.Error("Bob is still enabled")
+	}
+	if err := c.DeleteAccount(ctx, id); err != nil {
+		t.Error(err)
+	}
+	if all, err := c.Accounts(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the deletion %+v %v", all, err)
+	}
+}
+
 func TestShell(t *testing.T) {
 	c, pve, id := signedIn(t)
 	pve.Play = func(ctx context.Context, conn *websocket.Conn) {
