@@ -56,8 +56,8 @@ func Register(k *api.Kit) {
 	keyed := func(action string) *audit.Route {
 		return &audit.Route{Category: "vms", ResourceType: "guest", ResourceParam: "vmid", Action: action}
 	}
-	a := &agents{}
-	list := &inventory{agents: a}
+	list := inventoryOf(k)
+	a := list.agents
 	k.Path("/api/v1/vms", map[string]api.Route{"GET": {Do: list.show, Token: "vms-list"}})
 	k.Path("/api/v1/vms/ips", map[string]api.Route{
 		"POST": {Do: (&addresses{agents: a}).show, NoAudit: "reads the addresses of guests, with a POST for a large body"},

@@ -41,6 +41,9 @@ type Rules struct {
 	Own bool
 	// Enrolling lets in a user who must still set up a second factor.
 	Enrolling bool
+	// Quiet does not count the look as a use of the session. It is for a live
+	// stream, which would keep the session of someone who left alive.
+	Quiet bool
 }
 
 // Config has the settings Go shares with Node.
@@ -260,7 +263,7 @@ func (s *Sessions) Find(r *http.Request, rules Rules) (User, error) {
 		}
 		return User{}, errNotAuthenticated
 	}
-	if now.Sub(seen) > touchEvery {
+	if now.Sub(seen) > touchEvery && !rules.Quiet {
 		if err := s.update(ctx, `UPDATE sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL`, c.SID, now); err != nil {
 			s.log.Warn("cannot save the last use of a session", "error", err)
 		}
