@@ -1,0 +1,292 @@
+package showback
+
+import (
+	"cmp"
+	"encoding/json"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+)
+
+const (
+	hoursPerMonth = 730
+	mbPerGB       = 1024
+	// margin is how far around a period samples are read. The one before it may
+	// still count at its start.
+	margin = 73 * time.Hour
+)
+
+// sample is what a vDC held at one time.
+type sample struct {
+	VDC, VDCName, Tenant, TenantName, Connection, Pool string
+	At                                                 time.Time
+	VCPUs, RAM, Storage, VMs                           float64 // RAM and storage in MB
+	ByStorage                                          json.RawMessage
+	Interval                                           *int // minutes to the next sample; nil on old rows
+}
+
+// charge is what one resource of a vDC costs in an hour or a day.
+type charge struct {
+	sample
+	start, end time.Time
+	sku        string // vcpu, ram, storage or vm
+	storage    string // that has its own price, or ""
+	quantity   float64
+	list, own  float64 // the general price, and the one this vDC pays
+	listCost   float64
+	cost       float64
+}
+
+// units are what the prices are for.
+var units = map[string]string{"vcpu": "Core-Hours", "ram": "GiB-Hours", "storage": "GiB-Months", "vm": "VM-Hours"}
+
+func round6(n float64) float64 { return loose.Round(n, 6) }
+
+// valuator turns samples into charges. A sample counts until the next one of
+// its vDC when that is close, even if one between them is missing. Otherwise it
+// counts for one interval, so time without samples is free. What counts is what
+// the guests hold, whether they run or not.
+type valuator struct {
+	settings settings
+	from, to time.Time
+	usual    time.Duration // the interval of samples that do not say
+	hourly   bool
+
+	lines []*line
+	byKey map[lineKey]*line
+}
+
+type lineKey struct {
+	vdc          string
+	start        int64
+	sku, storage string
+}
+
+type line struct {
+	lineKey
+	last     sample // of the vDC, which has its latest names
+	quantity float64
+}
+
+func (v *valuator) period(at time.Time) (start, end time.Time) {
+	if v.hourly {
+		start = at.UTC().Truncate(time.Hour)
+		return start, start.Add(time.Hour)
+	}
+	start = at.UTC().Truncate(24 * time.Hour)
+	return start, start.Add(24 * time.Hour)
+}
+
+// add takes every sample of one vDC, in the order of time.
+func (v *valuator) add(samples []sample) {
+	for i, s := range samples {
+		step := v.usual
+		if s.Interval != nil && *s.Interval != 0 {
+			step = time.Duration(*s.Interval) * time.Minute
+		}
+		end := s.At.Add(step)
+		if i+1 < len(samples) && samples[i+1].At.Sub(s.At) <= max(3*step, time.Hour) {
+			end = samples[i+1].At
+		}
+		at := s.At
+		if at.Before(v.from) {
+			at = v.from
+		}
+		if end.After(v.to) {
+			end = v.to
+		}
+		for at.Before(end) {
+			start, next := v.period(at)
+			stop := next
+			if stop.After(end) {
+				stop = end
+			}
+			v.hold(s, samples[len(samples)-1], start, stop.Sub(at).Hours())
+			at = stop
+		}
+	}
+}
+
+// hold counts a sample for some hours of the period that begins at start.
+func (v *valuator) hold(s, last sample, start time.Time, hours float64) {
+	add := func(sku, storage string, quantity float64) {
+		if quantity <= 0 {
+			return
+		}
+		k := lineKey{s.VDC, start.UnixMilli(), sku, storage}
+		if v.byKey == nil {
+			v.byKey = map[lineKey]*line{}
+		}
+		l := v.byKey[k]
+		if l == nil {
+			l = &line{lineKey: k, last: last}
+			v.byKey[k], v.lines = l, append(v.lines, l)
+		}
+		l.quantity += quantity
+	}
+	add("vcpu", "", s.VCPUs*hours)
+	add("ram", "", s.RAM/mbPerGB*hours)
+	add("vm", "", s.VMs*hours)
+	apart := 0.0
+	byStorage := vdc.StorageMB(s.ByStorage)
+	for _, id := range slices.Sorted(maps.Keys(byStorage)) {
+		if mb := byStorage[id]; mb > 0 && v.storagePrice(id) != nil {
+			apart += mb
+			add("storage", id, mb/mbPerGB*hours/hoursPerMonth)
+		}
+	}
+	add("storage", "", max(0, s.Storage-apart)/mbPerGB*hours/hoursPerMonth)
+}
+
+func (v *valuator) storagePrice(id string) *float64 {
+	for i := len(v.settings.Storages) - 1; i >= 0; i-- {
+		if r := v.settings.Storages[i]; r.ID == id {
+			return &r.Price
+		}
+	}
+	return nil
+}
+
+// prices returns the general price of a line and the one the vDC pays. The
+// price of a storage goes before that of the vDC.
+func (v *valuator) prices(l *line) (list, own float64, ok bool) {
+	if l.storage != "" {
+		p := v.storagePrice(l.storage)
+		return *p, *p, true
+	}
+	general := v.settings.Rates.of(l.sku)
+	agreed := general
+	for _, r := range v.settings.VDCs {
+		if p := r.of(l.sku); r.ID == l.vdc && p != nil {
+			agreed = p
+		}
+	}
+	if agreed == nil {
+		return 0, 0, false
+	}
+	if general == nil {
+		general = agreed
+	}
+	return *general, *agreed, true
+}
+
+// result returns the charges in the order of the exports, and the resources
+// that were used and have no price.
+func (v *valuator) result() (charges []charge, unpriced []string) {
+	unpriced = []string{}
+	for _, l := range v.lines {
+		quantity := round6(l.quantity)
+		if quantity <= 0 {
+			continue
+		}
+		list, own, ok := v.prices(l)
+		if !ok {
+			if !slices.Contains(unpriced, l.sku) {
+				unpriced = append(unpriced, l.sku)
+			}
+			continue
+		}
+		start, end := v.period(time.UnixMilli(l.start))
+		charges = append(charges, charge{l.last, start, end, l.sku, l.storage, quantity, list, own, round6(quantity * list), round6(quantity * own)})
+	}
+	slices.SortStableFunc(charges, func(a, b charge) int {
+		return first(a.start.Compare(b.start), func() int { return loose.Compare(a.TenantName, b.TenantName) }, func() int { return loose.Compare(a.VDCName, b.VDCName) },
+			func() int { return loose.Compare(a.sku, b.sku) }, func() int { return loose.Compare(a.storage, b.storage) })
+	})
+	slices.SortFunc(unpriced, strings.Compare)
+	return charges, unpriced
+}
+
+// first returns the first comparison that finds a difference.
+func first(n int, others ...func() int) int {
+	for _, f := range others {
+		if n != 0 {
+			break
+		}
+		n = f()
+	}
+	return n
+}
+
+type reportLine struct {
+	SKU      string  `json:"sku"`
+	Storage  *string `json:"storageId"`
+	Quantity float64 `json:"quantity"`
+	Cost     float64 `json:"cost"`
+}
+
+type vdcReport struct {
+	ID    string       `json:"vdcId"`
+	Name  string       `json:"vdcName"`
+	Lines []reportLine `json:"lines"`
+	Cost  float64      `json:"cost"`
+}
+
+type tenantReport struct {
+	ID   string       `json:"tenantId"`
+	Name string       `json:"tenantName"`
+	VDCs []*vdcReport `json:"vdcs"`
+	Cost float64      `json:"cost"`
+}
+
+// report adds the charges up by tenant, vDC and resource. A total is rounded
+// once, at the end, so it is that of the exported lines.
+func report(charges []charge) (tenants []*tenantReport, total float64) {
+	tenants = []*tenantReport{}
+	for _, c := range charges {
+		i := slices.IndexFunc(tenants, func(t *tenantReport) bool { return t.ID == c.Tenant })
+		if i < 0 {
+			i, tenants = len(tenants), append(tenants, &tenantReport{ID: c.Tenant, Name: c.TenantName})
+		}
+		t := tenants[i]
+		j := slices.IndexFunc(t.VDCs, func(v *vdcReport) bool { return v.ID == c.VDC })
+		if j < 0 {
+			j, t.VDCs = len(t.VDCs), append(t.VDCs, &vdcReport{ID: c.VDC, Name: c.VDCName})
+		}
+		v := t.VDCs[j]
+		k := slices.IndexFunc(v.Lines, func(l reportLine) bool { return l.SKU == c.sku && text(l.Storage) == c.storage })
+		if k < 0 {
+			l := reportLine{SKU: c.sku}
+			if c.storage != "" {
+				l.Storage = &c.storage
+			}
+			k, v.Lines = len(v.Lines), append(v.Lines, l)
+		}
+		v.Lines[k].Quantity += c.quantity
+		v.Lines[k].Cost += c.cost
+	}
+	for _, t := range tenants {
+		for _, v := range t.VDCs {
+			for i := range v.Lines {
+				l := &v.Lines[i]
+				v.Cost += l.Cost
+				l.Quantity, l.Cost = round6(l.Quantity), loose.Round(l.Cost, 2)
+			}
+			t.Cost += v.Cost
+			v.Cost = loose.Round(v.Cost, 2)
+			slices.SortStableFunc(v.Lines, func(a, b reportLine) int {
+				return first(loose.Compare(a.SKU, b.SKU), func() int { return loose.Compare(text(a.Storage), text(b.Storage)) })
+			})
+		}
+		slices.SortStableFunc(t.VDCs, func(a, b *vdcReport) int {
+			return first(cmp.Compare(b.Cost, a.Cost), func() int { return loose.Compare(a.Name, b.Name) })
+		})
+		total += t.Cost
+		t.Cost = loose.Round(t.Cost, 2)
+	}
+	slices.SortStableFunc(tenants, func(a, b *tenantReport) int {
+		return first(cmp.Compare(b.Cost, a.Cost), func() int { return loose.Compare(a.Name, b.Name) })
+	})
+	return tenants, loose.Round(total, 2)
+}
+
+func text(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}

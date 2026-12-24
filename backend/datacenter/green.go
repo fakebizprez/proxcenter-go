@@ -7,56 +7,12 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
-	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
-	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
-
-type vdc struct {
-	connection, pool string
-	nodes            []string
-}
-
-// ownVDC returns the vDC of the request, when it belongs to the caller's tenant
-// and one of the caller's grants reaches it. Node takes a grant on any object.
-func ownVDC(c *api.Call) (vdc, error) {
-	var v vdc
-	if _, err := c.Scope("vm.view"); err != nil {
-		return v, err
-	}
-	var owner string
-	rows, err := c.DB.Query(c.Context(), `SELECT tenant_id, connection_id, pve_pool_name, ARRAY(SELECT node_name FROM vdc_nodes WHERE vdc_id = v.id)
-		FROM vdcs v WHERE id = $1`, c.Param("id"))
-	if err != nil {
-		return v, err
-	}
-	if tag, err := pgx.ForEachRow(rows, []any{&owner, &v.connection, &v.pool, &v.nodes}, func() error { return nil }); err != nil {
-		return v, err
-	} else if tag.RowsAffected() == 0 {
-		return v, api.Refuse(http.StatusNotFound, "vDC not found")
-	}
-	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
-		return v, err
-	}
-	if owner != c.Caller.Tenant {
-		return v, api.Refuse(http.StatusForbidden, "vDC not accessible")
-	}
-	if c.Caller.Kind == principal.Session {
-		g, err := c.Grants()
-		if err != nil {
-			return v, err
-		}
-		if !tenant.ShowsVDC(g.ScopesFor("vm.view"), v.connection, v.pool, v.nodes) {
-			return v, api.Refuse(http.StatusForbidden, "vDC not accessible")
-		}
-	}
-	return v, nil
-}
 
 // site is where a node is and what it takes to run it.
 type site struct {
@@ -149,24 +105,24 @@ func or[T any](a, b *T) *T {
 
 // ofVDC shows the sites that host a vDC, and what runs there.
 func ofVDC(c *api.Call) error {
-	v, err := ownVDC(c)
+	v, err := vdc.Own(c)
 	if err != nil {
 		return err
 	}
 	out := []*hosting{}
-	if len(v.nodes) == 0 {
+	if len(v.Nodes) == 0 {
 		return c.JSON(http.StatusOK, data{out})
 	}
 	fallback, err := ensureDefault(c)
 	if err != nil {
 		return err
 	}
-	conn, err := c.PVE(v.connection)
+	conn, err := c.PVE(v.Connection)
 	if err != nil {
 		return err
 	}
 	var at hosting // where the connection itself is, for a site that does not say
-	err = c.DB.QueryRow(c.Context(), `SELECT country, latitude, longitude, "locationLabel" FROM "Connection" WHERE id = $1`, v.connection).
+	err = c.DB.QueryRow(c.Context(), `SELECT country, latitude, longitude, "locationLabel" FROM "Connection" WHERE id = $1`, v.Connection).
 		Scan(&at.Country, &at.Latitude, &at.Longitude, &at.LocationLabel)
 	if err != nil {
 		return err
@@ -177,8 +133,8 @@ func ofVDC(c *api.Call) error {
 		status[n.Node] = n.Status
 	}
 	byNode := map[string]func(guest){}
-	for _, name := range v.nodes {
-		s, err := siteOf(c.Context(), c.DB, v.connection, name, fallback)
+	for _, name := range v.Nodes {
+		s, err := siteOf(c.Context(), c.DB, v.Connection, name, fallback)
 		if err != nil {
 			return err
 		}
@@ -204,7 +160,7 @@ func ofVDC(c *api.Call) error {
 		}
 	}
 	for _, g := range resources[guest](c, conn, "vm") {
-		if count := byNode[g.Node]; count != nil && g.Pool != "" && g.Pool == v.pool {
+		if count := byNode[g.Node]; count != nil && g.Pool != "" && g.Pool == v.Pool {
 			count(g)
 		}
 	}
@@ -233,7 +189,7 @@ func health(nodes []*hostedNode) string {
 
 // green shows the energy a vDC takes. The cost is not for the tenant to see.
 func green(c *api.Call) error {
-	v, err := ownVDC(c)
+	v, err := vdc.Own(c)
 	if err != nil {
 		return err
 	}
@@ -241,7 +197,7 @@ func green(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	conn, err := c.PVE(v.connection)
+	conn, err := c.PVE(v.Connection)
 	if err != nil {
 		return err
 	}
@@ -249,12 +205,12 @@ func green(c *api.Call) error {
 	var loads []load
 	running := 0
 	for _, g := range resources[guest](c, conn, "vm") {
-		if g.Pool == "" || g.Pool != v.pool {
+		if g.Pool == "" || g.Pool != v.Pool {
 			continue
 		}
 		s, ok := sites[g.Node]
 		if !ok {
-			if s, err = siteOf(c.Context(), c.DB, v.connection, g.Node, fallback); err != nil {
+			if s, err = siteOf(c.Context(), c.DB, v.Connection, g.Node, fallback); err != nil {
 				return err
 			}
 			sites[g.Node] = s
