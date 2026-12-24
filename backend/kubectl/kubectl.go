@@ -1,12 +1,11 @@
 // Package kubectl takes back the personal access to Kubernetes clusters that
 // ProxCenter gave its users.
 //
-// Node also deletes the account in the cluster at once. Go has no Kubernetes
-// client yet, so it leaves the access marked in the database, and Node's
-// sweeper, which runs every two minutes, deletes the account. The tokens of
-// the kubectl relay stop working at once, because the relay reads them from
-// the database. A change of rights needs nothing here: the sweeper compares
-// every access with the rights of its user.
+// It only marks the access in the database, so that this happens together with
+// the change that causes it. Package k8saccess then deletes the account in the
+// cluster, right after the request and again every two minutes. The tokens of
+// the kubectl relay stop working at once. A change of rights needs nothing here,
+// because every access is compared with the rights of its user.
 package kubectl
 
 import (

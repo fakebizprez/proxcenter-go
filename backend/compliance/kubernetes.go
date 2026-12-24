@@ -12,7 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/branding"
-	"github.com/fakebizprez/proxcenter-go/backend/kube"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -35,7 +35,7 @@ type inspection struct {
 const (
 	auditKept    = 5 * time.Minute
 	refreshFloor = 30 * time.Second // reading a cluster is expensive
-	probeSetting = "k8s.audit.nodeRestrictionProbe"
+	probeSetting = k8s.NodeProbe
 )
 
 var onClusters = ledger{"k8s_compliance_risk_acceptances", "cluster_id", clusterCheckNames}
@@ -66,16 +66,17 @@ func allowClusters(c *api.Call) error {
 }
 
 // cluster loads a cluster for the caller.
-func cluster(c *api.Call, id string) (kube.Cluster, error) {
+func cluster(c *api.Call, id string) (*k8s.Cluster, error) {
 	if err := allowClusters(c); err != nil {
-		return kube.Cluster{}, err
+		return nil, err
 	}
-	found, err := kube.Load(c.Context(), c.DB, c.Keys.Decrypt, c.Caller.Tenant, id)
-	if errors.Is(err, kube.ErrUnknown) {
-		return found, api.Refuse(http.StatusNotFound, err.Error())
-	}
-	return found, err
+	return k8s.Load(c, id)
 }
+
+// unread is why a cluster could not be read, as one of the codes of backend/k8s.
+type unread string
+
+func (u unread) Error() string { return "cluster unreadable: " + string(u) }
 
 func listClusters(c *api.Call) error {
 	if err := allowClusters(c); err != nil {
@@ -100,20 +101,22 @@ func listClusters(c *api.Call) error {
 
 // inspect audits a cluster, or finds its audit of a short while ago. The caller
 // must have checked the rights of the user.
-func (a *area) inspect(ctx context.Context, tenant string, k kube.Cluster, again bool) (kept[inspection], error) {
+func (a *area) inspect(ctx context.Context, tenant string, k *k8s.Cluster, again bool) (kept[inspection], error) {
 	fresh := func(age time.Duration) bool { return age < auditKept && (!again || age < refreshFloor) }
 	// Only the provider can allow the probe. It stays off when that cannot be read.
 	allowed, _, _ := settings.Get(ctx, a.DB, probeSetting, "default")
 	probe := allowed == true
 	return a.audited.get(ctx, clusterPlace{tenant, k.ID, k.Version, probe}, fresh, true, func(ctx context.Context) (inspection, error) {
-		client, err := kube.New(k)
+		client, err := k.Client()
 		if err != nil {
-			return inspection{}, err
+			if k.Credential.Kind == k8s.ClientCert {
+				return inspection{}, unread(k8s.Unreachable) // as Node, which finds out when it connects
+			}
+			return inspection{}, unread(k8s.Code(err))
 		}
-		defer client.Close()
 		inv, err := takeStock(ctx, client, probe)
 		if err != nil {
-			return inspection{}, err
+			return inspection{}, unread(k8s.Code(err))
 		}
 		return inspection{judge(inv), append([]string{}, inv.cut...)}, nil
 	})
@@ -121,15 +124,15 @@ func (a *area) inspect(ctx context.Context, tenant string, k kube.Cluster, again
 
 // unreadable is the answer for a cluster that cannot be read.
 func unreadable(err error) error {
-	var e *kube.Error
-	if !errors.As(err, &e) {
+	var why unread
+	if !errors.As(err, &why) {
 		return err
 	}
 	status := http.StatusBadGateway
-	if e.Code == "forbidden" {
+	if why == k8s.Forbidden {
 		status = http.StatusForbidden
 	}
-	return api.Refuse(status, e.Code)
+	return api.Refuse(status, string(why))
 }
 
 // standing are the checks of a cluster with its accepted risks, as they
@@ -309,9 +312,9 @@ func (a *area) startClusterReport(c *api.Call, frameworkID, id string) error {
 	return a.begin(c, job{Framework: f.ID, Kind: "cluster", Target: k.ID, Name: k.Name}, func(ctx context.Context) (document, error) {
 		found, err := a.inspect(ctx, tenant, k, false)
 		if err != nil {
-			var e *kube.Error
-			if errors.As(err, &e) {
-				return document{}, errors.New("cluster unreadable: " + e.Code)
+			var why unread
+			if errors.As(err, &why) {
+				return document{}, why
 			}
 			return document{}, a.unread(err)
 		}

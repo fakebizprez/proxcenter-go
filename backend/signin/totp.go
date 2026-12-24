@@ -216,9 +216,10 @@ func secondFactor(ctx context.Context, c *api.Call, user, typed string) (bool, e
 	return failed("malformed")
 }
 
-// reauthenticate checks that a signed-in user is who they are before their
-// second factor changes: the password, if there is one, and a code.
-func reauthenticate(ctx context.Context, c *api.Call, user string, hash *string, body map[string]any) (bool, error) {
+// Reauthenticate checks that a signed-in user is who they are, before their
+// second factor changes or they get a credential: the password, if there is
+// one, and a code. hash is the stored password.
+func Reauthenticate(ctx context.Context, c *api.Call, user string, hash *string, body map[string]any) (bool, error) {
 	password, _ := body["password"].(string)
 	typed, _ := body["totpCode"].(string)
 	typed = strings.ToUpper(strings.TrimSpace(typed))
