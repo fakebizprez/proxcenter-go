@@ -321,7 +321,7 @@ func (i *Inventory) metrics(c *api.Call) error {
 	e.servers(p.servers)
 	e.storages(p)
 	if !e.hide("backups:read") {
-		covered, err := p.coverage(i, p.all, p.clusters)
+		covered, err := p.coverage(i, p.all)
 		if err != nil {
 			return err
 		}

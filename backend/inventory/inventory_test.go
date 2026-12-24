@@ -480,3 +480,53 @@ func TestChangeIsKeptWhenAReadFails(t *testing.T) {
 		t.Errorf("got %v once the list works again", got)
 	}
 }
+
+// Two clusters have a guest 100, and nobody knows of which one the backup is.
+// Someone who sees only one of them must not be told that it is theirs.
+func TestBackupOfAnUnseenGuest(t *testing.T) {
+	k := apitest.New(t)
+	token, err := k.Keys.Encrypt("root@pam!x=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.DB.Exec(t.Context(), `WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "apiTokenEnc", "updatedAt")
+			SELECT id, id, type, 'https://192.0.2.1', $1, now() FROM (VALUES ('c1', 'pve'), ('c2', 'pve'), ('b1', 'pbs')) v(id, type) RETURNING id, type)
+		INSERT INTO provider_connections (connection_id) SELECT id FROM c WHERE type = 'pve'`, token); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k,
+		`INSERT INTO rbac_permissions (id, name, category, created_at) VALUES ('p1', 'node.view', 'node', now()), ('p2', 'vm.view', 'vm', now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r', 'r', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r', id FROM rbac_permissions WHERE name IN ('node.view', 'vm.view')`,
+		`DELETE FROM rbac_user_roles`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g', 'root', 'r', 'connection', 'c1', 'default', now())`)
+	inv := Of(k)
+	for _, id := range []string{"c1", "c2", "b1"} {
+		leads := "https://192.0.2.1\nroot@pam!x=1"
+		if id == "b1" {
+			inv.backups[id] = &kept[[]backup]{leads: leads, fresh: time.Hour, used: time.Hour, at: time.Now(), value: []backup{{group: "vm/100", at: 5}, {group: "vm/101", at: 5}}}
+			continue
+		}
+		c := &Cluster{nodes: []Row{{"node": "pve1", "status": "online", "guests": []Row{guest(resource("qemu", 100, "pve1"))}}}, ceph: known(""), configs: known[[]Row](nil)}
+		if id == "c1" {
+			c = c.with(func(g Row) Row { return g }, []Row{guest(resource("qemu", 101, "pve1"))})
+		}
+		inv.clusters[id] = &kept[*Cluster]{leads: leads, fresh: time.Hour, used: time.Hour, at: time.Now(), value: c}
+	}
+	c := apitest.Call(t, k, "")
+	if err := inv.metrics(c); err != nil {
+		t.Fatal(err)
+	}
+	got := c.W.(*httptest.ResponseRecorder).Body.String()
+	for _, want := range []string{`backup_protected{connection="c1",node="pve1",vmid="100",name="g",type="qemu"} 0`, `backup_protected{connection="c1",node="pve1",vmid="101",name="g",type="qemu"} 1`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%s is missing", want)
+		}
+	}
+	if strings.Contains(got, `"c2"`) {
+		t.Error("the other cluster is shown")
+	}
+	if t.Failed() {
+		t.Log(got)
+	}
+}

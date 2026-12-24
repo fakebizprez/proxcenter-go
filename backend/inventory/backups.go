@@ -90,21 +90,35 @@ func groupOf(g Row) string {
 
 // coverage reads what is known of the servers a tenant backs up to. It does
 // not wait: a server that was never read is missing the first time.
-func (v *viewer) coverage(i *Inventory, all []Source, clusters []Row) (coverage, error) {
+func (v *viewer) coverage(i *Inventory, all []Source) (coverage, error) {
 	c := coverage{map[string][]owned{}, map[string]map[string]bool{}}
-	for _, row := range clusters {
-		for _, n := range row["nodes"].([]Row) {
+	scope, masked := v.infra.Mask()
+	reached, every := v.infra.Connections()
+	// All guests of the tenant count, also those the caller may not see: a
+	// backup that may be of another guest must not pass for one of theirs.
+	for _, s := range all {
+		if s.Type != "pve" || !every && !reached.Has(s.ID) || !v.Caller.Connections.Has(s.ID) {
+			continue
+		}
+		cluster, _, ok := i.Cluster(v.Context(), s, atOnce, Want{})
+		if !ok {
+			continue
+		}
+		nodes := cluster.Rows()
+		if masked {
+			nodes = v.infra.MaskCluster(cluster.row(s))["nodes"].([]Row)
+		}
+		for _, n := range nodes {
 			for _, g := range n["guests"].([]Row) {
 				if group := groupOf(g); g["template"] != true {
 					if c.used[group] == nil {
 						c.used[group] = map[string]bool{}
 					}
-					c.used[group][row["id"].(string)] = true
+					c.used[group][s.ID] = true
 				}
 			}
 		}
 	}
-	scope, masked := v.infra.Mask()
 	var ids []string
 	for _, s := range all {
 		own := v.infra.Kind == tenant.Provider || s.Tenant == v.Caller.Tenant || masked && len(scope.Backups[s.ID]) > 0
