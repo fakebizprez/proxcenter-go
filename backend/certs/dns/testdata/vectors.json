@@ -1,0 +1,1213 @@
+{
+ "messages": [
+  {
+   "zone": "Lab.Test.",
+   "name": "_acme-challenge.lab.test",
+   "value": "value",
+   "add": true,
+   "hex": "123428000001000000010000036c6162047465737400000600010f5f61636d652d6368616c6c656e6765036c6162047465737400001000010000003c00060576616c7565"
+  },
+  {
+   "zone": "Lab.Test.",
+   "name": "_acme-challenge.lab.test",
+   "value": "value",
+   "add": false,
+   "hex": "123428000001000000010000036c6162047465737400000600010f5f61636d652d6368616c6c656e6765036c6162047465737400001000fe0000000000060576616c7565"
+  },
+  {
+   "zone": "lab.test",
+   "name": "_acme-challenge.a.lab.test",
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "add": true,
+   "hex": "123428000001000000010000036c6162047465737400000600010f5f61636d652d6368616c6c656e67650161036c6162047465737400001000010000003c012eff7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878782d787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+  },
+  {
+   "zone": "lab.test",
+   "name": "_acme-challenge.a.lab.test",
+   "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "add": false,
+   "hex": "123428000001000000010000036c6162047465737400000600010f5f61636d652d6368616c6c656e67650161036c6162047465737400001000fe00000000012eff7878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878782d787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+  },
+  {
+   "zone": "lab.test",
+   "name": "a..lab.test",
+   "value": "v",
+   "add": true,
+   "hex": {
+    "error": "RFC 2136: \"a..lab.test\" is not a valid DNS name"
+   }
+  },
+  {
+   "zone": "lab.test",
+   "name": "a..lab.test",
+   "value": "v",
+   "add": false,
+   "hex": {
+    "error": "RFC 2136: \"a..lab.test\" is not a valid DNS name"
+   }
+  },
+  {
+   "zone": "lab.test",
+   "name": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.lab.test",
+   "value": "v",
+   "add": true,
+   "hex": {
+    "error": "RFC 2136: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.lab.test\" is not a valid DNS name"
+   }
+  },
+  {
+   "zone": "lab.test",
+   "name": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.lab.test",
+   "value": "v",
+   "add": false,
+   "hex": {
+    "error": "RFC 2136: \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.lab.test\" is not a valid DNS name"
+   }
+  },
+  {
+   "zone": "lab.test",
+   "name": "long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.lab.test",
+   "value": "v",
+   "add": true,
+   "hex": {
+    "error": "RFC 2136: \"long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.lab.test\" is longer than a DNS name may be"
+   }
+  },
+  {
+   "zone": "lab.test",
+   "name": "long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.lab.test",
+   "value": "v",
+   "add": false,
+   "hex": {
+    "error": "RFC 2136: \"long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.long.lab.test\" is longer than a DNS name may be"
+   }
+  }
+ ],
+ "servers": [
+  {
+   "in": "ns1.lab.test",
+   "out": {
+    "host": "ns1.lab.test",
+    "port": 53
+   }
+  },
+  {
+   "in": "ns1.lab.test:5353",
+   "out": {
+    "host": "ns1.lab.test",
+    "port": 5353
+   }
+  },
+  {
+   "in": " 10.0.0.1 ",
+   "out": {
+    "host": "10.0.0.1",
+    "port": 53
+   }
+  },
+  {
+   "in": "10.0.0.1:53",
+   "out": {
+    "host": "10.0.0.1",
+    "port": 53
+   }
+  },
+  {
+   "in": "2001:db8::1",
+   "out": {
+    "host": "2001:db8::1",
+    "port": 53
+   }
+  },
+  {
+   "in": "[2001:db8::1]",
+   "out": {
+    "host": "2001:db8::1",
+    "port": 53
+   }
+  },
+  {
+   "in": "[2001:db8::1]:5353",
+   "out": {
+    "host": "2001:db8::1",
+    "port": 5353
+   }
+  },
+  {
+   "in": "a:b",
+   "out": {
+    "error": "RFC 2136: \"a:b\" is not a valid server (host, host:port or [ipv6]:port)"
+   }
+  },
+  {
+   "in": "a:0",
+   "out": {
+    "error": "RFC 2136: \"a:0\" is not a valid server (host, host:port or [ipv6]:port)"
+   }
+  },
+  {
+   "in": "a:65536",
+   "out": {
+    "error": "RFC 2136: \"a:65536\" is not a valid server (host, host:port or [ipv6]:port)"
+   }
+  },
+  {
+   "in": ":53",
+   "out": {
+    "error": "RFC 2136: \":53\" is not a valid server (host, host:port or [ipv6]:port)"
+   }
+  },
+  {
+   "in": "a:",
+   "out": {
+    "error": "RFC 2136: \"a:\" is not a valid server (host, host:port or [ipv6]:port)"
+   }
+  },
+  {
+   "in": "a:b:53",
+   "out": {
+    "host": "a:b",
+    "port": 53
+   }
+  }
+ ],
+ "names": [
+  {
+   "in": "lab.test",
+   "record": "_acme-challenge.lab.test",
+   "zones": [
+    "_acme-challenge.lab.test",
+    "lab.test"
+   ]
+  },
+  {
+   "in": "*.Lab.test",
+   "record": "_acme-challenge.lab.test",
+   "zones": [
+    "_acme-challenge.lab.test",
+    "lab.test"
+   ]
+  },
+  {
+   "in": "a.b.lab.test.",
+   "record": "_acme-challenge.a.b.lab.test",
+   "zones": [
+    "_acme-challenge.a.b.lab.test",
+    "a.b.lab.test",
+    "b.lab.test",
+    "lab.test"
+   ]
+  },
+  {
+   "in": "test",
+   "record": "_acme-challenge.test",
+   "zones": [
+    "_acme-challenge.test"
+   ]
+  }
+ ],
+ "calls": [
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns:8081/api/v1/",
+    "apiKey": "k"
+   },
+   "what": "add",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     204,
+     ""
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "PATCH",
+     "url": "http://pdns:8081/api/v1/servers/localhost/zones/lab.test.",
+     "body": {
+      "rrsets": [
+       {
+        "name": "_acme-challenge.lab.test.",
+        "type": "TXT",
+        "ttl": 60,
+        "changetype": "REPLACE",
+        "records": [
+         {
+          "content": "\"value\"",
+          "disabled": false
+         }
+        ]
+       }
+      ]
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns:8081/",
+    "apiKey": "k",
+    "serverId": "a/b"
+   },
+   "what": "add",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[{\"type\":\"A\",\"name\":\"x.\"},{\"type\":\"TXT\",\"name\":\"_acme-challenge.LAB.test.\",\"ttl\":300,\"records\":[{\"content\":\"\\\"other\\\"\",\"disabled\":false},{\"content\":\"\\\"off\\\"\",\"disabled\":true}]}]}"
+    ],
+    [
+     204,
+     ""
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/a%2Fb/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/a%2Fb/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns:8081/api/v1/servers/a%2Fb/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "PATCH",
+     "url": "http://pdns:8081/api/v1/servers/a%2Fb/zones/lab.test.",
+     "body": {
+      "rrsets": [
+       {
+        "name": "_acme-challenge.lab.test.",
+        "type": "TXT",
+        "ttl": 300,
+        "changetype": "REPLACE",
+        "records": [
+         {
+          "content": "\"other\"",
+          "disabled": false
+         },
+         {
+          "content": "\"off\"",
+          "disabled": true
+         },
+         {
+          "content": "\"value\"",
+          "disabled": false
+         }
+        ]
+       }
+      ]
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns/base/api",
+    "apiKey": "k"
+   },
+   "what": "add",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[{\"type\":\"A\",\"name\":\"x.\"},{\"type\":\"TXT\",\"name\":\"_acme-challenge.LAB.test.\",\"ttl\":300,\"records\":[{\"content\":\"\\\"val\\\" \\\"ue\\\"\",\"disabled\":false}]}]}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/base/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/base/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/base/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "remove",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[{\"type\":\"A\",\"name\":\"x.\"},{\"type\":\"TXT\",\"name\":\"_acme-challenge.LAB.test.\",\"ttl\":300,\"records\":[{\"content\":\"\\\"value\\\"\",\"disabled\":false}]}]}"
+    ],
+    [
+     204,
+     ""
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "PATCH",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.",
+     "body": {
+      "rrsets": [
+       {
+        "name": "_acme-challenge.lab.test.",
+        "type": "TXT",
+        "changetype": "DELETE"
+       }
+      ]
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "remove",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[{\"type\":\"A\",\"name\":\"x.\"},{\"type\":\"TXT\",\"name\":\"_acme-challenge.LAB.test.\",\"ttl\":300,\"records\":[{\"content\":\"\\\"value\\\"\",\"disabled\":false},{\"content\":\"\\\"other\\\"\",\"disabled\":true}]}]}"
+    ],
+    [
+     204,
+     ""
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "PATCH",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.",
+     "body": {
+      "rrsets": [
+       {
+        "name": "_acme-challenge.lab.test.",
+        "type": "TXT",
+        "ttl": 300,
+        "changetype": "REPLACE",
+        "records": [
+         {
+          "content": "\"other\"",
+          "disabled": true
+         }
+        ]
+       }
+      ]
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "remove",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[{\"type\":\"A\",\"name\":\"x.\"},{\"type\":\"TXT\",\"name\":\"_acme-challenge.LAB.test.\",\"ttl\":300,\"records\":[{\"content\":\"\\\"other\\\"\",\"disabled\":false}]}]}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "remove",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "check",
+   "replies": [
+    [
+     422,
+     ""
+    ],
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": "PowerDNS: no zone on server \"localhost\" for _acme-challenge.lab.test"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "check",
+   "replies": [
+    [
+     401,
+     "Unauthorized"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": "PowerDNS: HTTP 401 on GET /api/v1/servers/localhost/zones/_acme-challenge.lab.test. (Unauthorized)"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "add",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     200,
+     "{\"id\":\"lab.test.\",\"rrsets\":[]}"
+    ],
+    [
+     422,
+     "{\"error\": \"RRset  x\\n\"}eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "PATCH",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.",
+     "body": {
+      "rrsets": [
+       {
+        "name": "_acme-challenge.lab.test.",
+        "type": "TXT",
+        "ttl": 60,
+        "changetype": "REPLACE",
+        "records": [
+         {
+          "content": "\"value\"",
+          "disabled": false
+         }
+        ]
+       }
+      ]
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": "PowerDNS: HTTP 422 on PATCH /api/v1/servers/localhost/zones/lab.test. ({\"error\": \"RRset x\\n\"}eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee)"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns",
+    "apiKey": "k"
+   },
+   "what": "check",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ],
+    [
+     200,
+     "{}"
+    ],
+    [
+     200,
+     "{}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/_acme-challenge.lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrsets=false",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    },
+    {
+     "method": "GET",
+     "url": "http://pdns/api/v1/servers/localhost/zones/lab.test.?rrset_name=_acme-challenge.lab.test.&rrset_type=TXT",
+     "body": null,
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "k"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://auth/x/",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "what": "add",
+   "replies": [
+    [
+     200,
+     "{\"txt\":\"value\"}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "POST",
+     "url": "https://auth/x/update",
+     "body": {
+      "subdomain": "s",
+      "txt": "value"
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "p",
+      "x-api-user": "u"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://auth",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "what": "add",
+   "replies": [
+    [
+     401,
+     "{\"error\":\"forbidden\"}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "POST",
+     "url": "https://auth/update",
+     "body": {
+      "subdomain": "s",
+      "txt": "value"
+     },
+     "headers": {
+      "content-type": "application/json",
+      "x-api-key": "p",
+      "x-api-user": "u"
+     }
+    }
+   ],
+   "error": "acme-dns: HTTP 401 on POST /update ({\"error\":\"forbidden\"})"
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://auth",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "what": "remove",
+   "replies": [],
+   "seen": [],
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://auth",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "what": "check",
+   "replies": [
+    [
+     404,
+     "{\"error\":\"Not Found\"}"
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "https://auth/health",
+     "body": null,
+     "headers": {}
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://auth",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "what": "check",
+   "replies": [
+    [
+     500,
+     ""
+    ]
+   ],
+   "seen": [
+    {
+     "method": "GET",
+     "url": "https://auth/health",
+     "body": null,
+     "headers": {}
+    }
+   ],
+   "error": "acme-dns: HTTP 500 on GET /health"
+  }
+ ],
+ "opens": [
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "ns1",
+    "keyName": "k",
+    "keyAlgorithm": "hmac-sha256",
+    "keySecret": "c2VjcmV0"
+   },
+   "error": null
+  },
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "ns1",
+    "keyName": "k",
+    "keyAlgorithm": "HMAC-SHA512",
+    "keySecret": "c2VjcmV0"
+   },
+   "error": null
+  },
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "ns1",
+    "keyName": "k",
+    "keyAlgorithm": "hmac-md5",
+    "keySecret": "c2VjcmV0"
+   },
+   "error": "RFC 2136: unsupported key algorithm \"hmac-md5\""
+  },
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "ns1",
+    "keyName": "k",
+    "keyAlgorithm": "hmac-sha256",
+    "keySecret": "not base64!"
+   },
+   "error": "RFC 2136: the key secret is not base64 (what \"tsig-keygen\" prints after \"secret\")"
+  },
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "ns1",
+    "keyName": "k",
+    "keyAlgorithm": "hmac-sha256",
+    "keySecret": "c2Vj cmV0=="
+   },
+   "error": null
+  },
+  {
+   "id": "rfc2136",
+   "credentials": {
+    "server": "x:y",
+    "keyName": "k",
+    "keyAlgorithm": "hmac-sha256",
+    "keySecret": "c2VjcmV0"
+   },
+   "error": "RFC 2136: \"x:y\" is not a valid server (host, host:port or [ipv6]:port)"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://pdns:8081",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "http://pdns:8081",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "https://pdns/x/",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": null
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "https://pdns/x/",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": null
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "pdns",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "PowerDNS: the API URL is not a valid URL"
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "pdns",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "acme-dns: the API URL is not a valid URL"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "ftp://pdns",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "PowerDNS: the API URL must start with http:// or https://"
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "ftp://pdns",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "acme-dns: the API URL must start with http:// or https://"
+  },
+  {
+   "id": "powerdns",
+   "credentials": {
+    "apiUrl": "http://",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "PowerDNS: the API URL is not a valid URL"
+  },
+  {
+   "id": "acmedns",
+   "credentials": {
+    "apiUrl": "http://",
+    "apiKey": "k",
+    "username": "u",
+    "password": "p",
+    "subdomain": "s"
+   },
+   "error": "acme-dns: the API URL is not a valid URL"
+  }
+ ],
+ "question": "fffe00000001000000000000036c616204746573740000060001",
+ "signed": [
+  {
+   "algorithm": "hmac-sha1",
+   "message": "000700000001000000000001036c616204746573740000060001036b6579036c616204746573740000fa00ff00000000002f09686d61632d736861310000006ab13b80012c001471876843f65a6042615787b3358ba7ab5a8618f0000700000000",
+   "mac": "71876843f65a6042615787b3358ba7ab5a8618f0"
+  },
+  {
+   "algorithm": "hmac-sha224",
+   "message": "000700000001000000000001036c616204746573740000060001036b6579036c616204746573740000fa00ff0000000000390b686d61632d7368613232340000006ab13b80012c001c0d5b9b16561f58df1042e22ee46ae0242d297740a7b773a8b1c96b7c000700000000",
+   "mac": "0d5b9b16561f58df1042e22ee46ae0242d297740a7b773a8b1c96b7c"
+  },
+  {
+   "algorithm": "hmac-sha256",
+   "message": "000700000001000000000001036c616204746573740000060001036b6579036c616204746573740000fa00ff00000000003d0b686d61632d7368613235360000006ab13b80012c00203250eaecd7d4a1e7fbc9673d72de5f4955ccb794fa4fb68fd8aac7fb7f0d0a23000700000000",
+   "mac": "3250eaecd7d4a1e7fbc9673d72de5f4955ccb794fa4fb68fd8aac7fb7f0d0a23"
+  },
+  {
+   "algorithm": "hmac-sha384",
+   "message": "000700000001000000000001036c616204746573740000060001036b6579036c616204746573740000fa00ff00000000004d0b686d61632d7368613338340000006ab13b80012c00302d273c380315e039338264a1903009fbbbecf7c76979a6ce89d50b06825cd0655a854ad15b0136f9b59532682f1dea62000700000000",
+   "mac": "2d273c380315e039338264a1903009fbbbecf7c76979a6ce89d50b06825cd0655a854ad15b0136f9b59532682f1dea62"
+  },
+  {
+   "algorithm": "hmac-sha512",
+   "message": "000700000001000000000001036c616204746573740000060001036b6579036c616204746573740000fa00ff00000000005d0b686d61632d7368613531320000006ab13b80012c00408823d60c54f1531d8b3b4596eb60a5d12868df2c370d594cea6604834750defb0a7a2d9f607f7dc807726c00f28ebc15a9fe056aafb55acb58fe599e07af19d1000700000000",
+   "mac": "8823d60c54f1531d8b3b4596eb60a5d12868df2c370d594cea6604834750defb0a7a2d9f607f7dc807726c00f28ebc15a9fe056aafb55acb58fe599e07af19d1"
+  }
+ ]
+}
