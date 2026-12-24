@@ -92,8 +92,7 @@ func start(people []person, also ...func(testing.TB, *Side)) []Step {
 	return steps
 }
 
-// The people most scenarios need. Pat has a permission on one object only,
-// which is not enough for anything here.
+// The people most scenarios need.
 var (
 	vera = person{id: "vera", grants: []string{"role_viewer"}}
 	tom  = person{id: "tom", tenant: "acme", grants: []string{"role_tenant_admin"}}
@@ -164,8 +163,6 @@ const unauthorized = `Node answers "Unauthorized" to a session that ended. Go sa
 func adminSessions() []Step {
 	const all = "/api/v1/admin/sessions"
 	of := func(user string) string { return "/api/v1/admin/users/" + user + "/sessions" }
-	helen := person{id: "helen", grants: []string{"admin.users"}}
-	pat := person{id: "pat", grants: []string{"admin.users@connection:c1"}}
 	agents := func(t testing.TB, s *Side) {
 		for user, agent := range map[string]string{
 			"helen": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0",
@@ -201,13 +198,7 @@ func adminSessions() []Step {
 		send("viewer revokes the sessions of a user", "vera", "DELETE", of("mia"), nil, 403),
 		send("someone with a grant on one connection", "pat", "DELETE", of("mia"), nil, 403),
 		send("tenant administrator reaches another tenant", "tom", "DELETE", of("vera"), nil, 404),
-		send("user administrator reaches a super admin", "helen", "DELETE", of("{{admin}}"), nil, 404).prepared(func(t testing.TB, s *Side) {
-			var id string
-			if err := s.DB.QueryRow(t.Context(), `SELECT id FROM users WHERE email = 'admin@example.test'`).Scan(&id); err != nil {
-				t.Error(err)
-			}
-			s.variables["admin"] = id
-		}),
+		send("user administrator reaches a super admin", "helen", "DELETE", of("{{admin}}"), nil, 404).prepared(adminID),
 		send("sessions of nobody", "helen", "DELETE", of("nobody"), nil, 404),
 		send("tenant administrator revokes in the tenant", "tom", "DELETE", of("mia"), nil, 200).prepared(kubectl("mia")),
 		send("provider revokes in a tenant", "helen", "DELETE", of("tom"), nil, 200),
@@ -221,7 +212,6 @@ func adminSessions() []Step {
 
 func adminTOTP() []Step {
 	path := func(user, what string) string { return "/api/v1/admin/users/" + user + "/2fa/" + what }
-	helen := person{id: "helen", grants: []string{"admin.users"}}
 	totp := func(user string) func(testing.TB, *Side) {
 		return before(
 			sql(`UPDATE users SET totp_enabled = true, totp_secret_enc = 'x', totp_enrolled_at = now(), totp_last_used_step = 7 WHERE id = $1`, user),
@@ -237,13 +227,7 @@ func adminTOTP() []Step {
 		)
 	}
 	self := func(what string) Step {
-		return send("own account: "+what, "admin", "POST", path("{{admin}}", what), nil, 0).prepared(func(t testing.TB, s *Side) {
-			var id string
-			if err := s.DB.QueryRow(t.Context(), `SELECT id FROM users WHERE email = 'admin@example.test'`).Scan(&id); err != nil {
-				t.Error(err)
-			}
-			s.variables["admin"] = id
-		})
+		return send("own account: "+what, "admin", "POST", path("{{admin}}", what), nil, 0).prepared(adminID)
 	}
 	return append(steps,
 		send("require of a user without a second factor", "admin", "POST", path("mia", "require"), nil, 200).prepared(kubectl("mia")),

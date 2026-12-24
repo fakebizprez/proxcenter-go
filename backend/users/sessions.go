@@ -12,6 +12,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/kubectl"
+	"github.com/fakebizprez/proxcenter-go/backend/rbac"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -166,7 +167,7 @@ func revokeUserSessions(c *api.Call) error {
 	user := c.Param("id")
 	var n int64
 	err := c.Tx(func(tx pgx.Tx) error {
-		email, err := Reachable(c, tx, user)
+		email, err := rbac.Reachable(c, tx, user)
 		if err != nil {
 			return err
 		}

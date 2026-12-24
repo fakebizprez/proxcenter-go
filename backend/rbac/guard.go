@@ -1,0 +1,246 @@
+// Package rbac has the routes that manage roles and who holds them, and the
+// rules that every way of granting a role obeys.
+package rbac
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
+)
+
+// providerRoles are the built-in roles that a customer tenant must not have:
+// they open pages about the provider's infrastructure.
+var providerRoles = []string{"role_operator", "role_vm_admin", "role_viewer", "role_vm_user"}
+
+// networkIdentity are the permissions to change a MAC address or a VLAN, which
+// only a super admin grants.
+var networkIdentity = []string{"vm.config.nic.mac", "vm.config.nic.vlan"}
+
+// deskPrefix starts the ids of the assignments that follow a service desk
+// assignment.
+const deskPrefix = "sd_"
+
+var (
+	errNoUser = api.Refuse(http.StatusNotFound, "User not found")
+	errNoRole = api.Refuse(http.StatusNotFound, "Role not found")
+)
+
+// ErrDeskAccount refuses to change an account of the provider's service desk
+// from a customer tenant.
+var ErrDeskAccount = &api.Refusal{Status: http.StatusForbidden, Body: struct {
+	Error string `json:"error"`
+	Code  string `json:"code"`
+}{"This is a provider service desk account; it is managed by the provider", "SERVICE_DESK_ACCOUNT"}}
+
+// DB is the pool or a transaction.
+type DB = authz.Querier
+
+// Super reports whether the caller is a super admin. A token never is.
+func Super(c *api.Call) (bool, error) {
+	g, err := c.Grants()
+	return g.IsSuperAdmin(), err
+}
+
+// Protected reports whether a user has a role that only a super admin may
+// touch, in any tenant.
+func Protected(ctx context.Context, db DB, user string) (bool, error) {
+	var is bool
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM rbac_user_roles WHERE user_id = $1 AND role_id = ANY($2)
+		AND (expires_at IS NULL OR expires_at > now() AT TIME ZONE 'UTC'))`, user, authz.ProtectedRoles).Scan(&is)
+	if err != nil {
+		return false, fmt.Errorf("look for protected roles: %w", err)
+	}
+	return is, nil
+}
+
+// Untouchable refuses a protected user to everyone but a super admin, as if
+// the user did not exist.
+func Untouchable(c *api.Call, db DB, user string) error {
+	super, err := Super(c)
+	if err != nil || super {
+		return err
+	}
+	is, err := Protected(c.Context(), db, user)
+	if err != nil {
+		return err
+	}
+	if is {
+		return errNoUser
+	}
+	return nil
+}
+
+// Reachable returns the email address of a user the caller may act on, and the
+// refusal otherwise: the user may not be protected, and must be in the tenant
+// of the caller unless that is the provider. The caller must have checked the
+// permission.
+func Reachable(c *api.Call, db DB, user string) (email string, err error) {
+	if err := Untouchable(c, db, user); err != nil {
+		return "", err
+	}
+	err = db.QueryRow(c.Context(), `SELECT email FROM users WHERE id = $1
+		AND ($2 = 'default' OR EXISTS (SELECT 1 FROM user_tenants WHERE user_id = $1 AND tenant_id = $2))`, user, c.Caller.Tenant).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errNoUser
+	}
+	if err != nil {
+		return "", fmt.Errorf("look up a user: %w", err)
+	}
+	return email, nil
+}
+
+// DeskAccount reports whether a user works for the provider's service desk. A
+// customer tenant sees such a user among its members and must not change it.
+func DeskAccount(ctx context.Context, db DB, user string) (bool, error) {
+	var is bool
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM rbac_service_desk_assignments WHERE user_id = $1)
+		OR EXISTS (SELECT 1 FROM rbac_user_roles a JOIN rbac_roles r ON r.id = a.role_id WHERE a.user_id = $1 AND r.audience = 'service_desk')`, user).Scan(&is)
+	if err != nil {
+		return false, fmt.Errorf("look for service desk assignments: %w", err)
+	}
+	return is, nil
+}
+
+// role is a stored role, as the rules need it.
+type role struct {
+	id, name    string
+	system      bool
+	tenant      *string
+	audience    *string
+	publishAll  bool
+	published   []string // tenants
+	defaults    []byte   // default scopes
+	permissions []string
+}
+
+func (r role) is(audience string) bool { return r.audience != nil && *r.audience == audience }
+
+// assignable reports whether the ordinary routes may give the role in a tenant.
+func (r role) assignable(tenant string) bool {
+	switch {
+	case r.system || r.tenant == nil:
+		return true
+	case r.audience == nil:
+		return *r.tenant == tenant
+	case r.is("provider"):
+		return tenant == authz.DefaultTenant
+	case r.is("service_desk") || tenant == authz.DefaultTenant:
+		return false
+	}
+	return r.publishAll || slices.Contains(r.published, tenant)
+}
+
+func (r role) networkIdentity() bool {
+	return slices.ContainsFunc(r.permissions, func(p string) bool { return slices.Contains(networkIdentity, p) })
+}
+
+// loadRole returns nil when there is no such role.
+func loadRole(ctx context.Context, db DB, id string) (*role, error) {
+	var r role
+	err := db.QueryRow(ctx, `SELECT id, name, is_system, tenant_id, audience, publish_all, default_scopes,
+			ARRAY(SELECT tenant_id FROM rbac_role_publications WHERE role_id = r.id ORDER BY 1),
+			ARRAY(SELECT permission_id FROM rbac_role_permissions WHERE role_id = r.id ORDER BY 1)
+		FROM rbac_roles r WHERE id = $1`, id).Scan(&r.id, &r.name, &r.system, &r.tenant, &r.audience, &r.publishAll, &r.defaults, &r.published, &r.permissions)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("look up a role: %w", err)
+	}
+	return &r, nil
+}
+
+// Grant is a role that somebody wants to give.
+type Grant struct {
+	Role   string
+	Tenant string // where it is to hold
+	User   string // who gets it
+	Scope  authz.Scope
+}
+
+// Check refuses a grant that breaks one of these rules:
+//
+//   - The roles of the provider stay in the provider's tenant.
+//   - Only a super admin gives a protected role, changes a protected user or
+//     gives the permission to change a MAC address or a VLAN. A token never is
+//     one.
+//   - The role must be available in the tenant. A service desk role never is.
+//   - Nobody gives a permission they do not hold themselves on the same scope.
+//     Node has no such rule, so there an administrator of users can give any
+//     role that is not protected.
+//
+// It returns the name of the role. It does not check that the caller may grant
+// roles at all, or in that tenant.
+func Check(c *api.Call, db DB, g Grant) (name string, err error) {
+	ctx := c.Context()
+	protected := slices.Contains(authz.ProtectedRoles, g.Role)
+	if g.Tenant != authz.DefaultTenant && (protected || slices.Contains(providerRoles, g.Role)) {
+		return "", api.Refuse(http.StatusBadRequest, "This role can only be assigned in the provider tenant (default)")
+	}
+	if g.Role == authz.SuperAdminRole {
+		var account bool
+		if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND service_account)`, g.User).Scan(&account); err != nil {
+			return "", fmt.Errorf("look for a service account: %w", err)
+		}
+		if account {
+			return "", api.Refuse(http.StatusBadRequest, "A service account cannot be a super admin")
+		}
+	}
+	super, err := Super(c)
+	if err != nil {
+		return "", err
+	}
+	if !super {
+		if protected {
+			return "", errNoRole
+		}
+		if err := Untouchable(c, db, g.User); err != nil {
+			return "", err
+		}
+	}
+	r, err := loadRole(ctx, db, g.Role)
+	if err != nil {
+		return "", err
+	}
+	if r != nil && r.is("service_desk") && super {
+		return "", api.Refuse(http.StatusBadRequest, "A service desk role is assigned from the service desk assignments, not per tenant")
+	}
+	if r == nil || !r.assignable(g.Tenant) {
+		return "", errNoRole
+	}
+	if !super && r.networkIdentity() {
+		return "", api.Refuse(http.StatusForbidden, "Only a super admin may grant NIC identity permissions")
+	}
+	return r.name, holdsAll(c, db, r.permissions, authz.RoleScopes(g.Scope, r.defaults))
+}
+
+// holdsAll refuses to give permissions that the caller does not hold. A token
+// gives what its creator could.
+func holdsAll(c *api.Call, db DB, permissions []string, scopes []authz.Scope) error {
+	g, err := c.Grants()
+	if c.Caller.Kind == principal.Token && c.Caller.CreatorID != "" {
+		g, err = authz.Load(c.Context(), db, c.Caller.CreatorID, c.Caller.Tenant, time.Now())
+	}
+	if err != nil {
+		return err
+	}
+	missing := g.Missing(permissions, scopes)
+	if len(missing) == 0 {
+		return nil
+	}
+	return &api.Refusal{Status: http.StatusForbidden, Body: struct {
+		Error       string   `json:"error"`
+		Code        string   `json:"code"`
+		Permissions []string `json:"permissions"`
+	}{"You can only grant permissions you hold yourself: " + strings.Join(missing, ", "), "PERMISSION_NOT_HELD", missing}}
+}

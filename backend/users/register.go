@@ -9,6 +9,17 @@ import (
 func Register(k *api.Kit) {
 	ofUser := &audit.Route{Category: "users", ResourceType: "user", ResourceParam: "id"}
 
+	k.Path("/api/v1/users", map[string]api.Route{
+		"GET":  {Do: list, Token: "users-list"},
+		"POST": {Do: create, Token: "user-create", Audit: &audit.Route{Category: "users", ResourceType: "user"}},
+	})
+	k.Path("/api/v1/users/{id}", map[string]api.Route{
+		"GET":    {Do: read, Token: "user-get"},
+		"PATCH":  {Do: change, Token: "user-update", Audit: ofUser},
+		"DELETE": {Do: remove, Token: "user-delete", Audit: ofUser},
+	})
+	k.Path("/api/v1/users/{id}/api-tokens", map[string]api.Route{"GET": {Do: tokens}})
+
 	k.Path("/api/v1/admin/sessions", map[string]api.Route{
 		"GET":    {Do: listSessions},
 		"DELETE": {Do: revokeEverySession, Audit: &audit.Route{Category: "admin", ResourceType: "session"}},
