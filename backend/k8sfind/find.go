@@ -164,20 +164,26 @@ func OpenCost(ctx context.Context, k *api.Kit, cl *k8s.Cluster) (*Service, error
 	})
 }
 
+// prometheusLabels are how Istio and the community chart label a Prometheus, and
+// then how kube-prometheus-stack does.
+var prometheusLabels = []string{"app.kubernetes.io/name=prometheus", "app=prometheus", "operated-prometheus=true"}
+
+// PrometheusOf returns the port a Service has for Prometheus, or nil.
+func PrometheusOf(o any) *Service { return port(o, 9090, "http", "web", "http-web") }
+
 // Prometheus returns the Prometheus of a cluster, or nil when it has none. The
 // one next to Istio goes first.
 func Prometheus(ctx context.Context, k *api.Kit, cl *k8s.Cluster) (*Service, error) {
 	return remember(k).prometheus.Get(cl, kept, func() (*Service, error) {
-		// As Istio and the community chart label it, and then kube-prometheus-stack.
-		for _, selector := range []string{"app.kubernetes.io/name=prometheus", "app=prometheus", "operated-prometheus=true"} {
+		for _, selector := range prometheusLabels {
 			found, err := services(ctx, k, cl, selector, 20)
 			if err != nil {
 				return nil, err
 			}
 			var first *Service
 			for _, o := range found {
-				s := port(o, 9090, "http", "web", "http-web")
-				if s != nil && (first == nil || s.Namespace == "istio-system" && first.Namespace != "istio-system") {
+				s := PrometheusOf(o)
+				if s != nil && (first == nil || s.Namespace == istio && first.Namespace != istio) {
 					first = s
 				}
 			}
@@ -187,6 +193,33 @@ func Prometheus(ctx context.Context, k *api.Kit, cl *k8s.Cluster) (*Service, err
 		}
 		return nil, nil
 	})
+}
+
+const istio = "istio-system"
+
+// Prometheuses returns every Prometheus of a cluster. The one next to Istio goes
+// last, because it often knows nothing but Istio.
+func Prometheuses(ctx context.Context, k *api.Kit, cl *k8s.Cluster) ([]Service, error) {
+	found, failed := make([][]any, len(prometheusLabels)), make([]error, len(prometheusLabels))
+	Each(len(found), len(found), func(i int) { found[i], failed[i] = services(ctx, k, cl, prometheusLabels[i], 20) })
+	var first, last []Service
+	for i, all := range found {
+		if failed[i] != nil {
+			return nil, failed[i]
+		}
+		for _, o := range all {
+			s := PrometheusOf(o)
+			same := func(have Service) bool { return have.Namespace == s.Namespace && have.Name == s.Name }
+			switch {
+			case s == nil || slices.ContainsFunc(first, same) || slices.ContainsFunc(last, same):
+			case s.Namespace == istio:
+				last = append(last, *s)
+			default:
+				first = append(first, *s)
+			}
+		}
+	}
+	return append(first, last...), nil
 }
 
 // Relay is where Hubble Relay runs, and the labels of its pods.

@@ -532,6 +532,23 @@ func (i *Inventory) Seen(c *api.Call, permission string) ([]Row, error) {
 	return slices.DeleteFunc(read, func(r Row) bool { return r == nil }), c.Context().Err()
 }
 
+// Peek returns the nodes of a cluster with their guests as they were last read, or
+// nil. It asks Proxmox nothing. They belong to the inventory.
+func (i *Inventory) Peek(connection string) []Row {
+	i.mu.Lock()
+	k := i.clusters[connection]
+	i.mu.Unlock()
+	if k == nil {
+		return nil
+	}
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.at.IsZero() || time.Since(k.at) > k.used || k.value == nil {
+		return nil
+	}
+	return k.value.nodes
+}
+
 // without takes fields from the nodes and guests of a cluster, which must
 // belong to the caller.
 func without(cluster Row, node, guest []string) Row {

@@ -27,7 +27,9 @@ func kvPeriod(call obj) {
 
 // kvPrometheus answers as Prometheus does, with something for each query.
 func kvPrometheus(w http.ResponseWriter, path, query string) {
-	result := func(rows ...any) { kubeAnswer(w, 200, obj{"status": "success", "data": obj{"resultType": "x", "result": list(rows)}}) }
+	result := func(rows ...any) {
+		kubeAnswer(w, 200, obj{"status": "success", "data": obj{"resultType": "x", "result": list(rows)}})
+	}
 	points := func(labels obj, values ...any) obj { return obj{"metric": labels, "values": list(values)} }
 	at := func(t int, v string) list { return list{t, v} }
 	by := "container"
@@ -256,7 +258,8 @@ func kvMetricsSource() []Step {
 		put("a Service that cannot be one", kvMerge(service, obj{"serviceName": "a/b"}), 400),
 		put("a port that cannot be one", kvMerge(service, obj{"servicePort": "9090"}), 400),
 		put("an address without TLS", obj{"mode": "external", "externalUrl": "http://prom.example.test"}, 400),
-		put("an address with a password", obj{"mode": "external", "externalUrl": "https://a:b@prom.example.test"}, 400),
+		put("an address with a password", obj{"mode": "external", "externalUrl": "https://a:b@prom.example.test"}, 400).
+			tnBut("database.audit_logs.added.0.details.request.externalUrl", "Go hides the password of an address in the audit log. Node keeps it."),
 		put("a certificate that is none", external(obj{"caDataPem": "x"}), 400),
 		try("test nothing", obj{"mode": "x"}, 400),
 		tnSend("reset", "admin", "DELETE", at, nil, 200),
@@ -324,7 +327,9 @@ func kvCosts() []Step {
 		tnGet("OpenCost refuses", "viewer", at+"?window=30d&aggregate=node", 403).tnBefore(kvPromSays(403, "")),
 		tnGet("OpenCost answers with a page", "viewer", at+"?window=30d&aggregate=node", 502).tnBefore(kvPromSays(200, "<html>")),
 		kbImport("import it again", "second", "again"),
-		tnGet("the cluster has no OpenCost", "admin", kbPath+"/{{second}}/costs", 404).tnBefore(kbOn(func(k *Kube) { k.Drop("/api/v1/namespaces/opencost/services/opencost", "/api/v1/namespaces/shop/services/fake-cost") })),
+		tnGet("the cluster has no OpenCost", "admin", kbPath+"/{{second}}/costs", 404).tnBefore(kbOn(func(k *Kube) {
+			k.Drop("/api/v1/namespaces/opencost/services/opencost", "/api/v1/namespaces/shop/services/fake-cost")
+		})),
 		tnGet("the cluster is down", "viewer", at+"?window=7d&aggregate=controller", 502).tnBefore(kvDown(true)),
 	)
 }
@@ -353,7 +358,7 @@ func kvCostRates() []Step {
 		tnSend("reset what is not set", "admin", "DELETE", at, nil, 404),
 		tnSend("save with a token", "", "PUT", at, rates, 200).tnWith("writes"),
 		put("save what a server costs", basis(obj{"storageMonthly": 20, "storageGib": 1000, "more": 1}), 200),
-		tnGet("read the inventory", "admin", "/api/v1/inventory?refresh=true", 200).except("pve", "The inventory has its own scenarios."),
+		tnGet("read the inventory", "admin", "/api/v1/inventory?refresh=true", 200),
 		tnGet("prices with the capacity", "viewer", at, 200).tnBefore(tnSQL(`INSERT INTO kubernetes_cluster_nodes (id, cluster_id, node_name, connection_id, vmid) VALUES
 			('n1', '{{cluster}}', 'control-1', '{{conn}}', 100), ('n2', '{{cluster}}', 'worker-1', '{{conn}}', 999)`)),
 		put("save without storage", basis(obj{"storageMonthly": nil, "storageGib": nil}), 200),
