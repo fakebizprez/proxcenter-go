@@ -322,6 +322,16 @@ func (s *Side) Restart(t testing.TB) {
 	s.restart(t)
 }
 
+// busy changes with each call to the cluster and each command.
+func (s *Side) busy() string {
+	s.PVE.mu.Lock()
+	calls := len(s.PVE.calls)
+	s.PVE.mu.Unlock()
+	s.SSH.mu.Lock()
+	defer s.SSH.mu.Unlock()
+	return fmt.Sprint(calls, " ", len(s.SSH.commands))
+}
+
 func (s *Side) stopBackground() {
 	for _, stop := range s.stop {
 		stop()

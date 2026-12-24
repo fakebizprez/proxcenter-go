@@ -39,6 +39,76 @@ type Step struct {
 	// Intended explains differences we want between Node and Go, by the place
 	// they appear, such as "status". One that no longer appears is an error.
 	Intended map[string]string
+	// Rewrites explain differences we want inside a list of commands or calls,
+	// and leave the rest of it compared. One that changes nothing in a whole
+	// scenario is an error.
+	Rewrites []*Rewrite
+}
+
+// Split stands in With where one command becomes two.
+const Split = "\x00"
+
+// Rewrite is an intended difference in the commands to a node, in the calls to a
+// stand-in that a scenario added, or in another list. It is applied to both
+// sides.
+type Rewrite struct {
+	// "ssh", the name of the stand-in, or a path of names such as
+	// "database.migration_jobs.added.logs", which goes through lists.
+	Place string
+	Match *regexp.Regexp
+	// What becomes of a command that matches: the part is replaced, the whole
+	// command left out, or all but the first of the same commands.
+	With       string
+	Drop, Once bool
+	Why        string
+
+	used bool
+}
+
+func (r *Rewrite) apply(v any, place string) {
+	name, rest, deeper := strings.Cut(place, ".")
+	switch v := v.(type) {
+	case list:
+		for _, one := range v {
+			r.apply(one, place)
+		}
+	case obj:
+		if deeper {
+			r.apply(v[name], rest)
+		} else if l, ok := v[name].(list); ok || r.Place == name {
+			v[name] = r.rewrite(l)
+		}
+	}
+}
+
+func (r *Rewrite) rewrite(commands list) list {
+	var out list
+	seen := map[string]bool{}
+	for _, c := range commands {
+		text, plain := c.(string)
+		if !plain {
+			text = encode(c)
+		}
+		switch hit := r.Match.MatchString(text); {
+		case hit && (r.Drop || r.Once && seen[text]):
+			r.used = true
+			continue
+		case hit && !r.Once:
+			text, r.used = r.Match.ReplaceAllString(text, r.With), true
+		}
+		seen[text] = true
+		if plain {
+			for part := range strings.SplitSeq(text, Split) {
+				out = append(out, part)
+			}
+			continue
+		}
+		if v, err := decode([]byte(text)); err == nil {
+			c = v
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // Difference is one place where the sides differ.
@@ -113,6 +183,7 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 		t.Fatalf("%s has %d steps, but %d are recorded", name, len(steps), len(recorded))
 	}
 	var out []Difference
+	rules := map[*Rewrite]bool{}
 	for i, step := range steps {
 		want := recorded[i].(obj)
 		if want["step"] != step.Name {
@@ -122,6 +193,11 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 		used := map[string]bool{}
 		if port {
 			narrow(step, want, seen[i], used)
+			for _, r := range step.Rewrites {
+				r.apply(want, r.Place)
+				r.apply(seen[i], r.Place)
+				rules[r] = true
+			}
 		}
 		for _, d := range differences(step.Name, "", want, seen[i]) {
 			intended := false
@@ -138,6 +214,11 @@ func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []D
 			if port && !used[place] {
 				t.Errorf("%s: the intended difference in %s did not appear", step.Name, place)
 			}
+		}
+	}
+	for r := range rules {
+		if !r.used {
+			t.Errorf("%s: the intended difference in %s did not appear: %s", name, r.Place, r.Why)
 		}
 	}
 	return out

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"regexp"
 	"slices"
 	"sync"
 	"testing"
@@ -27,6 +28,7 @@ type SSH struct {
 	reply    func(command string) SSHReply
 	commands []string
 	anyOrder bool
+	together *regexp.Regexp
 }
 
 func newSSH(t testing.TB) *SSH {
@@ -82,6 +84,14 @@ func (s *SSH) AnyOrder() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.anyOrder = true
+}
+
+// Together sorts neighboring commands that match, for a route that sends those at
+// the same time and keeps the order of the rest.
+func (s *SSH) Together(match *regexp.Regexp) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.together = match
 }
 
 // Answer sets the output of a command.
@@ -150,6 +160,14 @@ func (s *SSH) take() []string {
 	s.commands = nil
 	if s.anyOrder {
 		slices.Sort(commands)
+	}
+	for from := 0; s.together != nil && from < len(commands); {
+		to := from
+		for to < len(commands) && s.together.MatchString(commands[to]) {
+			to++
+		}
+		slices.Sort(commands[from:to])
+		from = to + 1
 	}
 	return commands
 }
