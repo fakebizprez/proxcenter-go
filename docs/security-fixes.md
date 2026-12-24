@@ -23,37 +23,37 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | With the free edition and no second tenant, Node makes every new user, and every user who signs in without a role, a super administrator. | `lib/auth/communitySuperAdmin.ts:97`, `app/api/v1/users/route.ts` | Grant nothing by default. The administrator picks a role. Done in `backend/signin` and `backend/users`. | Yes |
 | Someone who manages one connection can create new ones. | `app/api/v1/connections/route.ts:261` | Need a global `connection.manage` grant. Done in `backend/connections`. | Yes |
 | Template deployment does not check the target for `vm.create`, and checks `vm.start` only for API tokens. | `app/api/v1/templates/deploy/route.ts:82` | Check both on the target, for every caller. Done in `backend/templates`. | Yes |
-| Migration preflight can install packages as root with only `vm.migrate`, and leaves no audit record. | `app/api/v1/migrations/preflight/route.ts:68` | Move installs to their own action, need `node.manage` on the target node, and audit it. | Yes |
-| Preparing a node for warm migration also installs as root with only `vm.migrate`. | `app/api/v1/migrations/warm-node-setup/route.ts` | Need `node.manage` on the node. | No |
-| Hypervisor inventory routes do not name the connection they read. | `app/api/v1/vmware/[id]/vms/route.ts:21` and the Hyper-V, Nutanix and XCP-ng equivalents | Check `connection.view` on that connection. | Nutanix only |
+| Migration preflight can install packages as root with only `vm.migrate`, and leaves no audit record. | `app/api/v1/migrations/preflight/route.ts:68` | Move installs to their own action, need `node.manage` on the target node, and audit it. Done in `backend/migrations`. | Yes |
+| Preparing a node for warm migration also installs as root with only `vm.migrate`. | `app/api/v1/migrations/warm-node-setup/route.ts` | Need `node.manage` on the node. Done in `backend/migrations`. | No |
+| Hypervisor inventory routes do not name the connection they read. | `app/api/v1/vmware/[id]/vms/route.ts:21` and the Hyper-V, Nutanix and XCP-ng equivalents | Check `connection.view` on that connection. Done in `backend/hypervisors`. | Nutanix only |
 | Deleting storage content checks the owner only for ISO and import files. | `app/api/v1/connections/[id]/nodes/[node]/storage/[storage]/content/[volid]/route.ts:61` | Check that a disk or backup belongs to one of the tenant's guests. Done in `backend/nodes`. | Yes |
 | Cancelling an upload does not check who started it. | `app/api/v1/connections/[id]/nodes/[node]/storage/[storage]/upload/route.ts:155` | Tie the upload to its user and storage. Done in `backend/nodes`. | No |
 | Restoring into a virtual datacenter checks only the GPU quota. | `app/api/v1/connections/[id]/nodes/[node]/restore/route.ts:373` | Check CPU, memory, VM count and storage too. Done in `backend/provision` and `backend/quota`. | No |
 | The node upgrade route returns a raw terminal ticket with only `node.manage`. | `app/api/v1/connections/[id]/nodes/[node]/apt/upgrade/route.ts:30` | Need `node.console`, and never return the ticket. Done in `backend/nodes`. | Permission only |
 | The virtual datacenter list and usage history show everything in the tenant when the grant lookup fails. | `app/api/v1/vdcs/route.ts:58`, `app/api/v1/vdcs/[id]/usage/history/route.ts:55` | Rule 2. Done in `backend/vdc`. | List only |
-| Backup Server binding routes check for a super admin but not for the provider tenant. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/route.ts:14` | Add the provider tenant check. | No |
-| Deleting a Backup Server binding ignores the virtual datacenter in the URL. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/[bindingId]/route.ts:18` | Check that the binding belongs to it. | No |
-| Deleting a virtual datacenter continues when the check for remaining guests fails. | `lib/vdc/index.ts:994` | Rule 2. | No |
+| Backup Server binding routes check for a super admin but not for the provider tenant. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/route.ts:14` | Add the provider tenant check. Done in `backend/vdcadmin`. | No |
+| Deleting a Backup Server binding ignores the virtual datacenter in the URL. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/[bindingId]/route.ts:18` | Check that the binding belongs to it. Done in `backend/vdcadmin`. | No |
+| Deleting a virtual datacenter continues when the check for remaining guests fails. | `lib/vdc/index.ts:994` | Rule 2. Done in `backend/vdcadmin`. | No |
 | Revoking one session leaves the user's kubectl access in place. | `lib/auth/sessions.ts:183` | Decide what one session should revoke, then make it consistent. Every way to end a session now takes kubectl access away. Done in `backend/signin` and `backend/users`. | No |
 | The repeated check of console rights keeps the console open when the lookup fails. | `lib/console/rightsCheck.ts:314` | Retry briefly, then close the console. | No |
 | First-run setup is open to anyone who can reach the server until a user exists. | `app/api/v1/auth/setup/route.ts:35` | Always need the setup token. Done in `backend/signin`. | No |
-| Login lockouts can be listed and lifted across all tenants. | `lib/auth/loginLockout.ts:306` | Limit to the caller's tenant, except for the provider. | No |
-| Someone limited to some machines can lift any alert silence in the tenant. | `app/api/v1/alerts/silence/route.ts:100` | Use the same scope check as creating one. | No |
+| Login lockouts can be listed and lifted across all tenants. | `lib/auth/loginLockout.ts:306` | Limit to the caller's tenant, except for the provider. Done in `backend/compliance`. | No |
+| Someone limited to some machines can lift any alert silence in the tenant. | `app/api/v1/alerts/silence/route.ts:100` | Use the same scope check as creating one. Done in `backend/alerts`. | No |
 | Running tasks, storage and resource overviews are not narrowed to the caller's scope. | `app/api/v1/tasks/running/route.ts:194`, `app/api/v1/storage/route.ts:58`, `lib/resources/overviewBuilder.ts:824` | Filter by infrastructure scope. Done in `backend/tasks`, `backend/fleet` and `backend/resources`. | No |
 | Favorites use a shared "anonymous" user when there is no session. | `app/api/v1/favorites/route.ts:17` | Refuse without a live session. Done in `backend/session`. | Yes |
-| Compliance profiles trust the connection and author sent in the body. | `app/api/v1/compliance/profiles/route.ts:41`, `app/api/v1/compliance/profiles/[profileId]/activate/route.ts:30` | Rule 3, and take the author from the session. | No |
+| Compliance profiles trust the connection and author sent in the body. | `app/api/v1/compliance/profiles/route.ts:41`, `app/api/v1/compliance/profiles/[profileId]/activate/route.ts:30` | Rule 3, and take the author from the session. Done in `backend/compliance`. | No |
 | Anyone with `connection.view` can read the cluster join information. | `app/api/v1/connections/[id]/cluster/config/route.ts:26` | Need `connection.manage` for the join details. Done in `backend/cluster`. | No |
 | Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. | No |
 | Reading a finished task can unlock a VM over SSH. | `app/api/v1/tasks/[connectionId]/[node]/[upid]/route.ts:850` | Rule 5. Done in `backend/tasks`: it never unlocks. | Yes |
 | Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. | No |
 | Moves between virtual datacenters, energy use and datacenter lists accept a grant on any single object and are not filtered. | `app/api/v1/vdc/moves/route.ts:16`, `app/api/v1/vdcs/[id]/green/route.ts:33`, `app/api/v1/vdcs/[id]/datacenters/route.ts:59` | Rule 1, and filter by scope. Done in `backend/vdc` and `backend/datacenter`. | No |
 | The virtual datacenter filter shows everything when a grant has a scope type it does not know. | `lib/rbac/vdcVisibility.ts:17` | Ignore the unknown grant. | No |
-| Capturing a Backup Server fingerprint checks for a super admin but not for the provider tenant. | `app/api/v1/admin/pbs-connections/[id]/fingerprint/route.ts:14` | Add the provider tenant check. | No |
-| Shared bridges can be changed with a lower permission through the virtual datacenter update than through their own route. | `app/api/v1/admin/vdcs/[id]/shared-bridges/route.ts:59` | Use the higher permission in both. | No |
+| Capturing a Backup Server fingerprint checks for a super admin but not for the provider tenant. | `app/api/v1/admin/pbs-connections/[id]/fingerprint/route.ts:14` | Add the provider tenant check. Done in `backend/providerconns`. | No |
+| Shared bridges can be changed with a lower permission through the virtual datacenter update than through their own route. | `app/api/v1/admin/vdcs/[id]/shared-bridges/route.ts:59` | Use the higher permission in both. Done in `backend/vdcadmin`. | No |
 | Applying a storage policy reports a VM as unchanged when reading or writing it failed. | `lib/vdc/driveGuard.ts:254` | Report the failure. Done in `backend/provision`. | No |
 | Any signed-in user can read all visible roles and the permission catalog. | `lib/auth/actingUser.ts:44` | Need `admin.rbac.view` for browser sessions too. Done in `backend/rbac`. | No |
 | Incidents looked up by alert are not limited to alerts the caller can see. | `app/api/v1/incidents/by-alerts/route.ts:22` | Filter by alert visibility. This one is Phase 3. | No |
-| The migration interval route does not check the source connection it is asked about. | `app/api/v1/migrations/sync-interval/route.ts:19` | Check `vm.migrate` on that connection. | No |
+| The migration interval route does not check the source connection it is asked about. | `app/api/v1/migrations/sync-interval/route.ts:19` | Check `vm.migrate` on that connection. Done in `backend/migrations`. | No |
 | The SSHFS check is not tied to a connection or node. | `app/api/v1/connections/[id]/nodes/[node]/check-sshfs/route.ts:24` | Rule 1. Done in `backend/nodes`. | No |
 | File restore jobs are listed for the whole tenant when no connection is given. | `app/api/v1/guest-file-restore/jobs/route.ts:46` | Filter by scope, and move cleanup out of the GET. Done in `backend/filerestore`. | No |
 | The shared storage check creates and deletes a volume without an audit record. | `app/api/v1/connections/[id]/guests/[type]/[node]/[vmid]/remote-migrate/shared-storage/route.ts:66` | Rule 4. Done in `backend/guests`. | No |
@@ -61,7 +61,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Automatic high availability settings can be saved for a connection that does not exist. | `app/api/v1/connections/[id]/ha/auto-ha/route.ts:53` | Load the connection first. Done in `backend/ha`. | No |
 | High availability writes do not validate the service id, and treat any failed read as "does not exist". | `app/api/v1/connections/[id]/ha/[sid]/route.ts:79` | Validate the id, and create only after a real "not found". Done in `backend/ha`. | No |
 | Deleting a connection skips the check for linked features when the orchestrator does not answer. | `lib/connections/connectionUsage.ts:29` | Rule 2. Done in `backend/connections` for links in the database. Links only the orchestrator knows wait for Phase 3. | No |
-| For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. | No |
+| For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. Done in `backend/hypervisors`. | No |
 | Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. | No |
 
 ## Found while porting
@@ -107,8 +107,8 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A storage could be removed without a readable node list, and any grant showed the pools. | Closed in `backend/clusters`. |
 | The backups of a guest accepted a `backup.view` grant on any object, and address lookups trusted the node named in the body. | Closed in `backend/guests`. |
 | Preparing a migration took a guest number containing 404 for a missing resource. | Closed in `backend/guests`. |
-| Turning off the certificate check of a hypervisor does not ask for its password again. | Open. |
-| The login to an XCP-ng pool follows the address a pool member names as its master, without the check on tenant addresses. | Open. |
+| Turning off the certificate check of a hypervisor does not ask for its password again. | Closed in `backend/connections`. |
+| The login to an XCP-ng pool follows the address a pool member names as its master, without the check on tenant addresses. | Closed in `backend/connections` and `backend/hypervisors`: the login does not follow it. |
 | Cluster options write the proxy address, which can hold a password, to the audit log and show it with `connection.view`. | Open. |
 | The content list of a shared storage shows a tenant the volumes and VM numbers of others. | Open. |
 | The audit row of a download by URL holds the whole address, with any password in it. | Open. |
@@ -130,6 +130,23 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A provider's migration into a tenant's virtual datacenter is not held to its quota. | Open. |
 | Removing a network card with `delete` leaves its address reserved. | Open. |
 | Deleting an EVPN zone while someone adds a cluster to it can leave the zone in Proxmox without a row. | Open. |
+| Someone with a grant on one connection could trust or forget SSH host keys of others. | Closed in `backend/hostkeys`. |
+| A grant on one guest was enough to set the key of the secure notes. | Closed in `backend/securenotes`. |
+| The audit log held the hash and salt that prove the key of the secure notes. | Closed in `backend/securenotes`. |
+| A new virtual datacenter could take over the pool of another one, or a shared zone, and delete it later. | Closed in `backend/vdcadmin`. |
+| A Backup Server binding with an empty namespace gave a tenant the whole datastore. A second binding broke the first, and removing one revoked a token both used. | Closed in `backend/vdcadmin`. |
+| A storage policy was taken off a cluster although its storage could not be read. | Closed in `backend/storagepolicy`. |
+| Restoring a configuration without a super admin opened first-run setup. | Closed in `backend/configbackup`: such a file is refused. |
+| The task center shows every migration to anyone with a grant on one object. | Closed in `backend/tasks`. |
+| Alert rules store the id of any connection. | Closed in `backend/alerts`. |
+| A stored model key can be sent to another address, also through a redirect. | Closed in `backend/settings` and `backend/modelhost`. |
+| An approved action of the assistant can run again after a server error, or on a second server. | Closed in `backend/assistant`: it runs at most once. |
+| Tools of the assistant show Ceph, migrations and storages beyond the grants of the user, and every virtual datacenter to a grant of an unknown kind. | Closed in `backend/assistant`. |
+| The password of the cluster's HTTP proxy was in a command line on the node, where every account can read it. | Closed in `backend/migrations`: it is sent as input. |
+| A Hyper-V disk path with `..` led out of the share. | Closed in `backend/hypervisors`. |
+| A batch of migrations stored a bridge, node, library folder and disk paths without checking them. | Closed in `backend/migrations`. |
+| The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
+| A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
 
 ## Phase 3
 
