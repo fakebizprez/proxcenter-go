@@ -2,7 +2,8 @@
 // Velero makes in a cluster.
 //
 // Putting Velero into a cluster is up to the orchestrator, so that method is
-// still with Node. ProxCenter only touches the Velero it installed.
+// still with Node, and without the orchestrator an installation never ends.
+// ProxCenter only touches the Velero it installed.
 //
 // Intended differences from Node:
 //
@@ -124,7 +125,7 @@ func show(c *api.Call) error {
 	}
 	if s != nil && d.Present == "absent" && s.Status != "installing" {
 		// Someone removed Velero, so its storage is free again.
-		if _, err := c.DB.Exec(c.Context(), `DELETE FROM k8s_velero_settings WHERE cluster_id = $1`, v.ID); err != nil {
+		if _, err := c.DB.Exec(c.Context(), `DELETE FROM k8s_velero_settings WHERE cluster_id = $1 AND status <> 'installing'`, v.ID); err != nil {
 			return err
 		}
 		s = nil
