@@ -122,6 +122,8 @@ MyGo is three months old and still in beta, so test it before relying on it. We 
 
 Test it on macOS, and record memory, CPU use and input delay. If the table or native console fails, build the same prototype in Viva before going further.
 
+Done: MyGo passes, so the app is built with it. See `docs/desktop-prototype.md`.
+
 ### Order of work
 
 1. **App shell:** windows, navigation, sign-in, server selection, notifications and signed updates. Existing React screens open in web views, so the app is usable right away.
