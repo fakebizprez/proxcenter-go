@@ -389,7 +389,7 @@ func TestClientIP(t *testing.T) {
 		if tt.sent != "" {
 			r.Header.Set("X-Forwarded-For", tt.sent)
 		}
-		if got := clientIP(r, tt.trusted); got != tt.want {
+		if got := ClientAddress(r, tt.trusted); got != tt.want {
 			t.Errorf("%+v: got %q", tt, got)
 		}
 	}
