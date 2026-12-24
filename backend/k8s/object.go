@@ -1,9 +1,11 @@
 package k8s
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -120,10 +122,18 @@ func clone(v any) any {
 }
 
 // decode reads one JSON value, with numbers as they were written.
-func decode(raw []byte) (any, error) {
-	d := json.NewDecoder(strings.NewReader(string(raw)))
+func decode(raw []byte) (any, error) { return decodeOne(bytes.NewReader(raw)) }
+
+// decodeOne reads one JSON value and nothing after it.
+func decodeOne(r io.Reader) (any, error) {
+	d := json.NewDecoder(r)
 	d.UseNumber()
 	var v any
-	err := d.Decode(&v)
-	return v, err
+	if err := d.Decode(&v); err != nil {
+		return nil, err
+	}
+	if _, err := d.Token(); !errors.Is(err, io.EOF) {
+		return nil, errors.New("more than one JSON value")
+	}
+	return v, nil
 }
