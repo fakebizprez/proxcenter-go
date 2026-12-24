@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
@@ -91,14 +92,15 @@ func (p *publisher) publish(r *request) error {
 
 	// A half applied operation is worse than a caller who no longer listens.
 	ctx := context.WithoutCancel(r.Context())
+	e := &executor{source: r.source(), digests: d.digests, scopes: map[string]*list{}, watch: p.watch, started: time.Now()}
+	out := e.apply(ctx, d.ops)
+	// Before the answer, or a view that is asked for next shows the old state.
 	for _, op := range d.ops {
 		if op.scope.kind == "guest" {
-			defer p.watch.options(r.conn.ID, op.scope.vmType, op.scope.vmid)
-			defer p.watch.rules(r.conn.ID, op.scope.vmType, op.scope.vmid)
+			p.watch.options(r.conn.ID, op.scope.vmType, op.scope.vmid)
+			p.watch.rules(r.conn.ID, op.scope.vmType, op.scope.vmid)
 		}
 	}
-	e := &executor{source: r.source(), digests: d.digests, scopes: map[string]*list{}, watch: p.watch}
-	out := e.apply(ctx, d.ops)
 	result := object{"applied": out.Applied, "total": out.Total}
 	if f := out.Failed; f != nil {
 		row.Status, row.Error = audit.Failure, f.Message
@@ -145,10 +147,10 @@ type executor struct {
 	digests map[string]string
 	scopes  map[string]*list // what was read last, and options by "scope#options"
 	watch   *watch
+	started time.Time
 }
 
 func (e *executor) apply(ctx context.Context, ops []operation) published {
-	started := time.Now()
 	out := published{Total: len(ops), Scopes: e.scopes}
 	seen := map[string]bool{}
 	for i, op := range ops {
@@ -162,7 +164,7 @@ func (e *executor) apply(ctx context.Context, ops []operation) published {
 			out.Failed = &failure{i, op.kind, key, code, text}
 			return out
 		}
-		if time.Since(started)+time.Duration(calls)*perCall > publishFor {
+		if time.Since(e.started)+time.Duration(calls)*perCall > publishFor {
 			return failed("TIME_BUDGET", "The publish stopped before running out of time: publish again for the remaining changes")
 		}
 		before, known := e.digests[key], e.scopes[key]
@@ -196,8 +198,11 @@ func firstUnits(s string, n int) string {
 	return string(utf16.Decode(units[:min(n, len(units))]))
 }
 
-// trimmed is a text as Proxmox stores it.
-func trimmed(s string) string { return strings.TrimSpace(s) }
+// trimmed is a text as Proxmox stores it. JavaScript also trims the mark that
+// some editors put before a text.
+func trimmed(s string) string {
+	return strings.TrimFunc(s, func(c rune) bool { return unicode.IsSpace(c) || c == '\uFEFF' })
+}
 
 func text(row object, key string) string {
 	if row[key] == nil {
