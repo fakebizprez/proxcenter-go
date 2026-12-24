@@ -150,8 +150,15 @@ type job struct {
 	broken  error // from a file on its way, for the whole job
 }
 
+// storable takes out what PostgreSQL refuses in a text. A name in an archive or
+// the output of a guest can hold any bytes, and one of them must not keep the
+// state of the job from being stored.
+func storable(text string) string {
+	return strings.ToValidUTF8(strings.ReplaceAll(text, "\x00", ""), "\uFFFD")
+}
+
 func (j *job) note(level, text string) {
-	text = proxmox.HideHosts(text, j.conn.HideHosts)
+	text = storable(proxmox.HideHosts(text, j.conn.HideHosts))
 	if level == "error" {
 		j.Log.Error("file restore", "job", j.id, "problem", text)
 	}
@@ -170,7 +177,10 @@ func (j *job) update(change func(*progress)) {
 	j.changed = true
 }
 
-func (j *job) at(path string) { j.update(func(p *progress) { p.current = &path }) }
+func (j *job) at(path string) {
+	path = storable(path)
+	j.update(func(p *progress) { p.current = &path })
+}
 
 func (j *job) fail(what string, err error) {
 	j.note("error", what+": "+err.Error())
@@ -262,7 +272,7 @@ func (j *job) run(ctx context.Context) {
 		j.update(func(p *progress) { p.status = "cancelled" })
 	case err != nil:
 		j.note("error", err.Error())
-		text := proxmox.HideHosts(err.Error(), j.conn.HideHosts)
+		text := storable(proxmox.HideHosts(err.Error(), j.conn.HideHosts))
 		j.update(func(p *progress) { p.status, p.err = "failed", &text })
 	default:
 		j.update(func(p *progress) {
@@ -305,7 +315,7 @@ func (j *job) run(ctx context.Context) {
 // connect opens the way into the guest and settles where the files go.
 func (j *job) connect(ctx context.Context) error {
 	if j.request.Method == "agent" {
-		w, err := newOverAgent(ctx, machine{j.Proxmox, j.conn, j.request.Guest}, j.settings.AgentMost, j.settings.AgentParallel, func(text string) { j.note("info", text) })
+		w, err := newOverAgent(ctx, machine{j.Proxmox, j.conn, j.request.Guest, j.backup.private}, j.settings.AgentMost, j.settings.AgentParallel, func(text string) { j.note("info", text) })
 		if err != nil {
 			return err
 		}

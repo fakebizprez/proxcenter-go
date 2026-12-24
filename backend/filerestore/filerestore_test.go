@@ -23,6 +23,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
 func TestTarget(t *testing.T) {
@@ -312,6 +313,152 @@ func TestOpen(t *testing.T) {
 	}
 }
 
+// What the connection says when it breaks off names both of its ends.
+func TestPrivateFailures(t *testing.T) {
+	k := apitest.New(t)
+	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "half")
+		w.(http.Flusher).Flush()
+		time.Sleep(20 * time.Millisecond)
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_ = conn.(*net.TCPConn).SetLinger(0) // a reset, not an end
+		_ = conn.Close()
+	}))
+	s.Start()
+	defer s.Close()
+	for _, private := range []bool{false, true} {
+		b := &backup{source: source{Kind: "pve", Storage: "s"}, client: k.Proxmox, node: "n", volume: "s:v", private: private, conn: proxmox.Connection{BaseURL: s.URL, Token: "t"}}
+		d, err := b.open(t.Context(), "/a", false, time.Minute, func(int) {}, func(string) {})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.ReadAll(d); err == nil || strings.Contains(err.Error(), "127.0.0.1") == private {
+			t.Errorf("private %v: a download that breaks off: %v", private, err)
+		}
+		_ = d.Close()
+		// The certificate of a server can name it as well.
+		wrong := httptest.NewTLSServer(http.NotFoundHandler())
+		b.conn.BaseURL = strings.Replace(wrong.URL, "127.0.0.1", "localhost", 1)
+		if _, err := b.open(t.Context(), "/a", false, time.Minute, func(int) {}, func(string) {}); err == nil || strings.Contains(err.Error(), "certificate") == private {
+			t.Errorf("private %v: a certificate nobody knows: %v", private, err)
+		}
+		wrong.Close()
+
+		gone := machine{k.Proxmox, proxmox.Connection{BaseURL: "https://127.0.0.1:1", Token: "t", InsecureTLS: true}, guest{"c", "n", "qemu", 1}, private}
+		var ends stop
+		if _, err := testAgent(t.Context(), gone); !errors.As(err, &ends) || strings.Contains(err.Error(), "127.0.0.1") == private {
+			t.Errorf("private %v: an agent behind a cluster that is down: %v", private, err)
+		}
+	}
+}
+
+// tenantStage has a tenant a with the pool "mine" of the connection c, where
+// the guest 100 is in that pool and 101 is not.
+func tenantStage(t *testing.T) *api.Kit {
+	k := apitest.New(t)
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(data{[]row{{"type": "qemu", "vmid": 100, "node": "n", "pool": "mine"}, {"type": "qemu", "vmid": 101, "node": "n", "pool": "theirs"}, {"type": "qemu", "vmid": 102, "node": "n"}}})
+	}))
+	t.Cleanup(s.Close)
+	token, err := k.Keys.Encrypt("root@pam!t=secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('c', 'c', 'pve', '`+s.URL+`', true, '`+token+`', now()), ('d', 'd', 'pve', '`+s.URL+`', true, '`+token+`', now()) RETURNING id)
+		INSERT INTO provider_connections (connection_id) SELECT id FROM c`,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('a', 'a', 'A', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 'a', 'c', 'V', 'v', 'mine')`,
+		`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('vn', 'v', 'n')`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('a', 'root', 'role_super_admin', 'global', 'a', now())`)
+	return k
+}
+
+func TestTenantGuests(t *testing.T) {
+	k := tenantStage(t)
+	for _, test := range []struct {
+		tenant, connection string
+		vmid               int
+		status             int // 0 when allowed
+	}{{"a", "c", 100, 0}, {"a", "c", 101, 404}, {"a", "c", 102, 404}, {"a", "c", 999, 404}, {"a", "d", 100, 404}, {"default", "c", 101, 0}} {
+		c := apitest.Call(t, k, "")
+		c.Caller.Tenant = test.tenant
+		_, err := openGuest(c, guest{test.connection, "n", "qemu", test.vmid})
+		var own *api.Refusal
+		var scope *tenant.Refusal
+		status := 0
+		switch {
+		case errors.As(err, &own):
+			status = own.Status
+		case errors.As(err, &scope):
+			status = scope.Status
+		case err != nil:
+			status = 500
+		}
+		if status != test.status {
+			t.Errorf("%+v: %d, %v", test, status, err)
+		}
+	}
+}
+
+// A grant on one guest must not show the jobs of its neighbors, in the list as
+// little as one by one.
+func TestJobsOfNeighbors(t *testing.T) {
+	k, a := tenantStage(t), newArea()
+	apitest.Exec(t, k, `INSERT INTO guest_file_restore_jobs (id, tenant_id, connection_id, node, vmid, guest_type, source, items, method, destination, conflict, status, created_at, updated_at)
+			VALUES ('one', 'default', 'c', 'n', 101, 'qemu', '{}', '[]', 'ssh', '{}', 'keep', 'completed', now() AT TIME ZONE 'utc', now() AT TIME ZONE 'utc')`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u', 'u@example.test', 'user', now(), now())`,
+		`INSERT INTO rbac_permissions (id, name, category) VALUES ('backup.view', 'backup.view', 'backup') ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('viewer', 'Viewer', now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'viewer', id FROM rbac_permissions WHERE name = 'backup.view'`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('u', 'u', 'viewer', 'vm', 'c:n:qemu:100', 'default', now())`)
+	for _, test := range []struct {
+		grant string
+		shown bool
+	}{{"", false}, {`UPDATE rbac_user_roles SET scope_type = 'connection', scope_target = 'd' WHERE id = 'u'`, false}, {`UPDATE rbac_user_roles SET scope_target = 'c' WHERE id = 'u'`, true}} {
+		if test.grant != "" {
+			apitest.Exec(t, k, test.grant)
+		}
+		one, all := apitest.Call(t, k, "", "id", "one"), apitest.Call(t, k, "")
+		one.Caller.UserID, all.Caller.UserID = "u", "u"
+		if err := a.list(all); err != nil {
+			t.Fatal(err)
+		}
+		listed := strings.Contains(all.W.(*httptest.ResponseRecorder).Body.String(), `"one"`)
+		if read := a.read(one) == nil; listed != test.shown || read != test.shown {
+			t.Errorf("%q: listed %v, read %v", test.grant, listed, read)
+		}
+	}
+}
+
+// Names in an archive and the output of a guest can hold any bytes.
+func TestSaveOddText(t *testing.T) {
+	k := tenantStage(t)
+	apitest.Exec(t, k, `INSERT INTO guest_file_restore_jobs (id, tenant_id, connection_id, node, vmid, guest_type, source, items, method, destination, conflict, status, created_at, updated_at)
+			VALUES ('one', 'default', 'c', 'n', 101, 'qemu', '{}', '[]', 'ssh', '{}', 'keep', 'queued', now(), now())`)
+	j := &job{Kit: k, id: "one", progress: progress{status: "running"}, log: []line{}}
+	j.at("/caf\xe9")
+	j.note("warn", "a\x00b\xff")
+	j.save("")
+	r, err := find(t.Context(), k, "default", "one")
+	if err != nil || r.Status != "running" || r.Current == nil || *r.Current != "/caf\uFFFD" || !strings.Contains(string(r.Log), "ab\uFFFD") {
+		t.Errorf("stored %+v, %v", r, err)
+	}
+}
+
+func TestDots(t *testing.T) {
+	k := tenantStage(t)
+	for _, src := range []source{{Kind: "pve", Connection: "c", Storage: "..", Volume: "v"}, {Kind: "pbs", Server: "p", Datastore: ".."}} {
+		var refused *api.Refusal
+		if _, err := openSource(apitest.Call(t, k, ""), src); !errors.As(err, &refused) || refused.Status != http.StatusBadRequest {
+			t.Errorf("%+v: %v", src, err)
+		}
+	}
+}
+
 // Node hangs on an empty file, so no recording has one.
 func TestAgentWrites(t *testing.T) {
 	k := apitest.New(t)
@@ -334,7 +481,7 @@ func TestAgentWrites(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(data{answer})
 	}))
 	defer s.Close()
-	w := &overAgent{machine: machine{k.Proxmox, proxmox.Connection{BaseURL: s.URL, Token: "t", InsecureTLS: true}, guest{"c", "n", "qemu", 1}},
+	w := &overAgent{machine: machine{k.Proxmox, proxmox.Connection{BaseURL: s.URL, Token: "t", InsecureTLS: true}, guest{"c", "n", "qemu", 1}, false},
 		info: systemInfo{system: "linux"}, most: 100_000, parallel: 1, note: func(string) {}, made: map[string]bool{}}
 	done := 0
 	write := func(size int) error {

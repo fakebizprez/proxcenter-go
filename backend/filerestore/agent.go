@@ -24,12 +24,20 @@ type machine struct {
 	client *proxmox.Client
 	conn   proxmox.Connection
 	guest  guest
+	// private hides the address of the cluster from a tenant that only has
+	// virtual datacenters there.
+	private bool
 }
 
 func (m machine) ask(ctx context.Context, command string, r proxmox.Request) (any, error) {
 	r.Path = m.guest.path() + "/agent/" + command
 	v, err := ask(ctx, m.client, m.conn, r)
-	return v, agentError(ctx, err)
+	err = agentError(ctx, err)
+	var lost *proxmox.ConnError
+	if errors.As(err, &lost) {
+		err = stop{hide(m.private, lost)}
+	}
+	return v, err
 }
 
 var agentGone = regexp.MustCompile(`(?i)guest agent is not running|not running|no qemu guest agent|timed out|timeout|econn|ehostunreach|enotfound|aborted|cancel`)

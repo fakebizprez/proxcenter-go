@@ -43,14 +43,22 @@ type backup struct {
 	private bool
 }
 
-// hide replaces an error that names an address the caller may not know.
-func (b *backup) hide(err error) error {
-	var lost *proxmox.ConnError
-	var dial *net.OpError
-	if b.private && (errors.As(err, &lost) || errors.As(err, &dial)) {
-		return errors.New("the server of the backup cannot be reached")
+// hide replaces an error of the connection, which can name an address or a
+// certificate the caller may not know. What the server itself said stays.
+func hide(private bool, err error) error {
+	var said *proxmox.StatusError
+	if err == nil || !private || errors.As(err, &said) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return err
 	}
-	return err
+	return errors.New("the server cannot be reached")
+}
+
+// dots refuses a name that would lead a request to another address.
+func dots(name string) error {
+	if name == "." || name == ".." {
+		return api.Refuse(http.StatusBadRequest, "Invalid storage name")
+	}
+	return nil
 }
 
 func (src source) label() string {
@@ -89,6 +97,9 @@ func openServer(c *api.Call, infra tenant.Infra, b backup) (backup, error) {
 	if !all && !slices.Contains(allowed, tenant.Namespace{Datastore: src.Datastore, Namespace: src.namespace()}) {
 		return b, api.Refuse(http.StatusForbidden, "Backup not accessible for this tenant")
 	}
+	if err := dots(src.Datastore); err != nil {
+		return b, err
+	}
 	if all {
 		b.conn, err = c.PBS(src.Server)
 	} else {
@@ -114,6 +125,9 @@ func openStorage(c *api.Call, infra tenant.Infra, b backup) (backup, error) {
 	src := b.source
 	volume, allowed, err := mayRead(c, infra, src)
 	if err != nil {
+		return b, err
+	}
+	if err := dots(src.Storage); err != nil {
 		return b, err
 	}
 	b.volume = volume
@@ -286,7 +300,7 @@ func (b *backup) open(ctx context.Context, path string, folder bool, stall time.
 	}
 	if err != nil {
 		cancel(nil)
-		return nil, b.hide(err)
+		return nil, hide(b.private, err)
 	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		defer cancel(nil)
@@ -294,7 +308,7 @@ func (b *backup) open(ctx context.Context, path string, folder bool, stall time.
 		said, _ := io.ReadAll(io.LimitReader(res.Body, mostRefusal))
 		return nil, fmt.Errorf("Download failed (%s)", refusal(res.StatusCode, said))
 	}
-	return &download{&watched{ReadCloser: res.Body, ctx: ctx, cancel: cancel, stall: stall, count: count}, packed}, nil
+	return &download{&watched{ReadCloser: res.Body, ctx: ctx, cancel: cancel, stall: stall, count: count, private: b.private}, packed}, nil
 }
 
 // refusal words an answer that is not a download.
@@ -322,6 +336,8 @@ type watched struct {
 	cancel context.CancelCauseFunc
 	stall  time.Duration
 	count  func(int)
+	// private hides what an error of the connection says.
+	private bool
 }
 
 func (w *watched) Read(p []byte) (int, error) {
@@ -332,9 +348,9 @@ func (w *watched) Read(p []byte) (int, error) {
 	n, err := w.ReadCloser.Read(p)
 	w.count(n)
 	if cause := context.Cause(w.ctx); err != nil && err != io.EOF && cause != nil {
-		err = cause
+		return n, cause
 	}
-	return n, err
+	return n, hide(w.private, err)
 }
 
 func (w *watched) Close() error {
@@ -363,7 +379,7 @@ func (b *backup) list(ctx context.Context, folder string) ([]leaf, error) {
 	}
 	answer, err := decode(raw, err)
 	if err != nil {
-		return nil, b.hide(err)
+		return nil, hide(b.private, err)
 	}
 	names, leaves := []string{}, map[string]leaf{}
 	for _, e := range objects(answer) {

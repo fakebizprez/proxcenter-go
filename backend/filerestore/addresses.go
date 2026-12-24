@@ -16,6 +16,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
 // A super admin of the provider reaches all of the infrastructure anyway and may
@@ -99,7 +100,11 @@ func (a *area) checkHost(c *api.Call, conn proxmox.Connection, g guest, host str
 	}
 	own, err := addressesOf(c.Context(), c.Proxmox, conn, g)
 	if err != nil {
-		why := []rune(err.Error())
+		infra, unknown := c.Infra()
+		if unknown != nil {
+			return "", unknown
+		}
+		why := []rune(hide(infra.Kind == tenant.IaaS, err).Error())
 		return refuse(notTheGuest+" (they could not be resolved: "+string(why[:min(200, len(why))])+")", nil)
 	}
 	at, ok := address(host)

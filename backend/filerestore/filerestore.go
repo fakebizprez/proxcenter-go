@@ -89,6 +89,15 @@ func (a *area) list(c *api.Call) error {
 		return err
 	}
 	defer rows.Close()
+	// As for one job: a grant on a guest alone does not show the jobs of the
+	// other guests there.
+	grants, err := c.Grants()
+	if err != nil {
+		return err
+	}
+	shows := func(connection string) bool {
+		return q.Connection != nil || scope.ShowsConnection(connection) && (c.Caller.Kind == principal.Token || grants.Can("backup.view", authz.Connection(connection)))
+	}
 	out := []record{}
 	for len(out) < q.Limit && rows.Next() {
 		j, err := scanRecord(rows)
@@ -96,7 +105,7 @@ func (a *area) list(c *api.Call) error {
 			return err
 		}
 		lost := a.lost(j, at)
-		if (j.over() || lost) && j.Created.Before(old) || q.Connection == nil && !scope.ShowsConnection(j.Connection) {
+		if (j.over() || lost) && j.Created.Before(old) || !shows(j.Connection) {
 			continue
 		}
 		if lost {
@@ -240,7 +249,11 @@ func (a *area) test(c *api.Call) error {
 		return err
 	}
 	if r.Method == "agent" {
-		found, err := testAgent(c.Context(), machine{c.Proxmox, conn, r.Guest})
+		infra, err := c.Infra()
+		if err != nil {
+			return err
+		}
+		found, err := testAgent(c.Context(), machine{c.Proxmox, conn, r.Guest, infra.Kind == tenant.IaaS})
 		if err != nil {
 			found = row{"ok": false, "error": err.Error()}
 		}
@@ -299,6 +312,17 @@ func (a *area) start(c *api.Call) error {
 	name := nameOf(c, conn, r.Guest)
 	j := &job{Kit: c.Kit, jobs: a.jobs, id: ids.CUID(), request: r, backup: from, conn: conn, settings: s, opaque: opaque,
 		progress: progress{status: "queued", total: totalOf(r.Items)}, log: []line{}}
+	// The job is known before its row can be seen, so that a cancellation always
+	// finds it.
+	ctx, stop := context.WithCancel(context.Background()) // it outlives the request
+	a.jobs.add(j.id, stop)
+	begun := false
+	defer func() {
+		if !begun {
+			a.jobs.remove(j.id)
+			stop()
+		}
+	}()
 	if err := j.store(c, name); err != nil {
 		return err
 	}
@@ -316,8 +340,7 @@ func (a *area) start(c *api.Call) error {
 		_, _ = c.DB.Exec(c.Context(), `DELETE FROM guest_file_restore_jobs WHERE id = $1`, j.id)
 		return err
 	}
-	ctx, stop := context.WithCancel(context.Background()) // it outlives the request
-	a.jobs.add(j.id, stop)
+	begun = true
 	go func() {
 		defer stop()
 		j.run(ctx)
