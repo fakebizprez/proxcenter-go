@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/branding"
@@ -56,9 +57,20 @@ func (a *area) report(c *api.Call) error {
 		c.Log.Error("cannot make a report", "error", err)
 		return api.Refuse(http.StatusServiceUnavailable, err.Error())
 	}
-	name := printer.FileName("capacity-"+p.scope+"-"+now.Format(time.DateOnly)) + ".pdf"
+	name := fileName("capacity-"+p.scope+"-"+now.Format(time.DateOnly)) + ".pdf"
 	printer.Send(c.W, name, pdf)
 	return nil
+}
+
+// fileName leaves out letters that are not ASCII, as Node does for this report
+// only.
+func fileName(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= utf8.RuneSelf {
+			return -1
+		}
+		return r
+	}, printer.FileName(s))
 }
 
 // page is the report before it is printed.
