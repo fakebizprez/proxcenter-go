@@ -266,3 +266,28 @@ func TestTicks(t *testing.T) {
 		t.Errorf("a new key waits: %v", err)
 	}
 }
+
+// A column nobody looks at would keep values under a key that retires.
+func TestKnowsEveryColumn(t *testing.T) {
+	k := apitest.New(t)
+	places, err := (&mover{kit: k}).places(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := map[string]bool{}
+	for _, table := range places {
+		for _, p := range table {
+			known[p.table+"."+p.column] = true
+		}
+	}
+	for _, p := range more {
+		if !known[p.table+"."+p.column] {
+			t.Errorf("%s.%s does not exist", p.table, p.column)
+		}
+	}
+	for _, column := range list(t, k, `SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = current_schema() AND (column_name ~ '(_enc|Enc|_encrypted)$')`) {
+		if !known[column] {
+			t.Errorf("nobody moves %s", column)
+		}
+	}
+}

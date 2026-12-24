@@ -1,11 +1,15 @@
 package console
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -133,5 +137,73 @@ func TestHide(t *testing.T) {
 	one := &pass{secret: "PVEVNC:1::a+b/=", conn: proxmox.Connection{}}
 	if got := hide(errors.New(`Get "https://x/?vncticket=`+proxmox.Escape(one.secret)+`": refused`), one); got != `Get "https://x/?vncticket=***": refused` {
 		t.Error(got)
+	}
+}
+
+// quiet is a console that shows nothing and counts what it gets once its rights
+// are gone.
+type quiet struct {
+	closed chan struct{}
+	late   *atomic.Int64
+}
+
+func (q quiet) send(context.Context, websocket.MessageType, []byte) error {
+	select {
+	case <-q.closed:
+		return errors.New("closed")
+	default:
+		q.late.Add(1)
+		return nil
+	}
+}
+
+func (q quiet) receive(context.Context) (websocket.MessageType, []byte, error) {
+	<-q.closed
+	return 0, nil, errors.New("closed")
+}
+
+func (q quiet) close() { close(q.closed) }
+
+// A page that ignores the end of its console types into nothing.
+func TestNothingAfterWithdrawal(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, `INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('s1', 'root', now(), now())`)
+	usual.Every = 100 * time.Millisecond
+	defer func() { usual = socket.Usual }()
+	s := newConsoles()
+	defer s.stop()
+	there := quiet{make(chan struct{}), new(atomic.Int64)}
+	base := apitest.Call(t, k, "")
+	done := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		browser, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		c := &api.Call{Kit: base.Kit, W: w, R: r.WithContext(context.WithoutCancel(r.Context())), Caller: base.Caller}
+		s.between(c, browser, there, &pass{user: "root", tenant: "default", target: target{conn: "c1", node: "n"}}, func(context.Context) error { return &socket.Withdrawn{Cause: "permission_removed"} })
+		close(done)
+	}))
+	defer server.Close()
+	page, _, err := websocket.Dial(t.Context(), server.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer page.CloseNow()
+	go func() {
+		for page.Write(context.Background(), websocket.MessageText, []byte("x")) == nil {
+			time.Sleep(time.Millisecond)
+		}
+	}()
+	select {
+	case <-there.closed:
+	case <-time.After(3 * time.Second):
+		t.Error("the console is still open at Proxmox")
+	}
+	_ = page.CloseNow()
+	<-done
+	if there.late.Load() == 0 {
+		t.Error("nothing got through before")
 	}
 }

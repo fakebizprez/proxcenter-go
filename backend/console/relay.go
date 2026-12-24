@@ -88,14 +88,24 @@ func (s *consoles) carry(c *api.Call, browser *websocket.Conn, one *pass) {
 		s.finish(c, browser, one, err)
 		return
 	}
+	s.between(c, browser, there, one, look)
+}
+
+// between carries messages both ways until one side or the rights end.
+func (s *consoles) between(c *api.Call, browser *websocket.Conn, there far, one *pass, look func(context.Context) error) {
 	ctx, stop := context.WithCancel(s.alive)
 	defer stop()
 	ended := make(chan error, 3)
 	go func() { ended <- toProxmox(ctx, browser, there) }()
 	go func() { ended <- toBrowser(ctx, there, browser) }()
 	go func() { ended <- usual.Until(ctx, look) }()
-	s.finish(c, browser, one, <-ended)
-	there.close()
+	err := <-ended
+	// Nothing more gets through to Proxmox while the browser takes its time to
+	// close.
+	cut := make(chan struct{})
+	go func() { there.close(); close(cut) }()
+	s.finish(c, browser, one, err)
+	<-cut
 }
 
 // usual says how often the rights are looked at. Tests change it.

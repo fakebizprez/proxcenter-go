@@ -152,7 +152,7 @@ func TestRedirectToHTTPS(t *testing.T) {
 	if w := ask("//evil.test/", "pc"); w.Header().Get("Location") != "https://pc//evil.test/" {
 		t.Errorf("%s", w.Header().Get("Location"))
 	}
-	for _, target := range []string{"/.well-known/acme-challenge/x", "/api/health", "/api/health/live", "/api/internal/console/consume", "/k8s-relay/a"} {
+	for _, target := range []string{"/.well-known/acme-challenge/x", "/api/health", "/api/health/live", "/api/internal/console/consume", "/k8s-relay/a", "/ws/shell/x"} {
 		if w := ask(target, "pc"); w.Code != http.StatusTeapot || w.Header().Get("Strict-Transport-Security") != "" {
 			t.Errorf("%s: %d", target, w.Code)
 		}

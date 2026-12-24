@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"strconv"
 	"syscall"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
@@ -16,6 +17,9 @@ import (
 
 // version is the ProxCenter version the server was ported from.
 const version = "1.6.0"
+
+// longestEnd is how long the server may take to stop. Docker waits no longer.
+const longestEnd = 10 * time.Second
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -58,6 +62,11 @@ func run(log *slog.Logger) error {
 	case err := <-failed:
 		return err
 	case <-ctx.Done():
+		stop() // a second signal ends it at once
+		time.AfterFunc(longestEnd, func() {
+			log.Error("the server took too long to stop")
+			os.Exit(1)
+		})
 		return nil
 	}
 }

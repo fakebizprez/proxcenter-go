@@ -148,10 +148,11 @@ func target(r *http.Request) string {
 //
 // A certificate authority and the health check of a container ask in plain
 // HTTP. The kubectl relay refuses by itself, because its client would already
-// have sent its token.
+// have sent its token. No WebSocket follows a redirect, and a proxy may hand
+// one on without saying that it came over HTTPS.
 func (e *Edge) toHTTPS(r *http.Request) string {
 	p := e.policy.Load()
-	if !p.Redirect || within(r.URL.EscapedPath(), "/.well-known/acme-challenge/", "/api/health", "/api/internal", "/k8s-relay/") || behindHTTPS(r) {
+	if !p.Redirect || within(r.URL.EscapedPath(), "/.well-known/acme-challenge/", "/api/health", "/api/internal", "/k8s-relay/", "/ws/") || behindHTTPS(r) {
 		return ""
 	}
 	host := hostOf(r.Host)
