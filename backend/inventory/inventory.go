@@ -274,7 +274,7 @@ func (i *Inventory) changed(method, path string) {
 				}
 			}
 		}
-	case area == "", area == "pools", area == "owner", area == "tls":
+	case area == "", area == "pools", area == "owner", area == "tls", area == "nodes" && parts[len(parts)-1] == "maintenance":
 		i.mu.Lock()
 		cluster, server, backups := i.clusters[id], i.servers[id], i.backups[id]
 		i.mu.Unlock()

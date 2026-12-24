@@ -218,6 +218,50 @@ func TestChanged(t *testing.T) {
 	if copies.ready() {
 		t.Error("the copy of a changed connection is used")
 	}
+	for path, kept := range map[string]bool{"/api/v1/connections/c/nodes/a/maintenance": false, "/api/v1/connections/c/nodes/a/dns": true} {
+		inv, copies := copied(t, resource("qemu", 1, "a"))
+		if inv.changed("DELETE", path); copies.ready() != kept {
+			t.Errorf("%s: the copy is used: %t", path, !kept)
+		}
+	}
+}
+
+func TestOverview(t *testing.T) {
+	var reads atomic.Int32
+	k := connected(t, "pve", func(w http.ResponseWriter, r *http.Request) {
+		data := []any{}
+		switch strings.TrimPrefix(r.URL.Path, "/api2/json") {
+		case "/nodes":
+			data = append(data, Row{"node": "a", "status": "online"})
+		case "/cluster/resources":
+			reads.Add(1)
+			data = append(data, Row{"type": "node", "node": "a", "status": "online"}, resource("qemu", 1, "a"))
+		}
+		_ = json.NewEncoder(w).Encode(Row{"data": data})
+	})
+	if err := k.Keys.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	look := func(now bool) (int, bool) {
+		before := reads.Load()
+		rows, restricted, err := Of(k).Overview(apitest.Call(t, k, ""), now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 1 || rows[0]["id"] != "c1" {
+			t.Errorf("got %v", rows)
+		}
+		return int(reads.Load() - before), restricted
+	}
+	if n, restricted := look(false); n == 0 || restricted {
+		t.Errorf("the first look asked %d times, restricted: %t", n, restricted)
+	}
+	if n, _ := look(false); n != 0 {
+		t.Errorf("a second look asked %d times", n)
+	}
+	if n, _ := look(true); n == 0 {
+		t.Error("took what was kept for what is there now")
+	}
 }
 
 // watchAs opens the events as root over HTTP and returns the lines that come.
