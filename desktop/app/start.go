@@ -113,11 +113,18 @@ func (a *App) askSignIn() {
 	ui.Text("Sign in").Style(title)
 	ui.Text(a.address).Style(muted)
 	ui.Show(func() bool { return a.options.Get().Local }, func() {
-		ui.Field("Email", func() {
-			field := ui.TextInput(a.email)
-			if a.email.Peek() == "" {
-				field.Focus()
+		ui.Show(func() bool { return a.options.Get().LDAP }, func() { ui.Segmented(a.directory, "ProxCenter account", "Directory account") })
+		ui.DynamicOn(a.inDirectory, func(yes bool) {
+			label := "Email"
+			if yes {
+				label = "User name"
 			}
+			ui.Field(label, func() {
+				field := ui.TextInput(a.email)
+				if a.email.Peek() == "" {
+					field.Focus()
+				}
+			})
 		})
 		ui.Field("Password", func() {
 			field := ui.TextInput(a.password).Password(true).OnSubmit(a.signIn)

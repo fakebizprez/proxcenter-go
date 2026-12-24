@@ -4,8 +4,6 @@
 // Every other mutating route must be wrapped; routeCoverage.test.ts enforces it.
 // Keys are route directories relative to src/app/api.
 export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
-  'v1/auth/ldap/diagnose': 'LDAP diagnostics, read-only',
-  'v1/auth/ldap/test': 'LDAP connectivity test',
   'v1/backups/restore-drills/preflight': 'Preflight checks, read-only',
   'v1/k8s/clusters/[id]/helm/chart/inspect': 'Reads a chart from Artifact Hub, changes nothing',
   'v1/connections/[id]/log-collection/preflight': 'Log forwarder preflight of each node, read-only',

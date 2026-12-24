@@ -197,28 +197,6 @@ func withPassword(c *api.Call, typed, password, codeTyped string) (*person, erro
 	return &p, try.succeed()
 }
 
-// withDirectory signs in with a directory account. The orchestrator asks the
-// directory, and Go has none.
-func withDirectory(c *api.Call, user, password string) (*person, error) {
-	if user == "" || password == "" {
-		return nil, refused("Username and password are required")
-	}
-	var enabled bool
-	err := c.DB.QueryRow(c.Context(), `SELECT enabled FROM ldap_config WHERE id = 'default'`).Scan(&enabled)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	if !enabled {
-		return nil, refused("LDAP authentication is not configured")
-	}
-	if _, locked, err := begin(c, user, "ldap"); err != nil {
-		return nil, err
-	} else if locked {
-		return nil, errInvalidLDAP
-	}
-	return nil, refused("Communication error with the orchestrator during LDAP authentication")
-}
-
 // refuseLink records why an identity may not use an account, or have one. The
 // user only learns that it was refused.
 func refuseLink(c *api.Call, o *connection, email, reason, page string) error {
@@ -360,7 +338,7 @@ func providerIdentity(ctx context.Context, c *api.Call, o *connection, p *person
 		}
 	}
 
-	s := roleSync{user: p.id, mapped: list && len(o.Mapping) > 0, start: orElse(roleID(o.DefaultRole), "role_viewer"), fallback: "role_viewer", tenant: home}
+	s := roleSync{user: p.id, prefix: "oidc_", mapped: list && len(o.Mapping) > 0, start: orElse(roleID(o.DefaultRole), "role_viewer"), fallback: "role_viewer", tenant: home}
 	if s.mapped {
 		rows, err := o.spread(ctx, c, o.matching(groups))
 		if err != nil {
@@ -493,7 +471,7 @@ func tenantIdentity(ctx context.Context, c *api.Call, o *connection, p *person, 
 	if !roles[start].grantableBy(o.ID) {
 		start = fallback
 	}
-	s := roleSync{mapped: list && len(o.Mapping) > 0, start: start, fallback: fallback, tenant: o.ID}
+	s := roleSync{prefix: "oidc_", mapped: list && len(o.Mapping) > 0, start: start, fallback: fallback, tenant: o.ID}
 	if s.mapped {
 		own := *o
 		own.Mapping = o.confined(roles, vdcs)

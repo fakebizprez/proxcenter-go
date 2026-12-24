@@ -532,7 +532,7 @@ func (x *exchange) formCallback(provider string) (reply, error) {
 		err error
 	)
 	if provider == "ldap" {
-		p, err = withDirectory(x.Call, typed("username"), typed("password"))
+		p, err = withDirectory(x.Call, typed("username"), typed("password"), typed("totpCode"))
 	} else {
 		p, err = withPassword(x.Call, typed("email"), typed("password"), typed("totpCode"))
 	}

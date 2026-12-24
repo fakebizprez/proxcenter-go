@@ -109,7 +109,8 @@ func place(c *api.Call, rows []grant, vdcs map[string]vdc) []held {
 
 // roleSync is what a sign-in through an identity provider does to the roles.
 type roleSync struct {
-	user string
+	user   string
+	prefix string // of the ids of the rows it owns
 	// mapped says that the mapping decides. Otherwise the user keeps every role,
 	// and gets the default one when there is none.
 	mapped   bool
@@ -125,7 +126,7 @@ const (
 	insertRole = `INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ($1, $2, $3, $4, nullif($5, ''), $6, $7)`
 )
 
-func grantID() string { return "oidc_" + newID(12) }
+func (s roleSync) id() string { return s.prefix + newID(12) }
 
 // apply brings the roles of a user in line with the groups the identity
 // provider sent. It only touches roles it gave itself. In a tenant where an
@@ -147,7 +148,7 @@ func (s roleSync) apply(ctx context.Context, c *api.Call) error {
 		if _, ok := roles[s.start]; !ok {
 			s.start = s.fallback
 		}
-		_, err = c.DB.Exec(ctx, insertRole, grantID(), s.user, s.start, "inherit", "", s.tenant, at)
+		_, err = c.DB.Exec(ctx, insertRole, s.id(), s.user, s.start, "inherit", "", s.tenant, at)
 		return err
 	}
 
@@ -176,7 +177,7 @@ func (s roleSync) apply(ctx context.Context, c *api.Call) error {
 		}
 		byTenant[g.tenant] = append(byTenant[g.tenant], g)
 	}
-	rows, err := c.DB.Query(ctx, `SELECT DISTINCT tenant_id FROM rbac_user_roles WHERE user_id = $1 AND id LIKE 'oidc\_%'`, s.user)
+	rows, err := c.DB.Query(ctx, `SELECT DISTINCT tenant_id FROM rbac_user_roles WHERE user_id = $1 AND starts_with(id, $2)`, s.user, s.prefix)
 	if err != nil {
 		return err
 	}
@@ -184,7 +185,7 @@ func (s roleSync) apply(ctx context.Context, c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	const drop = `DELETE FROM rbac_user_roles WHERE user_id = $1 AND tenant_id = $2 AND id LIKE 'oidc\_%'`
+	const drop = `DELETE FROM rbac_user_roles WHERE user_id = $1 AND tenant_id = $2 AND starts_with(id, $3)`
 
 	for _, t := range tenants {
 		if !slices.Contains(before, t) {
@@ -201,11 +202,11 @@ func (s roleSync) apply(ctx context.Context, c *api.Call) error {
 			c.Log.Warn("cannot add a user to a tenant", "user", s.user, "tenant", t, "error", err)
 		}
 		err := c.Tx(func(tx pgx.Tx) error {
-			if _, err := tx.Exec(ctx, drop, s.user, t); err != nil {
+			if _, err := tx.Exec(ctx, drop, s.user, t, s.prefix); err != nil {
 				return err
 			}
 			for _, g := range byTenant[t] {
-				if _, err := tx.Exec(ctx, insertRole, grantID(), s.user, g.role, g.scope, g.target, t, at); err != nil {
+				if _, err := tx.Exec(ctx, insertRole, s.id(), s.user, g.role, g.scope, g.target, t, at); err != nil {
 					return err
 				}
 			}
@@ -219,7 +220,7 @@ func (s roleSync) apply(ctx context.Context, c *api.Call) error {
 		if byTenant[t] != nil {
 			continue
 		}
-		if _, err := c.DB.Exec(ctx, drop, s.user, t); err != nil {
+		if _, err := c.DB.Exec(ctx, drop, s.user, t, s.prefix); err != nil {
 			return err
 		}
 		leave(ctx, c, s.user, t)

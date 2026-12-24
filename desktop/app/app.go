@@ -92,6 +92,7 @@ type App struct {
 	user      *ui.Signal[client.User]
 
 	page      *ui.Signal[string]
+	directory *ui.Signal[int] // 1 to sign in with the LDAP directory
 	search    *ui.Signal[string]
 	opened    *ui.Signal[[2]string] // the guest whose details show, or none
 	inventory *ui.Signal[*client.Inventory]
@@ -120,7 +121,7 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
-		page: ui.NewSignal("overview"), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		page: ui.NewSignal("overview"), directory: ui.NewSignal(0), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -243,11 +244,18 @@ func (a *App) setup() {
 	})
 }
 
+// inDirectory reports whether the user signs in with the LDAP directory.
+func (a *App) inDirectory() bool { return a.options.Get().LDAP && a.directory.Get() == 1 }
+
 func (a *App) signIn() {
 	c, email, password, code := a.client, a.email.Peek(), a.password.Peek(), a.code.Peek()
+	how := c.SignIn
+	if ui.Untrack(a.inDirectory) {
+		how = c.SignInDirectory
+	}
 	var user *client.User
 	a.step(func(ctx context.Context) (err error) {
-		user, err = c.SignIn(ctx, email, password, code)
+		user, err = how(ctx, email, password, code)
 		return err
 	}, func() { a.enter(*user) })
 }

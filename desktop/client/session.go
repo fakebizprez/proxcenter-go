@@ -88,11 +88,19 @@ func (c *Client) form(ctx context.Context, path string, fields url.Values) (stri
 // SignIn signs in with an email address and a password. It returns ErrCode when
 // the user has a second factor and code is empty.
 func (c *Client) SignIn(ctx context.Context, email, password, code string) (*User, error) {
-	fields := url.Values{"email": {email}, "password": {password}}
+	return c.signIn(ctx, "credentials", url.Values{"email": {email}, "password": {password}}, code)
+}
+
+// SignInDirectory is SignIn with an account of the LDAP directory.
+func (c *Client) SignInDirectory(ctx context.Context, name, password, code string) (*User, error) {
+	return c.signIn(ctx, "ldap", url.Values{"username": {name}, "password": {password}}, code)
+}
+
+func (c *Client) signIn(ctx context.Context, how string, fields url.Values, code string) (*User, error) {
 	if code != "" {
 		fields.Set("totpCode", code)
 	}
-	_, err := c.form(ctx, "/api/auth/callback/credentials", fields)
+	_, err := c.form(ctx, "/api/auth/callback/"+how, fields)
 	var no *Error
 	if errors.As(err, &no) && no.Message == "TOTP_REQUIRED" {
 		return nil, ErrCode

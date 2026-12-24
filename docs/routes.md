@@ -84,6 +84,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/2fa/recovery-codes/regenerate`: POST
 - `auth/2fa/status`: GET
 - `auth/ldap`: GET, PUT
+- `auth/ldap/test`: POST (it answers what `auth/ldap/diagnose` did too)
 - `auth/me/tenants`: GET
 - `auth/oidc`: GET, PUT
 - `auth/oidc/connections`: GET

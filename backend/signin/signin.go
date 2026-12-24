@@ -14,9 +14,8 @@
 //     check it, and counts no failed sign-ins when it cannot read the policy.
 //   - Ending sessions or removing the second factor marks the user's access to
 //     Kubernetes clusters. Node's sweeper takes it out of the cluster.
-//   - The directory check of an LDAP sign-in belongs to the orchestrator, which
-//     Go does not have, so such a sign-in ends the way it does in Node without
-//     one.
+//   - The server asks an LDAP directory itself. Node left that to the closed
+//     orchestrator. docs/ldap.md has the design.
 package signin
 
 import (
@@ -85,6 +84,7 @@ func Register(k *api.Kit) {
 		"GET": {Do: readLDAP},
 		"PUT": {Do: saveLDAP, Audit: own("settings", "ldap")},
 	})
+	k.Path("/api/v1/auth/ldap/test", map[string]api.Route{"POST": {Do: tryLDAP, NoAudit: "it writes its own row"}})
 
 	first := newSetup(k)
 	k.Path("/api/v1/auth/setup", map[string]api.Route{
