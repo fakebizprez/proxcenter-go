@@ -62,6 +62,11 @@ func (k *Kit) Background(job func(context.Context)) { k.jobs = append(k.jobs, jo
 // Node answered it. Add it while the routes are registered.
 func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 
+// Tree takes over everything under a prefix that ends in a slash, for what is no
+// route of the API, such as the relay for kubectl. The handler makes every check
+// itself. It gets no request while the stored secrets cannot be read.
+func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
+
 // Answer answers a request as if it had come in from outside: with every check,
 // audit row and OnChange of its route. A route uses it to do what another one
 // does.

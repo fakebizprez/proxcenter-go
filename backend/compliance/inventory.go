@@ -2,13 +2,17 @@ package compliance
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
-	"github.com/fakebizprez/proxcenter-go/backend/kube"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 )
 
@@ -37,7 +41,14 @@ type rule struct {
 	kind string
 }
 
-const longestList = "?limit=500"
+// ask reads a path of the API into v.
+func ask(ctx context.Context, k *k8s.Client, path string, q url.Values, v any) error {
+	raw, err := k.Raw(ctx, k8s.Request{Path: path, Query: q, Timeout: 15 * time.Second}, 32<<20)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, v)
+}
 
 // lists are the lists the audit reads. The audit fails when one cannot be
 // read: leaving it out would look like nothing is wrong there.
@@ -71,7 +82,7 @@ type listed struct {
 
 // takeStock reads a cluster. With probe, it may try to change a node in place
 // of a kubelet to learn whether the cluster allows that; nothing is stored.
-func takeStock(ctx context.Context, k *kube.Client, probe bool) (*inventory, error) {
+func takeStock(ctx context.Context, k *k8s.Client, probe bool) (*inventory, error) {
 	var (
 		all    sync.WaitGroup
 		state  string
@@ -80,7 +91,7 @@ func takeStock(ctx context.Context, k *kube.Client, probe bool) (*inventory, err
 		failed = make([]error, len(lists))
 	)
 	for i, l := range lists {
-		all.Go(func() { failed[i] = k.Get(ctx, l.path+longestList, &found[i]) })
+		all.Go(func() { failed[i] = ask(ctx, k, l.path, url.Values{"limit": {"500"}}, &found[i]) })
 	}
 	all.Go(func() { state, reason = restriction(ctx, k, probe) })
 	all.Wait()
@@ -143,11 +154,11 @@ var (
 
 // restriction finds out whether the cluster stops a kubelet from changing other
 // nodes. The options of the API server say so where it runs as a pod.
-func restriction(ctx context.Context, k *kube.Client, probe bool) (state, reason string) {
+func restriction(ctx context.Context, k *k8s.Client, probe bool) (state, reason string) {
 	const unknown = "unknown"
 	for _, label := range []string{"component", "k8s-app"} {
 		var pods listed
-		if err := k.Get(ctx, "/api/v1/namespaces/kube-system/pods?labelSelector="+label+"%3Dkube-apiserver&limit=20", &pods); err != nil {
+		if err := ask(ctx, k, "/api/v1/namespaces/kube-system/pods", url.Values{"labelSelector": {label + "=kube-apiserver"}, "limit": {"20"}}, &pods); err != nil {
 			return unknown, "error"
 		}
 		if on, found := restrictedBy(pods.Items); found {
@@ -161,18 +172,24 @@ func restriction(ctx context.Context, k *kube.Client, probe bool) (state, reason
 		return unknown, "no_apiserver_pod"
 	}
 	var nodes listed
-	if err := k.Get(ctx, "/api/v1/nodes?limit=1", &nodes); err != nil {
+	if err := ask(ctx, k, "/api/v1/nodes", url.Values{"limit": {"1"}}, &nodes); err != nil {
 		return unknown, "error"
 	}
 	if len(nodes.Items) == 0 || metaText(nodes.Items[0], "name") == "" {
 		return unknown, "no_node"
 	}
-	err := k.Try(ctx, "/api/v1/nodes", object{"apiVersion": "v1", "kind": "Node", "metadata": object{"name": probeName}},
-		"system:node:"+metaText(nodes.Items[0], "name"), "system:nodes", "system:authenticated")
+	kubelet, err := k.As(k8s.Identity{User: "system:node:" + metaText(nodes.Items[0], "name"), Groups: []string{"system:nodes", "system:authenticated"}})
+	if err == nil {
+		// The dry run makes the server only say whether it would take the node.
+		_, err = kubelet.Do(ctx, k8s.Request{
+			Method: http.MethodPost, Path: "/api/v1/nodes", Query: url.Values{"dryRun": {"All"}},
+			Body: object{"apiVersion": "v1", "kind": "Node", "metadata": object{"name": probeName}},
+		})
+	}
 	if err == nil {
 		return "disabled", "probe"
 	}
-	var refused *kube.Error
+	var refused *k8s.Error
 	if !errors.As(err, &refused) || refused.Status != 403 {
 		return unknown, "error"
 	}

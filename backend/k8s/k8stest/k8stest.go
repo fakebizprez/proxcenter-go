@@ -1,0 +1,300 @@
+// Package k8stest is a small Kubernetes API server for unit tests.
+package k8stest
+
+import (
+	"encoding/json"
+	"encoding/pem"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+)
+
+// Token is the only credential the server takes.
+const Token = "test-token"
+
+type object = map[string]any
+
+// Server keeps objects by path and treats every kind alike. It listens on an
+// address of this machine's network, since a cluster is never on a loopback
+// address.
+type Server struct {
+	*httptest.Server
+
+	mu      sync.Mutex
+	objects map[string]object
+	calls   []string
+	refuse  map[string]int
+	answers map[string]http.HandlerFunc
+}
+
+// New starts a server.
+func New(t *testing.T) *Server {
+	t.Helper()
+	s := &Server{objects: map[string]object{}, refuse: map[string]int{}, answers: map[string]http.HandlerFunc{}}
+	l, err := net.Listen("tcp", net.JoinHostPort(address(t), "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Server = httptest.NewUnstartedServer(s)
+	_ = s.Listener.Close()
+	s.Listener = l
+	s.StartTLS()
+	t.Cleanup(s.Close)
+	return s
+}
+
+func address(t *testing.T) string {
+	all, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range all {
+		if p, err := netip.ParsePrefix(a.String()); err == nil && p.Addr().Is4() && p.Addr().IsPrivate() {
+			return p.Addr().String()
+		}
+	}
+	t.Skip("this machine has no private address for a cluster")
+	return ""
+}
+
+// CA returns the certificate of the server.
+func (s *Server) CA() string {
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.Certificate().Raw}))
+}
+
+// Register stores the server as a cluster of the provider. It checks only the
+// name of the certificate that httptest makes.
+func (s *Server) Register(t *testing.T, k *api.Kit, id string) {
+	t.Helper()
+	sealed, err := k.Keys.Encrypt(Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.DB.Exec(t.Context(), `INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, ca_data_pem, tls_server_name, credential_enc, credential_type, updated_at)
+		VALUES ($1, 'default', $1, $2, $3, 'example.com', $4, 'token', now())`, id, s.URL, s.CA(), sealed); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Put stores objects, as pairs of a path and JSON. An empty text removes one.
+func (s *Server) Put(t *testing.T, pairs ...string) {
+	t.Helper()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := 0; i < len(pairs); i += 2 {
+		if pairs[i+1] == "" {
+			delete(s.objects, pairs[i])
+			continue
+		}
+		var o object
+		if err := json.Unmarshal([]byte(pairs[i+1]), &o); err != nil {
+			t.Fatal(err)
+		}
+		s.keep(pairs[i], o)
+	}
+}
+
+func (s *Server) keep(path string, o object) {
+	meta, _ := o["metadata"].(object)
+	if meta == nil {
+		meta = object{}
+		o["metadata"] = meta
+	}
+	parts := strings.Split(path, "/")
+	meta["name"] = parts[len(parts)-1]
+	if i := slices.Index(parts, "namespaces"); i >= 0 && i+2 < len(parts) {
+		meta["namespace"] = parts[i+1]
+	}
+	s.objects[path] = o
+}
+
+// Paths returns the paths of all objects that hold a text, sorted.
+func (s *Server) Paths(text string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for p := range s.objects {
+		if strings.Contains(p, text) {
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Object returns an object as JSON, or "".
+func (s *Server) Object(path string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	o, ok := s.objects[path]
+	if !ok {
+		return ""
+	}
+	raw, _ := json.Marshal(o)
+	return string(raw)
+}
+
+// Refuse makes "METHOD path" fail with a status. 0 takes that away.
+func (s *Server) Refuse(call string, status int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refuse[call] = status
+}
+
+// Answer gives "METHOD path" an answer of its own.
+func (s *Server) Answer(call string, h http.HandlerFunc) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.answers[call] = h
+}
+
+// Calls returns the calls since the last time, as "METHOD path".
+func (s *Server) Calls() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := s.calls
+	s.calls = nil
+	return out
+}
+
+// Changes is Calls without the reads.
+func (s *Server) Changes() []string {
+	return slices.DeleteFunc(s.Calls(), func(c string) bool { return strings.HasPrefix(c, "GET ") })
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	call := r.Method + " " + r.URL.Path
+	s.mu.Lock()
+	s.calls = append(s.calls, call)
+	own, status := s.answers[call], s.refuse[call]
+	s.mu.Unlock()
+	switch {
+	case r.Header.Get("Authorization") != "Bearer "+Token:
+		w.WriteHeader(http.StatusUnauthorized)
+	case status != 0:
+		w.WriteHeader(status)
+	case own != nil:
+		own(w, r)
+	default:
+		s.serve(w, r)
+	}
+}
+
+func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	path := r.URL.Path
+	answer := func(status int, v any) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	was, has := s.objects[path]
+	var body object
+	if r.Method != http.MethodGet {
+		_ = json.NewDecoder(r.Body).Decode(&body)
+	}
+	switch {
+	case r.Method == http.MethodGet && has:
+		answer(http.StatusOK, was)
+	case r.Method == http.MethodGet && isList(path):
+		answer(http.StatusOK, object{"items": s.list(path, r.URL.Query().Get("labelSelector"))})
+	case r.Method == http.MethodPost && isList(path):
+		meta, _ := body["metadata"].(object)
+		name, _ := meta["name"].(string)
+		if _, taken := s.objects[path+"/"+name]; taken {
+			answer(http.StatusConflict, object{"reason": "AlreadyExists"})
+			return
+		}
+		s.keep(path+"/"+name, body)
+		answer(http.StatusCreated, body)
+	case !has && r.Header.Get("Content-Type") != "application/apply-patch+yaml":
+		answer(http.StatusNotFound, object{"reason": "NotFound"})
+	case r.Method == http.MethodDelete:
+		for p := range s.objects {
+			if p == path || strings.HasPrefix(p, path+"/") {
+				delete(s.objects, p)
+			}
+		}
+		answer(http.StatusOK, object{})
+	case r.Method == http.MethodPut:
+		s.keep(path, body)
+		answer(http.StatusOK, body)
+	case r.Method == http.MethodPatch:
+		s.keep(path, merge(was, body))
+		answer(http.StatusOK, s.objects[path])
+	}
+}
+
+// isList tells a list from an object: after the group and version, a list has
+// an odd number of parts.
+func isList(path string) bool {
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	skip := 2
+	if parts[0] == "apis" {
+		skip = 3
+	}
+	return len(parts) > skip && (len(parts)-skip)%2 == 1
+}
+
+func (s *Server) list(path, selector string) []any {
+	at := strings.LastIndex(path, "/")
+	base, plural := path[:at], path[at:]
+	paths := make([]string, 0, len(s.objects))
+	for p := range s.objects {
+		inside, name, ok := cutLast(p)
+		if !ok || name == "" || inside != path && !(strings.HasPrefix(inside, base+"/namespaces/") && strings.HasSuffix(inside, plural) && !strings.Contains(base, "/namespaces")) {
+			continue
+		}
+		paths = append(paths, p)
+	}
+	slices.Sort(paths)
+	out := []any{}
+	for _, p := range paths {
+		meta, _ := s.objects[p]["metadata"].(object)
+		labels, _ := meta["labels"].(object)
+		fits := true
+		for part := range strings.SplitSeq(selector, ",") {
+			if key, value, ok := strings.Cut(part, "="); ok && labels[key] != value {
+				fits = false
+			}
+		}
+		if fits {
+			out = append(out, s.objects[p])
+		}
+	}
+	return out
+}
+
+func cutLast(p string) (before, after string, ok bool) {
+	i := strings.LastIndex(p, "/")
+	if i < 0 {
+		return "", "", false
+	}
+	return p[:i], p[i+1:], true
+}
+
+func merge(a, b object) object {
+	out := object{}
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		inner, isObject := v.(object)
+		switch old, _ := out[k].(object); {
+		case v == nil:
+			delete(out, k)
+		case isObject:
+			out[k] = merge(old, inner)
+		default:
+			out[k] = v
+		}
+	}
+	return out
+}
