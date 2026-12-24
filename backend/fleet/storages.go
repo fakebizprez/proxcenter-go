@@ -76,6 +76,12 @@ type Storage struct {
 // so at the moment.
 var sharedTypes = []string{"rbd", "cephfs", "nfs", "cifs", "glusterfs", "iscsi", "iscsidirect", "zfs", "pbs"}
 
+// IsShared reports whether every node reaches a storage. flag is what Proxmox
+// says.
+func IsShared(kind string, flag any) bool {
+	return flag == 1.0 || flag == true || slices.Contains(sharedTypes, kind)
+}
+
 // Storages makes one entry of the entries each node has for a storage. rows
 // are the storages in /cluster/resources and configs those in /storage.
 func Storages(conn Connection, rows, configs []Row) []Storage {
@@ -112,7 +118,7 @@ func newStorage(conn Connection, name string, entries []Row, config Row) Storage
 		Connections: []map[string]string{{"id": conn.ID, "name": conn.Name}}, Nodes: []string{}, ByNode: []Usage{}, Content: []string{}, Enabled: config["disable"] != 1.0,
 		Path: optional("path"), Server: optional("server"), Export: optional("export"), Pool: optional("pool"), Monitors: optional("monhost"), Filesystem: optional("fs-name"), Datastore: optional("datastore"),
 	}
-	s.Shared = config["shared"] == 1.0 || config["shared"] == true || slices.Contains(sharedTypes, s.Type)
+	s.Shared = IsShared(s.Type, config["shared"])
 	if content := loose.Text(config["content"]); content != "" {
 		s.Content = strings.Split(content, ",")
 	}
