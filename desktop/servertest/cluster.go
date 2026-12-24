@@ -55,6 +55,10 @@ func NewCluster(t testing.TB) *Cluster {
 	const vm = "/nodes/pve1/qemu/100"
 	task := "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmstart:100:root@pam!harness:"
 	nightly := map[string]any{"id": "nightly", "enabled": 1, "schedule": "01:00", "storage": "local", "mode": "snapshot", "vmid": "100", "comment": "web only", "next-run": 1798160400, "prune-backups": map[string]any{"keep-last": "3", "keep-hourly": "1"}}
+	rules := []any{
+		map[string]any{"pos": 0, "type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "22", "source": "10.0.0.0/24", "comment": "office", "digest": "abc"},
+		map[string]any{"pos": 1, "type": "in", "action": "DROP", "enable": 0, "macro": "HTTP", "digest": "abc"},
+	}
 	for call, answer := range map[string]any{
 		"POST " + vm + "/status/shutdown":           task,
 		"POST " + vm + "/vncproxy":                  map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
@@ -84,6 +88,17 @@ func NewCluster(t testing.TB) *Cluster {
 		"PUT /cluster/backup/nightly":               nil,
 		"DELETE /cluster/backup/nightly":            nil,
 		"POST /cluster/backup":                      nil,
+		"GET /cluster/firewall/options":             map[string]any{"enable": 1, "digest": "opt"},
+		"PUT /cluster/firewall/options":             nil,
+		"GET /cluster/firewall/rules":               rules,
+		"POST /cluster/firewall/rules":              nil,
+		"PUT /cluster/firewall/rules/0":             nil,
+		"PUT /cluster/firewall/rules/1":             nil,
+		"DELETE /cluster/firewall/rules/1":          nil,
+		"GET /cluster/firewall/groups":              []any{map[string]any{"group": "webservers"}},
+		"GET " + vm + "/firewall/options":           map[string]any{"digest": "opt"},
+		"PUT " + vm + "/firewall/options":           nil,
+		"GET " + vm + "/firewall/rules":             []any{},
 		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
 	} {
 		c.Answer(call, answer)

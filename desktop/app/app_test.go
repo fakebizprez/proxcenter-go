@@ -390,6 +390,27 @@ func TestApp(t *testing.T) {
 	w.click("Operator")
 	w.until("Copy it instead", true)
 
+	w.click("Firewall")
+	w.until("office", true)
+	w.until("in drop, out accept", true)
+	w.picture("firewall")
+	w.click("Rule 1")
+	w.click("Change")
+	w.until("Change the rule", true)
+	w.fill("Port", "22")
+	w.picture("rule")
+	pve.Calls()
+	w.click("Save")
+	w.until("The rule is changed", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool { return strings.Contains(c, `"body":{"digest":["abc"],"dport":["2222"]}`) }) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("Rule 2")
+	w.click("Delete")
+	w.until("Delete this rule?", true)
+	w.click("Cancel")
+	w.until("Delete this rule?", false)
+
 	w.click("Backup jobs")
 	w.until("web only", true)
 	w.picture("jobs")

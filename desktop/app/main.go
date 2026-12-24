@@ -45,6 +45,7 @@ var native = []page{
 	{id: "alerts", title: "Alerts", view: (*App).alerts},
 	{id: "backups", title: "Backup servers", view: (*App).backups},
 	{id: "jobs", title: "Backup jobs", view: (*App).jobs},
+	{id: "firewall", title: "Firewall", view: (*App).firewalls},
 	{id: "connections", title: "Connections", view: (*App).connections},
 	{id: "users", title: "Users", view: (*App).users},
 	{id: "roles", title: "Rights", view: (*App).kinds},
