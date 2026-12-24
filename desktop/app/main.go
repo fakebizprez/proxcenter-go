@@ -53,7 +53,9 @@ var native = []page{
 	{id: "connections", title: "Connections", view: (*App).connections},
 	{id: "users", title: "Users", view: (*App).users},
 	{id: "roles", title: "Rights", view: (*App).kinds},
+	{id: "programs", title: "Programs", view: (*App).programs},
 	{id: "audit", title: "Audit log", view: (*App).audit},
+	{id: "server", title: "Server", view: (*App).server},
 }
 
 // old are the pages that still open from the web interface.
