@@ -183,6 +183,40 @@ func pick(waiting, active []slot, inBatch int, b migrations.Batch, most limits) 
 
 const slotColumns = `SELECT id, status, hold_idle_at IS NOT NULL AS idle, source_connection_id AS source, target_connection_id AS target, target_node AS node, batch_id AS batch, coalesce(config, '{}') AS config FROM migration_jobs `
 
+// busySlots are the jobs that take a slot at a target or a source.
+const busySlots = `WHERE status NOT IN ('queued', 'completed', 'failed', 'cancelled') AND hold_idle_at IS NULL AND (target_connection_id = $1 OR source_connection_id = $2)`
+
+func slotsOf(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]slot, error) {
+	rows, err := tx.Query(ctx, slotColumns+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByName[slot])
+}
+
+// lockLimits reads how many jobs a target and a source may have at once. Until
+// the transaction ends, nobody else takes a slot there.
+func lockLimits(ctx context.Context, tx pgx.Tx, target, source string) (most limits, err error) {
+	for _, lock := range []string{"migration-target:" + target, "migration-source:" + source} {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, lock); err != nil {
+			return most, err
+		}
+	}
+	var cluster, node, host *int
+	var kind *string
+	if err := tx.QueryRow(ctx, `SELECT (SELECT "migrationMaxParallel" FROM "Connection" WHERE id = $1), (SELECT "migrationMaxPerNode" FROM "Connection" WHERE id = $1),
+		(SELECT type FROM "Connection" WHERE id = $2), (SELECT "migrationMaxPerSourceHost" FROM "Connection" WHERE id = $2)`, target, source).Scan(&cluster, &node, &kind, &host); err != nil {
+		return most, err
+	}
+	most.host = math.MaxInt
+	most.cluster = limit(cluster, 5)
+	most.node = min(most.cluster, limit(node, 2))
+	if kind != nil && *kind == "vmware" {
+		most.host = limit(host, 4)
+	}
+	return most, nil
+}
+
 // claim makes the next jobs of a batch those of this server. The locks keep two
 // servers from filling the same place.
 func (e *Engine) claim(ctx context.Context, tx pgx.Tx, b migrations.Batch) ([]claim, error) {
@@ -190,14 +224,7 @@ func (e *Engine) claim(ctx context.Context, tx pgx.Tx, b migrations.Batch) ([]cl
 	if err := tx.QueryRow(ctx, lockBatch+` RETURNING status, concurrency`, b.ID).Scan(&status, &b.AtOnce); err != nil || status != "running" {
 		return nil, err
 	}
-	read := func(where string, args ...any) ([]slot, error) {
-		rows, err := tx.Query(ctx, slotColumns+where, args...)
-		if err != nil {
-			return nil, err
-		}
-		return pgx.CollectRows(rows, pgx.RowToStructByName[slot])
-	}
-	own, err := read(`WHERE batch_id = $1 AND status NOT IN ('completed', 'failed', 'cancelled') ORDER BY batch_order, created_at`, b.ID)
+	own, err := slotsOf(ctx, tx, `WHERE batch_id = $1 AND status NOT IN ('completed', 'failed', 'cancelled') ORDER BY batch_order, created_at`, b.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -205,24 +232,12 @@ func (e *Engine) claim(ctx context.Context, tx pgx.Tx, b migrations.Batch) ([]cl
 		_, err := tx.Exec(ctx, `UPDATE migration_batches SET status = 'completed' WHERE id = $1`, b.ID)
 		return nil, err
 	}
-	for _, lock := range []string{"migration-target:" + b.Target, "migration-source:" + b.Source} {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, lock); err != nil {
-			return nil, err
-		}
-	}
-	most := limits{batch: min(max(b.AtOnce, 1), mostAtOnce), host: math.MaxInt}
-	var cluster, node, host *int
-	var kind *string
-	if err := tx.QueryRow(ctx, `SELECT (SELECT "migrationMaxParallel" FROM "Connection" WHERE id = $1), (SELECT "migrationMaxPerNode" FROM "Connection" WHERE id = $1),
-		(SELECT type FROM "Connection" WHERE id = $2), (SELECT "migrationMaxPerSourceHost" FROM "Connection" WHERE id = $2)`, b.Target, b.Source).Scan(&cluster, &node, &kind, &host); err != nil {
+	most, err := lockLimits(ctx, tx, b.Target, b.Source)
+	if err != nil {
 		return nil, err
 	}
-	most.cluster = limit(cluster, 5)
-	most.node = min(most.cluster, limit(node, 2))
-	if kind != nil && *kind == "vmware" {
-		most.host = limit(host, 4)
-	}
-	active, err := read(`WHERE status NOT IN ('queued', 'completed', 'failed', 'cancelled') AND hold_idle_at IS NULL AND (target_connection_id = $1 OR source_connection_id = $2)`, b.Target, b.Source)
+	most.batch = min(max(b.AtOnce, 1), mostAtOnce)
+	active, err := slotsOf(ctx, tx, busySlots, b.Target, b.Source)
 	if err != nil {
 		return nil, err
 	}

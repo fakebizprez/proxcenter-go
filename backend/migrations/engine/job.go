@@ -41,10 +41,12 @@ type job struct {
 	id      string
 	tenant  string
 	name    *string // of the source, as the operator saw it
+	after   bool    // it is over, and only cleaned up after
 	want    Choices
 
 	secrets []string // to keep out of what is written
 
+	looking   sync.Mutex // so that an old look never replaces a newer one
 	mu        sync.Mutex
 	cancelled chan struct{} // closed by a cancellation
 	signals   signals
@@ -183,11 +185,18 @@ func (j *job) log(l level, format string, args ...any) {
 	if len(args) > 0 {
 		text = fmt.Sprintf(format, args...)
 	}
-	text = j.clean(text)
-	_, err := j.DB.Exec(j.ctx, `UPDATE migration_jobs SET logs = CASE WHEN jsonb_typeof(logs) = 'array' THEN logs ELSE '[]' END || jsonb_build_array(jsonb_build_object('ts', $2::text, 'msg', $3::text, 'level', $4::text, 'progress', progress)),
-		updated_at = now() AT TIME ZONE 'UTC' WHERE id = $1`, j.id, time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), text, string(l))
+	j.append(object{"level": string(l)}, text)
+}
+
+// step adds a line that begins a new part of the log.
+func (j *job) step(name, title string) { j.append(object{"level": "step", "step": name}, title) }
+
+func (j *job) append(line object, text string) {
+	line["msg"], line["ts"] = j.clean(text), time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
+	_, err := j.DB.Exec(j.ctx, `UPDATE migration_jobs SET logs = CASE WHEN jsonb_typeof(logs) = 'array' THEN logs ELSE '[]' END || jsonb_build_array($2::jsonb || CASE WHEN $3 THEN '{}' ELSE jsonb_build_object('progress', progress) END),
+		updated_at = now() AT TIME ZONE 'UTC' WHERE id = $1`, j.id, line, j.after)
 	if err != nil && j.ctx.Err() == nil {
-		j.Log.Error("cannot write the log of a migration", "job", j.id, "line", text, "error", err)
+		j.Log.Error("cannot write the log of a migration", "job", j.id, "line", line["msg"], "error", err)
 	}
 }
 
@@ -215,6 +224,8 @@ const (
 
 // look reads the decisions of the operator.
 func (j *job) look() error {
+	j.looking.Lock()
+	defer j.looking.Unlock()
 	var s signals
 	err := j.DB.QueryRow(j.ctx, `SELECT status, cutover_requested_at, force_poweroff_requested_at IS NOT NULL, root_choice, test_request, test_stop_requested_at IS NOT NULL, cancel_removes_target FROM migration_jobs WHERE id = $1`, j.id).
 		Scan(&s.Status, &s.Cutover, &s.PowerOff, &s.Root, &s.Test, &s.TestStop, &s.RemovesTarget)

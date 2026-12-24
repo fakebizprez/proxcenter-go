@@ -369,7 +369,7 @@ func (j *job) askRoot(all []root) (string, error) {
 var (
 	brokenPackages = regexp.MustCompile(`(?i)dpkg:\s+unrecoverable fatal error|rpm:\s+error:\s+rpmdb|error:\s+rpmdbNextIterator`)
 	dirtyNTFS      = regexp.MustCompile(`(?i)read.only|not cleanly unmounted|ntfs.*dirty|mounted read.only|windows hibernat|Fast Restart`)
-	nothingFound   = regexp.MustCompile(`(?i)No root device found in this operating system image|inspection could not detect the source guest`)
+	nothingFound   = regexp.MustCompile("(?i)" + inspectionFailed)
 	converting     = regexp.MustCompile(`Converting (.+?) to run on KVM`)
 	el10Found      = regexp.MustCompile(`(?i)\((rhel|redhat-based|rocky|almalinux|centos-stream|ol)10[\d.]*\)`)
 	windowsFound   = regexp.MustCompile(`(?i)windows`)
@@ -392,6 +392,8 @@ func hintFor(output, roots string) string {
 	}
 	return ""
 }
+
+const inspectionFailed = "No root device found in this operating system image|inspection could not detect the source guest"
 
 const (
 	stagedTime    = 4 * time.Hour
@@ -437,14 +439,22 @@ func (n *node) onlineDisks(disk, format string, disks int, temp string) {
 	script, log := q(temp+"/online-disks-"+n.id+".ps1"), q(temp+"/online-disks-"+n.id+".log")
 	r := n.sh(onlineScript(q(disk), format, disks, script, log)+"\nRC=$?; tail -n 3 "+log+"; rm -f "+script+" "+log+"; exit $RC", customizeTime)
 	if r.Success {
-		which := "data disk is"
-		if disks != 2 {
-			which = fmt.Sprintf("%d data disks are", disks-1)
-		}
-		n.log(success, "Guest disks: Windows keeps the disks it finds on a new controller offline, so the %s brought online at the first boot", which)
+		n.log(success, "%s", onlineSet(disks-1))
 		return
 	}
-	n.log(warn, "Guest disks: the data disks could not be set to come online at the first boot (%s); Windows keeps the disks it finds on a new controller offline, bring them online in Disk Management", cmp.Or(oneLine(cmp.Or(r.Output, r.Error), 200), "no detail"))
+	n.log(warn, "%s", onlineNotSet(oneLine(cmp.Or(r.Output, r.Error), 200)))
+}
+
+func onlineSet(data int) string {
+	which := "data disk is"
+	if data != 1 {
+		which = fmt.Sprintf("%d data disks are", data)
+	}
+	return "Guest disks: Windows keeps the disks it finds on a new controller offline, so the " + which + " brought online at the first boot"
+}
+
+func onlineNotSet(why string) string {
+	return "Guest disks: the data disks could not be set to come online at the first boot (" + cmp.Or(why, "no detail") + "); Windows keeps the disks it finds on a new controller offline, bring them online in Disk Management"
 }
 
 // linesOf are the lines of a text that are not empty.

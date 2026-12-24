@@ -9,12 +9,16 @@
 //   - node.go, volumes.go and target.go have what every way of migrating does on
 //     the node of the target and through the API of Proxmox
 //   - choices.go turns the choices of the operator into the new machine
+//   - warm.go has a warm migration, which copies a machine that runs, and the
+//     other files named warm its parts: when to copy and to cut over, the copy,
+//     the sources, the conversion, the test and the clean-up
 //   - the other files each have one way of migrating
 //
 // A run ends in one of four ways. It completes. It fails or is cancelled, and
 // then undoes what it made. Or the server stops: then nothing is written or
 // undone, because the commands on the node may still run, and the next start
-// fails the job. A job never goes on by itself after that.
+// fails the job. A job never goes on by itself after that. Only what a warm
+// migration left at its source and on the node is cleaned up then.
 //
 // What is undone is only what this run made. A volume counts as made from the
 // moment it is asked for. The target machine counts as made once Proxmox said
@@ -32,6 +36,11 @@
 //   - The passwords of a source are cut out of every line and error.
 //   - After a lost answer, a run looks what Proxmox did before it goes on or
 //     gives up.
+//   - A block of the source that cannot be read ends a warm migration. Node takes
+//     it for equal to the target when that one cannot be read either.
+//   - A cancellation waits until converted disks are written back. Node stops in
+//     the middle and keeps the half-written volume as a whole copy.
+//   - The target of a warm migration is never removed once it was started.
 package engine
 
 import (
@@ -61,6 +70,7 @@ type Engine struct {
 
 	mu      sync.Mutex
 	jobs    map[string]*job
+	sources map[string]string // machines that a warm migration of this server reads, and why
 	ended   bool
 	running sync.WaitGroup
 }
@@ -74,7 +84,7 @@ func Register(k *api.Kit) {
 }
 
 func newEngine(k *api.Kit) *Engine {
-	e := &Engine{Kit: k, instance: k.Getenv("PROXCENTER_INSTANCE_ID"), started: time.Now(), jobs: map[string]*job{}}
+	e := &Engine{Kit: k, instance: k.Getenv("PROXCENTER_INSTANCE_ID"), started: time.Now(), jobs: map[string]*job{}, sources: map[string]string{}}
 	if e.instance == "" {
 		e.instance, _ = os.Hostname()
 	}
@@ -129,13 +139,24 @@ const (
 // start, and those of others that were not touched for long. A run touches its
 // row every minute.
 func (e *Engine) sweep(ctx context.Context) {
-	tag, err := e.DB.Exec(ctx, `UPDATE migration_jobs SET status = 'failed', current_step = 'failed', error = $2, completed_at = now() AT TIME ZONE 'UTC', hold_idle_at = NULL, updated_at = now() AT TIME ZONE 'UTC'
-		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN coalesce(started_at, created_at) < $3 ELSE updated_at < $4 END`,
+	rows, err := e.DB.Query(ctx, `UPDATE migration_jobs SET status = 'failed', current_step = 'failed', error = $2, completed_at = now() AT TIME ZONE 'UTC', hold_idle_at = NULL, updated_at = now() AT TIME ZONE 'UTC'
+		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN coalesce(started_at, created_at) < $3 ELSE updated_at < $4 END RETURNING id`,
 		e.instance, interrupted, e.started.UTC(), time.Now().Add(-abandoned).UTC())
+	var ended []string
+	if err == nil {
+		ended, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
 	if err != nil {
 		e.Log.Error("cannot end the migrations of a server that stopped", "error", err)
-	} else if n := tag.RowsAffected(); n > 0 {
-		e.Log.Warn("ended migrations that a stopped server left", "jobs", n)
+		return
+	}
+	if len(ended) > 0 {
+		e.Log.Warn("ended migrations that a stopped server left", "jobs", len(ended))
+		e.background(func() {
+			for _, id := range ended {
+				e.cleanAfterCrash(id)
+			}
+		})
 	}
 }
 
@@ -161,6 +182,39 @@ func (e *Engine) launch(id string, r *http.Request, batch string) {
 			e.Pump(batch)
 		}
 	})
+}
+
+// background does something that the server waits for when it stops.
+func (e *Engine) background(do func()) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if !e.ended {
+		e.running.Go(do)
+	}
+}
+
+// Why a machine of a source is in use.
+const (
+	reading  = "a copy"
+	cleaning = "a clean-up"
+)
+
+// takeSource keeps others from a machine of a source. Otherwise by says who has
+// it.
+func (e *Engine) takeSource(machine, why string) (by string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if by := e.sources[machine]; by != "" {
+		return by
+	}
+	e.sources[machine] = why
+	return ""
+}
+
+func (e *Engine) leaveSource(machine string) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	delete(e.sources, machine)
 }
 
 // Cancelled tells a run of this server at once that its row says so.
@@ -221,6 +275,14 @@ func migrate(j *job) error {
 			return runESXi(j)
 		case "xcpng":
 			return runXen(j)
+		}
+	}
+	if j.want.Type == "warm" {
+		switch j.want.SourceType {
+		case "vcenter", "vmware", "":
+			return runWarm(j, warmFromVMware)
+		case "xcpng":
+			return runWarm(j, warmFromXen)
 		}
 	}
 	err := errors.New("This way of migrating is not available")

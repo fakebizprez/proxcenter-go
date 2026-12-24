@@ -19,6 +19,14 @@ type node struct {
 	name string
 	at   nodessh.Target
 	op   nodessh.Op
+	// prefix starts each line that the node writes to the log.
+	prefix string
+	// quiet leaves the names of new volumes to the caller.
+	quiet bool
+}
+
+func (n *node) log(l level, format string, args ...any) {
+	n.job.log(l, "%s", n.prefix+fmt.Sprintf(format, args...))
 }
 
 var q = nodessh.Quote
@@ -29,12 +37,12 @@ func (j *job) openNode(op nodessh.Op) error {
 	if err != nil {
 		return err
 	}
-	j.node = &node{j, j.want.Node, at, op}
+	j.node = &node{job: j, name: j.want.Node, at: at, op: op}
 	return nil
 }
 
 // as is the node for commands of another operation of the SSH catalog.
-func (n *node) as(op nodessh.Op) *node { return &node{n.job, n.name, n.at, op} }
+func (n *node) as(op nodessh.Op) *node { return &node{n.job, n.name, n.at, op, n.prefix, n.quiet} }
 
 // send runs a command. Zero means the usual 30 seconds. An error means that it
 // was not tried or that the server stops.

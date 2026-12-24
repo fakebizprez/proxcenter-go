@@ -125,20 +125,26 @@ func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 			return nil, fmt.Errorf("Failed to rbd map %s: %s", spec, printed(r, ""))
 		}
 		v.mapped = true
-		n.log(info, "RBD mapped %s → %s", spec, device)
+		if !n.quiet {
+			n.log(info, "RBD mapped %s → %s", spec, device)
+		}
 	} else if m := kernelRBD.FindStringSubmatch(device); m != nil {
 		spec := m[1] + "/" + m[2]
 		if r := n.sh("rbd device map "+q(spec)+" 2>&1", 0); !r.Success {
 			return nil, fmt.Errorf("Failed to rbd device map %s: %s", spec, printed(r, ""))
 		}
 		v.mapped = true
-		n.log(info, "RBD (KRBD) mapped %s → %s", spec, device)
+		if !n.quiet {
+			n.log(info, "RBD (KRBD) mapped %s → %s", spec, device)
+		}
 	}
 	if len(device) > 1024 || !deviceForm.MatchString(device) {
 		return nil, fmt.Errorf(`Invalid device path for %s: "%s" (expected an absolute path to a device)`, v.id, device)
 	}
 	v.device = device
-	n.log(info, "Allocated volume %s → %s", v.id, device)
+	if !n.quiet {
+		n.log(info, "Allocated volume %s → %s", v.id, device)
+	}
 	return v, nil
 }
 

@@ -140,7 +140,7 @@ func (c *v2v) ready() error {
 	if err != nil {
 		return err
 	}
-	c.node = &node{c.job, c.want.Node, at.Target, nodessh.OpMigrateV2V}
+	c.node = &node{job: c.job, name: c.want.Node, at: at.Target, op: nodessh.OpMigrateV2V}
 	c.log(info, "Target node: %s (%s)", c.want.Node, c.node.address())
 	if r := c.node.sh("echo ok", 0); !r.Success {
 		return errors.New("SSH to Proxmox node failed: " + r.Error)

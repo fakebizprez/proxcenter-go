@@ -241,18 +241,30 @@ func (j *job) destroy() {
 	if !j.made {
 		return
 	}
+	note, err := j.remove(j.vmid)
+	switch {
+	case err == nil:
+		j.log(warn, "Cleaned up partial VM %d%s", j.vmid, note)
+	case j.ctx.Err() == nil:
+		j.log(warn, "Could not remove the partial VM %d: %s", j.vmid, err)
+	}
+}
+
+// remove deletes a machine of the target. note says which disks were kept.
+func (j *job) remove(vmid int) (note string, err error) {
+	return j.removeWith(vmid, func(_ string, err error) error { return err })
+}
+
+// removeWith is remove, and lets a function wait for the task.
+func (j *job) removeWith(vmid int, finish func(task string, err error) error) (note string, err error) {
 	options := "?purge=1"
-	all, keeps := guests.Unreferenced(j.call(), j.conn, "qemu", j.want.Node, strconv.Itoa(j.vmid))
+	all, keeps := guests.Unreferenced(j.call(), j.conn, "qemu", j.want.Node, strconv.Itoa(vmid))
 	if all {
 		options += "&destroy-unreferenced-disks=1"
 	}
-	if _, err := j.change(http.MethodDelete, j.onMachine()+options, nil, 0); err != nil {
-		if j.ctx.Err() == nil {
-			j.log(warn, "Could not remove the partial VM %d: %s", j.vmid, err)
-		}
-		return
+	if err := finish(j.change(http.MethodDelete, fmt.Sprintf("%s/qemu/%d%s", j.onNode(), vmid, options), nil, 0)); err != nil {
+		return "", err
 	}
-	note := ""
 	switch {
 	case all:
 	case len(keeps) == 0:
@@ -260,7 +272,7 @@ func (j *job) destroy() {
 	default:
 		note = ". Kept " + strings.Join(keeps, ", ") + ": another cluster runs a guest with this VMID and may use it."
 	}
-	j.log(warn, "Cleaned up partial VM %d%s", j.vmid, note)
+	return note, nil
 }
 
 // removeVolumes frees the volumes of this run that no machine has.

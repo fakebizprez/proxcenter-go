@@ -67,11 +67,11 @@ const keepEvery = 5 * time.Minute
 
 // keepAlive does something from time to time until the returned function is
 // called.
-func (j *job) keepAlive(do func()) (stop func()) {
+func (j *job) keepAlive(every time.Duration, do func()) (stop func()) {
 	done, ended := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(ended)
-		t := time.NewTicker(keepEvery)
+		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
 			select {
@@ -92,7 +92,7 @@ func (c *xenCold) run() error {
 		return err
 	}
 	if c.x.Pool() != nil {
-		defer c.keepAlive(func() { c.x.KeepAlive(c.ctx) })()
+		defer c.keepAlive(keepEvery, func() { c.x.KeepAlive(c.ctx) })()
 	}
 	if err := inTurn(c.readyNode, c.makeMachine); err != nil {
 		return err
@@ -119,22 +119,22 @@ func (c *xenCold) run() error {
 }
 
 // openXen signs in to the pool of a job.
-func (j *job) openXen() (x *hypervisors.Xen, name string, err error) {
-	s, err := hypervisors.Open(j.ctx, j.DB, j.Keys, j.tenant, j.want.Source, "xcpng")
+func (j *job) openXen() (x *hypervisors.Xen, s hypervisors.Source, err error) {
+	s, err = hypervisors.Open(j.ctx, j.DB, j.Keys, j.tenant, j.want.Source, "xcpng")
 	if err != nil {
 		if errors.Is(err, hypervisors.ErrNoSource) {
 			err = errors.New("XCP-ng connection not found")
 		}
-		return nil, "", err
+		return nil, s, err
 	}
 	j.hide(s.Password)
 	if x, err = hypervisors.OpenXen(j.ctx, s); err != nil {
-		return nil, "", err
+		return nil, s, err
 	}
 	for _, secret := range x.Secrets() {
 		j.hide(secret)
 	}
-	return x, s.Name, nil
+	return x, s, nil
 }
 
 func (c *xenCold) readSource() (err error) {
@@ -142,9 +142,11 @@ func (c *xenCold) readSource() (err error) {
 		return err
 	}
 	c.log(info, "Starting pre-flight checks...")
-	if c.x, c.conn, err = c.openXen(); err != nil {
+	x, s, err := c.openXen()
+	if err != nil {
 		return err
 	}
+	c.x, c.conn = x, s.Name
 	what, short := "Xen Orchestra", "XO"
 	if c.x.Pool() != nil {
 		what = c.x.Product(c.ctx) + " pool"
