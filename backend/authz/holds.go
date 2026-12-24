@@ -18,6 +18,22 @@ func (g Grants) Missing(permissions []string, scopes []Scope) []string {
 	})
 }
 
+// Covers reports whether these grants hold everything that others do, each on
+// the same scope. Whoever takes over an account may gain nothing by it.
+func (g Grants) Covers(other Grants) bool {
+	if g.superAdmin || other.superAdmin {
+		return g.superAdmin
+	}
+	for _, theirs := range other.grants {
+		for p := range theirs.permissions {
+			if !g.holds(p, theirs.scope) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // holds reports whether the user holds a permission over a whole scope. A tag,
 // a pool or a Kubernetes scope is only inside itself and a global grant,
 // because what it covers changes.
