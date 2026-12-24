@@ -269,3 +269,19 @@ func TestOtherSites(t *testing.T) {
 		}
 	}
 }
+
+func TestInNode(t *testing.T) {
+	k := testKit(t)
+	k.Path("/api/v1/half", map[string]Route{
+		"GET":  {InNode: true},
+		"POST": {Do: func(c *Call) error { return c.JSON(http.StatusOK, nil) }, NoAudit: "a test"},
+	})
+	// Node is not running here, so what goes to it fails with 502.
+	for method, want := range map[string]int{"GET": http.StatusBadGateway, "HEAD": http.StatusBadGateway, "POST": http.StatusUnauthorized, "PUT": http.StatusUnauthorized} {
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, httptest.NewRequest(method, "/api/v1/half", nil))
+		if w.Code != want {
+			t.Errorf("%s answered %d, want %d", method, w.Code, want)
+		}
+	}
+}

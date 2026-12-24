@@ -120,6 +120,9 @@ type Route struct {
 	OtherSites string
 	// NoKeys lets the route answer while the stored secrets cannot be read.
 	NoKeys bool
+	// InNode leaves the method with Node while Go has the others. Nothing else
+	// may be set.
+	InNode bool
 }
 
 // Path takes over a path, with every method it has. GET also answers HEAD.
@@ -130,6 +133,14 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 	public := false
 	otherSites := map[string]bool{}
 	for method, route := range methods {
+		if route.InNode {
+			allowed = append(allowed, method)
+			if method == http.MethodGet {
+				allowed = append(allowed, http.MethodHead)
+			}
+			k.front.KeepMethodInNode(method + " " + path)
+			continue
+		}
 		switch {
 		case route.Do == nil:
 			panic(fmt.Sprintf("api: %s %s does nothing", method, path))

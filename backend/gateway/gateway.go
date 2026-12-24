@@ -93,6 +93,10 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 // as /things/{id}/{action}, also matches it.
 func (g *Gateway) KeepInNode(path string) { g.HandlePath(path, g.node) }
 
+// KeepMethodInNode leaves one method of a path with Node, given as "GET /path",
+// although Go has taken over the others. GET takes HEAD with it.
+func (g *Gateway) KeepMethodInNode(pattern string) { g.Handle(pattern, g.node) }
+
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.
