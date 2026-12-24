@@ -198,7 +198,7 @@ func (i *Inventory) readCluster(ctx context.Context, conn proxmox.Connection, wa
 			placed[g["node"].(string)] = append(placed[g["node"].(string)], g)
 		}
 	}
-	guests.AddDiskTotals(ctx, i.Kit, conn, list, online)
+	guests.AddDiskTotals(ctx, i.Kit, conn, list, online, true)
 	c.place(placed)
 	return i.withoutGone(conn.ID, c)
 }

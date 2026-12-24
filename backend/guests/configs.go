@@ -13,10 +13,11 @@ func inventoryOf(k *api.Kit) *inventory {
 
 // AddDiskTotals sets "diskTotal" on every guest of a cluster: the size of all
 // its disks, which only its configuration tells. It uses the copies the list of
-// guests has, and reads those that are missing or old. all are the guests of
+// guests has, and reads those that are missing or old. Without wait, it sets
+// what is known and reads the rest for the next caller. all are the guests of
 // the cluster as Proxmox lists them, and online the nodes that are up, or nil
 // when that is not known.
-func AddDiskTotals(ctx context.Context, k *api.Kit, conn proxmox.Connection, all []map[string]any, online map[string]bool) {
+func AddDiskTotals(ctx context.Context, k *api.Kit, conn proxmox.Connection, all []map[string]any, online map[string]bool, wait bool) {
 	known := inventoryOf(k).of(conn)
 	rows := make([]*row, len(all))
 	for i, r := range all {
@@ -27,7 +28,11 @@ func AddDiskTotals(ctx context.Context, k *api.Kit, conn proxmox.Connection, all
 		known.dropGone(all)
 		known.mu.Unlock()
 	}
-	known.readConfigs(ctx, k.Proxmox, conn, rows, online, false)
+	if wait {
+		known.readConfigs(ctx, k.Proxmox, conn, rows, online, false)
+	} else {
+		defer func() { go known.readConfigs(context.WithoutCancel(ctx), k.Proxmox, conn, rows, online, false) }()
+	}
 	known.mu.Lock()
 	defer known.mu.Unlock()
 	for i, r := range rows {

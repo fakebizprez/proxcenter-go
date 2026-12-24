@@ -42,6 +42,7 @@ var usual = json.RawMessage(`[
 // Register adds the routes.
 func Register(k *api.Kit) {
 	const own = "Per-user dashboard layout, no infrastructure or security effect"
+	k.Path("/api/v1/dashboard", map[string]api.Route{"GET": {Do: show}})
 	k.Path("/api/v1/dashboard/layout", map[string]api.Route{
 		"GET":    {Do: read},
 		"PUT":    {Do: save, NoAudit: own},
