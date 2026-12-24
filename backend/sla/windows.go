@@ -256,8 +256,12 @@ func removeWindow(c *api.Call) error {
 	if err := r.existing(id); err != nil {
 		return err
 	}
-	if _, err := c.DB.Exec(c.Context(), `DELETE FROM sla_maintenance_windows WHERE id = $1 AND tenant_id = $2`, id, c.Caller.Tenant); err != nil {
+	gone, err := c.DB.Exec(c.Context(), `DELETE FROM sla_maintenance_windows WHERE id = $1 AND tenant_id = $2`, id, c.Caller.Tenant)
+	if err != nil {
 		return err
+	}
+	if gone.RowsAffected() == 0 {
+		return errNotFound // someone else was faster
 	}
 	return c.JSON(http.StatusOK, map[string]bool{"deleted": true})
 }

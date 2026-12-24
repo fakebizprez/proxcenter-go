@@ -86,3 +86,20 @@ func TestReadWindow(t *testing.T) {
 		}
 	}
 }
+
+// Only one of two who delete the same thing is told that it is deleted.
+func TestDeletedMeanwhile(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k,
+		`INSERT INTO sla_policies (id, name, target, guests, tags, created_by, updated_at) VALUES ('p', 'p', 99, '[]', '{a}', 'x', now())`,
+		`INSERT INTO sla_maintenance_windows (id, scope, policy_id, starts_at, ends_at, reason, created_by) VALUES ('w', 'policy', 'p', now(), now(), 'x', 'x')`)
+	remove := func(id, statement string, do func(*api.Call) error) {
+		t.Helper()
+		c := apitest.Call(t, k, "", "id", id)
+		if got := status(apitest.Behind(t, k, []string{statement}, func() error { return do(c) })); got != http.StatusNotFound {
+			t.Errorf("remove %s: got %d", id, got)
+		}
+	}
+	remove("w", `DELETE FROM sla_maintenance_windows WHERE id = 'w'`, removeWindow)
+	remove("p", `DELETE FROM sla_policies WHERE id = 'p'`, removePolicy)
+}

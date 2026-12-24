@@ -278,7 +278,10 @@ func removePolicy(c *api.Call) error {
 		if _, err := tx.Exec(c.Context(), `DELETE FROM sla_maintenance_windows WHERE scope = 'policy' AND policy_id = $1 AND tenant_id = $2`, id, c.Caller.Tenant); err != nil {
 			return err
 		}
-		_, err := tx.Exec(c.Context(), `DELETE FROM sla_policies WHERE id = $1 AND tenant_id = $2`, id, c.Caller.Tenant)
+		gone, err := tx.Exec(c.Context(), `DELETE FROM sla_policies WHERE id = $1 AND tenant_id = $2`, id, c.Caller.Tenant)
+		if err == nil && gone.RowsAffected() == 0 {
+			return errNotFound // someone else was faster
+		}
 		return err
 	})
 	if err != nil {
