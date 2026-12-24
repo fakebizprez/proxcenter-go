@@ -10,6 +10,8 @@ func init() {
 	}
 }
 
+const kbReserved = "Node shows the fields from and default as _from and _default, the names they have in its client only."
+
 const kbOne = kbPath + "/{{cluster}}"
 
 func kbLists() []Step {
@@ -59,7 +61,14 @@ func kbDetails() []Step {
 		storageclass&name=fast pvc&namespace=shop&name=data pv&name=pv-data resourcequota&namespace=shop&name=proxcenter-quota limitrange&namespace=shop&name=limits serviceaccount&namespace=shop&name=default
 		role&namespace=shop&name=pods clusterrole&name=view rolebinding&namespace=shop&name=gone clusterrolebinding&name=admins event&namespace=shop&name=e1
 		cr:shop.example.com/v1/widgets&namespace=shop&name=one cr:shop.example.com/v1/gadgets&name=big`) {
-		steps = append(steps, tnGet("one "+strings.ReplaceAll(what, "&", " "), "viewer", at+what, 200))
+		step := tnGet("one "+strings.ReplaceAll(what, "&", " "), "viewer", at+what, 200)
+		switch kind, _, _ := strings.Cut(what, "&"); kind {
+		case "networkpolicy":
+			step = step.tnBut("body.detail.yaml", kbReserved, "body.detail.sections.1.table.rows.0.1", kbReserved+" So it misses the senders of a rule and shows that everyone may send.")
+		case "limitrange":
+			step = step.tnBut("body.detail.yaml", kbReserved)
+		}
+		steps = append(steps, step)
 	}
 	steps = append(steps,
 		tnGet("a pod without its namespace", "viewer", at+"pod&name=web-2-a", 400),

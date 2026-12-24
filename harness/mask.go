@@ -17,6 +17,7 @@ import (
 // have the right form. A time in another format stays as it is, and shows up as
 // a difference.
 var (
+	redacted    = regexp.MustCompile(`\[redacted:[0-9a-f]{8}\]`) // hides a secret, under a key of the process
 	isoTime     = regexp.MustCompile(`^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?$`)
 	uuid        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	cuid        = regexp.MustCompile(`^c[a-z0-9]{24}$`)
@@ -254,6 +255,12 @@ func (m *masker) text(s string, number bool) any {
 	}
 	// Ids inside a longer text, such as a path or "connection:node".
 	s = m.known(s, number)
+	s = redacted.ReplaceAllStringFunc(s, func(found string) string {
+		if !number {
+			return "<redacted>"
+		}
+		return m.id("redacted", found)
+	})
 	return inside.ReplaceAllStringFunc(m.inURL(m.replace.Replace(s), number), func(found string) string {
 		if found[0] == 'v' {
 			if m.ids[found] == "" {

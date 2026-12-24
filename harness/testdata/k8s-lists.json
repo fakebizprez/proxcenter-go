@@ -3024,7 +3024,7 @@
      "summary": {
       "images": "registry.example.test/shop/web:1.3, envoy",
       "owner": "Deployment/web",
-      "ready": "-1/0"
+      "ready": "0/0"
      },
      "uid": "uid-9"
     },

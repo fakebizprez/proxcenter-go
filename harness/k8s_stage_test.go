@@ -208,6 +208,8 @@ func kbObjects(k *Kube) {
 	deployment := obj{"apiVersion": "apps/v1", "kind": "Deployment", "name": "web", "uid": uid("/apis/apps/v1/namespaces/shop/deployments/web"), "controller": true}
 	for i, name := range []string{"web-1", "web-2"} {
 		rs := kbDeployment(2*i, obj{"app": "web", "pod-template-hash": name})
+		delete(rs["spec"].(obj), "strategy")
+		rs["status"] = obj{"replicas": 2 * i, "readyReplicas": i, "availableReplicas": i}
 		rs["metadata"].(obj)["ownerReferences"] = list{deployment}
 		rs["metadata"].(obj)["annotations"] = obj{"deployment.kubernetes.io/revision": string(rune('1' + i)), "kubernetes.io/change-cause": "release " + name}
 		rs["spec"].(obj)["template"].(obj)["spec"].(obj)["containers"].(list)[0].(obj)["image"] = "registry.example.test/shop/web:1." + string(rune('3'+i))
