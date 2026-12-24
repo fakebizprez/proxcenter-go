@@ -1,0 +1,4265 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<front>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<front>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<front>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "all": 1,
+    "comment": "All",
+    "compress": "zstd",
+    "enabled": 1,
+    "exclude": "100, 300",
+    "exclude-path": [
+     "/tmp",
+     "/var/log"
+    ],
+    "fleecing": {
+     "enabled": 1,
+     "storage": "local-lvm"
+    },
+    "id": "nightly",
+    "mode": "snapshot",
+    "next-run": 1900000000,
+    "notes-template": "{{guestname}}",
+    "prune-backups": {
+     "keep-daily": "7",
+     "keep-last": "3"
+    },
+    "schedule": "02:00",
+    "storage": "local",
+    "type": "vzdump"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "read"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/gone",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "read an unknown job"
+ },
+ {
+  "body": {
+   "error": "PVE 501 /cluster/backup/odd: {\"data\":null}\n"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/odd",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "read a job Proxmox does not show"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/backup-404a",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "read a job whose name has 404 in it"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "read as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "read without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "read with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "read as a tenant with a vDC"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "bwlimit": 5,
+        "comment": "",
+        "compress": "lzo",
+        "enabled": false,
+        "excludedVmids": [
+         "5"
+        ],
+        "fleecing": true,
+        "ioWorkers": 2,
+        "mailnotification": "always",
+        "mailto": "",
+        "maxfiles": 9,
+        "mode": "stop",
+        "node": "",
+        "notesTemplate": "x",
+        "notificationMode": "auto",
+        "pbsChangeDetectionMode": "legacy",
+        "repeatMissed": false,
+        "schedule": "03:00",
+        "selectionMode": "all",
+        "storage": "local",
+        "zstd": 1
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change to all guests\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "all": [
+      "1"
+     ],
+     "bwlimit": [
+      "5"
+     ],
+     "compress": [
+      "lzo"
+     ],
+     "delete": [
+      "node",
+      "vmid",
+      "pool",
+      "comment",
+      "mailto"
+     ],
+     "enabled": [
+      "0"
+     ],
+     "exclude": [
+      "5"
+     ],
+     "fleecing": [
+      "enabled=1"
+     ],
+     "io-workers": [
+      "2"
+     ],
+     "mailnotification": [
+      "always"
+     ],
+     "mode": [
+      "stop"
+     ],
+     "notes-template": [
+      "x"
+     ],
+     "notification-mode": [
+      "auto"
+     ],
+     "pbs-change-detection-mode": [
+      "legacy"
+     ],
+     "prune-backups": [
+      "keep-last=9,keep-weekly=2"
+     ],
+     "repeat-missed": [
+      "0"
+     ],
+     "schedule": [
+      "03:00"
+     ],
+     "storage": [
+      "local"
+     ],
+     "zstd": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change to all guests"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "comment": "x",
+        "keepAll": true,
+        "mailto": "b@example.test",
+        "maxfiles": "4",
+        "node": "pve2",
+        "schedule": null,
+        "selectionMode": "all"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change to all guests without exceptions\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "all": [
+      "1"
+     ],
+     "comment": [
+      "x"
+     ],
+     "delete": [
+      "vmid",
+      "pool",
+      "exclude"
+     ],
+     "mailto": [
+      "b@example.test"
+     ],
+     "node": [
+      "pve2"
+     ],
+     "prune-backups": [
+      "keep-daily=7,keep-last=4"
+     ],
+     "schedule": [
+      "null"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change to all guests without exceptions"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "enabled": 1,
+        "keepWeekly": 3,
+        "maxfiles": 4,
+        "repeatMissed": true,
+        "selectionMode": "include",
+        "vmids": [
+         100
+        ]
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change to some guests\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "all": [
+      "0"
+     ],
+     "delete": [
+      "pool",
+      "exclude"
+     ],
+     "enabled": [
+      "1"
+     ],
+     "prune-backups": [
+      "keep-weekly=3"
+     ],
+     "repeat-missed": [
+      "1"
+     ],
+     "vmid": [
+      "100"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change to some guests"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "fleecing": true,
+        "fleecingStorage": "nvme",
+        "pool": "apps",
+        "selectionMode": "pool"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change to a pool\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "all": [
+      "0"
+     ],
+     "delete": [
+      "vmid",
+      "exclude"
+     ],
+     "fleecing": [
+      "enabled=1,storage=nvme"
+     ],
+     "pool": [
+      "apps"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change to a pool"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change nothing"
+ },
+ {
+  "body": {
+   "data": null,
+   "message": "Backup job updated successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "namespace": "tenant-a"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change to a namespace of the storage\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/pbs",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change to a namespace of the storage"
+ },
+ {
+  "body": {
+   "code": "namespace_storage_mismatch",
+   "error": "The PBS namespace is set on the storage, not on the job: storage \"pbs\" writes to namespace \"tenant-a\", not \"other\". Pick a storage bound to that namespace.",
+   "namespace": "other",
+   "storage": "pbs",
+   "storageNamespace": "tenant-a"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "namespace": "other"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two"
+      },
+      "error_message": "The PBS namespace is set on the storage, not on the job: storage \"pbs\" writes to namespace \"tenant-a\", not \"other\". Pick a storage bound to that namespace.",
+      "id": "<nanoid 1 of \"change to another namespace\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/pbs",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change to another namespace"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "gone"
+       },
+       "query": {},
+       "request": {
+        "comment": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/gone"
+      },
+      "error_message": "Job not found",
+      "id": "<nanoid 1 of \"change an unknown job\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "gone",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/gone",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "change an unknown job"
+ },
+ {
+  "body": {
+   "error": "PVE 400 /cluster/backup/foreign: {\"data\":null,\"message\":\"invalid schedule\"}"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "foreign"
+       },
+       "query": {},
+       "request": {
+        "schedule": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/foreign"
+      },
+      "error_message": "PVE 400 /cluster/backup/foreign: {\"data\":null,\"message\":\"invalid schedule\"}",
+      "id": "<nanoid 1 of \"Proxmox refuses a change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "foreign",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "schedule": [
+      "x"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/foreign",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/foreign",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox refuses a change"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"change with no JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "change with no JSON"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "comment": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"change as someone who may only look\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change as someone who may only look"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "change as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "comment": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"change without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "comment": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"change with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "comment": "x"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Job not found",
+      "id": "<nanoid 1 of \"change as a tenant with a vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "change as a tenant with a vDC"
+ },
+ {
+  "body": {
+   "data": {
+    "disabled": true,
+    "jobId": "two",
+    "vmid": 101
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "delete": [],
+       "jobDisabled": true,
+       "operation": "add_guest",
+       "set": {
+        "vmid": "100,200,101"
+       },
+       "vmid": 101
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a guest to a job for some\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">:two",
+      "resource_name": "two",
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "vmid": [
+      "100,200,101"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add a guest to a job for some"
+ },
+ {
+  "body": {
+   "data": {
+    "disabled": false,
+    "jobId": "nightly",
+    "vmid": 100
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "delete": [],
+       "guestName": "web",
+       "jobDisabled": false,
+       "operation": "add_guest",
+       "set": {
+        "exclude": "300"
+       },
+       "vmid": 100
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a guest that a job leaves out\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">:nightly",
+      "resource_name": "nightly",
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "exclude": [
+      "300"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add a guest that a job leaves out"
+ },
+ {
+  "body": {
+   "data": {
+    "disabled": false,
+    "jobId": "one",
+    "vmid": 100
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "delete": [
+        "exclude"
+       ],
+       "guestName": "web",
+       "jobDisabled": false,
+       "operation": "add_guest",
+       "set": {},
+       "vmid": 100
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add the last guest a job leaves out\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">:one",
+      "resource_name": "one",
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "exclude"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/one",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/one",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add the last guest a job leaves out"
+ },
+ {
+  "body": {
+   "error": "This job cannot take the guest",
+   "reason": "already"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": "100"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "This job cannot take the guest",
+      "id": "<nanoid 1 of \"add a guest a job has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add a guest a job has"
+ },
+ {
+  "body": {
+   "error": "This job cannot take the guest",
+   "reason": "already"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "request": {
+        "vmid": "200"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly/guests"
+      },
+      "error_message": "This job cannot take the guest",
+      "id": "<nanoid 1 of \"add a guest all jobs have\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add a guest all jobs have"
+ },
+ {
+  "body": {
+   "error": "This job cannot take the guest",
+   "reason": "other_node"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": "200"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "This job cannot take the guest",
+      "id": "<nanoid 1 of \"add a guest on another node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add a guest on another node"
+ },
+ {
+  "body": {
+   "error": "This job cannot take the guest",
+   "reason": "pool"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "acme"
+       },
+       "query": {},
+       "request": {
+        "vmid": "100"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/acme/guests"
+      },
+      "error_message": "This job cannot take the guest",
+      "id": "<nanoid 1 of \"add a guest to a pool job\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/acme",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add a guest to a pool job"
+ },
+ {
+  "body": {
+   "error": "This job cannot take the guest",
+   "reason": "no_selection"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "empty"
+       },
+       "query": {},
+       "request": {
+        "vmid": "100"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/empty/guests"
+      },
+      "error_message": "This job cannot take the guest",
+      "id": "<nanoid 1 of \"add a guest to a job for nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "empty",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/empty",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add a guest to a job for nothing"
+ },
+ {
+  "body": {
+   "error": "Guest not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": 999
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Guest not found",
+      "id": "<nanoid 1 of \"add an unknown guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "add an unknown guest"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "gone"
+       },
+       "query": {},
+       "request": {
+        "vmid": 100
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/gone/guests"
+      },
+      "error_message": "Job not found",
+      "id": "<nanoid 1 of \"add a guest to an unknown job\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "gone",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/gone",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "add a guest to an unknown job"
+ },
+ {
+  "body": {
+   "error": "Missing or invalid parameters"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": "web"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Missing or invalid parameters",
+      "id": "<nanoid 1 of \"add a guest that is none\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add a guest that is none"
+ },
+ {
+  "body": {
+   "error": "Missing or invalid parameters"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Missing or invalid parameters",
+      "id": "<nanoid 1 of \"add a guest with no JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add a guest with no JSON"
+ },
+ {
+  "body": {
+   "error": "PVE 500 /cluster/backup/two: {\"data\":null,\"message\":\"no lock\"}"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "connectionId": "<cuid 1 of \"add a connection\">",
+       "delete": [],
+       "jobDisabled": true,
+       "operation": "add_guest",
+       "set": {
+        "vmid": "100,200,101"
+       },
+       "vmid": 101
+      },
+      "error_message": "PVE 500 /cluster/backup/two: {\"data\":null,\"message\":\"no lock\"}",
+      "id": "<nanoid 1 of \"Proxmox refuses a guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">:two",
+      "resource_name": "two",
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "vmid": [
+      "100,200,101"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/two",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox refuses a guest"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": 101
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"add a guest as someone who may only look\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a guest as someone who may only look"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "add a guest as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": 101
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"add a guest without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a guest without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": 101
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Permission denied: backup.job.edit",
+      "id": "<nanoid 1 of \"add a guest with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a guest with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Not available to a vDC tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "two"
+       },
+       "query": {},
+       "request": {
+        "vmid": 101
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/two/guests"
+      },
+      "error_message": "Not available to a vDC tenant",
+      "id": "<nanoid 1 of \"add a guest as a tenant with a vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "two",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a guest as a tenant with a vDC"
+ },
+ {
+  "body": {
+   "message": "Backup job deleted successfully"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "gone"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/gone"
+      },
+      "error_message": "Job not found",
+      "id": "<nanoid 1 of \"delete an unknown job\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "gone",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/gone",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "delete an unknown job"
+ },
+ {
+  "body": {
+   "error": "PVE 500 /cluster/backup/foreign: {\"data\":null,\"message\":\"no lock\"}"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 500,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "foreign"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/foreign"
+      },
+      "error_message": "PVE 500 /cluster/backup/foreign: {\"data\":null,\"message\":\"no lock\"}",
+      "id": "<nanoid 1 of \"Proxmox refuses to delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "foreign",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/backup/foreign",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/foreign",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox refuses to delete"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.delete"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.delete",
+      "id": "<nanoid 1 of \"delete as someone who may only look\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete as someone who may only look"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "delete as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.delete"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.delete",
+      "id": "<nanoid 1 of \"delete without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.delete"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Permission denied: backup.job.delete",
+      "id": "<nanoid 1 of \"delete with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Job not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "backups",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "jobId": "nightly"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/backup-jobs/nightly"
+      },
+      "error_message": "Job not found",
+      "id": "<nanoid 1 of \"delete as a tenant with a vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nightly",
+      "resource_name": null,
+      "resource_type": "backup_job",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/backup/nightly",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "delete as a tenant with a vDC"
+ }
+]

@@ -1,0 +1,6984 @@
+{
+ "logs": [
+  {
+   "name": "local-lxc.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:51:18"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 8,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+    },
+    {
+     "n": 11,
+     "t": "INFO: archive file size: 193MB"
+    },
+    {
+     "n": 12,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 13,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+    },
+    {
+     "n": 14,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 15,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 16,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd",
+    "guests": [
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": 1790254278,
+      "end": 1790254290,
+      "durationSec": 12,
+      "archive": "/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst",
+      "namespace": null,
+      "transferredBytes": 674385920,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": 202375168,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:51:18"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 8,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+       },
+       {
+        "n": 11,
+        "t": "INFO: archive file size: 193MB"
+       },
+       {
+        "n": 12,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 13,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+     },
+     {
+      "n": 14,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 15,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 16,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-lxc.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:51:18"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 8,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+    },
+    {
+     "n": 11,
+     "t": "INFO: archive file size: 193MB"
+    },
+    {
+     "n": 12,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 13,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+    },
+    {
+     "n": 14,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 15,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 16,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd",
+    "guests": [
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": null,
+      "end": null,
+      "durationSec": 12,
+      "archive": "/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst",
+      "namespace": null,
+      "transferredBytes": 674385920,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": 202375168,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:51:18"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 8,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+       },
+       {
+        "n": 11,
+        "t": "INFO: archive file size: 193MB"
+       },
+       {
+        "n": 12,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 13,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+     },
+     {
+      "n": 14,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 15,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 16,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-lxc.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:51:18"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 8,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+    },
+    {
+     "n": 11,
+     "t": "INFO: archive file size: 193MB"
+    },
+    {
+     "n": 12,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 13,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+    },
+    {
+     "n": 14,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 15,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 16,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd",
+    "guests": [
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": 1790274078,
+      "end": 1790274090,
+      "durationSec": 12,
+      "archive": "/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst",
+      "namespace": null,
+      "transferredBytes": 674385920,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": 202375168,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:51:18"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 8,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-lxc-9911-2026_09_24-14_51_18.tar.zst'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: Total bytes written: 674385920 (644MiB, 52MiB/s)"
+       },
+       {
+        "n": 11,
+        "t": "INFO: archive file size: 193MB"
+       },
+       {
+        "n": 12,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 13,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:30"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9911 --mode snapshot --storage local --node pve1 --compress zstd"
+     },
+     {
+      "n": 14,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 15,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 16,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu-interrupted.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9931 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-19 12:04:23"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: bandwidth limit: 1024 KiB/s"
+    },
+    {
+     "n": 7,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 8,
+     "t": "INFO: VM Name: r36-e2e-9931"
+    },
+    {
+     "n": 9,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+    },
+    {
+     "n": 10,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 12,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 13,
+     "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 20,
+     "t": "ERROR: interrupted by signal"
+    },
+    {
+     "n": 21,
+     "t": "INFO: aborting backup job"
+    },
+    {
+     "n": 22,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 23,
+     "t": "trying to acquire lock..."
+    },
+    {
+     "n": 24,
+     "t": " OK"
+    },
+    {
+     "n": 25,
+     "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Failed at 2026-09-19 12:05:22"
+    },
+    {
+     "n": 27,
+     "t": "ERROR: Backup job failed - interrupted by signal"
+    },
+    {
+     "n": 28,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 29,
+     "t": "TASK ERROR: interrupted by signal"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024",
+    "guests": [
+     {
+      "vmid": 9931,
+      "type": "qemu",
+      "name": "r36-e2e-9931",
+      "start": 1790255063,
+      "end": 1790255122,
+      "durationSec": 59,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma",
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: interrupted by signal",
+       "ERROR: Backup of VM 9931 failed - interrupted by signal"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "interrupted by signal",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9931 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-19 12:04:23"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: bandwidth limit: 1024 KiB/s"
+       },
+       {
+        "n": 7,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 8,
+        "t": "INFO: VM Name: r36-e2e-9931"
+       },
+       {
+        "n": 9,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+       },
+       {
+        "n": 10,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 12,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 13,
+        "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 20,
+        "t": "ERROR: interrupted by signal"
+       },
+       {
+        "n": 21,
+        "t": "INFO: aborting backup job"
+       },
+       {
+        "n": 22,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 23,
+        "t": "trying to acquire lock..."
+       },
+       {
+        "n": 24,
+        "t": " OK"
+       },
+       {
+        "n": 25,
+        "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Failed at 2026-09-19 12:05:22"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+     },
+     {
+      "n": 27,
+      "t": "ERROR: Backup job failed - interrupted by signal"
+     },
+     {
+      "n": 28,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 29,
+      "t": "TASK ERROR: interrupted by signal"
+     }
+    ],
+    "taskError": "interrupted by signal",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu-interrupted.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9931 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-19 12:04:23"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: bandwidth limit: 1024 KiB/s"
+    },
+    {
+     "n": 7,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 8,
+     "t": "INFO: VM Name: r36-e2e-9931"
+    },
+    {
+     "n": 9,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+    },
+    {
+     "n": 10,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 12,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 13,
+     "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 20,
+     "t": "ERROR: interrupted by signal"
+    },
+    {
+     "n": 21,
+     "t": "INFO: aborting backup job"
+    },
+    {
+     "n": 22,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 23,
+     "t": "trying to acquire lock..."
+    },
+    {
+     "n": 24,
+     "t": " OK"
+    },
+    {
+     "n": 25,
+     "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Failed at 2026-09-19 12:05:22"
+    },
+    {
+     "n": 27,
+     "t": "ERROR: Backup job failed - interrupted by signal"
+    },
+    {
+     "n": 28,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 29,
+     "t": "TASK ERROR: interrupted by signal"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024",
+    "guests": [
+     {
+      "vmid": 9931,
+      "type": "qemu",
+      "name": "r36-e2e-9931",
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma",
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: interrupted by signal",
+       "ERROR: Backup of VM 9931 failed - interrupted by signal"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "interrupted by signal",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9931 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-19 12:04:23"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: bandwidth limit: 1024 KiB/s"
+       },
+       {
+        "n": 7,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 8,
+        "t": "INFO: VM Name: r36-e2e-9931"
+       },
+       {
+        "n": 9,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+       },
+       {
+        "n": 10,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 12,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 13,
+        "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 20,
+        "t": "ERROR: interrupted by signal"
+       },
+       {
+        "n": 21,
+        "t": "INFO: aborting backup job"
+       },
+       {
+        "n": 22,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 23,
+        "t": "trying to acquire lock..."
+       },
+       {
+        "n": 24,
+        "t": " OK"
+       },
+       {
+        "n": 25,
+        "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Failed at 2026-09-19 12:05:22"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+     },
+     {
+      "n": 27,
+      "t": "ERROR: Backup job failed - interrupted by signal"
+     },
+     {
+      "n": 28,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 29,
+      "t": "TASK ERROR: interrupted by signal"
+     }
+    ],
+    "taskError": "interrupted by signal",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu-interrupted.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9931 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-19 12:04:23"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: bandwidth limit: 1024 KiB/s"
+    },
+    {
+     "n": 7,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 8,
+     "t": "INFO: VM Name: r36-e2e-9931"
+    },
+    {
+     "n": 9,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+    },
+    {
+     "n": 10,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 12,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 13,
+     "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+    },
+    {
+     "n": 20,
+     "t": "ERROR: interrupted by signal"
+    },
+    {
+     "n": 21,
+     "t": "INFO: aborting backup job"
+    },
+    {
+     "n": 22,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 23,
+     "t": "trying to acquire lock..."
+    },
+    {
+     "n": 24,
+     "t": " OK"
+    },
+    {
+     "n": 25,
+     "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Failed at 2026-09-19 12:05:22"
+    },
+    {
+     "n": 27,
+     "t": "ERROR: Backup job failed - interrupted by signal"
+    },
+    {
+     "n": 28,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 29,
+     "t": "TASK ERROR: interrupted by signal"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024",
+    "guests": [
+     {
+      "vmid": 9931,
+      "type": "qemu",
+      "name": "r36-e2e-9931",
+      "start": 1789832063,
+      "end": 1789832122,
+      "durationSec": 59,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma",
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: interrupted by signal",
+       "ERROR: Backup of VM 9931 failed - interrupted by signal"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "interrupted by signal",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9931 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-19 12:04:23"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: bandwidth limit: 1024 KiB/s"
+       },
+       {
+        "n": 7,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 8,
+        "t": "INFO: VM Name: r36-e2e-9931"
+       },
+       {
+        "n": 9,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-9931-disk-0' 1G"
+       },
+       {
+        "n": 10,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-9931-2026_09_19-12_04_23.vma'"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 12,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 13,
+        "t": "INFO: started backup task 'e623fb6a-4c7a-43bf-bf17-5af13763c6cc'"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   0% (4.0 MiB of 1.0 GiB) in 3s, read: 1.3 MiB/s, write: 1.3 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   1% (11.0 MiB of 1.0 GiB) in 10s, read: 1.0 MiB/s, write: 585.1 KiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   2% (21.0 MiB of 1.0 GiB) in 20s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   3% (31.0 MiB of 1.0 GiB) in 30s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   4% (41.0 MiB of 1.0 GiB) in 40s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   5% (52.0 MiB of 1.0 GiB) in 51s, read: 1.0 MiB/s, write: 0 B/s"
+       },
+       {
+        "n": 20,
+        "t": "ERROR: interrupted by signal"
+       },
+       {
+        "n": 21,
+        "t": "INFO: aborting backup job"
+       },
+       {
+        "n": 22,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 23,
+        "t": "trying to acquire lock..."
+       },
+       {
+        "n": 24,
+        "t": " OK"
+       },
+       {
+        "n": 25,
+        "t": "ERROR: Backup of VM 9931 failed - interrupted by signal"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Failed at 2026-09-19 12:05:22"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9931 --node pve1 --storage local --mode snapshot --compress 0 --bwlimit 1024"
+     },
+     {
+      "n": 27,
+      "t": "ERROR: Backup job failed - interrupted by signal"
+     },
+     {
+      "n": 28,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 29,
+      "t": "TASK ERROR: interrupted by signal"
+     }
+    ],
+    "taskError": "interrupted by signal",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 103 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-20 20:58:12"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian12"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+    },
+    {
+     "n": 20,
+     "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+    },
+    {
+     "n": 21,
+     "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+    },
+    {
+     "n": 22,
+     "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+    },
+    {
+     "n": 23,
+     "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+    },
+    {
+     "n": 24,
+     "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+    },
+    {
+     "n": 25,
+     "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+    },
+    {
+     "n": 26,
+     "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+    },
+    {
+     "n": 27,
+     "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+    },
+    {
+     "n": 28,
+     "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+    },
+    {
+     "n": 29,
+     "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 30,
+     "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+    },
+    {
+     "n": 31,
+     "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+    },
+    {
+     "n": 32,
+     "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+    },
+    {
+     "n": 33,
+     "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+    },
+    {
+     "n": 34,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+    },
+    {
+     "n": 35,
+     "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+    },
+    {
+     "n": 36,
+     "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+    },
+    {
+     "n": 37,
+     "t": "INFO: archive file size: 1003MB"
+    },
+    {
+     "n": 38,
+     "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+    },
+    {
+     "n": 39,
+     "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+    },
+    {
+     "n": 40,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 41,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 42,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip",
+    "guests": [
+     {
+      "vmid": 103,
+      "type": "qemu",
+      "name": "Debian12",
+      "start": 1790254692,
+      "end": 1790254840,
+      "durationSec": 148,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": 18522046464,
+      "archiveSizeBytes": 1051721728,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 103 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-20 20:58:12"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian12"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+       },
+       {
+        "n": 20,
+        "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+       },
+       {
+        "n": 21,
+        "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+       },
+       {
+        "n": 22,
+        "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+       },
+       {
+        "n": 23,
+        "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+       },
+       {
+        "n": 24,
+        "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+       },
+       {
+        "n": 25,
+        "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+       },
+       {
+        "n": 26,
+        "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+       },
+       {
+        "n": 27,
+        "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+       },
+       {
+        "n": 28,
+        "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+       },
+       {
+        "n": 29,
+        "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 30,
+        "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+       },
+       {
+        "n": 31,
+        "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+       },
+       {
+        "n": 32,
+        "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+       },
+       {
+        "n": 33,
+        "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+       },
+       {
+        "n": 34,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+       },
+       {
+        "n": 35,
+        "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+       },
+       {
+        "n": 36,
+        "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+       },
+       {
+        "n": 37,
+        "t": "INFO: archive file size: 1003MB"
+       },
+       {
+        "n": 38,
+        "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+       },
+       {
+        "n": 39,
+        "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+     },
+     {
+      "n": 40,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 41,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 42,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 103 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-20 20:58:12"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian12"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+    },
+    {
+     "n": 20,
+     "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+    },
+    {
+     "n": 21,
+     "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+    },
+    {
+     "n": 22,
+     "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+    },
+    {
+     "n": 23,
+     "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+    },
+    {
+     "n": 24,
+     "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+    },
+    {
+     "n": 25,
+     "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+    },
+    {
+     "n": 26,
+     "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+    },
+    {
+     "n": 27,
+     "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+    },
+    {
+     "n": 28,
+     "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+    },
+    {
+     "n": 29,
+     "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 30,
+     "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+    },
+    {
+     "n": 31,
+     "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+    },
+    {
+     "n": 32,
+     "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+    },
+    {
+     "n": 33,
+     "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+    },
+    {
+     "n": 34,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+    },
+    {
+     "n": 35,
+     "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+    },
+    {
+     "n": 36,
+     "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+    },
+    {
+     "n": 37,
+     "t": "INFO: archive file size: 1003MB"
+    },
+    {
+     "n": 38,
+     "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+    },
+    {
+     "n": 39,
+     "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+    },
+    {
+     "n": 40,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 41,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 42,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip",
+    "guests": [
+     {
+      "vmid": 103,
+      "type": "qemu",
+      "name": "Debian12",
+      "start": null,
+      "end": null,
+      "durationSec": 148,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": 18522046464,
+      "archiveSizeBytes": 1051721728,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 103 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-20 20:58:12"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian12"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+       },
+       {
+        "n": 20,
+        "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+       },
+       {
+        "n": 21,
+        "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+       },
+       {
+        "n": 22,
+        "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+       },
+       {
+        "n": 23,
+        "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+       },
+       {
+        "n": 24,
+        "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+       },
+       {
+        "n": 25,
+        "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+       },
+       {
+        "n": 26,
+        "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+       },
+       {
+        "n": 27,
+        "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+       },
+       {
+        "n": 28,
+        "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+       },
+       {
+        "n": 29,
+        "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 30,
+        "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+       },
+       {
+        "n": 31,
+        "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+       },
+       {
+        "n": 32,
+        "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+       },
+       {
+        "n": 33,
+        "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+       },
+       {
+        "n": 34,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+       },
+       {
+        "n": 35,
+        "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+       },
+       {
+        "n": 36,
+        "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+       },
+       {
+        "n": 37,
+        "t": "INFO: archive file size: 1003MB"
+       },
+       {
+        "n": 38,
+        "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+       },
+       {
+        "n": 39,
+        "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+     },
+     {
+      "n": 40,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 41,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 42,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "local-qemu.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 103 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-20 20:58:12"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian12"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+    },
+    {
+     "n": 19,
+     "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+    },
+    {
+     "n": 20,
+     "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+    },
+    {
+     "n": 21,
+     "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+    },
+    {
+     "n": 22,
+     "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+    },
+    {
+     "n": 23,
+     "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+    },
+    {
+     "n": 24,
+     "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+    },
+    {
+     "n": 25,
+     "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+    },
+    {
+     "n": 26,
+     "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+    },
+    {
+     "n": 27,
+     "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+    },
+    {
+     "n": 28,
+     "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+    },
+    {
+     "n": 29,
+     "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+    },
+    {
+     "n": 30,
+     "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+    },
+    {
+     "n": 31,
+     "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+    },
+    {
+     "n": 32,
+     "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+    },
+    {
+     "n": 33,
+     "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+    },
+    {
+     "n": 34,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+    },
+    {
+     "n": 35,
+     "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+    },
+    {
+     "n": 36,
+     "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+    },
+    {
+     "n": 37,
+     "t": "INFO: archive file size: 1003MB"
+    },
+    {
+     "n": 38,
+     "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+    },
+    {
+     "n": 39,
+     "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+    },
+    {
+     "n": 40,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 41,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 42,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip",
+    "guests": [
+     {
+      "vmid": 103,
+      "type": "qemu",
+      "name": "Debian12",
+      "start": 1789950492,
+      "end": 1789950640,
+      "durationSec": 148,
+      "archive": "/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": 18522046464,
+      "archiveSizeBytes": 1051721728,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 103 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-20 20:58:12"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian12"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-103-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-103-2026_09_20-20_58_12.vma.gz'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '6034f9e7-f21c-4667-a33c-40da119c635c'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO:   1% (293.6 MiB of 20.0 GiB) in 3s, read: 97.9 MiB/s, write: 22.7 MiB/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   2% (420.5 MiB of 20.0 GiB) in 8s, read: 25.4 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:   3% (627.1 MiB of 20.0 GiB) in 17s, read: 23.0 MiB/s, write: 18.5 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO:   4% (830.1 MiB of 20.0 GiB) in 25s, read: 25.4 MiB/s, write: 25.1 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO:   5% (1.0 GiB of 20.0 GiB) in 36s, read: 17.8 MiB/s, write: 15.5 MiB/s"
+       },
+       {
+        "n": 19,
+        "t": "INFO:   6% (1.2 GiB of 20.0 GiB) in 45s, read: 23.0 MiB/s, write: 20.6 MiB/s"
+       },
+       {
+        "n": 20,
+        "t": "INFO:   7% (1.4 GiB of 20.0 GiB) in 53s, read: 25.8 MiB/s, write: 22.6 MiB/s"
+       },
+       {
+        "n": 21,
+        "t": "INFO:   8% (1.6 GiB of 20.0 GiB) in 1m 1s, read: 26.7 MiB/s, write: 23.0 MiB/s"
+       },
+       {
+        "n": 22,
+        "t": "INFO:   9% (1.8 GiB of 20.0 GiB) in 1m 9s, read: 26.3 MiB/s, write: 21.6 MiB/s"
+       },
+       {
+        "n": 23,
+        "t": "INFO:  10% (2.1 GiB of 20.0 GiB) in 1m 12s, read: 106.3 MiB/s, write: 21.4 MiB/s"
+       },
+       {
+        "n": 24,
+        "t": "INFO:  11% (2.3 GiB of 20.0 GiB) in 1m 15s, read: 64.0 MiB/s, write: 25.2 MiB/s"
+       },
+       {
+        "n": 25,
+        "t": "INFO:  12% (2.4 GiB of 20.0 GiB) in 1m 19s, read: 24.5 MiB/s, write: 24.4 MiB/s"
+       },
+       {
+        "n": 26,
+        "t": "INFO:  20% (4.0 GiB of 20.0 GiB) in 1m 23s, read: 406.0 MiB/s, write: 18.7 MiB/s"
+       },
+       {
+        "n": 27,
+        "t": "INFO:  21% (4.3 GiB of 20.0 GiB) in 1m 30s, read: 39.9 MiB/s, write: 20.0 MiB/s"
+       },
+       {
+        "n": 28,
+        "t": "INFO:  22% (4.4 GiB of 20.0 GiB) in 1m 36s, read: 24.8 MiB/s, write: 19.6 MiB/s"
+       },
+       {
+        "n": 29,
+        "t": "INFO:  23% (4.6 GiB of 20.0 GiB) in 1m 44s, read: 24.5 MiB/s, write: 20.4 MiB/s"
+       },
+       {
+        "n": 30,
+        "t": "INFO:  24% (4.8 GiB of 20.0 GiB) in 1m 54s, read: 19.9 MiB/s, write: 19.5 MiB/s"
+       },
+       {
+        "n": 31,
+        "t": "INFO:  25% (5.0 GiB of 20.0 GiB) in 2m 6s, read: 17.5 MiB/s, write: 16.6 MiB/s"
+       },
+       {
+        "n": 32,
+        "t": "INFO:  26% (5.2 GiB of 20.0 GiB) in 2m 19s, read: 15.3 MiB/s, write: 15.3 MiB/s"
+       },
+       {
+        "n": 33,
+        "t": "INFO:  65% (13.1 GiB of 20.0 GiB) in 2m 24s, read: 1.6 GiB/s, write: 12.2 MiB/s"
+       },
+       {
+        "n": 34,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 2m 25s, read: 6.9 GiB/s, write: 44.0 KiB/s"
+       },
+       {
+        "n": 35,
+        "t": "INFO: backup is sparse: 17.25 GiB (86%) total zero data"
+       },
+       {
+        "n": 36,
+        "t": "INFO: transferred 20.00 GiB in 145 seconds (141.2 MiB/s)"
+       },
+       {
+        "n": 37,
+        "t": "INFO: archive file size: 1003MB"
+       },
+       {
+        "n": 38,
+        "t": "INFO: Finished Backup of VM 103 (00:02:28)"
+       },
+       {
+        "n": 39,
+        "t": "INFO: Backup finished at 2026-09-20 21:00:40"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 103 --storage local --mode snapshot --node pve2 --compress gzip"
+     },
+     {
+      "n": 40,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 41,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 42,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-multi-lxc-qemu.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 101 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:50:49"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: CT Name: debian-test"
+    },
+    {
+     "n": 6,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: create storage snapshot 'vzdump'"
+    },
+    {
+     "n": 10,
+     "t": "freeze guest filesystem"
+    },
+    {
+     "n": 11,
+     "t": "Creating snap: 10% complete..."
+    },
+    {
+     "n": 12,
+     "t": "Creating snap: 100% complete...done."
+    },
+    {
+     "n": 13,
+     "t": "thaw guest filesystem"
+    },
+    {
+     "n": 14,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 15,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+    },
+    {
+     "n": 16,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 17,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 18,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+    },
+    {
+     "n": 19,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 20,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+    },
+    {
+     "n": 21,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 22,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 23,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 24,
+     "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+    },
+    {
+     "n": 25,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+    },
+    {
+     "n": 27,
+     "t": "INFO: Duration: 11.37s    "
+    },
+    {
+     "n": 28,
+     "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+    },
+    {
+     "n": 29,
+     "t": "INFO: cleanup temporary 'vzdump' snapshot"
+    },
+    {
+     "n": 30,
+     "t": "Removing snap: 100% complete...done."
+    },
+    {
+     "n": 31,
+     "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+    },
+    {
+     "n": 32,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 33,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 34,
+     "t": "INFO: Backup started at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 35,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 36,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 37,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 38,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 39,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 40,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+    },
+    {
+     "n": 41,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 42,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 43,
+     "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+    },
+    {
+     "n": 44,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 45,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 46,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 47,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 48,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 49,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 50,
+     "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+    },
+    {
+     "n": 51,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 52,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 53,
+     "t": "INFO: Backup started at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 54,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 55,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 56,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 57,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 58,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 59,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+    },
+    {
+     "n": 60,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 61,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 62,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 63,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+    },
+    {
+     "n": 64,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 65,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+    },
+    {
+     "n": 66,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 67,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 68,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 69,
+     "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+    },
+    {
+     "n": 70,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 71,
+     "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+    },
+    {
+     "n": 72,
+     "t": "INFO: Duration: 10.64s    "
+    },
+    {
+     "n": 73,
+     "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+    },
+    {
+     "n": 74,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 75,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+    },
+    {
+     "n": 76,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 77,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 78,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot",
+    "guests": [
+     {
+      "vmid": 101,
+      "type": "lxc",
+      "name": "debian-test",
+      "start": 1790254249,
+      "end": 1790254263,
+      "durationSec": 14,
+      "archive": "ct/101/2026-09-24T12:50:49Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 680940012,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 101 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:50:49"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: CT Name: debian-test"
+       },
+       {
+        "n": 6,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: create storage snapshot 'vzdump'"
+       },
+       {
+        "n": 10,
+        "t": "freeze guest filesystem"
+       },
+       {
+        "n": 11,
+        "t": "Creating snap: 10% complete..."
+       },
+       {
+        "n": 12,
+        "t": "Creating snap: 100% complete...done."
+       },
+       {
+        "n": 13,
+        "t": "thaw guest filesystem"
+       },
+       {
+        "n": 14,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 15,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+       },
+       {
+        "n": 16,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 17,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 18,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+       },
+       {
+        "n": 19,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 20,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+       },
+       {
+        "n": 21,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 22,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 23,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 24,
+        "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+       },
+       {
+        "n": 25,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+       },
+       {
+        "n": 27,
+        "t": "INFO: Duration: 11.37s    "
+       },
+       {
+        "n": 28,
+        "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+       },
+       {
+        "n": 29,
+        "t": "INFO: cleanup temporary 'vzdump' snapshot"
+       },
+       {
+        "n": 30,
+        "t": "Removing snap: 100% complete...done."
+       },
+       {
+        "n": 31,
+        "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+       },
+       {
+        "n": 32,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+       }
+      ]
+     },
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": 1790254263,
+      "end": 1790254265,
+      "durationSec": 2,
+      "archive": "vm/9882/2026-09-24T12:51:03Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 33,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 34,
+        "t": "INFO: Backup started at 2026-09-24 14:51:03"
+       },
+       {
+        "n": 35,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 36,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 37,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 38,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 39,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 40,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+       },
+       {
+        "n": 41,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 42,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 43,
+        "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+       },
+       {
+        "n": 44,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 45,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 46,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 47,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 48,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 49,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 50,
+        "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+       },
+       {
+        "n": 51,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+       }
+      ]
+     },
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": 1790254265,
+      "end": 1790254277,
+      "durationSec": 12,
+      "archive": "ct/9911/2026-09-24T12:51:05Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 638992777,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 52,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 53,
+        "t": "INFO: Backup started at 2026-09-24 14:51:05"
+       },
+       {
+        "n": 54,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 55,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 56,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 57,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 58,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 59,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+       },
+       {
+        "n": 60,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 61,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 62,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 63,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+       },
+       {
+        "n": 64,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 65,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+       },
+       {
+        "n": 66,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 67,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 68,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 69,
+        "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+       },
+       {
+        "n": 70,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 71,
+        "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+       },
+       {
+        "n": 72,
+        "t": "INFO: Duration: 10.64s    "
+       },
+       {
+        "n": 73,
+        "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+       },
+       {
+        "n": 74,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 75,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+     },
+     {
+      "n": 76,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 77,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 78,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-multi-lxc-qemu.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 101 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:50:49"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: CT Name: debian-test"
+    },
+    {
+     "n": 6,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: create storage snapshot 'vzdump'"
+    },
+    {
+     "n": 10,
+     "t": "freeze guest filesystem"
+    },
+    {
+     "n": 11,
+     "t": "Creating snap: 10% complete..."
+    },
+    {
+     "n": 12,
+     "t": "Creating snap: 100% complete...done."
+    },
+    {
+     "n": 13,
+     "t": "thaw guest filesystem"
+    },
+    {
+     "n": 14,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 15,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+    },
+    {
+     "n": 16,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 17,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 18,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+    },
+    {
+     "n": 19,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 20,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+    },
+    {
+     "n": 21,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 22,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 23,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 24,
+     "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+    },
+    {
+     "n": 25,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+    },
+    {
+     "n": 27,
+     "t": "INFO: Duration: 11.37s    "
+    },
+    {
+     "n": 28,
+     "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+    },
+    {
+     "n": 29,
+     "t": "INFO: cleanup temporary 'vzdump' snapshot"
+    },
+    {
+     "n": 30,
+     "t": "Removing snap: 100% complete...done."
+    },
+    {
+     "n": 31,
+     "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+    },
+    {
+     "n": 32,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 33,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 34,
+     "t": "INFO: Backup started at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 35,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 36,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 37,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 38,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 39,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 40,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+    },
+    {
+     "n": 41,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 42,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 43,
+     "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+    },
+    {
+     "n": 44,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 45,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 46,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 47,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 48,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 49,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 50,
+     "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+    },
+    {
+     "n": 51,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 52,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 53,
+     "t": "INFO: Backup started at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 54,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 55,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 56,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 57,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 58,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 59,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+    },
+    {
+     "n": 60,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 61,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 62,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 63,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+    },
+    {
+     "n": 64,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 65,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+    },
+    {
+     "n": 66,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 67,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 68,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 69,
+     "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+    },
+    {
+     "n": 70,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 71,
+     "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+    },
+    {
+     "n": 72,
+     "t": "INFO: Duration: 10.64s    "
+    },
+    {
+     "n": 73,
+     "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+    },
+    {
+     "n": 74,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 75,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+    },
+    {
+     "n": 76,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 77,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 78,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot",
+    "guests": [
+     {
+      "vmid": 101,
+      "type": "lxc",
+      "name": "debian-test",
+      "start": null,
+      "end": null,
+      "durationSec": 14,
+      "archive": "ct/101/2026-09-24T12:50:49Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 680940012,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 101 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:50:49"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: CT Name: debian-test"
+       },
+       {
+        "n": 6,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: create storage snapshot 'vzdump'"
+       },
+       {
+        "n": 10,
+        "t": "freeze guest filesystem"
+       },
+       {
+        "n": 11,
+        "t": "Creating snap: 10% complete..."
+       },
+       {
+        "n": 12,
+        "t": "Creating snap: 100% complete...done."
+       },
+       {
+        "n": 13,
+        "t": "thaw guest filesystem"
+       },
+       {
+        "n": 14,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 15,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+       },
+       {
+        "n": 16,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 17,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 18,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+       },
+       {
+        "n": 19,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 20,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+       },
+       {
+        "n": 21,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 22,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 23,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 24,
+        "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+       },
+       {
+        "n": 25,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+       },
+       {
+        "n": 27,
+        "t": "INFO: Duration: 11.37s    "
+       },
+       {
+        "n": 28,
+        "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+       },
+       {
+        "n": 29,
+        "t": "INFO: cleanup temporary 'vzdump' snapshot"
+       },
+       {
+        "n": 30,
+        "t": "Removing snap: 100% complete...done."
+       },
+       {
+        "n": 31,
+        "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+       },
+       {
+        "n": 32,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+       }
+      ]
+     },
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": null,
+      "end": null,
+      "durationSec": 2,
+      "archive": "vm/9882/2026-09-24T12:51:03Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 33,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 34,
+        "t": "INFO: Backup started at 2026-09-24 14:51:03"
+       },
+       {
+        "n": 35,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 36,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 37,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 38,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 39,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 40,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+       },
+       {
+        "n": 41,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 42,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 43,
+        "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+       },
+       {
+        "n": 44,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 45,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 46,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 47,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 48,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 49,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 50,
+        "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+       },
+       {
+        "n": 51,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+       }
+      ]
+     },
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": null,
+      "end": null,
+      "durationSec": 12,
+      "archive": "ct/9911/2026-09-24T12:51:05Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 638992777,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 52,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 53,
+        "t": "INFO: Backup started at 2026-09-24 14:51:05"
+       },
+       {
+        "n": 54,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 55,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 56,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 57,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 58,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 59,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+       },
+       {
+        "n": 60,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 61,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 62,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 63,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+       },
+       {
+        "n": 64,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 65,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+       },
+       {
+        "n": 66,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 67,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 68,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 69,
+        "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+       },
+       {
+        "n": 70,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 71,
+        "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+       },
+       {
+        "n": 72,
+        "t": "INFO: Duration: 10.64s    "
+       },
+       {
+        "n": 73,
+        "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+       },
+       {
+        "n": 74,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 75,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+     },
+     {
+      "n": 76,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 77,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 78,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-multi-lxc-qemu.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 101 (lxc)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 14:50:49"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: CT Name: debian-test"
+    },
+    {
+     "n": 6,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: create storage snapshot 'vzdump'"
+    },
+    {
+     "n": 10,
+     "t": "freeze guest filesystem"
+    },
+    {
+     "n": 11,
+     "t": "Creating snap: 10% complete..."
+    },
+    {
+     "n": 12,
+     "t": "Creating snap: 100% complete...done."
+    },
+    {
+     "n": 13,
+     "t": "thaw guest filesystem"
+    },
+    {
+     "n": 14,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 15,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+    },
+    {
+     "n": 16,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 17,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 18,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+    },
+    {
+     "n": 19,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 20,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+    },
+    {
+     "n": 21,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 22,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 23,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 24,
+     "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+    },
+    {
+     "n": 25,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 26,
+     "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+    },
+    {
+     "n": 27,
+     "t": "INFO: Duration: 11.37s    "
+    },
+    {
+     "n": 28,
+     "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+    },
+    {
+     "n": 29,
+     "t": "INFO: cleanup temporary 'vzdump' snapshot"
+    },
+    {
+     "n": 30,
+     "t": "Removing snap: 100% complete...done."
+    },
+    {
+     "n": 31,
+     "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+    },
+    {
+     "n": 32,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 33,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 34,
+     "t": "INFO: Backup started at 2026-09-24 14:51:03"
+    },
+    {
+     "n": 35,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 36,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 37,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 38,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 39,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 40,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+    },
+    {
+     "n": 41,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 42,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 43,
+     "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+    },
+    {
+     "n": 44,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 45,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 46,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 47,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 48,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 49,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 50,
+     "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+    },
+    {
+     "n": 51,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 52,
+     "t": "INFO: Starting Backup of VM 9911 (lxc)"
+    },
+    {
+     "n": 53,
+     "t": "INFO: Backup started at 2026-09-24 14:51:05"
+    },
+    {
+     "n": 54,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 55,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 56,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 57,
+     "t": "INFO: CT Name: t901-prod"
+    },
+    {
+     "n": 58,
+     "t": "INFO: including mount point rootfs ('/') in backup"
+    },
+    {
+     "n": 59,
+     "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+    },
+    {
+     "n": 60,
+     "t": "/dev/rbd1"
+    },
+    {
+     "n": 61,
+     "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+    },
+    {
+     "n": 62,
+     "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 63,
+     "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+    },
+    {
+     "n": 64,
+     "t": "INFO: Client name: pve1    "
+    },
+    {
+     "n": 65,
+     "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+    },
+    {
+     "n": 66,
+     "t": "INFO: No previous manifest available.    "
+    },
+    {
+     "n": 67,
+     "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+    },
+    {
+     "n": 68,
+     "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+    },
+    {
+     "n": 69,
+     "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+    },
+    {
+     "n": 70,
+     "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+    },
+    {
+     "n": 71,
+     "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+    },
+    {
+     "n": 72,
+     "t": "INFO: Duration: 10.64s    "
+    },
+    {
+     "n": 73,
+     "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+    },
+    {
+     "n": 74,
+     "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+    },
+    {
+     "n": 75,
+     "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+    },
+    {
+     "n": 76,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 77,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 78,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot",
+    "guests": [
+     {
+      "vmid": 101,
+      "type": "lxc",
+      "name": "debian-test",
+      "start": 1790274049,
+      "end": 1790274063,
+      "durationSec": 14,
+      "archive": "ct/101/2026-09-24T12:50:49Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 680940012,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 101 (lxc)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 14:50:49"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: CT Name: debian-test"
+       },
+       {
+        "n": 6,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: create storage snapshot 'vzdump'"
+       },
+       {
+        "n": 10,
+        "t": "freeze guest filesystem"
+       },
+       {
+        "n": 11,
+        "t": "Creating snap: 10% complete..."
+       },
+       {
+        "n": 12,
+        "t": "Creating snap: 100% complete...done."
+       },
+       {
+        "n": 13,
+        "t": "thaw guest filesystem"
+       },
+       {
+        "n": 14,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 15,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/101/2026-09-24T12:50:49Z'"
+       },
+       {
+        "n": 16,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 17,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 101 --backup-time 1790254249 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 18,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/101/2026-09-24T12:50:49Z    "
+       },
+       {
+        "n": 19,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 20,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:50:51 2026    "
+       },
+       {
+        "n": 21,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 22,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_101/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 23,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 24,
+        "t": "INFO: root.pxar: had to backup 641.885 MiB of 649.395 MiB (compressed 214.808 MiB) in 11.16 s (average 57.52 MiB/s)"
+       },
+       {
+        "n": 25,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 26,
+        "t": "INFO: Uploaded backup catalog (427.354 KiB)"
+       },
+       {
+        "n": 27,
+        "t": "INFO: Duration: 11.37s    "
+       },
+       {
+        "n": 28,
+        "t": "INFO: End Time: Thu Sep 24 14:51:02 2026    "
+       },
+       {
+        "n": 29,
+        "t": "INFO: cleanup temporary 'vzdump' snapshot"
+       },
+       {
+        "n": 30,
+        "t": "Removing snap: 100% complete...done."
+       },
+       {
+        "n": 31,
+        "t": "INFO: Finished Backup of VM 101 (00:00:14)"
+       },
+       {
+        "n": 32,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:03"
+       }
+      ]
+     },
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": 1790274063,
+      "end": 1790274065,
+      "durationSec": 2,
+      "archive": "vm/9882/2026-09-24T12:51:03Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 33,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 34,
+        "t": "INFO: Backup started at 2026-09-24 14:51:03"
+       },
+       {
+        "n": 35,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 36,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 37,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 38,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 39,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 40,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T12:51:03Z'"
+       },
+       {
+        "n": 41,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 42,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 43,
+        "t": "INFO: started backup task 'fa55e1f8-c22a-4da2-aa28-74f1240fadc8'"
+       },
+       {
+        "n": 44,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 45,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 46,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 47,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 48,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 49,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 50,
+        "t": "INFO: Finished Backup of VM 9882 (00:00:02)"
+       },
+       {
+        "n": 51,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:05"
+       }
+      ]
+     },
+     {
+      "vmid": 9911,
+      "type": "lxc",
+      "name": "t901-prod",
+      "start": 1790274065,
+      "end": 1790274077,
+      "durationSec": 12,
+      "archive": "ct/9911/2026-09-24T12:51:05Z",
+      "namespace": "tenant-msp/vdc-msp-pve-prod",
+      "transferredBytes": 638992777,
+      "reusedBytes": 7875854,
+      "reusedPercent": 1.2,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 52,
+        "t": "INFO: Starting Backup of VM 9911 (lxc)"
+       },
+       {
+        "n": 53,
+        "t": "INFO: Backup started at 2026-09-24 14:51:05"
+       },
+       {
+        "n": 54,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 55,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 56,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 57,
+        "t": "INFO: CT Name: t901-prod"
+       },
+       {
+        "n": 58,
+        "t": "INFO: including mount point rootfs ('/') in backup"
+       },
+       {
+        "n": 59,
+        "t": "INFO: creating Proxmox Backup Server archive 'ct/9911/2026-09-24T12:51:05Z'"
+       },
+       {
+        "n": 60,
+        "t": "/dev/rbd1"
+       },
+       {
+        "n": 61,
+        "t": "INFO: set max number of entries in memory for file-based backups to 1048576"
+       },
+       {
+        "n": 62,
+        "t": "INFO: run: lxc-usernsexec -m u:0:100000:65536 -m g:0:100000:65536 -- /usr/bin/proxmox-backup-client backup --crypt-mode=none pct.conf:/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf root.pxar:/mnt/vzsnap0 --include-dev /mnt/vzsnap0/./ --skip-lost-and-found --exclude=/tmp/?* --exclude=/var/tmp/?* --exclude=/var/run/?*.pid --backup-type ct --backup-id 9911 --backup-time 1790254265 --entries-max 1048576 --repository root@pam!vdc-154a6c0d@10.42.0.201:test-vdc --ns tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 63,
+        "t": "INFO: Starting backup: [tenant-msp/vdc-msp-pve-prod]:ct/9911/2026-09-24T12:51:05Z    "
+       },
+       {
+        "n": 64,
+        "t": "INFO: Client name: pve1    "
+       },
+       {
+        "n": 65,
+        "t": "INFO: Starting backup protocol: Thu Sep 24 14:51:06 2026    "
+       },
+       {
+        "n": 66,
+        "t": "INFO: No previous manifest available.    "
+       },
+       {
+        "n": 67,
+        "t": "INFO: Upload config file '/var/tmp/vzdumptmp1847462_9911/etc/vzdump/pct.conf' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as pct.conf.blob    "
+       },
+       {
+        "n": 68,
+        "t": "INFO: Upload directory '/mnt/vzsnap0' to 'root@pam!vdc-154a6c0d@10.42.0.201:8007:test-vdc' as root.pxar.didx    "
+       },
+       {
+        "n": 69,
+        "t": "INFO: root.pxar: had to backup 601.88 MiB of 609.391 MiB (compressed 211.015 MiB) in 10.61 s (average 56.734 MiB/s)"
+       },
+       {
+        "n": 70,
+        "t": "INFO: root.pxar: backup was done incrementally, reused 7.511 MiB (1.2%)"
+       },
+       {
+        "n": 71,
+        "t": "INFO: Uploaded backup catalog (427.085 KiB)"
+       },
+       {
+        "n": 72,
+        "t": "INFO: Duration: 10.64s    "
+       },
+       {
+        "n": 73,
+        "t": "INFO: End Time: Thu Sep 24 14:51:16 2026    "
+       },
+       {
+        "n": 74,
+        "t": "INFO: Finished Backup of VM 9911 (00:00:12)"
+       },
+       {
+        "n": 75,
+        "t": "INFO: Backup finished at 2026-09-24 14:51:17"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 101 9911 9882 --node pve1 --compress zstd --storage pbs-msp-msppveprod --mode snapshot"
+     },
+     {
+      "n": 76,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 77,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 78,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-qemu-running.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 106 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-13 19:41:36"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian-vDC"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+    },
+    {
+     "n": 19,
+     "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+    },
+    {
+     "n": 20,
+     "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+    },
+    {
+     "n": 21,
+     "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+    },
+    {
+     "n": 22,
+     "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+    },
+    {
+     "n": 23,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 24,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 25,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2",
+    "guests": [
+     {
+      "vmid": 106,
+      "type": "qemu",
+      "name": "Debian-vDC",
+      "start": 1790254596,
+      "end": 1790254608,
+      "durationSec": 12,
+      "archive": "vm/106/2026-09-13T17:41:36Z",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": 20197083709,
+      "reusedPercent": 94,
+      "zeroBytes": 20089709527,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 106 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-13 19:41:36"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian-vDC"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+       },
+       {
+        "n": 19,
+        "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+       },
+       {
+        "n": 20,
+        "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+       },
+       {
+        "n": 21,
+        "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+       },
+       {
+        "n": 22,
+        "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+     },
+     {
+      "n": 23,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 24,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 25,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-qemu-running.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 106 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-13 19:41:36"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian-vDC"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+    },
+    {
+     "n": 19,
+     "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+    },
+    {
+     "n": 20,
+     "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+    },
+    {
+     "n": 21,
+     "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+    },
+    {
+     "n": 22,
+     "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+    },
+    {
+     "n": 23,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 24,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 25,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2",
+    "guests": [
+     {
+      "vmid": 106,
+      "type": "qemu",
+      "name": "Debian-vDC",
+      "start": null,
+      "end": null,
+      "durationSec": 12,
+      "archive": "vm/106/2026-09-13T17:41:36Z",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": 20197083709,
+      "reusedPercent": 94,
+      "zeroBytes": 20089709527,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 106 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-13 19:41:36"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian-vDC"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+       },
+       {
+        "n": 19,
+        "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+       },
+       {
+        "n": 20,
+        "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+       },
+       {
+        "n": 21,
+        "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+       },
+       {
+        "n": 22,
+        "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+     },
+     {
+      "n": 23,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 24,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 25,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "pbs-qemu-running.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 106 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-13 19:41:36"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = running"
+    },
+    {
+     "n": 5,
+     "t": "INFO: VM Name: Debian-vDC"
+    },
+    {
+     "n": 6,
+     "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+    },
+    {
+     "n": 7,
+     "t": "INFO: backup mode: snapshot"
+    },
+    {
+     "n": 8,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: resuming VM again"
+    },
+    {
+     "n": 14,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 15,
+     "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+    },
+    {
+     "n": 16,
+     "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+    },
+    {
+     "n": 17,
+     "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+    },
+    {
+     "n": 18,
+     "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+    },
+    {
+     "n": 19,
+     "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+    },
+    {
+     "n": 20,
+     "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+    },
+    {
+     "n": 21,
+     "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+    },
+    {
+     "n": 22,
+     "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+    },
+    {
+     "n": 23,
+     "t": "INFO: Backup job finished successfully"
+    },
+    {
+     "n": 24,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 25,
+     "t": "TASK OK"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2",
+    "guests": [
+     {
+      "vmid": 106,
+      "type": "qemu",
+      "name": "Debian-vDC",
+      "start": 1789341096,
+      "end": 1789341108,
+      "durationSec": 12,
+      "archive": "vm/106/2026-09-13T17:41:36Z",
+      "namespace": null,
+      "transferredBytes": 21474836480,
+      "reusedBytes": 20197083709,
+      "reusedPercent": 94,
+      "zeroBytes": 20089709527,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "ok",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 106 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-13 19:41:36"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = running"
+       },
+       {
+        "n": 5,
+        "t": "INFO: VM Name: Debian-vDC"
+       },
+       {
+        "n": 6,
+        "t": "INFO: include disk 'scsi0' 'CephStoragePool:vm-106-disk-0' 20G"
+       },
+       {
+        "n": 7,
+        "t": "INFO: backup mode: snapshot"
+       },
+       {
+        "n": 8,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/106/2026-09-13T17:41:36Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: skipping guest filesystem freeze - agent configured but not running?"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '8d3de033-06eb-4966-be8b-569ff05bd107'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: resuming VM again"
+       },
+       {
+        "n": 14,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 15,
+        "t": "INFO:   6% (1.4 GiB of 20.0 GiB) in 3s, read: 461.3 MiB/s, write: 282.7 MiB/s"
+       },
+       {
+        "n": 16,
+        "t": "INFO:  45% (9.2 GiB of 20.0 GiB) in 6s, read: 2.6 GiB/s, write: 118.7 MiB/s"
+       },
+       {
+        "n": 17,
+        "t": "INFO: 100% (20.0 GiB of 20.0 GiB) in 9s, read: 3.6 GiB/s, write: 5.3 MiB/s"
+       },
+       {
+        "n": 18,
+        "t": "INFO: backup is sparse: 18.71 GiB (93%) total zero data"
+       },
+       {
+        "n": 19,
+        "t": "INFO: backup was done incrementally, reused 18.81 GiB (94%)"
+       },
+       {
+        "n": 20,
+        "t": "INFO: transferred 20.00 GiB in 9 seconds (2.2 GiB/s)"
+       },
+       {
+        "n": 21,
+        "t": "INFO: Finished Backup of VM 106 (00:00:12)"
+       },
+       {
+        "n": 22,
+        "t": "INFO: Backup finished at 2026-09-13 19:41:48"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 106 --storage pbs-msp-msppveprod --mode snapshot --compress zstd --node pve2"
+     },
+     {
+      "n": 23,
+      "t": "INFO: Backup job finished successfully"
+     },
+     {
+      "n": 24,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 25,
+      "t": "TASK OK"
+     }
+    ],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-guest-not-found.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+    },
+    {
+     "n": 2,
+     "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Failed at 2026-09-24 15:28:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 5,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 6,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'",
+    "guests": [
+     {
+      "vmid": 111,
+      "type": null,
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "unable to find VM '111'",
+      "lines": [
+       {
+        "n": 2,
+        "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Failed at 2026-09-24 15:28:02"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+     },
+     {
+      "n": 4,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 5,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 6,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-guest-not-found.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+    },
+    {
+     "n": 2,
+     "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Failed at 2026-09-24 15:28:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 5,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 6,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'",
+    "guests": [
+     {
+      "vmid": 111,
+      "type": null,
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "unable to find VM '111'",
+      "lines": [
+       {
+        "n": 2,
+        "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Failed at 2026-09-24 15:28:02"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+     },
+     {
+      "n": 4,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 5,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 6,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-guest-not-found.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+    },
+    {
+     "n": 2,
+     "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Failed at 2026-09-24 15:28:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 5,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 6,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'",
+    "guests": [
+     {
+      "vmid": 111,
+      "type": null,
+      "name": null,
+      "start": null,
+      "end": 1790276282,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+      ],
+      "status": "failed",
+      "step": null,
+      "reason": "unable to find VM '111'",
+      "lines": [
+       {
+        "n": 2,
+        "t": "ERROR: Backup of VM 111 failed - unable to find VM '111'"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Failed at 2026-09-24 15:28:02"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 111 --mode snapshot --compress zstd --prune-backups 'keep-daily=2,keep-last=3' --storage pbs-msp-msppveprod --quiet 1 --notes-template '{{guestname}} probe'"
+     },
+     {
+      "n": 4,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 5,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 6,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-pbs-prune-failed.json",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 15:30:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 8,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 14,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 16,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 17,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 18,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 19,
+     "t": "INFO: adding notes to backup"
+    },
+    {
+     "n": 20,
+     "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+    },
+    {
+     "n": 21,
+     "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+    },
+    {
+     "n": 22,
+     "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 23,
+     "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+    },
+    {
+     "n": 24,
+     "t": "INFO: Failed at 2026-09-24 15:30:04"
+    },
+    {
+     "n": 25,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 26,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 27,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "taskStart": 1790254249,
+    "exitStatus": "job errors"
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'",
+    "guests": [
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": 1790254802,
+      "end": 1790254804,
+      "durationSec": 2,
+      "archive": "vm/9882/2026-09-24T13:30:02Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod",
+       "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+      ],
+      "status": "post_step_failed",
+      "step": "prune",
+      "reason": "error pruning backups - check log",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 15:30:02"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 8,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 14,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 16,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 17,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 18,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 19,
+        "t": "INFO: adding notes to backup"
+       },
+       {
+        "n": 20,
+        "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+       },
+       {
+        "n": 21,
+        "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+       },
+       {
+        "n": 22,
+        "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 23,
+        "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+       },
+       {
+        "n": 24,
+        "t": "INFO: Failed at 2026-09-24 15:30:04"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+     },
+     {
+      "n": 25,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 26,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 27,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-pbs-prune-failed.json running",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 15:30:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 8,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 14,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 16,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 17,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 18,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 19,
+     "t": "INFO: adding notes to backup"
+    },
+    {
+     "n": 20,
+     "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+    },
+    {
+     "n": 21,
+     "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+    },
+    {
+     "n": 22,
+     "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 23,
+     "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+    },
+    {
+     "n": 24,
+     "t": "INFO: Failed at 2026-09-24 15:30:04"
+    },
+    {
+     "n": 25,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 26,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 27,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'",
+    "guests": [
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": "vm/9882/2026-09-24T13:30:02Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod",
+       "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+      ],
+      "status": "post_step_failed",
+      "step": "prune",
+      "reason": "error pruning backups - check log",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 15:30:02"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 8,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 14,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 16,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 17,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 18,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 19,
+        "t": "INFO: adding notes to backup"
+       },
+       {
+        "n": 20,
+        "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+       },
+       {
+        "n": 21,
+        "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+       },
+       {
+        "n": 22,
+        "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 23,
+        "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+       },
+       {
+        "n": 24,
+        "t": "INFO: Failed at 2026-09-24 15:30:04"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+     },
+     {
+      "n": 25,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 26,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 27,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "scheduled-pbs-prune-failed.json with an offset",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Starting Backup of VM 9882 (qemu)"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Backup started at 2026-09-24 15:30:02"
+    },
+    {
+     "n": 4,
+     "t": "INFO: status = stopped"
+    },
+    {
+     "n": 5,
+     "t": "INFO: backup mode: stop"
+    },
+    {
+     "n": 6,
+     "t": "INFO: ionice priority: 7"
+    },
+    {
+     "n": 7,
+     "t": "INFO: VM Name: t-ccm-882"
+    },
+    {
+     "n": 8,
+     "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+    },
+    {
+     "n": 9,
+     "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+    },
+    {
+     "n": 10,
+     "t": "INFO: starting kvm to execute backup task"
+    },
+    {
+     "n": 11,
+     "t": "INFO: starting backup via QMP command"
+    },
+    {
+     "n": 12,
+     "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+    },
+    {
+     "n": 13,
+     "t": "INFO: scsi0: dirty-bitmap status: created new"
+    },
+    {
+     "n": 14,
+     "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+    },
+    {
+     "n": 15,
+     "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+    },
+    {
+     "n": 16,
+     "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+    },
+    {
+     "n": 17,
+     "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+    },
+    {
+     "n": 18,
+     "t": "INFO: stopping kvm after backup task"
+    },
+    {
+     "n": 19,
+     "t": "INFO: adding notes to backup"
+    },
+    {
+     "n": 20,
+     "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+    },
+    {
+     "n": 21,
+     "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+    },
+    {
+     "n": 22,
+     "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+    },
+    {
+     "n": 23,
+     "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+    },
+    {
+     "n": 24,
+     "t": "INFO: Failed at 2026-09-24 15:30:04"
+    },
+    {
+     "n": 25,
+     "t": "INFO: Backup job finished with errors"
+    },
+    {
+     "n": 26,
+     "t": "INFO: notified via target `mail-to-root`"
+    },
+    {
+     "n": 27,
+     "t": "TASK ERROR: job errors"
+    }
+   ],
+   "options": {
+    "taskStart": 5,
+    "utcOffsetSec": -12600
+   },
+   "want": {
+    "commandLine": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'",
+    "guests": [
+     {
+      "vmid": 9882,
+      "type": "qemu",
+      "name": "t-ccm-882",
+      "start": 1790276402,
+      "end": 1790276404,
+      "durationSec": 2,
+      "archive": "vm/9882/2026-09-24T13:30:02Z",
+      "namespace": null,
+      "transferredBytes": 1073741824,
+      "reusedBytes": 1073741824,
+      "reusedPercent": 100,
+      "zeroBytes": 1073741824,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod",
+       "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+      ],
+      "status": "post_step_failed",
+      "step": "prune",
+      "reason": "error pruning backups - check log",
+      "lines": [
+       {
+        "n": 2,
+        "t": "INFO: Starting Backup of VM 9882 (qemu)"
+       },
+       {
+        "n": 3,
+        "t": "INFO: Backup started at 2026-09-24 15:30:02"
+       },
+       {
+        "n": 4,
+        "t": "INFO: status = stopped"
+       },
+       {
+        "n": 5,
+        "t": "INFO: backup mode: stop"
+       },
+       {
+        "n": 6,
+        "t": "INFO: ionice priority: 7"
+       },
+       {
+        "n": 7,
+        "t": "INFO: VM Name: t-ccm-882"
+       },
+       {
+        "n": 8,
+        "t": "INFO: include disk 'scsi0' 'ZFS-Pool:vm-9882-disk-0' 1G"
+       },
+       {
+        "n": 9,
+        "t": "INFO: creating Proxmox Backup Server archive 'vm/9882/2026-09-24T13:30:02Z'"
+       },
+       {
+        "n": 10,
+        "t": "INFO: starting kvm to execute backup task"
+       },
+       {
+        "n": 11,
+        "t": "INFO: starting backup via QMP command"
+       },
+       {
+        "n": 12,
+        "t": "INFO: started backup task '52d39cc0-9eda-436e-aa55-c01912b62f88'"
+       },
+       {
+        "n": 13,
+        "t": "INFO: scsi0: dirty-bitmap status: created new"
+       },
+       {
+        "n": 14,
+        "t": "INFO: 100% (1.0 GiB of 1.0 GiB) in 1s, read: 1.0 GiB/s, write: 0 B/s"
+       },
+       {
+        "n": 15,
+        "t": "INFO: backup is sparse: 1.00 GiB (100%) total zero data"
+       },
+       {
+        "n": 16,
+        "t": "INFO: backup was done incrementally, reused 1.00 GiB (100%)"
+       },
+       {
+        "n": 17,
+        "t": "INFO: transferred 1.00 GiB in 1 seconds (1.0 GiB/s)"
+       },
+       {
+        "n": 18,
+        "t": "INFO: stopping kvm after backup task"
+       },
+       {
+        "n": 19,
+        "t": "INFO: adding notes to backup"
+       },
+       {
+        "n": 20,
+        "t": "INFO: prune older backups with retention: keep-daily=2, keep-last=3"
+       },
+       {
+        "n": 21,
+        "t": "INFO: running 'proxmox-backup-client prune' for 'vm/9882'"
+       },
+       {
+        "n": 22,
+        "t": "ERROR: prune 'vm/9882': proxmox-backup-client failed: Error: permission check failed - missing Datastore.Modify|Datastore.Prune on /datastore/test-vdc/tenant-msp/vdc-msp-pve-prod"
+       },
+       {
+        "n": 23,
+        "t": "ERROR: Backup of VM 9882 failed - error pruning backups - check log"
+       },
+       {
+        "n": 24,
+        "t": "INFO: Failed at 2026-09-24 15:30:04"
+       }
+      ]
+     }
+    ],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": "INFO: starting new backup job: vzdump 9882 --compress zstd --mode snapshot --storage pbs-msp-msppveprod --notes-template '{{guestname}} probe' --quiet 1 --prune-backups 'keep-daily=2,keep-last=3'"
+     },
+     {
+      "n": 25,
+      "t": "INFO: Backup job finished with errors"
+     },
+     {
+      "n": 26,
+      "t": "INFO: notified via target `mail-to-root`"
+     },
+     {
+      "n": 27,
+      "t": "TASK ERROR: job errors"
+     }
+    ],
+    "taskError": "job errors",
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "hook",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: Starting Backup of VM 7 (qemu)"
+    },
+    {
+     "n": 2,
+     "t": "INFO: archive file size: 1GB"
+    },
+    {
+     "n": 3,
+     "t": "ERROR: Backup of VM 7 failed - Hook script failed"
+    }
+   ],
+   "options": {},
+   "want": {
+    "commandLine": null,
+    "guests": [
+     {
+      "vmid": 7,
+      "type": "qemu",
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": 1073741824,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 7 failed - Hook script failed"
+      ],
+      "status": "post_step_failed",
+      "step": "hook",
+      "reason": "Hook script failed",
+      "lines": [
+       {
+        "n": 1,
+        "t": "INFO: Starting Backup of VM 7 (qemu)"
+       },
+       {
+        "n": 2,
+        "t": "INFO: archive file size: 1GB"
+       },
+       {
+        "n": 3,
+        "t": "ERROR: Backup of VM 7 failed - Hook script failed"
+       }
+      ]
+     }
+    ],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "protected",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: Starting Backup of VM 7 (qemu)"
+    },
+    {
+     "n": 2,
+     "t": "INFO: archive file size: 1GB"
+    },
+    {
+     "n": 3,
+     "t": "ERROR: Backup of VM 7 failed - unable to set protected flag - x"
+    }
+   ],
+   "options": {},
+   "want": {
+    "commandLine": null,
+    "guests": [
+     {
+      "vmid": 7,
+      "type": "qemu",
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": 1073741824,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 7 failed - unable to set protected flag - x"
+      ],
+      "status": "post_step_failed",
+      "step": "protected",
+      "reason": "unable to set protected flag - x",
+      "lines": [
+       {
+        "n": 1,
+        "t": "INFO: Starting Backup of VM 7 (qemu)"
+       },
+       {
+        "n": 2,
+        "t": "INFO: archive file size: 1GB"
+       },
+       {
+        "n": 3,
+        "t": "ERROR: Backup of VM 7 failed - unable to set protected flag - x"
+       }
+      ]
+     }
+    ],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "other",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: Starting Backup of VM 7 (qemu)"
+    },
+    {
+     "n": 2,
+     "t": "INFO: had to backup"
+    },
+    {
+     "n": 3,
+     "t": "ERROR: Backup of VM 7 failed - x"
+    }
+   ],
+   "options": {},
+   "want": {
+    "commandLine": null,
+    "guests": [
+     {
+      "vmid": 7,
+      "type": "qemu",
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [
+       "ERROR: Backup of VM 7 failed - x"
+      ],
+      "status": "post_step_failed",
+      "step": "other",
+      "reason": "x",
+      "lines": [
+       {
+        "n": 1,
+        "t": "INFO: Starting Backup of VM 7 (qemu)"
+       },
+       {
+        "n": 2,
+        "t": "INFO: had to backup"
+       },
+       {
+        "n": 3,
+        "t": "ERROR: Backup of VM 7 failed - x"
+       }
+      ]
+     }
+    ],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "open",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: Starting Backup of VM 7 (qemu)"
+    },
+    {
+     "n": 2,
+     "t": "INFO: Backup started at 2026-01-02 03:04:05"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Starting Backup of VM 8 (qemu)"
+    }
+   ],
+   "options": {
+    "taskStart": 1767341145
+   },
+   "want": {
+    "commandLine": null,
+    "guests": [
+     {
+      "vmid": 7,
+      "type": "qemu",
+      "name": null,
+      "start": 1767341945,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "failed",
+      "step": null,
+      "reason": "unknown",
+      "lines": [
+       {
+        "n": 1,
+        "t": "INFO: Starting Backup of VM 7 (qemu)"
+       },
+       {
+        "n": 2,
+        "t": "INFO: Backup started at 2026-01-02 03:04:05"
+       }
+      ]
+     },
+     {
+      "vmid": 8,
+      "type": "qemu",
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": null,
+      "reusedBytes": null,
+      "reusedPercent": null,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "failed",
+      "step": null,
+      "reason": "unknown",
+      "lines": [
+       {
+        "n": 3,
+        "t": "INFO: Starting Backup of VM 8 (qemu)"
+       }
+      ]
+     }
+    ],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "odd",
+   "lines": [
+    {
+     "n": 1,
+     "t": ""
+    },
+    {
+     "n": 2,
+     "t": "INFO: Failed at 2026-01-02 03:04:05"
+    },
+    {
+     "n": 3,
+     "t": "INFO: Finished Backup of VM 9 (00:00:01)"
+    },
+    {
+     "n": 4,
+     "t": "TASK WARNINGS: 3"
+    },
+    {
+     "n": 5,
+     "t": "TASK ERROR:  x "
+    }
+   ],
+   "options": {},
+   "want": {
+    "commandLine": null,
+    "guests": [],
+    "jobLines": [
+     {
+      "n": 1,
+      "t": ""
+     },
+     {
+      "n": 2,
+      "t": "INFO: Failed at 2026-01-02 03:04:05"
+     },
+     {
+      "n": 3,
+      "t": "INFO: Finished Backup of VM 9 (00:00:01)"
+     },
+     {
+      "n": 4,
+      "t": "TASK WARNINGS: 3"
+     },
+     {
+      "n": 5,
+      "t": "TASK ERROR:  x "
+     }
+    ],
+    "taskError": "x",
+    "taskWarnings": 3
+   }
+  },
+  {
+   "name": "several reused",
+   "lines": [
+    {
+     "n": 1,
+     "t": "INFO: Starting Backup of VM 7 (qemu)"
+    },
+    {
+     "n": 2,
+     "t": "INFO: a: had to backup 1.5 MiB of 3 MiB"
+    },
+    {
+     "n": 3,
+     "t": "INFO: b: had to backup 1 MiB of 1 MiB"
+    },
+    {
+     "n": 4,
+     "t": "backup was done incrementally, reused 1.00 MiB (33.3%)"
+    },
+    {
+     "n": 5,
+     "t": "backup was done incrementally, reused 0.5 MiB (1%)"
+    },
+    {
+     "n": 6,
+     "t": "Starting backup: []:"
+    }
+   ],
+   "options": {
+    "running": true
+   },
+   "want": {
+    "commandLine": null,
+    "guests": [
+     {
+      "vmid": 7,
+      "type": "qemu",
+      "name": null,
+      "start": null,
+      "end": null,
+      "durationSec": null,
+      "archive": null,
+      "namespace": null,
+      "transferredBytes": 4194304,
+      "reusedBytes": 1572864,
+      "reusedPercent": 37.5,
+      "zeroBytes": null,
+      "archiveSizeBytes": null,
+      "warnings": [],
+      "errors": [],
+      "status": "running",
+      "step": null,
+      "reason": null,
+      "lines": [
+       {
+        "n": 1,
+        "t": "INFO: Starting Backup of VM 7 (qemu)"
+       },
+       {
+        "n": 2,
+        "t": "INFO: a: had to backup 1.5 MiB of 3 MiB"
+       },
+       {
+        "n": 3,
+        "t": "INFO: b: had to backup 1 MiB of 1 MiB"
+       },
+       {
+        "n": 4,
+        "t": "backup was done incrementally, reused 1.00 MiB (33.3%)"
+       },
+       {
+        "n": 5,
+        "t": "backup was done incrementally, reused 0.5 MiB (1%)"
+       },
+       {
+        "n": 6,
+        "t": "Starting backup: []:"
+       }
+      ]
+     }
+    ],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  },
+  {
+   "name": "nothing",
+   "lines": [],
+   "options": {},
+   "want": {
+    "commandLine": null,
+    "guests": [],
+    "jobLines": [],
+    "taskError": null,
+    "taskWarnings": 0
+   }
+  }
+ ],
+ "commands": [
+  {
+   "line": "INFO: starting new backup job: vzdump 100 101 --storage pbs --mode snapshot --quiet 1",
+   "want": {
+    "vmids": [
+     100,
+     101
+    ],
+    "all": false,
+    "pool": null,
+    "exclude": [],
+    "node": null,
+    "quiet": true,
+    "options": {
+     "storage": "pbs",
+     "mode": "snapshot"
+    }
+   }
+  },
+  {
+   "line": "INFO: starting new backup job: vzdump --all 1 --exclude 3,1 2 --notes-template '{{guestname}}, it'\"'\"'s' --node pve1",
+   "want": {
+    "vmids": [],
+    "all": true,
+    "pool": null,
+    "exclude": [
+     1,
+     3
+    ],
+    "node": "pve1",
+    "quiet": false,
+    "options": {
+     "notes-template": "{{guestname}}, it's"
+    }
+   }
+  },
+  {
+   "line": "INFO: starting new backup job: vzdump --pool 'a b' --exclude-path /a --exclude-path \"/b c\" --prune-backups 'keep-weekly=1,keep-last=2' --mailto 'a@x; b@y' --stdexcludes",
+   "want": {
+    "vmids": [],
+    "all": false,
+    "pool": "a b",
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {
+     "exclude-path": "/a\n/b c",
+     "prune-backups": "keep-last=2,keep-weekly=1",
+     "mailto": "a@x,b@y",
+     "stdexcludes": "1"
+    }
+   }
+  },
+  {
+   "line": "INFO: starting new backup job: vzdump 5 --tmpdir /x --comment '' --script a\\ b --fleecing storage=x,enabled=1 --performance",
+   "want": {
+    "vmids": [
+     5
+    ],
+    "all": false,
+    "pool": null,
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {
+     "fleecing": "enabled=1,storage=x",
+     "performance": "1"
+    }
+   }
+  },
+  {
+   "line": "INFO: starting new backup job: vzdump",
+   "want": {
+    "vmids": [],
+    "all": false,
+    "pool": null,
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {}
+   }
+  },
+  {
+   "line": "INFO: starting new backup job: qmrestore 1",
+   "want": null
+  },
+  {
+   "line": "INFO: starting new backup job: vzdump x 0 -3 4.5 9 --quiet 0 --all 0 --exclude ''",
+   "want": {
+    "vmids": [
+     9
+    ],
+    "all": false,
+    "pool": null,
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {}
+   }
+  },
+  {
+   "line": "INFO: other",
+   "want": null
+  }
+ ],
+ "jobs": [
+  {
+   "job": {
+    "id": "a",
+    "enabled": 1,
+    "vmid": "3,1",
+    "storage": "x",
+    "prune-backups": {
+     "keep-last": 3,
+     "keep-daily": ""
+    },
+    "protected": true,
+    "exclude-path": [
+     "/a",
+     "/b"
+    ],
+    "mailto": "a@x b@y",
+    "schedule": "x",
+    "bwlimit": 0,
+    "comment": null
+   },
+   "want": {
+    "vmids": [
+     1,
+     3
+    ],
+    "all": false,
+    "pool": null,
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {
+     "storage": "x",
+     "prune-backups": "keep-last=3",
+     "protected": "1",
+     "exclude-path": "/a\n/b",
+     "mailto": "a@x,b@y",
+     "bwlimit": "0"
+    }
+   }
+  },
+  {
+   "job": {
+    "all": 1,
+    "exclude": "3, 2",
+    "fleecing": {
+     "storage": "l",
+     "enabled": true
+    },
+    "node": "n",
+    "pool": "",
+    "quiet": 1
+   },
+   "want": {
+    "vmids": [],
+    "all": true,
+    "pool": null,
+    "exclude": [
+     2,
+     3
+    ],
+    "node": "n",
+    "quiet": true,
+    "options": {
+     "fleecing": "enabled=1,storage=l"
+    }
+   }
+  },
+  {
+   "job": {
+    "pool": "p",
+    "vmid": "",
+    "mode": ""
+   },
+   "want": {
+    "vmids": [],
+    "all": false,
+    "pool": "p",
+    "exclude": [],
+    "node": null,
+    "quiet": false,
+    "options": {}
+   }
+  }
+ ],
+ "zones": [
+  {
+   "zone": "Europe/Paris",
+   "at": 1790254249,
+   "want": 7200
+  },
+  {
+   "zone": "Europe/Paris",
+   "at": 1767323045,
+   "want": 3600
+  },
+  {
+   "zone": "America/St_Johns",
+   "at": 1767323045,
+   "want": -12600
+  },
+  {
+   "zone": "Nowhere/Land",
+   "at": 1,
+   "want": null
+  },
+  {
+   "zone": "",
+   "at": 1,
+   "want": null
+  }
+ ]
+}
