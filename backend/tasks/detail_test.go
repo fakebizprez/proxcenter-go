@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -162,5 +163,44 @@ func TestLogPages(t *testing.T) {
 	}
 	if got := r.ended(time.Now().Unix()); got != 0 {
 		t.Errorf("a task that is not listed ended at %d", got)
+	}
+}
+
+// Each grant shows the tasks of what it covers, and no others.
+func TestTasksOfALimitedUser(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k,
+		`INSERT INTO rbac_permissions (id, name, category, created_at) VALUES ('p', 'connection.view', 'connection', now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r', 'r', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r', id FROM rbac_permissions WHERE name = 'connection.view'`)
+	known := guests{"100": {"vmid": 100.0, "node": "pve1", "pool": "apps", "tags": "prod;web"}, "101": {"vmid": 101.0, "node": "pve2"}}
+	all := map[string]task{"start of 100": {node: "pve1", id: "100"}, "move of 100": {node: "pve2", id: "vm:100@pve1"}, "backup of 101": {node: "pve2", id: "101"}, "update of pve1": {node: "pve1"}, "of nowhere": {}}
+	for _, tt := range []struct{ kind, target, want string }{
+		{"connection", "c1", "backup of 101, move of 100, of nowhere, start of 100, update of pve1"},
+		{"connection", "c2", ""},
+		{"node", "c1:pve1", "start of 100, update of pve1"},
+		{"node", "c2:pve1", ""},
+		{"vm", "c1:pve1:qemu:100", "move of 100, start of 100"},
+		{"vm", "c2:pve1:qemu:100", ""},
+		{"tag", "web", "move of 100, start of 100"},
+		{"pool", "apps", "move of 100, start of 100"},
+		{"pool", "other", ""},
+	} {
+		apitest.Exec(t, k, `DELETE FROM rbac_user_roles`,
+			`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g', 'root', 'r', '`+tt.kind+`', '`+tt.target+`', 'default', now())`)
+		w, err := newWatcher(apitest.Call(t, k, ""))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var seen []string
+		for name, one := range all {
+			if w.sees("c1", one, known) {
+				seen = append(seen, name)
+			}
+		}
+		slices.Sort(seen)
+		if got := strings.Join(seen, ", "); got != tt.want {
+			t.Errorf("%s %s: got %q, want %q", tt.kind, tt.target, got, tt.want)
+		}
 	}
 }
