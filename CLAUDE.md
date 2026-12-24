@@ -1,0 +1,86 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Current state
+
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains only `strategy.md`: there is no Go module, no build and no tests yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions I need from you" section lists questions the owner had not answered when it was written.
+
+Update this file with real build, lint and test commands when the first code lands.
+
+## The plan in brief
+
+- **Stage 0:** freeze the reference, build a Proxmox lab, list every route, settle licensing, and build the comparison harness.
+- **Phase 1:** a Go server replaces the Node backend one route group at a time.
+- **Phase 2:** a MyGo desktop app replaces the web interface and talks only to the Go server, through a generated client.
+- **Phase 3:** new designs for the features of the closed-source orchestrator.
+
+Planned folders:
+
+- `legacy/`: ProxCenter copied at commit `8e9b48f6`, shrinking as Go replaces it
+- `backend/`: the Go server, one program with a package per area
+- `desktop/`: the MyGo app
+- `harness/`: black-box tests that compare Node with Go
+- `docs/`: the strategy, route list and design decisions
+
+Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `golang.org/x/crypto/ssh`, `client-go` and `govmomi`.
+
+## Rules for the rewrite
+
+- Go sits in front and passes everything it does not handle to Node, including WebSockets and live streams.
+- Port behavior faithfully, oddities included. Write down why any difference is intended.
+- Record Node's behavior in the harness before porting a route. Switch the route to Go and delete the Node version in the same change.
+- Never weaken, skip or delete a comparison test. Harness changes are reviewed separately.
+- Never send the same change to Node and Go against one cluster, because a VM action could run twice.
+- Prisma owns the database schema until Node no longer touches the database.
+- Go and Node must each be able to read the secrets and sessions the other writes.
+- Only one side may own a background job at a time.
+- Test every permission both ways: allowed users succeed and others are refused.
+- Port only AGPL Community code. Keep license-gated features out of Phase 1 until their terms are settled, and keep ProxCenter's `LICENSE` and copyright notices.
+- A person reviews permissions, encryption, SSH commands and anything that deletes data.
+
+## The reference codebase
+
+Until `legacy/` exists, the source being ported is the sibling checkout `../proxcenter-ui`. **Treat it as read-only.** The application is in its `frontend/` folder, and the paths below are relative to that folder.
+
+### How a request flows
+
+1. `start.js` is the production entry point. It serves Next.js and WebSockets on one port, and `ws-proxy.js` handles the console, node shell and Kubernetes terminal sockets.
+2. `src/proxy.ts` is the network gate (Next 16's name for middleware). It handles session cookies, cross-origin write refusal and the API token allowlist, and it deliberately makes no database calls.
+3. `src/app/api/v1/**/route.ts` holds the handlers. They usually check permissions, resolve tenant scope, call `src/lib`, and then filter results to what the caller may see.
+
+### Behavior that spans many files
+
+- **Identity:** `src/lib/auth/principal.ts` resolves both browser sessions and API tokens.
+- **Permissions:** `src/lib/rbac/` checks permissions and also narrows results by infrastructure scope. `routeAuthz.ts` lists the guard functions and gives the reason for each route that has no check. Its coverage test proves a check exists, not that it is the right one.
+- **Tenancy:** `src/lib/tenant/` scopes data. The `default` tenant is the provider, and MSP and IaaS tenants see different subsets of connections.
+- **Audit:** `src/lib/audit/withAudit.ts` wraps mutating routes and writes a row even on refusal or failure, unless the route called `audit()` itself.
+- **Encryption:** `src/lib/crypto/secret.ts` reads two formats: `v2:<kid>:iv.tag.data` under a keyring key, and the legacy `iv.tag.data` under the SHA-256 of `APP_SECRET`. Both use AES-256-GCM. `keyring/testdata/kek-vectors.json` beside it holds cross-language test vectors that the Go port should also pass.
+- **Proxmox access:** `src/lib/proxmox/client.ts` and `pbs-client.ts` are the clients for Proxmox VE and Proxmox Backup Server, and `tlsTrust.ts` holds the certificate trust rules. `ws-proxy.js` carries its own copy of those trust rules.
+- **Orchestrator:** `src/lib/orchestrator/client.ts` calls a closed-source Go service that is not in the checkout. Routes that depend on it belong to Phase 3, including ones outside the `orchestrator` route folder.
+- **Background jobs:** `src/instrumentation-node.ts` starts them in the web process. Only some take the database lease in `src/lib/scheduler/lease.ts`.
+
+### Commands
+
+Run these in `frontend/` of the working copy (`legacy/` once it exists), not in the read-only checkout. Node 24.7 or later is required.
+
+```bash
+npm ci --legacy-peer-deps       # install
+npx prisma generate             # generate the database client
+npm run dev                     # Next.js plus the WebSocket proxy
+npm run build
+npm run lint
+npm run typecheck:strict
+npm test                        # full suite, needs PostgreSQL
+npm run test:scripts            # tests for scripts/
+
+# One test file, with PostgreSQL
+npx vitest run src/lib/rbac/infraScope.test.ts
+
+# One pure unit test file, without a database
+npx vitest run --config vitest.unit.config.ts src/lib/proxmox/diskSize.test.ts
+```
+
+The full suite needs `psql` on the path and `POSTGRES_TEST_URL_BASE` set to a writable PostgreSQL. It creates a temporary schema and drops it afterwards.
+
+Most API route tests mock internal modules. Use them to learn intended behavior, not as proof that a Go port matches.
