@@ -343,6 +343,14 @@ func copied(s Step) Step {
 	return s.means("database.uploaded_assets.added.0.data", "The PNG copy for emails has the same size, but Go scales and packs it with another library.")
 }
 
+// unlike marks fields of the uploaded pictures.
+func (s Step) unlike(reason string, places ...string) Step {
+	for _, place := range places {
+		s = s.means("database.uploaded_assets."+place, reason)
+	}
+	return s
+}
+
 func branding() []Step {
 	const path, logo, public, uploads = settingsPath + "branding", settingsPath + "branding/logo", settingsPath + "branding/public", settingsPath + "branding/uploads/"
 	return join(people(sysop, viewer, scoped, msp),
@@ -373,9 +381,11 @@ func branding() []Step {
 			get("no such logo", "", uploads+"loginLogo.png", 404),
 			get("a path in the name", "", uploads+"..%2F..%2Fpackage.json", 404),
 			dated(upload("upload a drawing", "admin", logo, "l.svg", "image/svg+xml", drawing, "logo", 200)).
-				means("database.uploaded_assets", "Go cannot draw SVG. It removes the copy for emails, as Node does for a picture it cannot read, and Node makes the copy when it next starts."),
+				unlike("Go cannot draw SVG. It removes the copy for emails, as Node does for a picture it cannot read, and Node makes the copy when it next starts. TestUploadLogoRows checks the rows of Go.",
+					"added.0.content_type", "added.0.data", "added.0.ext", "added.0.slot", "added.1", "removed.0.data"),
 			dated(upload("upload a damaged logo", "admin", logo, "l.png", "image/png", "nonsense", "logo", 200)).
-				means("database.uploaded_assets", "Follows from the drawing: there is no copy left to remove."),
+				unlike("Follows from the drawing: there is no copy left to remove, so the first row removed is the drawing itself.",
+					"removed.0.content_type", "removed.0.data", "removed.0.ext", "removed.0.slot", "removed.1"),
 			send("remove the logo as a user without the right", "sysop", "DELETE", logo, obj{"type": "logo"}, 403),
 			send("remove from another place", "admin", "DELETE", logo, obj{"type": "logo-email"}, 400),
 			send("remove the logo", "admin", "DELETE", logo, obj{"type": "logo"}, 200),
@@ -586,7 +596,9 @@ func measured(s Step) Step {
 	const orchestrator = "Go has no orchestrator, so it answers as Node does without one: no line for it or its PDF renderer, and no harm from their absence."
 	return s.means("body.database", "Sizes and counters of a live database. No two runs agree.").
 		means("body.frontend", "Go reports its own process: its version of Go, its memory, and no event loop.").
-		means("body.services", orchestrator).means("body.edition", orchestrator).means("body.overall", orchestrator)
+		means("body.services.0", "The memory and age of the Go process.").
+		means("body.services.1.uptimeSeconds", "Node takes the local start time of the database for UTC, so its figure is off by the time zone of the database. Go gives the real one.").
+		means("body.services.2", orchestrator).means("body.services.3", orchestrator).means("body.edition", orchestrator).means("body.overall", orchestrator)
 }
 
 func platformStatus() []Step {
