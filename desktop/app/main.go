@@ -223,9 +223,12 @@ func (a *App) guestList() {
 		q.ask(verb[action]+" “"+r.Name+"”?", consequence[action], func() { a.power(r, action) })
 	}
 
+	creating := ui.NewSignal(false)
+	a.creating(creating)
 	a.head("Guests", func() {
 		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
 		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
+		ui.Button("New guest").OnClick(func() { creating.Set(true) })
 	})
 	details := func(r Row) { a.opened.Set(r.key()) }
 	ui.Row().Style(bar).Children(func() {

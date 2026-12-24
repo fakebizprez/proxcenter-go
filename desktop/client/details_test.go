@@ -71,6 +71,39 @@ func TestDetails(t *testing.T) {
 	}
 }
 
+func TestCreate(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	o, err := c.Offers(ctx, id, "pve1", "lxc")
+	if err != nil || strings.Join(o.Disks, ",") != "local" || strings.Join(o.Sources, ",") != "local:vztmpl/debian-13.tar.zst" || strings.Join(o.Bridges, ",") != "vmbr0" || len(o.Missing) > 0 {
+		t.Errorf("offer %+v %v", o, err)
+	}
+	pve.Calls()
+	base := Plan{Cluster: id, Node: "pve1", Name: "new", Cores: 2, Memory: 2048, Disk: 32, Storage: "local", Bridge: "vmbr0"}
+	machine, box, windows := base, base, base
+	machine.Kind, machine.Source, machine.Start = "qemu", "local:iso/debian-13.iso", true
+	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
+	windows.Kind, windows.Windows = "qemu", true
+	for _, p := range []Plan{machine, box, windows} {
+		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+			t.Errorf("%+v: %d %v", p, made, err)
+		}
+	}
+	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+		t.Errorf("clone %d %v", made, err)
+	}
+	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
+	for _, want := range []string{
+		`"scsi0":"local:32"`, `"ide2":"local:iso/debian-13.iso,media=cdrom"`, `"boot":"order=scsi0;ide2"`, `"start":1`, `"net0":"virtio,bridge=vmbr0"`,
+		`"rootfs":"local:32"`, `"unprivileged":1`, `"ostemplate":"local:vztmpl/debian-13.tar.zst"`,
+		`"sata0":"local:32"`, `"bios":"ovmf"`, `"boot":"order=sata0"`, `"newid":["101"]`, `"full":["1"]`,
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
 func TestWatch(t *testing.T) {
 	c, _, id := signedIn(t)
 	ctx := t.Context()

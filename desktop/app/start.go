@@ -22,6 +22,8 @@ var (
 func (a *App) View() {
 	c := ui.Current()
 	a.post, a.notify = c.Post, func(text string) { c.Toast(text) }
+	// In the corner, where notices do not cover the buttons of a dialog.
+	ui.ToastViewport(func(v ui.Element) { v.Style(s.Position(s.Absolute), s.Bottom(12), s.Right(12), s.Align(s.End), s.Gap(8)) })
 	ui.OnCleanup(a.Close)
 	ui.DynamicOn(a.stage.Get, func(at Stage) {
 		switch at {

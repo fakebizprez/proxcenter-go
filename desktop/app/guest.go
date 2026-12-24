@@ -24,7 +24,7 @@ const tasksEvery = 5 * time.Second
 func (a *App) guest(r Row) {
 	// The guest as it is now. It may have moved to another node.
 	now := ui.NewMemoFunc(func() *Row { return pick(guestsOf(a.inventory.Get()), Row.key, r.key()) }, nil)
-	moving, deleting := ui.NewSignal(false), ui.NewSignal(false)
+	copying, moving, deleting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back").OnClick(func() { a.opened.Set([2]string{}) })
 		ui.Text(r.Name).Style(title)
@@ -36,6 +36,7 @@ func (a *App) guest(r Row) {
 			return fmt.Sprintf("%s %d on %s, %s", kinds[g.Kind], g.VMID, g.Node, g.Status)
 		}).Style(muted, push, single)
 		ui.Button("Screen").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "running" }).OnClick(func() { a.openScreen(r) })
+		ui.Button("Copy").Disabled(func() bool { return now.Get() == nil }).OnClick(func() { copying.Set(true) })
 		ui.Button("Move").Disabled(func() bool { g := now.Get(); return g == nil || g.Template }).OnClick(func() { moving.Set(true) })
 		ui.Button("Delete").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "stopped" }).OnClick(func() { deleting.Set(true) })
 	})
@@ -51,6 +52,7 @@ func (a *App) guest(r Row) {
 		place.Store(&at)
 	})
 	ref := func() client.Ref { return *place.Load() }
+	a.copying(r, copying, ref)
 	a.moving(r, moving, ref)
 	a.deleting(r, deleting, ref)
 	ui.TabPanels(tab, func() { a.config(r, ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))

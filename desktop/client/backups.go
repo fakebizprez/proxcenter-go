@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 )
 
 // Backup is one backup of a guest, on a Backup Server or on a storage.
@@ -57,12 +58,5 @@ func (c *Client) BackUp(ctx context.Context, r Ref, storage string) error {
 
 // TakesBackups reports whether a guest can be backed up to a storage.
 func (v Storage) TakesBackups(r Ref) bool {
-	holds, near := false, v.Shared || v.Node == r.Node
-	for _, what := range v.Content {
-		holds = holds || what == "backup"
-	}
-	for _, node := range v.Nodes {
-		near = near || node == r.Node
-	}
-	return v.Cluster == r.Cluster && holds && near
+	return v.On(r.Cluster, r.Node) && slices.Contains(v.Content, "backup")
 }
