@@ -3,6 +3,7 @@ module github.com/fakebizprez/proxcenter-go
 go 1.27.5
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/klauspost/compress v1.20.3
 	github.com/pkg/sftp v1.13.12
