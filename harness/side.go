@@ -142,8 +142,9 @@ func environment(extra ...string) []string {
 	return append([]string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME"), "TZ=UTC", "NEXT_TELEMETRY_DISABLED=1"}, extra...)
 }
 
-// Start starts one side and waits until it answers.
-func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
+// Start starts one side and waits until it answers. nodeOnly makes environment
+// variables that only Node gets.
+func (l *Lab) Start(t testing.TB, name string, front Front, nodeOnly ...func(testing.TB) []string) *Side {
 	t.Helper()
 	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
 
@@ -182,6 +183,9 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
 	for name, value := range s.settings {
 		cmd.Env = append(cmd.Env, name+"="+value)
+	}
+	for _, extra := range nodeOnly {
+		cmd.Env = append(cmd.Env, extra(t)...)
 	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)

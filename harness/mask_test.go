@@ -31,6 +31,8 @@ func TestMask(t *testing.T) {
 		"ids used the same way":     {`[` + a + `,` + a + `]`, `[` + b + `,` + b + `]`, true},
 		"id that points elsewhere":  {`[` + a + `,` + a + `]`, `[` + a + `,` + b + `]`, false},
 		"id inside a path":          {`"/c/cmy1galek0001qg2o7dpnzzoc/x"`, `"/c/cmy1galej0001rn2o3k4zvr24/x"`, true},
+		"nanoid inside a path":      {`["Ab3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, `["zz3dEf-hIj_lAb3dEf-hI","/u/zz3dEf-hIj_lAb3dEf-hI/x"]`, true},
+		"another nanoid in a path":  {`["Ab3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, `["zz3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, false},
 		"id against no id":          {a, `null`, false},
 		"times":                     {`"2026-12-24T10:55:24.173Z"`, `"2026-12-24T10:55:25.001Z"`, true},
 		"time without decimals":     {`"2026-12-24T10:55:24.173Z"`, `"2026-12-24T10:55:24Z"`, false},
@@ -42,6 +44,10 @@ func TestMask(t *testing.T) {
 		"null against empty":        {`null`, `""`, false},
 		"field name like a nanoid":  {`{"warmZeroRateLimitMBps":1}`, `{"warmZeroRateLimitMbps":1}`, false},
 		"id as a key":               {`{` + a + `:1}`, `{` + b + `:1}`, true},
+		"role ids":                  {`"role_Ab3dEf-hIj_l"`, `"role_zz3dEf-hIj_x"`, true},
+		"kinds of ids":              {`"role_Ab3dEf-hIj_l"`, `"assign_Ab3dEf-hIj_l"`, false},
+		"built-in roles":            {`"role_tenant_admin"`, `"role_k8s_operator"`, false},
+		"built-in role against id":  {`"role_k8s_operator"`, `"role_Ab3dEf-hIj_l"`, false},
 		"key order":                 {`{"a":1,"b":2}`, `{"b":2,"a":1}`, true},
 	} {
 		if l, r := mask(tt.left), mask(tt.right); (l == r) != tt.same {

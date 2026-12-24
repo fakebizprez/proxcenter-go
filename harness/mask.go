@@ -21,6 +21,8 @@ var (
 	nanoid      = regexp.MustCompile(`^[A-Za-z0-9_-]{21}$`)
 	hexadecimal = regexp.MustCompile(`^[0-9a-f]+$`)
 	mixed       = regexp.MustCompile(`[0-9A-Z_-]`)
+	prefixed    = regexp.MustCompile(`^((?:assign|role|sda)_)[A-Za-z0-9_-]{12}$`)
+	generated   = regexp.MustCompile(`[0-9A-Z]`)
 	longID      = regexp.MustCompile(`^[A-Za-z0-9_-]{32}$`)
 	argon2      = regexp.MustCompile(`^(\$argon2id\$v=\d+\$m=\d+,t=\d+,p=\d+)\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$`)
 	csrf        = regexp.MustCompile(`^[0-9a-f]{64}(\||%7C)[0-9a-f]{64}$`)
@@ -124,8 +126,10 @@ func (m *masker) text(s string, number bool) any {
 		return id("uuid")
 	case cuid.MatchString(s):
 		return id("cuid")
-	case nanoid.MatchString(s) && mixed.MatchString(s):
+	case nanoid.MatchString(s) && mixed.MatchString(s) && s != "2fa_required_for_user":
 		return id("nanoid")
+	case prefixed.MatchString(s) && generated.MatchString(s) && s != "role_k8s_operator":
+		return prefixed.FindStringSubmatch(s)[1] + id("nanoid 12")
 	case longID.MatchString(s) && mixed.MatchString(s) && !hexadecimal.MatchString(s):
 		return id("nanoid 32")
 	case argon2.MatchString(s):
@@ -156,6 +160,7 @@ func (m *masker) text(s string, number bool) any {
 		return "<sealed " + format + ": " + plain + ">"
 	}
 	// Ids inside a longer text, such as a path or "connection:node".
+	s = m.known(s, number)
 	return inside.ReplaceAllStringFunc(m.replace.Replace(s), func(found string) string {
 		if !number {
 			return "<id>"
@@ -165,6 +170,20 @@ func (m *masker) text(s string, number bool) any {
 		}
 		return m.id("cuid", found)
 	})
+}
+
+// known masks the ids seen before that have no form of their own inside a
+// longer text, such as a nanoid in a path.
+func (m *masker) known(s string, number bool) string {
+	for value, name := range m.ids {
+		if len(value) >= 12 && len(s) > len(value) && !inside.MatchString(value) && strings.Contains(s, value) {
+			if !number {
+				name = "<id>"
+			}
+			s = strings.ReplaceAll(s, value, name)
+		}
+	}
+	return s
 }
 
 func decode(raw []byte) (any, error) {

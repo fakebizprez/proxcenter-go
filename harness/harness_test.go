@@ -32,6 +32,10 @@ var record = flag.String("record", "", "record this scenario from Node")
 // scenarios holds the steps of each recording. Files add theirs in init.
 var scenarios = map[string][]Step{"core": core(), "favorites": favorites()}
 
+// nodeOnly holds the environment variables that only the Node of a scenario
+// gets, such as licensed. Files add theirs in init.
+var nodeOnly = map[string][]func(testing.TB) []string{}
+
 // Record a scenario before its routes move: go test ./harness -run TestRecord -record favorites
 func TestRecord(t *testing.T) {
 	if *record == "" {
@@ -41,7 +45,7 @@ func TestRecord(t *testing.T) {
 	if !ok {
 		t.Fatalf("no scenario is called %q", *record)
 	}
-	Record(t, *record, steps, Observe(t, NewLab(t).Start(t, "node", nil), steps))
+	Record(t, *record, steps, Observe(t, NewLab(t).Start(t, "node", nil, nodeOnly[*record]...), steps))
 }
 
 func TestHarness(t *testing.T) {
@@ -55,7 +59,7 @@ func TestHarness(t *testing.T) {
 	}
 	for name, steps := range scenarios {
 		tests["go matches node in "+name] = func(t *testing.T) {
-			report(t, Compare(t, name, steps, Observe(t, lab.Start(t, "go", goServer), steps), true))
+			report(t, Compare(t, name, steps, Observe(t, lab.Start(t, "go", goServer, nodeOnly[name]...), steps), true))
 		}
 	}
 	for name, test := range tests {
