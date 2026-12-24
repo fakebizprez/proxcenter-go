@@ -1,0 +1,3185 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "error": "scope must be vm, group, node or cluster"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no scope"
+ },
+ {
+  "body": {
+   "error": "scope must be vm, group, node or cluster"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "odd scope"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window 0"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window -1"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window 604801"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window 1.5"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window x"
+ },
+ {
+  "body": {
+   "error": "invalid window"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "window 1e99"
+ },
+ {
+  "body": {
+   "error": "invalid group"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no group"
+ },
+ {
+  "body": {
+   "error": "invalid group"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "odd group"
+ },
+ {
+  "body": {
+   "error": "invalid node"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "odd node"
+ },
+ {
+  "body": {
+   "error": "invalid node"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guest without a node"
+ },
+ {
+  "body": {
+   "error": "invalid vmType"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guest of an odd type"
+ },
+ {
+  "body": {
+   "error": "invalid vmid"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guest with an odd number"
+ },
+ {
+  "body": {
+   "error": "invalid vmid"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guest without a number"
+ },
+ {
+  "body": {
+   "error": "Connection not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "unknown connection"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 23,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:2",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": true,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <30 minutes ago> policy DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=23 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<30 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <40 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<40 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a guest"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a guest, the last quarter"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:9",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "veth200i0-OUT",
+     "direction": "out",
+     "dst": "10.0.0.5",
+     "icmpType": 8,
+     "id": "pve1:node:8",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "ICMP",
+     "raw": "200 6 veth200i0-OUT <9 minutes ago> DROP: IN=fwbr200i0 PHYSIN=veth200i0 SRC=10.0.0.9 DST=10.0.0.5 PROTO=ICMP TYPE=8 CODE=0 ID=7 ID=8",
+     "src": "10.0.0.9",
+     "ts": "<9 minutes ago, in ms>",
+     "vmid": 200
+    },
+    {
+     "action": "REJECT",
+     "actionInferred": false,
+     "chain": "PVEFW-HOST-IN",
+     "direction": "in",
+     "dst": "2001:db8::2",
+     "icmpType": 128,
+     "id": "pve1:node:7",
+     "level": 6,
+     "node": "pve1",
+     "origin": "host",
+     "policy": false,
+     "proto": "ICMPv6",
+     "raw": "0 6 PVEFW-HOST-IN <10 minutes ago> REJECT: IN=vmbr0 OUT= SRC=2001:db8::1 DST=2001:db8::2 PROTO=ICMPv6 TYPE=128 CODE=0 ID=7",
+     "src": "2001:db8::1",
+     "ts": "<10 minutes ago, in ms>"
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:4",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <19 minutes ago> IN=fwbr200i0 OUT=fwbr200i0 PHYSIN=fwln200i0 PHYSOUT=tap200i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<19 minutes ago, in ms>",
+     "vmid": 200
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 23,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:2",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": true,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <30 minutes ago> policy DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=23 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<30 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <40 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<40 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a node"
+ },
+ {
+  "body": {
+   "rows": [],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "0"
+     ],
+     "since": [
+      "<2700 seconds ago>"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a node without lines"
+ },
+ {
+  "body": {
+   "error": "PVE 403 /nodes/pve4/firewall/log?limit=1: {\"data\":null,\"message\":\"Permission check failed (/nodes/pve4, Sys.Syslog)\"}\n"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve4/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "a node that refuses"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:4",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <19 minutes ago> IN=fwbr200i0 OUT=fwbr200i0 PHYSIN=fwln200i0 PHYSOUT=tap200i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<19 minutes ago, in ms>",
+     "vmid": 200
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": [
+    {
+     "kind": "offline",
+     "message": "offline",
+     "node": "pve3"
+    },
+    {
+     "kind": "permission",
+     "message": "PVE 403 /nodes/pve4/firewall/log?limit=1: {\"data\":null,\"message\":\"Permission check failed (/nodes/pve4, Sys.Syslog)\"}",
+     "node": "pve4"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve4/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a group"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": [
+    {
+     "kind": "offline",
+     "message": "offline",
+     "node": "pve3"
+    },
+    {
+     "kind": "permission",
+     "message": "PVE 403 /nodes/pve4/firewall/log?limit=1: {\"data\":null,\"message\":\"Permission check failed (/nodes/pve4, Sys.Syslog)\"}",
+     "node": "pve4"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve4/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a group without a definition"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "REJECT",
+     "actionInferred": false,
+     "chain": "PVEFW-HOST-IN",
+     "direction": "in",
+     "dst": "2001:db8::2",
+     "icmpType": 128,
+     "id": "pve1:node:7",
+     "level": 6,
+     "node": "pve1",
+     "origin": "host",
+     "policy": false,
+     "proto": "ICMPv6",
+     "raw": "0 6 PVEFW-HOST-IN <10 minutes ago> REJECT: IN=vmbr0 OUT= SRC=2001:db8::1 DST=2001:db8::2 PROTO=ICMPv6 TYPE=128 CODE=0 ID=7",
+     "src": "2001:db8::1",
+     "ts": "<10 minutes ago, in ms>"
+    }
+   ],
+   "truncated": false,
+   "warnings": [
+    {
+     "kind": "offline",
+     "message": "offline",
+     "node": "pve3"
+    },
+    {
+     "kind": "permission",
+     "message": "PVE 403 /nodes/pve4/firewall/log?limit=1: {\"data\":null,\"message\":\"Permission check failed (/nodes/pve4, Sys.Syslog)\"}",
+     "node": "pve4"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve4/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a cluster"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 23,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:2",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": true,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <30 minutes ago> policy DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=23 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<30 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <40 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<40 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the rules cannot be read"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:9",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "veth200i0-OUT",
+     "direction": "out",
+     "dst": "10.0.0.5",
+     "icmpType": 8,
+     "id": "pve1:node:8",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "ICMP",
+     "raw": "200 6 veth200i0-OUT <9 minutes ago> DROP: IN=fwbr200i0 PHYSIN=veth200i0 SRC=10.0.0.9 DST=10.0.0.5 PROTO=ICMP TYPE=8 CODE=0 ID=7 ID=8",
+     "src": "10.0.0.9",
+     "ts": "<9 minutes ago, in ms>",
+     "vmid": 200
+    },
+    {
+     "action": "REJECT",
+     "actionInferred": false,
+     "chain": "PVEFW-HOST-IN",
+     "direction": "in",
+     "dst": "2001:db8::2",
+     "icmpType": 128,
+     "id": "pve1:node:7",
+     "level": 6,
+     "node": "pve1",
+     "origin": "host",
+     "policy": false,
+     "proto": "ICMPv6",
+     "raw": "0 6 PVEFW-HOST-IN <10 minutes ago> REJECT: IN=vmbr0 OUT= SRC=2001:db8::1 DST=2001:db8::2 PROTO=ICMPv6 TYPE=128 CODE=0 ID=7",
+     "src": "2001:db8::1",
+     "ts": "<10 minutes ago, in ms>"
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:4",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <19 minutes ago> IN=fwbr200i0 OUT=fwbr200i0 PHYSIN=fwln200i0 PHYSOUT=tap200i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<19 minutes ago, in ms>",
+     "vmid": 200
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 23,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:2",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": true,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <30 minutes ago> policy DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=23 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<30 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:node:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <40 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<40 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the addresses cannot be read"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "actionInferred": false,
+     "chain": "GROUP-gone-OUT",
+     "direction": "out",
+     "dport": 1,
+     "dst": "192.0.2.10",
+     "group": "gone",
+     "id": "pve1:node:6",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-gone-OUT <17 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=1 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<17 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "group-web-in",
+     "direction": "in",
+     "dport": 8080,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:5",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 group-web-in <18 minutes ago> DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=8080 SEQ=1 SYN ",
+     "ruleCandidates": [
+      1
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<18 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": true,
+     "chain": "GROUP-web-IN",
+     "direction": "in",
+     "dport": 443,
+     "dst": "192.0.2.10",
+     "group": "web",
+     "id": "pve1:node:3",
+     "level": 6,
+     "node": "pve1",
+     "origin": "group",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "0 6 GROUP-web-IN <20 minutes ago> IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=443 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<20 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "DROP",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 23,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:2",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": true,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <30 minutes ago> policy DROP: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=23 SEQ=1 SYN ",
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<30 minutes ago, in ms>",
+     "vmid": 100
+    },
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <40 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<40 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/groups/web",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "own guest"
+ },
+ {
+  "body": {
+   "error": "Guest not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "guest of someone else"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "a node, as a tenant"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "a group, as a tenant"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "no scope, as a tenant"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "a scope in capitals, as a tenant"
+ },
+ {
+  "body": {
+   "rows": [
+    {
+     "action": "ACCEPT",
+     "actionInferred": false,
+     "chain": "tap100i0-IN",
+     "direction": "in",
+     "dport": 22,
+     "dst": "192.0.2.10",
+     "id": "pve1:vm:1",
+     "level": 6,
+     "node": "pve1",
+     "origin": "guest",
+     "policy": false,
+     "proto": "TCP",
+     "raw": "100 6 tap100i0-IN <1 minutes ago> ACCEPT: IN=fwbr100i0 OUT=fwbr100i0 PHYSIN=fwln100i0 PHYSOUT=tap100i0 MAC=bc:24:11:00:00:01 SRC=10.0.0.5 DST=192.0.2.10 LEN=60 TOS=0x00 ID=1 DF PROTO=TCP SPT=50000 DPT=22 SEQ=1 SYN ",
+     "ruleCandidates": [
+      0
+     ],
+     "sport": 50000,
+     "src": "10.0.0.5",
+     "ts": "<1 minutes ago, in ms>",
+     "vmid": 100
+    }
+   ],
+   "truncated": false,
+   "warnings": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/aliases",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/admins",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/firewall/ipset/broken",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "20000"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/rules",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the first of two scopes counts, as a tenant"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/firewall/log",
+    "query": {
+     "limit": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "a guest, Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "database lost"
+ }
+]

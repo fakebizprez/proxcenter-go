@@ -27,6 +27,7 @@ type facts struct {
 	Fixed       []string `json:"configIps"` // addresses without DHCP
 	MACs        []string `json:"macs"`
 	Disks       *float64 `json:"diskTotal,omitempty"` // in bytes
+	Cards       Cards    `json:"-"`
 }
 
 var (
@@ -77,6 +78,7 @@ func factsOf(config object, kind string) facts {
 	}
 	disks := vdc.AttachedDisks(config, kind)
 	f.Disks = &disks
+	f.Cards = firewallCards(config)
 	for _, key := range sortedKeys(config) {
 		line, _ := config[key].(string)
 		card := networkCard.MatchString(key)

@@ -278,6 +278,26 @@ func TestOtherSites(t *testing.T) {
 	}
 }
 
+func TestTokenOnAMethodForUsers(t *testing.T) {
+	k := testKit(t)
+	do := func(c *Call) error { return c.JSON(http.StatusOK, nil) }
+	k.Path("/api/v1/firewall/ipsets/{id}/{name}", map[string]Route{
+		"PUT":    {Do: do, NoAudit: "a test"}, // no token has it
+		"DELETE": {Do: do, NoAudit: "a test", Token: "fw-ipset-delete"},
+	})
+	for token, want := range map[string]int{"pxc_abc": http.StatusMethodNotAllowed, "": http.StatusUnauthorized} {
+		r := httptest.NewRequest("PUT", "/api/v1/firewall/ipsets/c1/admins", nil)
+		if token != "" {
+			r.Header.Set("Authorization", "Bearer "+token)
+		}
+		w := httptest.NewRecorder()
+		k.front.ServeHTTP(w, r)
+		if w.Code != want || token != "" && w.Header().Get("Allow") != "DELETE" {
+			t.Errorf("token %q: %d %v, want %d", token, w.Code, w.Header(), want)
+		}
+	}
+}
+
 func TestInNode(t *testing.T) {
 	k := testKit(t)
 	k.Path("/api/v1/half", map[string]Route{

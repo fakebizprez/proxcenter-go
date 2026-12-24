@@ -154,8 +154,6 @@ func csEVPNZones() []Step {
 	)
 }
 
-const csNoToken = "Go gives every method without an entry in the token allowlist the same answer, whether the path has one or not."
-
 const csNoPlan = "Go asks nothing more once a cluster does not tell which VNIs it uses."
 
 // csEVPNWrites makes zones, with everything that can go wrong on the way.
@@ -385,8 +383,7 @@ func csEVPNTokens() []Step {
 		send("change", "writer", "PUT", "/ez", obj{"name": "By a script"}, 200),
 		send("change with a limited token", "narrow", "PUT", "/em", obj{"name": "x"}, 403),
 		send("add a cluster", "writer", "POST", "/em/members", csExisting("c-b", "ec1"), 201),
-		send("sync a cluster", "writer", "PUT", "/em/members", obj{"connectionId": "c-b"}, 405).
-			tnBut("status", csNoToken, "body", csNoToken, "headers.Allow", csNoToken),
+		send("sync a cluster", "writer", "PUT", "/em/members", obj{"connectionId": "c-b"}, 405),
 		send("remove a cluster", "writer", "DELETE", "/em/members?connectionId=c-b", nil, 200).tnBefore(csOnTwo(func(p *PVE) { p.Answer("GET /cluster/sdn/vnets", list{}) })),
 		send("delete with a limited token", "narrow", "DELETE", "/em", nil, 403),
 		send("delete", "writer", "DELETE", "/em", nil, 200),
