@@ -14,6 +14,7 @@ package alerts
 
 import (
 	"cmp"
+	"context"
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
@@ -31,6 +32,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/issues"
+	"github.com/fakebizprez/proxcenter-go/backend/lease"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -52,6 +54,14 @@ func Register(k *api.Kit) {
 	k.Path(path+"/sync", map[string]api.Route{"POST": {Do: synchronize, NoAudit: "The dashboard reports what it sees by itself, not on request of a user"}})
 	silence := &audit.Route{Category: "alerts", ResourceType: "alert", Action: "update"}
 	k.Path(path+"/silence", map[string]api.Route{"GET": {Do: silences}, "POST": {Do: mute, Audit: silence}, "DELETE": {Do: lift, Audit: silence}})
+
+	k.Path(path+"/messages", map[string]api.Route{"GET": {Do: showMessages}, "PUT": {Do: changeMessages, Audit: &audit.Route{Category: "settings", ResourceType: "alert_messages", Action: "update"}}})
+	k.Path(path+"/messages/test", map[string]api.Route{"POST": {Do: tryMessages, Audit: &audit.Route{Category: "settings", ResourceType: "alert_messages", Action: "test"}}})
+	k.Background(func(ctx context.Context) {
+		l := lease.New(k.DB, k.Getenv, "alert-rules", watchLease)
+		defer l.Release()
+		newWatch(k, l.Take).run(ctx)
+	})
 
 	rule := &audit.Route{Category: "alerts", ResourceType: "alert_rule", ResourceParam: "id"}
 	k.Path(rules, map[string]api.Route{"GET": {Do: listRules}, "POST": {Do: addRule, Audit: row("alert_rule")}})
@@ -293,8 +303,10 @@ func now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 
 // lock makes changes that start or end many alerts wait for each other. The
 // dashboard takes the same lock.
-func lock(c *api.Call, tx pgx.Tx) error {
-	if _, err := tx.Exec(c.Context(), `SELECT pg_advisory_xact_lock(hashtext('frontend_alerts:' || $1))`, c.Caller.Tenant); err != nil {
+func lock(c *api.Call, tx pgx.Tx) error { return lockAlerts(c.Context(), tx, c.Caller.Tenant) }
+
+func lockAlerts(ctx context.Context, tx pgx.Tx, tenant string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('frontend_alerts:' || $1))`, tenant); err != nil {
 		return fmt.Errorf("wait for the alerts: %w", err)
 	}
 	return nil
@@ -507,7 +519,8 @@ func remove(c *api.Call) error {
 }
 
 // synchronize answers the page that watches the clusters. It keeps the alerts
-// the page reports and ends all others, unless they were seen a minute ago.
+// the page reports and ends all others, unless they were seen a minute ago or
+// come from a rule.
 func synchronize(c *api.Call) error {
 	if err := wholeTenant(c); err != nil {
 		return err
@@ -558,7 +571,7 @@ func synchronize(c *api.Call) error {
 			updated += tag.RowsAffected()
 		}
 		tag, err := tx.Exec(c.Context(), `UPDATE frontend_alerts SET status = 'resolved', resolved_at = $2, updated_at = $2
-			WHERE tenant_id = $1 AND status = 'active' AND fingerprint <> ALL($3) AND last_seen_at < $2::timestamp - interval '1 minute'`, c.Caller.Tenant, at, prints)
+			WHERE tenant_id = $1 AND status = 'active' AND source_type <> 'rule' AND fingerprint <> ALL($3) AND last_seen_at < $2::timestamp - interval '1 minute'`, c.Caller.Tenant, at, prints)
 		resolved = tag.RowsAffected()
 		return err
 	})
