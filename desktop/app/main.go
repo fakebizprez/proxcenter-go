@@ -53,6 +53,7 @@ var native = []page{
 	{in: machines, id: "busiest", title: "Busiest guests", view: (*App).busiest},
 	{in: machines, id: "images", title: "Images", view: (*App).images},
 	{in: hosts, id: "nodes", title: "Nodes", view: (*App).nodes},
+	{in: hosts, id: "balance", title: "Balance", view: (*App).balance},
 	{in: hosts, id: "storage", title: "Storage", view: (*App).storage},
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},

@@ -2,9 +2,12 @@ package app
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -13,7 +16,13 @@ import (
 // inside opens the app on a new server and signs in for the first time.
 func inside(t *testing.T) *window {
 	t.Helper()
-	server := servertest.Start(t)
+	w, _ := insideDB(t)
+	return w
+}
+
+func insideDB(t *testing.T) (*window, *pgxpool.Pool) {
+	t.Helper()
+	server, db := servertest.StartDB(t)
 	w := open(t, &keeper{})
 	w.until("Connect to ProxCenter", true)
 	w.fill("Server", server.URL)
@@ -27,11 +36,12 @@ func inside(t *testing.T) *window {
 	w.fill("Password", password)
 	w.click("Create administrator")
 	w.until("0 of 0", true)
-	return w
+	return w, db
 }
 
 func TestLoadPages(t *testing.T) {
-	w, pve := inside(t), servertest.NewCluster(t)
+	w, db := insideDB(t)
+	pve := servertest.NewCluster(t)
 	if _, err := client.Send[any](t.Context(), w.app.client, http.MethodPost, "/api/v1/connections", pve.Connection()); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +73,41 @@ func TestLoadPages(t *testing.T) {
 	w.until("Nothing is recorded yet", true)
 	w.click("Network traffic")
 	w.until("Nothing is recorded yet", true)
+
+	// Two hours later.
+	if _, err := db.Exec(t.Context(), `INSERT INTO load_hours (connection_id, kind, object, at, readings, cores, cpu_sum, cpu_peak, memory_sum, memory_size, net_in)
+		SELECT c.id, v.kind, v.object, date_trunc('hour', now() AT TIME ZONE 'UTC'), 4, 4, 0.4, 0.75, 4 * v.memory, 10, 5000000 FROM "Connection" c, (VALUES ('node', 'pve1', 7.0), ('node', 'pve2', 1.0), ('guest', '100', 2.0)) v(kind, object, memory)`); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Memory")
+	w.until("0.4 of 4", true)
 	w.picture("busiest")
+
+	pve.Answer("GET /nodes/pve1/qemu/100/migrate", map[string]any{"running": 1, "allowed_nodes": []any{"pve2"}, "local_disks": []any{}, "local_resources": []any{}})
+	pve.Answer("GET /cluster/resources", []any{
+		map[string]any{"type": "node", "node": "pve1", "status": "online", "maxcpu": 4, "maxmem": 10}, map[string]any{"type": "node", "node": "pve2", "status": "online", "maxcpu": 4, "maxmem": 10},
+		map[string]any{"type": "qemu", "vmid": 100, "name": "web", "node": "pve1", "status": "running", "maxcpu": 1},
+	})
+	w.click("Balance")
+	w.until("The memory of pve1 goes from 70 to 50 %", true)
+	w.until("Takes guests", true)
+	w.until("Reading…", false)
+	w.picture("balance")
+	w.click("Nodes")
+	w.click("pve1")
+	w.click("Details")
+	w.click("Empty it")
+	w.until("web (100) goes to pve2", true)
+	w.picture("emptying")
+	pve.Calls()
+	w.click("Move them")
+	w.until("start to move", true)
+	w.until("“pve1” is empty", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, "/qemu/100/migrate") && strings.Contains(c, "POST") && strings.Contains(c, `"target":["pve2"]`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
 }
 
 func TestServerPage(t *testing.T) {

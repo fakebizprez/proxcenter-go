@@ -67,6 +67,7 @@ Go packages so far:
 - `backend/k8svelero`, `backend/k8setcd`: backups of applications and of etcd. A route marked `InNode` needs the closed orchestrator and still goes to Node
 - `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes. `watch.go` applies the rules and `messages.go` sends e-mail and web messages, see `docs/alerts.md`
 - `backend/loadlog`: how busy nodes, guests and storages were, by the hour, see `docs/load.md`
+- `backend/balance`: recommends moves that balance a cluster or empty a node, and moves nothing itself, see `docs/balancing.md`
 - `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
 - `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
 - `backend/migrations`: lists, checks, batches and the operator's decisions. Node still runs the migrations and starts the jobs of a batch. The package comment lists the states of a job and who changes them
