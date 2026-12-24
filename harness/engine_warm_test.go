@@ -235,7 +235,8 @@ func enTestOf(name string, body any, until string) Step {
 	return tnSend(name, "admin", "POST", mgOne("{{job}}", "/test"), body, 200).tnWaits(enUntil(until))
 }
 
-const enTestOver = `coalesce(test_request, 'null') = 'null' AND test_state->>'phase' IN ('ended', 'failed') AND hold_idle_at IS NOT NULL`
+// enTestOver is true after the copy that follows a test.
+const enTestOver = `coalesce(test_request, 'null') = 'null' AND test_state->>'phase' IN ('ended', 'failed') AND hold_idle_at IS NOT NULL AND logs->-1->>'msg' LIKE 'Delta pass %'`
 
 func enWarmTests() []Step {
 	l := newENLab()
