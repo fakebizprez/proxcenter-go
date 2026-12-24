@@ -68,27 +68,21 @@ func pick(from map[string]candidate, cluster string, shared bool) (hit *candidat
 	return hit, doubt && hit == nil
 }
 
-// freshness answers GET public/backups: when each guest was backed up last.
-func (a *area) freshness(c *api.Call) error {
-	if _, err := c.Scope("backup.view"); err != nil {
-		return err
-	}
-	infra, err := c.Infra()
-	if err != nil {
-		return err
-	}
+// source is a connection.
+type source struct{ ID, Name, Type, Tenant string }
+
+// sources returns the clusters and the Backup Servers the caller may use.
+func sources(c *api.Call, infra tenant.Infra) (clusters, servers []source, err error) {
 	rows, err := c.DB.Query(c.Context(), `SELECT id, name, type, tenant_id FROM "Connection" WHERE type IN ('pve', 'pbs') ORDER BY "createdAt" DESC, id`)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
-	type source struct{ ID, Name, Type, Tenant string }
 	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[source])
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	ids, every := infra.Connections()
 	scope, masked := infra.Mask()
-	var clusters, servers []source
 	for _, s := range all {
 		switch {
 		case !c.Caller.Connections.Has(s.ID):
@@ -98,6 +92,23 @@ func (a *area) freshness(c *api.Call) error {
 			servers = append(servers, s)
 		}
 	}
+	return clusters, servers, nil
+}
+
+// freshness answers GET public/backups: when each guest was backed up last.
+func (a *area) freshness(c *api.Call) error {
+	if _, err := c.Scope("backup.view"); err != nil {
+		return err
+	}
+	infra, err := c.Infra()
+	if err != nil {
+		return err
+	}
+	clusters, servers, err := sources(c, infra)
+	if err != nil {
+		return err
+	}
+	scope, masked := infra.Mask()
 	grants, err := c.Grants()
 	if err != nil {
 		return err
@@ -126,6 +137,56 @@ func (a *area) freshness(c *api.Call) error {
 		return out
 	})...)
 
+	warnings, err := a.newest(c, infra, servers, guests)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{row{"guests": append([]machineRow{}, guests...), "warnings": warnings}})
+}
+
+// Machine is a guest of a cluster.
+type Machine struct {
+	Connection, ConnectionName, VMID string
+	Container                        bool
+}
+
+// Backup is the newest backup of a guest.
+type Backup struct {
+	At       string `json:"at"`
+	Server   string `json:"pbs"` // its name
+	Verified bool   `json:"verified"`
+}
+
+// Newest returns the newest backup of each guest on the servers the caller may
+// use, or nil for one without. The caller must hold backup.view on the guests.
+func Newest(c *api.Call, guests []Machine) ([]*Backup, error) {
+	infra, err := c.Infra()
+	if err != nil {
+		return nil, err
+	}
+	_, servers, err := sources(c, infra)
+	if err != nil {
+		return nil, err
+	}
+	rows, out := make([]machineRow, len(guests)), make([]*Backup, len(guests))
+	for i, g := range guests {
+		rows[i] = machineRow{Conn: g.Connection, ConnName: g.ConnectionName, VMID: g.VMID, Kind: map[bool]string{false: "vm", true: "ct"}[g.Container]}
+	}
+	if _, err := areaOf(c.Kit).newest(c, infra, servers, rows); err != nil {
+		return nil, err
+	}
+	for i, r := range rows {
+		if r.ISO != nil {
+			out[i] = &Backup{*r.ISO, *r.ServerName, *r.Verified}
+		}
+	}
+	return out, nil
+}
+
+// newest fills in the newest backup of each guest. The warnings are about what it
+// could not read.
+func (a *area) newest(c *api.Call, infra tenant.Infra, servers []source, guests []machineRow) ([]string, error) {
+	scope, masked := infra.Mask()
 	warnings := []string{}
 	names := make([]string, len(servers))
 	for i, s := range servers {
@@ -133,7 +194,7 @@ func (a *area) freshness(c *api.Call) error {
 	}
 	owners, err := ownersOf(c, names)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	type held struct {
 		contents
@@ -203,7 +264,7 @@ func (a *area) freshness(c *api.Call) error {
 			g.Time, g.ISO, g.Age, g.Datastore, g.Namespace, g.Server, g.ServerName, g.Size, g.Verified = &hit.at, &iso, &age, &hit.store, &hit.ns, &hit.server, &hit.serverName, &hit.size, &hit.verified
 		}
 	}
-	return c.JSON(http.StatusOK, data{row{"guests": append([]machineRow{}, guests...), "warnings": warnings}})
+	return warnings, nil
 }
 
 func sorted(s tenant.Set) []string {

@@ -14,17 +14,17 @@ func TestCheck(t *testing.T) {
 		behind []string
 	}{
 		"no job":                    {nil, "no_job", []string{}},
-		"in a list":                 {[]row{{"id": "a", "vmid": "99, 100"}}, "", nil},
+		"in a list":                 {[]row{{"id": "a", "vmid": "99, 100"}}, "", []string{"a"}},
 		"not in a list":             {[]row{{"id": "a", "vmid": "1000"}}, "not_selected", []string{}},
-		"in the pool":               {[]row{{"id": "a", "pool": "apps", "vmid": "5"}}, "", nil},
+		"in the pool":               {[]row{{"id": "a", "pool": "apps", "vmid": "5"}}, "", []string{"a"}},
 		"a pool goes before a list": {[]row{{"id": "a", "pool": "x", "vmid": "100", "all": 1.0}}, "not_selected", []string{}},
 		"a list goes before all":    {[]row{{"id": "a", "vmid": "5", "all": 1.0}}, "not_selected", []string{}},
-		"all":                       {[]row{{"id": "a", "all": "1", "node": "n1"}}, "", nil},
+		"all":                       {[]row{{"id": "a", "all": "1", "node": "n1"}}, "", []string{"a"}},
 		"all but this one":          {[]row{{"id": "a", "all": true, "exclude": "7;100"}}, "excluded", []string{"a"}},
 		"another node":              {[]row{{"id": "a", "all": 1.0, "node": "n2"}}, "other_node", []string{"a"}},
 		"turned off":                {[]row{{"id": "a", "all": 1.0, "enabled": 0.0}}, "disabled_job", []string{"a"}},
 		"excluded goes first":       {[]row{{"id": "a", "all": 1.0, "node": "n2"}, {"id": "b", "all": 1.0, "enabled": false}, {"id": "c", "all": 1.0, "exclude": "100"}}, "excluded", []string{"c"}},
-		"one is enough":             {[]row{{"id": "a", "all": 1.0, "exclude": "100"}, {"id": "b", "vmid": "100", "enabled": nil}}, "", nil},
+		"one is enough":             {[]row{{"id": "a", "all": 1.0, "exclude": "100"}, {"id": "b", "vmid": "100", "enabled": nil}}, "", []string{"b"}},
 	} {
 		if reason, behind := check(g, test.jobs); reason != test.reason || !slices.Equal(behind, test.behind) {
 			t.Errorf("%s: %q %v, want %q %v", name, reason, behind, test.reason, test.behind)
