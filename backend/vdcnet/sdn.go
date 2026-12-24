@@ -19,11 +19,12 @@ import (
 type cluster struct {
 	networks
 	conn proxmox.Connection
+	name string // only set by pveCluster
 }
 
 func (w networks) cluster(id string) (cluster, error) {
 	conn, err := w.pve(id)
-	return cluster{w, conn}, err
+	return cluster{networks: w, conn: conn}, err
 }
 
 func (p cluster) send(method, path string, form proxmox.Form) (json.RawMessage, error) {
