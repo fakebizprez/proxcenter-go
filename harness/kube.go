@@ -59,6 +59,9 @@ type Kube struct {
 	// object then counts its own versions, and calls are sorted by namespace.
 	Apart    bool
 	versions map[string]int
+	served   map[string]bool // the groups of kubeLate that this cluster has
+	answer   func(http.ResponseWriter, *http.Request) bool
+	noting   func(call obj)
 	server   *httptest.Server
 }
 
@@ -115,6 +118,9 @@ var kubeKinds = map[string][]kubeKind{
 // kubeQuiet is a group the cluster does not list, so that it changes nothing for
 // the scenarios that look at every group.
 const kubeQuiet = "/apis/policies.kyverno.io/v1"
+
+// kubeLate are the groups of kubeKinds that a cluster has only after Serve.
+var kubeLate = map[string]bool{}
 
 // lanAddress returns an address of this machine that is not a loopback one and
 // that the address checks allow.
@@ -281,6 +287,39 @@ func (k *Kube) Refuse(call string, no KubeNo) {
 	k.refuse[call] = no
 }
 
+// Serve gives the cluster groups of kubeLate, such as "/apis/velero.io/v1".
+func (k *Kube) Serve(groups ...string) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.served == nil {
+		k.served = map[string]bool{}
+	}
+	for _, group := range groups {
+		k.served[group] = true
+	}
+}
+
+func (k *Kube) has(group string) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return kubeKinds[group] != nil && (!kubeLate[group] || k.served[group])
+}
+
+// Answer gives f the calls first that the cluster does not refuse. f returns
+// false when it has not answered.
+func (k *Kube) Answer(f func(http.ResponseWriter, *http.Request) bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.answer = f
+}
+
+// Noting lets f change what is remembered of each call, such as a time.
+func (k *Kube) Noting(f func(call obj)) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.noting = f
+}
+
 // Down makes the cluster drop every call.
 func (k *Kube) Down(down bool) {
 	k.mu.Lock()
@@ -353,6 +392,7 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	k.mu.Lock()
 	down := k.down
 	no, refused := k.refusal(r.Method, path)
+	answer := k.answer
 	k.mu.Unlock()
 	if down {
 		panic(http.ErrAbortHandler) // a client may try again or not, so this is no call
@@ -365,6 +405,10 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		kubeStatus(w, no)
 		return
 	}
+	r.Body = io.NopCloser(bytes.NewReader(raw))
+	if answer != nil && answer(w, r) {
+		return
+	}
 	switch {
 	case path == "/version":
 		kubeAnswer(w, 200, obj{"major": "1", "minor": "33", "gitVersion": "v1.33.1+k3s1", "platform": "linux/amd64"})
@@ -373,14 +417,14 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/apis":
 		groups := list{}
 		for _, group := range slices.Sorted(maps.Keys(kubeKinds)) {
-			if name, ok := strings.CutPrefix(group, "/apis/"); ok && group != kubeQuiet {
+			if name, ok := strings.CutPrefix(group, "/apis/"); ok && group != kubeQuiet && k.has(group) {
 				g, v, _ := strings.Cut(name, "/")
 				version := obj{"groupVersion": name, "version": v}
 				groups = append(groups, obj{"name": g, "versions": list{version}, "preferredVersion": version})
 			}
 		}
 		kubeAnswer(w, 200, obj{"kind": "APIGroupList", "apiVersion": "v1", "groups": groups})
-	case kubeKinds[path] != nil:
+	case k.has(path):
 		resources := list{}
 		for _, kind := range kubeKinds[path] {
 			resources = append(resources, obj{"name": kind.plural, "singularName": strings.ToLower(kind.kind), "kind": kind.kind, "namespaced": kind.namespaced, "verbs": list{"get", "list"}})
@@ -396,6 +440,10 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(path, "/exec"):
 		k.runs(w, r, strings.TrimSuffix(path, "/exec"))
 	default:
+		if group, _, _, _, _ := kubePath(path); !k.has(group) {
+			kubeStatus(w, KubeNo{404, "NotFound", "the server could not find the requested resource"})
+			return
+		}
 		k.serve(w, r, path, q, raw)
 	}
 }
@@ -429,6 +477,9 @@ func (k *Kube) note(r *http.Request, raw []byte) {
 	review := strings.HasPrefix(r.URL.Path, "/apis/auth") && strings.Contains(r.URL.Path, "/self")
 	k.mu.Lock()
 	defer k.mu.Unlock()
+	if k.noting != nil {
+		k.noting(call)
+	}
 	_, namespace, _ := strings.Cut(r.URL.Path, "/namespaces/")
 	namespace, _, _ = strings.Cut(namespace, "/")
 	k.calls = append(k.calls, kubeCall{review || r.Method == http.MethodGet && !strings.HasSuffix(r.URL.Path, "/exec"), encode(call), namespace})
@@ -728,8 +779,8 @@ func (k *Kube) runs(w http.ResponseWriter, r *http.Request, pod string) {
 			}
 		}
 	}
-	if run.Stdout != "" {
-		send(1, run.Stdout)
+	for part := range slices.Chunk([]byte(run.Stdout), 1<<20) {
+		send(1, string(part))
 	}
 	if run.Stderr != "" {
 		send(2, run.Stderr)
