@@ -306,7 +306,7 @@ func TestWithdraw(t *testing.T) {
 func TestAgain(t *testing.T) {
 	k, e := quiet(t)
 	w := &warm{job: ready(t, k, e)}
-	w.run2(func() {
+	during(w, func() {
 		apitest.Exec(t, k, `UPDATE migration_jobs SET cutover_requested_at = now() WHERE id = 'j'`)
 		_, cut, err := w.again("Pass", func() (int64, error) { return 0, errors.New("x") })
 		if !cut || err != nil {
@@ -319,7 +319,8 @@ func TestAgain(t *testing.T) {
 	})
 }
 
-func (w *warm) run2(do func()) { w.job.run(func(*job) error { do(); return nil }) }
+// during does something while the job runs.
+func during(w *warm, do func()) { w.job.run(func(*job) error { do(); return nil }) }
 
 // fakeSource is a source that only knows its power.
 type fakeSource struct {
@@ -349,21 +350,22 @@ func (f *fakeSource) deaf(error) bool    { return f.silent }
 func TestPowerOff(t *testing.T) {
 	k, e := quiet(t)
 	w := &warm{job: ready(t, k, e)}
-	w.run2(func() {
-		for name, c := range map[string]struct {
+	during(w, func() {
+		for _, c := range []struct {
+			name   string
 			source fakeSource
 			halts  int
 		}{
-			"asked": {fakeSource{}, 0},
-			"deaf":  {fakeSource{refuse: errors.New("no tools"), silent: true}, 1},
-			"forced": {fakeSource{refuse: errors.New("busy"), after: func() {
+			{"asked", fakeSource{}, 0},
+			{"deaf", fakeSource{refuse: errors.New("no tools"), silent: true}, 1},
+			{"forced", fakeSource{refuse: errors.New("busy"), after: func() {
 				apitest.Exec(t, k, `UPDATE migration_jobs SET force_poweroff_requested_at = now() WHERE id = 'j'`)
 			}}, 1},
 		} {
 			f := &c.source
 			f.power, w.src = true, f
 			if err := w.powerOff("x", "cutover"); err != nil || f.power || f.halts != c.halts {
-				t.Errorf("%s: %v, power %t, %d by force", name, err, f.power, f.halts)
+				t.Errorf("%s: %v, power %t, %d by force", c.name, err, f.power, f.halts)
 			}
 		}
 		f := &fakeSource{power: true, refuse: errors.New("busy"), after: func() { apitest.Exec(t, k, `UPDATE migration_jobs SET status = 'cancelled' WHERE id = 'j'`) }}
@@ -400,7 +402,7 @@ func TestStartedTargetStays(t *testing.T) {
 	k, e := quiet(t)
 	j := ready(t, k, e)
 	w := &warm{job: j, started: true}
-	w.run2(func() {
+	during(w, func() {
 		w.made, w.vmid = true, 500
 		w.removeMachine(true)
 	})
