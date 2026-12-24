@@ -1,9 +1,11 @@
 // Package keyring loads the data keys of the install from encryption_keys,
 // keeps them fresh, and tells the other processes which keys this one holds.
 //
-// Node still promotes, rotates, rewraps, retires and recovers keys. It waits
-// for every live process before it uses a new key, so Run must be running
-// wherever Go reads or writes secrets.
+// An administrator starts a rotation, a recovery or a change of the
+// key-encrypting key here, and Node does the rest in the background: it
+// promotes, rewraps and retires keys. It waits for every live process before
+// it uses a new key, so Run must be running wherever Go reads or writes
+// secrets.
 //
 // Ported from legacy/frontend/src/lib/crypto/keyring.
 package keyring

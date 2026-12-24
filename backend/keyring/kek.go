@@ -129,8 +129,12 @@ type record struct {
 	Previous json.RawMessage `json:"previous"`
 }
 
+func recordKey(appSecret string) ([]byte, error) {
+	return hkdf.Key(sha256.New, []byte(appSecret), nil, "proxcenter/kek-settings/v1", 32)
+}
+
 func openRecord(appSecret, sealed string) (*record, error) {
-	key, err := hkdf.Key(sha256.New, []byte(appSecret), nil, "proxcenter/kek-settings/v1", 32)
+	key, err := recordKey(appSecret)
 	if err != nil {
 		return nil, err
 	}
@@ -149,19 +153,16 @@ func openRecord(appSecret, sealed string) (*record, error) {
 // card changed. Otherwise it keeps them: a key file may be gone after the
 // start, and a remote provider holds its login.
 func (k *Keys) loadProviders(ctx context.Context) error {
-	var sealed string
-	err := k.db.QueryRow(ctx, `SELECT sealed FROM encryption_kek_settings WHERE id = 'kek'`).Scan(&sealed)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("read the key-encrypting key settings: %w", err)
+	sealed, err := readSealed(ctx, k.db)
+	if err != nil {
+		return err
 	}
 	if k.kek != nil && k.sealed == sealed {
 		return nil
 	}
-	card := &record{}
-	if err == nil {
-		if card, err = openRecord(k.appSecret, sealed); err != nil {
-			return errors.New("the key-encrypting key set from the settings cannot be read with this APP_SECRET")
-		}
+	card, err := k.openCard(sealed)
+	if err != nil {
+		return err
 	}
 	kek, err := resolve(k.env, card)
 	if err != nil {
@@ -171,19 +172,60 @@ func (k *Keys) loadProviders(ctx context.Context) error {
 	return nil
 }
 
-func resolve(env settings, card *record) (*providers, error) {
-	// A key service set from the card uses its own settings only.
-	fromCard := func(m map[string]string) settings {
-		return func(name string) string {
-			if v, ok := m[name]; ok || name != "APP_SECRET" {
-				return v
-			}
-			return env(name)
-		}
+// readSealed returns the stored settings, or "" when the card set none.
+func readSealed(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (string, error) {
+	var sealed string
+	err := db.QueryRow(ctx, `SELECT sealed FROM encryption_kek_settings WHERE id = 'kek'`).Scan(&sealed)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("read the key-encrypting key settings: %w", err)
 	}
+	return sealed, nil
+}
+
+func (k *Keys) openCard(sealed string) (*record, error) {
+	if sealed == "" {
+		return &record{}, nil
+	}
+	card, err := openRecord(k.appSecret, sealed)
+	if err != nil {
+		return nil, errors.New("the key-encrypting key set from the settings cannot be read with this APP_SECRET")
+	}
+	return card, nil
+}
+
+// fromCard reads the settings of a key service set from the card. It uses its
+// own settings only, and APP_SECRET.
+func fromCard(env settings, m map[string]string) settings {
+	return func(name string) string {
+		if v, ok := m[name]; ok || name != "APP_SECRET" {
+			return v
+		}
+		return env(name)
+	}
+}
+
+// previous returns the settings of the key-encrypting key that a change left,
+// or nil when there is none.
+func (r *record) previous(env settings) (settings, error) {
+	switch previous := string(r.Previous); previous {
+	case "", "null", `""`:
+		return nil, nil
+	case `"base"`:
+		return env, nil
+	}
+	var m map[string]string
+	if json.Unmarshal(r.Previous, &m) != nil {
+		return nil, errors.New("the previous key-encrypting key settings are not readable")
+	}
+	return fromCard(env, m), nil
+}
+
+func resolve(env settings, card *record) (*providers, error) {
 	first := env
 	if card.Current != nil {
-		first = fromCard(card.Current)
+		first = fromCard(env, card.Current)
 	}
 	from := []settings{first}
 	if kind := env.trimmed("PROXCENTER_KEK_PREVIOUS_PROVIDER"); kind != "" {
@@ -197,16 +239,10 @@ func resolve(env settings, card *record) (*providers, error) {
 			return env(name)
 		})
 	}
-	switch previous := string(card.Previous); previous {
-	case "", "null", `""`:
-	case `"base"`:
-		from = append(from, env)
-	default:
-		var m map[string]string
-		if json.Unmarshal(card.Previous, &m) != nil {
-			return nil, errors.New("the previous key-encrypting key settings are not readable")
-		}
-		from = append(from, fromCard(m))
+	if previous, err := card.previous(env); err != nil {
+		return nil, err
+	} else if previous != nil {
+		from = append(from, previous)
 	}
 	p := &providers{}
 	for _, s := range from {
