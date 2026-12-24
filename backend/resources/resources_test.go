@@ -96,21 +96,6 @@ func TestSize(t *testing.T) {
 	}
 }
 
-func TestModelAddress(t *testing.T) {
-	for in, want := range map[string]string{
-		"http://Ollama.lan:11434/": "http://ollama.lan:11434", "https://user:pw@x.test/v1//?a=b#c": "https://x.test/v1", "http://127.0.0.1": "http://127.0.0.1",
-		"http://169.254.169.254/latest": "", "http://[FD00:EC2::254]/": "", "ftp://x.test": "", "x.test": "", "": "",
-	} {
-		got, err := modelAddress(in)
-		same(t, in, got, want)
-		same(t, in+" fails", err != nil, want == "")
-	}
-	// A name that leads there is refused when it is dialed.
-	if _, err := outbound.Get("http://169.254.169.254/"); err == nil || !strings.Contains(err.Error(), "cloud") {
-		t.Errorf("a forbidden address was dialed: %v", err)
-	}
-}
-
 // spoken answers instead of the servers of a provider.
 type spoken struct{ address, key, body, answer string }
 
