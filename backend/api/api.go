@@ -166,7 +166,8 @@ func (k *Kit) handler(route Route) http.Handler {
 	if route.Public != "" {
 		h = attach(logged(do))
 	} else {
-		signed := k.Sessions.HasCookie(logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A 401 leaves no row, so the check for a cookie can be inside.
+		signed := k.Sessions.HasCookie(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			u, err := k.Sessions.User(r)
 			if err != nil {
 				(&Call{Kit: k, W: w, R: r}).fail(err)
@@ -177,16 +178,18 @@ func (k *Kit) handler(route Route) http.Handler {
 				Kind: principal.Session, Tenant: u.Tenant, UserID: u.ID, Email: u.Email, SessionID: u.Session,
 				Connections: principal.Connections{All: true},
 			})))
-		})))
+		}))
 		if route.Token != "" {
 			token := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				p, _ := principal.From(r.Context())
 				audit.SetActor(r.Context(), audit.Actor{TokenID: p.TokenID, Tenant: p.Tenant})
-				logged(do).ServeHTTP(w, r)
+				do.ServeHTTP(w, r)
 			})
+			// The guard writes a row for each change by a token. It is inside, so
+			// that a refused change does not get a second one.
 			signed = k.Tokens.Guard(route.Token, token, signed)
 		}
-		h = attach(signed)
+		h = attach(logged(signed))
 	}
 	if !route.NoKeys {
 		h = k.Keys.Require(h)
