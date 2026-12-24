@@ -135,11 +135,12 @@ func (j job) label() string {
 }
 
 func listShared(c *api.Call) error {
-	found, err := sharedJobs(c, `WHERE listed ORDER BY updated_at DESC LIMIT 100`)
+	found, err := sharedJobs(c, `WHERE listed ORDER BY updated_at DESC`)
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, map[string][]job{"data": found})
+	// Not in the query, where jobs the caller may not see would take the room.
+	return c.JSON(http.StatusOK, map[string][]job{"data": found[:min(100, len(found))]})
 }
 
 func readShared(c *api.Call) error {
