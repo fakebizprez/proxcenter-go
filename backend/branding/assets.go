@@ -218,7 +218,12 @@ func serve(kind, dir string, types map[string]string) func(*api.Call) error {
 	}
 }
 
+// picture answers with a stored picture. A drawing can hold scripts, so it gets
+// a policy that runs and loads nothing, also when its address is opened.
 func picture(c *api.Call, kind string, data []byte) error {
+	if kind != "image/png" && kind != "image/jpeg" && kind != "image/webp" && kind != "image/gif" {
+		c.W.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+	}
 	c.W.Header().Set("Content-Type", kind)
 	_, _ = c.W.Write(data) // the reader may have left
 	return nil
