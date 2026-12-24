@@ -23,6 +23,7 @@ var (
 	mixed       = regexp.MustCompile(`[0-9A-Z_-]`)
 	prefixed    = regexp.MustCompile(`^((?:assign|role|sda)_)[A-Za-z0-9_-]{12}$`)
 	generated   = regexp.MustCompile(`[0-9A-Z]`)
+	spreadRole  = regexp.MustCompile(`^(tenant_role_.+_)[A-Za-z0-9_-]{6}$`)
 	longID      = regexp.MustCompile(`^[A-Za-z0-9_-]{32}$`)
 	argon2      = regexp.MustCompile(`^(\$argon2id\$v=\d+\$m=\d+,t=\d+,p=\d+)\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$`)
 	csrf        = regexp.MustCompile(`^[0-9a-f]{64}(\||%7C)[0-9a-f]{64}$`)
@@ -130,6 +131,8 @@ func (m *masker) text(s string, number bool) any {
 		return id("nanoid")
 	case prefixed.MatchString(s) && generated.MatchString(s) && s != "role_k8s_operator":
 		return prefixed.FindStringSubmatch(s)[1] + id("nanoid 12")
+	case spreadRole.MatchString(s):
+		return m.known(spreadRole.FindStringSubmatch(s)[1], number) + id("nanoid 6")
 	case longID.MatchString(s) && mixed.MatchString(s) && !hexadecimal.MatchString(s):
 		return id("nanoid 32")
 	case argon2.MatchString(s):

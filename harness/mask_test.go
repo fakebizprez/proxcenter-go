@@ -46,6 +46,8 @@ func TestMask(t *testing.T) {
 		"id as a key":               {`{` + a + `:1}`, `{` + b + `:1}`, true},
 		"role ids":                  {`"role_Ab3dEf-hIj_l"`, `"role_zz3dEf-hIj_x"`, true},
 		"kinds of ids":              {`"role_Ab3dEf-hIj_l"`, `"assign_Ab3dEf-hIj_l"`, false},
+		"spread roles":              {`"tenant_role_acme_mia_ab_1Xy"`, `"tenant_role_acme_mia_zz-1Xy"`, true},
+		"spread roles of others":    {`"tenant_role_acme_mia_ab_1Xy"`, `"tenant_role_acme_tom_zz-1Xy"`, false},
 		"built-in roles":            {`"role_tenant_admin"`, `"role_k8s_operator"`, false},
 		"built-in role against id":  {`"role_k8s_operator"`, `"role_Ab3dEf-hIj_l"`, false},
 		"key order":                 {`{"a":1,"b":2}`, `{"b":2,"a":1}`, true},

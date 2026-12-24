@@ -505,6 +505,9 @@ func (s *Side) send(t testing.TB, step Step) obj {
 					continue
 				}
 			}
+			if n, err := strconv.Atoi(value); name == "Ratelimit-Reset" && err == nil && n >= 0 && n <= 60 {
+				value = "<seconds to the next minute>"
+			}
 			headers[name] = value
 		}
 	}
