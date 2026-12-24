@@ -22,11 +22,16 @@ import (
 // scopeTenant returns the tenant whose choices a request is about: the caller's,
 // or that of the virtual datacenter a provider administrator deploys into.
 func scopeTenant(c *api.Call, connection string) (string, tenant.Infra, error) {
-	target := c.R.URL.Query().Get("targetVdcId")
-	if target == "" {
-		infra, err := c.Tenants.CallerInfra(c.Context(), c.TenantCaller(), tenant.Chosen(c.R))
-		return c.Caller.Tenant, infra, err
+	if target := c.R.URL.Query().Get("targetVdcId"); target != "" {
+		return TargetTenant(c, target, connection)
 	}
+	infra, err := c.Tenants.CallerInfra(c.Context(), c.TenantCaller(), tenant.Chosen(c.R))
+	return c.Caller.Tenant, infra, err
+}
+
+// TargetTenant returns the tenant of the virtual datacenter that an
+// administrator of the provider deploys into, and refuses anyone else.
+func TargetTenant(c *api.Call, target, connection string) (string, tenant.Infra, error) {
 	fail := func(status int, message string) (string, tenant.Infra, error) {
 		return "", tenant.Infra{}, api.Refuse(status, message)
 	}

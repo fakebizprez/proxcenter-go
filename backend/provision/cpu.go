@@ -66,7 +66,8 @@ func CPUsOf(c *api.Call, conn proxmox.Connection, node string, p quota.CPU) CPUs
 	return out
 }
 
-func (p CPUs) allows(model string) bool { return !p.limited || slices.Contains(p.models, model) }
+// Allows reports whether a machine may have a model.
+func (p CPUs) Allows(model string) bool { return !p.limited || slices.Contains(p.models, model) }
 
 // Standard returns the model for a machine that names none, "" when Proxmox may
 // choose.
@@ -119,14 +120,14 @@ func (p CPUs) Check(body loose.Object, now string) error {
 	gone := slices.Concat(listed(body["delete"]), listed(body["revert"]))
 	if cpu := text(body["cpu"]); cpu != "" {
 		model, plain := CPUModel(cpu)
-		if model != "" && model != now && !p.allows(model) {
+		if model != "" && model != now && !p.Allows(model) {
 			return no(`CPU model "` + model + `" is not allowed by the vDC compute policy. Allowed models: ` + names + ".")
 		}
 		if !p.advanced && !plain {
 			return no("CPU flags and advanced CPU options are disabled by the vDC compute policy.")
 		}
 	}
-	if slices.Contains(gone, "cpu") && now != usualCPU && !p.allows(usualCPU) {
+	if slices.Contains(gone, "cpu") && now != usualCPU && !p.Allows(usualCPU) {
 		return no(`Resetting the CPU model to "` + usualCPU + `" is not allowed by the vDC compute policy. Allowed models: ` + names + ".")
 	}
 	if p.advanced {

@@ -132,9 +132,9 @@ func checkVolumes(c *api.Call, conn proxmox.Connection, kind, vmid string, body 
 	return nil
 }
 
-// checkUserData refuses a cicustom line that reads from a storage on which the
+// CheckUserData refuses a cicustom line that reads from a storage on which the
 // caller may not see the content.
-func checkUserData(c *api.Call, connection string, v any) error {
+func CheckUserData(c *api.Call, connection string, v any) error {
 	storages, ok := userDataStorages(v)
 	if !ok {
 		return api.Refuse(http.StatusBadRequest, "cicustom: expected user=, network=, meta= or vendor= followed by storage:snippets/file")

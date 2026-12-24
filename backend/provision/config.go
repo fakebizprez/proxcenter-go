@@ -169,7 +169,7 @@ func change(c *api.Call) error {
 		return err
 	}
 	if e.body.Has("cicustom") {
-		if err := checkUserData(c, g.conn.ID, body["cicustom"]); err != nil {
+		if err := CheckUserData(c, g.conn.ID, body["cicustom"]); err != nil {
 			return err
 		}
 	}
@@ -193,7 +193,7 @@ func change(c *api.Call) error {
 		hold.Settle(c.Kit, g.conn, g.node, "", err)
 	}
 	if err != nil {
-		if !running && !lost(err) {
+		if !running && !Lost(err) {
 			undo()
 		}
 		if e.tags != nil && checksum.MatchString(err.Error()) {
@@ -393,7 +393,7 @@ func (e *edit) allowed(c *api.Call) error {
 		}
 	}
 	if !ours {
-		more, err := cardRights(e.body, e.now, e.runs)
+		more, err := CardRights(e.body, e.now, e.runs)
 		if err != nil {
 			return err
 		}

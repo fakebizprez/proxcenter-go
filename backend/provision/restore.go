@@ -67,7 +67,7 @@ func restore(c *api.Call) error {
 		return err
 	}
 	if r.mine != nil {
-		if err := checkNode(c, r.conn, node); err != nil {
+		if err := CheckNode(c, r.conn, node); err != nil {
 			return err
 		}
 	}

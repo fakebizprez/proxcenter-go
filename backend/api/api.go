@@ -267,7 +267,12 @@ type Refusal struct {
 	Body   any
 }
 
-func (r *Refusal) Error() string { return fmt.Sprintf("refused with status %d", r.Status) }
+func (r *Refusal) Error() string {
+	if e, ok := r.Body.(web.Error); ok {
+		return e.Error
+	}
+	return fmt.Sprintf("refused with status %d", r.Status)
+}
 
 // Refuse returns an answer with an error message.
 func Refuse(status int, message string) error { return &Refusal{status, web.Error{Error: message}} }

@@ -162,9 +162,9 @@ func checkTarget(mine *tenant.Cluster, storage, message string) error {
 	return forbidden(message)
 }
 
-// checkNode refuses a node that cannot take a guest now. A tenant does not
+// CheckNode refuses a node that cannot take a guest now. A tenant does not
 // choose the node, so the answer names none.
-func checkNode(c *api.Call, conn proxmox.Connection, node string) error {
+func CheckNode(c *api.Call, conn proxmox.Connection, node string) error {
 	rows, err := proxmox.Get[[]struct{ Node, Status, HAState string }](c.Context(), c.Proxmox, conn, "/cluster/resources?type=node")
 	if err != nil {
 		c.Log.Warn("cannot read the nodes of a cluster", "connection", conn.ID, "error", err)
@@ -276,9 +276,9 @@ func taskOf(raw json.RawMessage) string {
 	return id
 }
 
-// lost reports whether Proxmox may have done something although it gave no
+// Lost reports whether Proxmox may have done something although it gave no
 // answer.
-func lost(err error) bool {
+func Lost(err error) bool {
 	var e *proxmox.ConnError
 	return errors.As(err, &e) && e.Sent
 }

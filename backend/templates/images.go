@@ -182,7 +182,7 @@ func addImage(c *api.Call) error {
 		m.Connection, m.Node, m.Copies = nil, nil, json.RawMessage("[]")
 	} else {
 		m.InsecureTLS = false
-		if err := checkVolume(c, m, nil, false); err != nil {
+		if _, err := checkVolume(c, m, nil, false); err != nil {
 			return err
 		}
 		if err := checkCopies(c, m); err != nil {
@@ -282,7 +282,7 @@ func changeImage(c *api.Call) error {
 	// Another name must not need the cluster to answer. The source was checked
 	// when it was set, and is again for each deployment.
 	case touched("sourceType", "volumeId", "sourceConnectionId", "sourceNode", "format", "extraLocations"):
-		if err := checkVolume(c, m, nil, false); err != nil {
+		if _, err := checkVolume(c, m, nil, false); err != nil {
 			return err
 		}
 		if err := checkCopies(c, m); err != nil {

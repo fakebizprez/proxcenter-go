@@ -123,10 +123,10 @@ func changesCard(body loose.Object) bool {
 	return slices.ContainsFunc(pveform.Keys(body), isCard) || revertsCard(body) || slices.ContainsFunc(listed(body["delete"]), isCard)
 }
 
-// cardRights returns the rights that a tenant needs besides the usual ones to
+// CardRights returns the rights that a tenant needs besides the usual ones to
 // change the address or the VLANs of a network card. now is the configuration
 // to change, and running the one the guest runs with, for a revert.
-func cardRights(body loose.Object, now, running map[string]any) (rights []string, err error) {
+func CardRights(body loose.Object, now, running map[string]any) (rights []string, err error) {
 	compare := func(key string, next any) error {
 		before, err := cardOptions(text(now[key]))
 		if err != nil {

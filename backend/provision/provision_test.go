@@ -310,13 +310,13 @@ func TestCardRights(t *testing.T) {
 		"virtio,bridge=a,tag=5,trunks=1-3":                      "vm.config.nic.mac",
 		"e1000=BC:24:11:00:00:02,bridge=a":                      "vm.config.nic.mac vm.config.nic.vlan",
 	} {
-		got, err := cardRights(loose.Object{"net0": line}, now, nil)
+		got, err := CardRights(loose.Object{"net0": line}, now, nil)
 		if err != nil || strings.Join(got, " ") != want {
 			t.Errorf("%s: %v %v", line, got, err)
 		}
 	}
 	for _, line := range []string{"virtio,tag=0", "virtio,tag=4095", "virtio,tag=x", "virtio,trunks=5-4", "virtio=BC:24:11:00:00:01,macaddr=BC:24:11:00:00:02", "virtio,bridge=a,bridge=b"} {
-		if _, err := cardRights(loose.Object{"net0": line}, now, nil); err == nil {
+		if _, err := CardRights(loose.Object{"net0": line}, now, nil); err == nil {
 			t.Errorf("%s is accepted", line)
 		}
 	}

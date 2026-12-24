@@ -12,6 +12,14 @@
 //   - A blueprint or an image is stored together with its grants. Node keeps the
 //     first when the second fails.
 //   - Lookups that fail refuse. Node shows a shorter list.
+//   - A deployment needs vm.create on the guest it makes, and vm.start when it
+//     starts it. Saving a blueprint with it needs vm.create over the whole tenant.
+//   - An image on a storage counts against a limit with its own size when the disk
+//     asked for is smaller, because the disk starts as a copy of it.
+//   - What a deployment reserves counts until its disk has grown, and an address
+//     stays with a guest that was made or may have been.
+//   - An ISO deployment without a storage for the ISO leaves no record. Node leaves
+//     one that stays pending.
 package templates
 
 import (
@@ -68,6 +76,7 @@ func Register(k *api.Kit) {
 	k.Path(path+"/check-image", map[string]api.Route{"GET": {Do: checkImage}})
 	k.Path(path+"/hardware-hints", map[string]api.Route{"GET": {Do: hardwareHints}})
 	k.Path(path+"/network-options", map[string]api.Route{"GET": {Do: networkOptions}})
+	k.Path(path+"/deploy", map[string]api.Route{"POST": {Do: deploy, Token: "template-deploy", Audit: &audit.Route{Category: "templates", ResourceType: "template", Action: "create"}}})
 	k.Path(path+"/deployments", map[string]api.Route{"GET": {Do: listDeployments}})
 	k.Path(path+"/deployments/{id}", map[string]api.Route{
 		"GET":    {Do: readDeployment, Token: "template-deployment-get"},

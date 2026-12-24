@@ -72,7 +72,7 @@ func create(c *api.Call) error {
 		return err
 	}
 	if c.Caller.Tenant != authz.DefaultTenant {
-		rights, err := cardRights(body, nil, nil)
+		rights, err := CardRights(body, nil, nil)
 		if err != nil {
 			return err
 		}
@@ -111,7 +111,7 @@ func create(c *api.Call) error {
 		return err
 	}
 	if kind == "qemu" && body.Has("cicustom") {
-		if err := checkUserData(c, id, body["cicustom"]); err != nil {
+		if err := CheckUserData(c, id, body["cicustom"]); err != nil {
 			return err
 		}
 	}
@@ -133,7 +133,7 @@ func create(c *api.Call) error {
 	raw, err := post(c, conn, nodePath(node, "/"+kind), map[string]any(body))
 	hold.Settle(c.Kit, conn, node, taskOf(raw), err)
 	if err != nil {
-		if !lost(err) {
+		if !Lost(err) {
 			giveBack(c, leases)
 		}
 		return err
@@ -212,7 +212,7 @@ func (g guest) forDatacenter(c *api.Call, body loose.Object, more *growth, hold 
 			return err
 		}
 	}
-	if err := checkNode(c, g.conn, g.node); err != nil {
+	if err := CheckNode(c, g.conn, g.node); err != nil {
 		return err
 	}
 	if err := keepFirewall(body, nil, nil); err != nil {

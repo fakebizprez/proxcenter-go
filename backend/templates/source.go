@@ -67,7 +67,7 @@ func checkCopies(c *api.Call, m image) error {
 		}
 		seen = append(seen, l.Connection)
 		one, _ := m.on(l.Connection)
-		if err := checkVolume(c, one, nil, false); err != nil {
+		if _, err := checkVolume(c, one, nil, false); err != nil {
 			return err
 		}
 	}
@@ -79,89 +79,91 @@ var volumeForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}:[A-Za-z0-9
 var noAccess = api.Refuse(http.StatusForbidden, "Source volume not accessible.")
 
 // checkVolume checks that the caller may use the volume behind an image, and
-// that it is there. target is the place of a deployment, or nil. published
-// means the provider gave this very image to the tenant, so it may be outside
-// its vDCs.
-func checkVolume(c *api.Call, m image, target *location, published bool) error {
+// that it is there, and returns its size. target is the place of a deployment,
+// or nil. published means the provider gave this very image to the tenant, so it
+// may be outside its vDCs.
+func checkVolume(c *api.Call, m image, target *location, published bool) (mib float64, err error) {
 	if m.Connection == nil || *m.Connection == "" || m.Node == nil || *m.Node == "" {
-		return api.Refuse(http.StatusConflict, "Edit this image and select its source cluster and node before using it.")
+		return 0, api.Refuse(http.StatusConflict, "Edit this image and select its source cluster and node before using it.")
 	}
 	connection, node := *m.Connection, *m.Node
 	if m.Volume == nil || !volumeForm.MatchString(*m.Volume) {
-		return api.Refuse(http.StatusBadRequest, "Invalid source volume ID.")
+		return 0, api.Refuse(http.StatusBadRequest, "Invalid source volume ID.")
 	}
 	storage, name, _ := strings.Cut(*m.Volume, ":")
 	for _, part := range strings.Split(name, "/") {
 		if part == "" || part == "." || part == ".." {
-			return api.Refuse(http.StatusBadRequest, "Invalid source volume ID.")
+			return 0, api.Refuse(http.StatusBadRequest, "Invalid source volume ID.")
 		}
 	}
 	if target != nil && target.Connection != connection {
-		return api.Refuse(http.StatusBadRequest, "This image belongs to another cluster. Select its source cluster for deployment.")
+		return 0, api.Refuse(http.StatusBadRequest, "This image belongs to another cluster. Select its source cluster for deployment.")
 	}
 	infra, err := c.Infra()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	scope, limited := infra.Mask()
 	if !published && (infra.Kind == tenant.MSP && !infra.Owned.Has(connection) ||
 		limited && !(scope.Has(connection) && scope.On(connection).Nodes.Has(node) && scope.On(connection).Storages.Has(storage))) {
-		return noAccess
+		return 0, noAccess
 	}
 	conn, err := c.PVE(connection)
 	if errors.Is(err, proxmox.ErrNotFound) {
-		return api.Refuse(http.StatusNotFound, "Source cluster not found.")
+		return 0, api.Refuse(http.StatusNotFound, "Source cluster not found.")
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if target != nil && target.Node != node {
 		config, err := proxmox.Get[loose.Object](c.Context(), c.Proxmox, conn, "/storage/"+proxmox.Escape(storage))
 		if err != nil {
-			return err
+			return 0, err
 		}
 		nodes := config.String("nodes")
 		if !sharedStorage(config) || nodes != "" && !slices.Contains(strings.Split(nodes, ","), target.Node) {
-			return api.Refuse(http.StatusBadRequest, "This image is not reachable from the target node. Deploy it on its source node.")
+			return 0, api.Refuse(http.StatusBadRequest, "This image is not reachable from the target node. Deploy it on its source node.")
 		}
 		node = target.Node
 	}
 	raw, err := c.Proxmox.PVE(c.Context(), conn, proxmox.Request{Path: "/nodes/" + proxmox.Escape(node) + "/storage/" + proxmox.Escape(storage) + "/content", Timeout: 30 * time.Second})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var content []loose.Object
 	_ = json.Unmarshal(raw, &content) // an answer of another form holds no volume
 	i := slices.IndexFunc(content, func(v loose.Object) bool { return v["volid"] == *m.Volume })
 	if i < 0 {
-		return noAccess
+		return 0, noAccess
 	}
+	bytes, _ := loose.Numeric(content[i]["size"])
+	mib = bytes / (1 << 20)
 	kind := content[i].String("content")
 	if m.Format == "iso" && kind != "iso" || m.Format != "iso" && kind != "images" && kind != "import" {
-		return api.Refuse(http.StatusBadRequest, "Source volume does not match the image format.")
+		return 0, api.Refuse(http.StatusBadRequest, "Source volume does not match the image format.")
 	}
 	if published {
-		return nil
+		return mib, nil
 	}
 	if limited && scope.On(connection).LibraryOnly(storage) && kind != "iso" {
-		return api.Refuse(http.StatusForbidden, "An ISO library cannot be used as a source of VM disks.")
+		return 0, api.Refuse(http.StatusForbidden, "An ISO library cannot be used as a source of VM disks.")
 	}
 	if kind == "images" {
-		return checkDisk(c, conn, connection, content[i]["vmid"], scope, limited)
+		return mib, checkDisk(c, conn, connection, content[i]["vmid"], scope, limited)
 	}
 	if !limited {
-		return nil
+		return mib, nil
 	}
 	mine, all, err := c.Tenants.Slugs(c.Context(), c.Caller.Tenant)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	on := scope.On(connection)
 	owner, uploaded := tenant.FileOwner(*m.Volume, all)
 	if owner != "" && owner == mine || !uploaded && (kind == "iso" && on.Libraries.Has(storage) || on.Writable.Has(storage)) {
-		return nil
+		return mib, nil
 	}
-	return noAccess
+	return 0, noAccess
 }
 
 // checkDisk checks that the caller may clone the guest a disk belongs to.
