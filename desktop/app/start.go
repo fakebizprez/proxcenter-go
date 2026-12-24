@@ -128,11 +128,16 @@ func (a *App) askSignIn() {
 		ui.Show(a.needCode, func() {
 			ui.Field("Code", func() { ui.TextInput(a.code).OnSubmit(a.signIn).Focus() }).Description("From your authenticator app.")
 		})
-	}, func() {
-		ui.Text("This server only lets you in through your identity provider. The app cannot do that yet.").Style(warning)
+	})
+	ui.Show(func() bool { return a.options.Get().SSO }, func() {
+		ui.Button(func() string { return "Sign in with " + a.options.Get().SSOName }).Disabled(a.busy).OnClick(a.signInWith)
 	})
 	a.said()
-	a.ask("Sign in", a.signIn, a.other)
+	if a.options.Peek().Local {
+		a.ask("Sign in", a.signIn, a.other)
+	} else {
+		ui.Row().Style(buttons).Children(a.other)
+	}
 }
 
 func (a *App) askEnroll() {

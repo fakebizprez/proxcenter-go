@@ -109,6 +109,8 @@ type Error struct {
 	Code    string
 	Message string
 	Body    json.RawMessage // the whole answer
+	// Location is where the server sends a browser instead.
+	Location string
 }
 
 func (e *Error) Error() string {
@@ -158,7 +160,7 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 		return res, nil
 	}
 	defer func() { _ = res.Body.Close() }()
-	e := &Error{Status: res.StatusCode}
+	e := &Error{Status: res.StatusCode, Location: res.Header.Get("Location")}
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	e.Body = raw
 	var said struct {

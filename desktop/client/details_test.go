@@ -147,6 +147,59 @@ func TestRoles(t *testing.T) {
 	}
 }
 
+func TestFirewall(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx, w := t.Context(), Wall{Cluster: id}
+	if o, err := c.WallOptions(ctx, w); err != nil || o.On != "1" || o.In != "" {
+		t.Errorf("options %+v %v", o, err)
+	}
+	if g, err := c.Groups(ctx, id); err != nil || strings.Join(g, ",") != "webservers" {
+		t.Errorf("groups %v %v", g, err)
+	}
+	rules, err := c.Rules(ctx, w)
+	if err != nil || len(rules) != 2 || rules[0].Ports != "22" || rules[0].On != "1" || rules[1].On != "0" || rules[1].Macro != "HTTP" {
+		t.Fatalf("rules %+v %v", rules, err)
+	}
+	pve.Calls()
+	guest := Wall{Cluster: id, Guest: &Ref{id, "qemu", "pve1", 100}}
+	for _, err := range []error{c.ChangeRule(ctx, w, rules[0], map[string]any{"dport": "2222"}), c.MoveRule(ctx, w, rules[0], 1), c.DeleteRule(ctx, w, rules[1]),
+		c.AddRule(ctx, w, 0, Rule{Type: "in", Action: "DROP", On: "1", Source: "192.0.2.1"}, "abc"), c.SetWall(ctx, w, map[string]any{"policy_in": "DROP"}), c.SetWall(ctx, guest, map[string]any{"enable": 1})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"digest":["abc"],"dport":["2222"]`, `"moveto":["2"]`, `"method":"DELETE","path":"/api2/json/cluster/firewall/rules/1","query":{"digest":["abc"]}`, `"source":["192.0.2.1"]`, `"policy_in":["DROP"]`, `/qemu/100/firewall/options`, `firewall=1`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	// Nothing happens to a list that is not the one the user saw.
+	old := rules[1]
+	old.Digest = "older"
+	if err := c.DeleteRule(ctx, w, old); err == nil || !strings.Contains(err.Error(), "changed in Proxmox") {
+		t.Errorf("a rule of an older list: %v", err)
+	}
+	other := rules[1]
+	other.Action = "ACCEPT"
+	if err := c.DeleteRule(ctx, w, other); err == nil || !strings.Contains(err.Error(), "is not the one") {
+		t.Errorf("another rule at the same place: %v", err)
+	}
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, `"DELETE"`) {
+		t.Errorf("a rule was deleted: %s", calls)
+	}
+}
+
+func TestChanges(t *testing.T) {
+	r := Rule{Type: "in", Action: "ACCEPT", On: "1", Ports: "22", Proto: "tcp"}
+	if got := r.Changes(map[string]any{"type": "in", "action": "ACCEPT", "dport": "22", "comment": ""}); len(got) > 0 {
+		t.Errorf("without a change: %v", got)
+	}
+	if got := r.Changes(map[string]any{"type": "in", "action": "DROP", "dport": "22"}); len(got) != 2 || got["type"] != "in" || got["action"] != "DROP" {
+		t.Errorf("another action: %v", got)
+	}
+}
+
 func TestJobs(t *testing.T) {
 	c, pve, id := signedIn(t)
 	ctx := t.Context()

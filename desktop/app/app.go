@@ -53,6 +53,10 @@ type Host struct {
 	// OpenScreen shows the screen of a guest in its own window. connect opens a
 	// connection that speaks VNC, with its password.
 	OpenScreen func(title string, connect func(context.Context) (io.ReadWriteCloser, string, error)) error
+	// OpenSignIn shows the page of an identity provider in its own window. It
+	// ends with the first address that arrived accepts, which the window does not
+	// open itself, or with "" when the user closes the window.
+	OpenSignIn func(address string, arrived func(string) bool, done func(string)) error
 	// CloseWindows closes all of these, as the user signs out.
 	CloseWindows func()
 	// Go starts background work.
@@ -241,6 +245,33 @@ func (a *App) signIn() {
 		user, err = c.SignIn(ctx, email, password, code)
 		return err
 	}, func() { a.enter(*user) })
+}
+
+// signInWith signs in at the identity provider of the server.
+func (a *App) signInWith() {
+	c, provider := a.client, a.options.Peek().SSOID
+	var j client.Journey
+	a.step(func(ctx context.Context) (err error) {
+		j, err = c.StartSSO(ctx, provider)
+		return err
+	}, func() {
+		a.busy.Set(true) // until the user is back
+		err := a.host.OpenSignIn(j.Address, j.Arrived, func(address string) {
+			a.busy.Set(false)
+			if address == "" || a.client != c || a.stage.Peek() != SignIn {
+				return
+			}
+			var user *client.User
+			a.step(func(ctx context.Context) (err error) {
+				user, err = c.FinishSSO(ctx, j, address)
+				return err
+			}, func() { a.enter(*user) })
+		})
+		if err != nil {
+			a.busy.Set(false)
+			a.problem.Set("The sign-in page did not open: " + err.Error())
+		}
+	})
 }
 
 // enter opens the app for someone who is signed in.
