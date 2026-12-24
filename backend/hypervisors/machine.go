@@ -286,7 +286,7 @@ func (v *VSphere) finished(ctx context.Context, task, what string, within time.D
 			return text, failed("%s", either(unescape(tag("localizedMessage", text)), "Unknown error"))
 		}
 	}
-	return "", failed("%s did not complete within %s (vSphere task %s is still running). vCenter may still be working on it — check the source VM before retrying.", what, span(within), task)
+	return "", &Error{Timeout: true, Message: fmt.Sprintf("%s did not complete within %s (vSphere task %s is still running). vCenter may still be working on it — check the source VM before retrying.", what, span(within), task)}
 }
 
 func taskIn(text string) string { return first(`<returnval type="Task">([^<]+)</returnval>`, text) }

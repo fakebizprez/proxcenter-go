@@ -68,3 +68,31 @@ func TestExportIsGivenUp(t *testing.T) {
 		t.Errorf("%v, want %v", calls, want)
 	}
 }
+
+// A lost answer may hide a change that was made. A refusal does not.
+func TestMaybeDone(t *testing.T) {
+	answers := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/cut" {
+			panic(http.ErrAbortHandler)
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer answers.Close()
+	remote := newRemote("host", true)
+	_, _, cut := remote.send(t.Context(), time.Second, http.MethodPost, answers.URL+"/cut", nil, "x")
+	v := &VSphere{URL: answers.URL, remote: remote}
+	for name, c := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"nothing wrong": {nil, false},
+		"no answer":     {cut, true},
+		"refused":       {v.Track(t.Context(), "vm-1", true), false},
+		"still running": {&Error{Timeout: true}, true},
+		"wrapped":       {fmt.Errorf("x: %w", cut), true},
+	} {
+		if (c.err == nil) != (name == "nothing wrong") || MaybeDone(c.err) != c.want {
+			t.Errorf("%s: %v", name, c.err)
+		}
+	}
+}
