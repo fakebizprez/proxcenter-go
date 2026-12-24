@@ -1,0 +1,4578 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"other gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"other signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "other@example.test",
+      "user_id": "other"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"other signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "other"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "other@example.test",
+    "id": "other",
+    "name": "other",
+    "role": "viewer",
+    "tenantId": "globex"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other reads the session"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "baseUrl": "<pbs>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a backup server\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "backups",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pbs",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness:66666666-7777-8888-9999-000000000000>",
+      "baseUrl": "<pbs>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": "46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9",
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a backup server\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "backups",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pbs",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pbs>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pbs"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add a backup server\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a backup server\">",
+      "resource_name": "backups",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add a backup server"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "apiUser": null,
+     "baseUrl": "<pbs>",
+     "behindProxy": false,
+     "cephExporterPort": 9926,
+     "country": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "fingerprint": "46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9",
+     "hasCeph": false,
+     "hosts": [],
+     "id": "c-pbs",
+     "insecureTLS": true,
+     "integrityCheckEnabled": null,
+     "integrityRegionCount": null,
+     "integrityRegionSizeMiB": null,
+     "latitude": null,
+     "locationLabel": null,
+     "longitude": null,
+     "migrationCopyRateLimitPerHostMBps": null,
+     "migrationMaxParallel": null,
+     "migrationMaxPerNode": null,
+     "migrationMaxPerSourceHost": null,
+     "migrationSyncIntervalSec": null,
+     "name": "backups",
+     "replicationNetwork": null,
+     "sshAuthMethod": null,
+     "sshConfigured": false,
+     "sshEnabled": false,
+     "sshKeyConfigured": false,
+     "sshPassConfigured": false,
+     "sshPort": 22,
+     "sshUseSudo": false,
+     "sshUser": "root",
+     "subType": null,
+     "tenantId": "default",
+     "tlsCheckName": true,
+     "tlsConfirmedAt": null,
+     "tlsConfirmedBy": null,
+     "tlsTrustFingerprint": null,
+     "tlsTrustKind": null,
+     "type": "pbs",
+     "updatedAt": "<time, 3 decimals, zone \"Z\">",
+     "warmZeroRateLimitMBps": null
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "name the backup server"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/empty/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "empty",
+     "main"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "id": "s-offsite",
+        "last-run-upid": "UPID:pbs:000002E5:0000061C:00000000:693F87C0:syncjob:offsite\\x3atank\\x3amain\\x3a\\x3as\\x2doffsite:root@pam:",
+        "next-run": 1765843200,
+        "owner": "root@pam",
+        "remote": "offsite",
+        "remote-store": "tank",
+        "remove-vanished": false,
+        "schedule": "hourly",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "s-offsite",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": "UPID:pbs:000002E5:0000061C:00000000:693F87C0:syncjob:offsite\\x3atank\\x3amain\\x3a\\x3as\\x2doffsite:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "root@pam",
+       "remote": "offsite",
+       "remoteNs": "",
+       "remoteStore": "tank",
+       "removeVanished": false,
+       "schedule": "hourly",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "v-nightly",
+        "ignore-verified": true,
+        "last-run-endtime": 1765760700,
+        "last-run-state": "verification failed - please check the log for details",
+        "last-run-upid": "UPID:pbs:000002B2:0000061C:00000000:693F5D90:verificationjob:main\\x3av\\x2dnightly:root@pam:",
+        "next-run": 1765843200,
+        "outdated-after": 30,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "v-nightly",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "verification failed - please check the log for details",
+       "lastRunUpid": "UPID:pbs:000002B2:0000061C:00000000:693F5D90:verificationjob:main\\x3av\\x2dnightly:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "outdatedAfter": 30,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "comment": "nightly",
+        "datastore": "main",
+        "id": "p-daily",
+        "keep-daily": 7,
+        "keep-last": 3,
+        "last-run-endtime": 1765767605,
+        "last-run-state": "OK",
+        "last-run-upid": "UPID:pbs:000002D4:0000061C:00000000:693F79B0:prunejob:main\\x3ap\\x2ddaily:root@pam:",
+        "next-run": 1765843200,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "nightly",
+       "datastore": "main",
+       "enabled": true,
+       "id": "p-daily",
+       "keepDaily": 7,
+       "keepLast": 3,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002D4:0000061C:00000000:693F79B0:prunejob:main\\x3ap\\x2ddaily:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      },
+      {
+       "_raw": {
+        "drive": "lto",
+        "eject-media": true,
+        "group-filter": [
+         "type:vm"
+        ],
+        "id": "t-weekly",
+        "latest-only": 1,
+        "max-depth": 2,
+        "notify-user": "root@pam",
+        "pool": "weekly",
+        "schedule": "sat",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "lto",
+       "ejectMedia": true,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [
+        "type:vm"
+       ],
+       "id": "t-weekly",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "latestOnly": true,
+       "maxDepth": 2,
+       "nextRun": null,
+       "notifyUser": "root@pam",
+       "ns": "",
+       "pool": "weekly",
+       "schedule": "sat",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [
+      {
+       "_raw": {
+        "comment": "nightly",
+        "datastore": "main",
+        "id": "p-daily",
+        "keep-daily": 7,
+        "keep-last": 3,
+        "last-run-endtime": 1765767605,
+        "last-run-state": "OK",
+        "last-run-upid": "UPID:pbs:000002D4:0000061C:00000000:693F79B0:prunejob:main\\x3ap\\x2ddaily:root@pam:",
+        "next-run": 1765843200,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "nightly",
+       "datastore": "main",
+       "enabled": true,
+       "id": "p-daily",
+       "keepDaily": 7,
+       "keepLast": 3,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002D4:0000061C:00000000:693F79B0:prunejob:main\\x3ap\\x2ddaily:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "schedule": "daily",
+       "type": "prune"
+      }
+     ],
+     "sync": [
+      {
+       "_raw": {
+        "id": "s-offsite",
+        "last-run-upid": "UPID:pbs:000002E5:0000061C:00000000:693F87C0:syncjob:offsite\\x3atank\\x3amain\\x3a\\x3as\\x2doffsite:root@pam:",
+        "next-run": 1765843200,
+        "owner": "root@pam",
+        "remote": "offsite",
+        "remote-store": "tank",
+        "remove-vanished": false,
+        "schedule": "hourly",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "s-offsite",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": "UPID:pbs:000002E5:0000061C:00000000:693F87C0:syncjob:offsite\\x3atank\\x3amain\\x3a\\x3as\\x2doffsite:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "root@pam",
+       "remote": "offsite",
+       "remoteNs": "",
+       "remoteStore": "tank",
+       "removeVanished": false,
+       "schedule": "hourly",
+       "store": "main",
+       "type": "sync"
+      }
+     ],
+     "tape": [
+      {
+       "_raw": {
+        "drive": "lto",
+        "eject-media": true,
+        "group-filter": [
+         "type:vm"
+        ],
+        "id": "t-weekly",
+        "latest-only": 1,
+        "max-depth": 2,
+        "notify-user": "root@pam",
+        "pool": "weekly",
+        "schedule": "sat",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "lto",
+       "ejectMedia": true,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [
+        "type:vm"
+       ],
+       "id": "t-weekly",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "latestOnly": true,
+       "maxDepth": 2,
+       "nextRun": null,
+       "notifyUser": "root@pam",
+       "ns": "",
+       "pool": "weekly",
+       "schedule": "sat",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "verify": [
+      {
+       "_raw": {
+        "id": "v-nightly",
+        "ignore-verified": true,
+        "last-run-endtime": 1765760700,
+        "last-run-state": "verification failed - please check the log for details",
+        "last-run-upid": "UPID:pbs:000002B2:0000061C:00000000:693F5D90:verificationjob:main\\x3av\\x2dnightly:root@pam:",
+        "next-run": 1765843200,
+        "outdated-after": 30,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "v-nightly",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "verification failed - please check the log for details",
+       "lastRunUpid": "UPID:pbs:000002B2:0000061C:00000000:693F5D90:verificationjob:main\\x3av\\x2dnightly:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "outdatedAfter": 30,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      }
+     ]
+    },
+    "stats": {
+     "byType": {
+      "gc": 2,
+      "prune": 1,
+      "sync": 1,
+      "tape": 1,
+      "verify": 1
+     },
+     "disabled": 0,
+     "enabled": 6,
+     "lastRunStates": {
+      "error": 0,
+      "ok": 2,
+      "unknown": 3,
+      "warning": 0
+     },
+     "total": 6
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "GET /jobs as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "GET /jobs without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: backup.job.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "GET /jobs with a grant on another server"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/empty/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "empty",
+     "main"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [],
+     "sync": [],
+     "tape": [],
+     "verify": []
+    },
+    "stats": {
+     "byType": {
+      "gc": 2,
+      "prune": 0,
+      "sync": 0,
+      "tape": 0,
+      "verify": 0
+     },
+     "disabled": 0,
+     "enabled": 2,
+     "lastRunStates": {
+      "error": 0,
+      "ok": 1,
+      "unknown": 1,
+      "warning": 0
+     },
+     "total": 2
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list as a tenant without jobs"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/empty/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "empty",
+     "main"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "disable": true,
+        "group-filter": [
+         "all"
+        ],
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "max-depth": 0,
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "rate-limit": 5,
+        "remote-ns": "r",
+        "remove-vanished": 1,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [
+        "all"
+       ],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "maxDepth": 0,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "owner": "",
+       "rateLimit": 5,
+       "remoteNs": "r",
+       "removeVanished": true,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "disable": 1,
+        "id": "x",
+        "ignore-verified": 1,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ok",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "outdated-after": 0,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ok",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "outdatedAfter": 0,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "WARNING",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": false,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "WARNING",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "comment": "c",
+        "datastore": "main",
+        "id": "x",
+        "keep-daily": 3,
+        "keep-hourly": 2,
+        "keep-last": 1,
+        "keep-monthly": 5,
+        "keep-weekly": 4,
+        "keep-yearly": 6,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "c",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "keepDaily": 3,
+       "keepHourly": 2,
+       "keepLast": 1,
+       "keepMonthly": 5,
+       "keepWeekly": 4,
+       "keepYearly": 6,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "datastore": "main",
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "warning",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "warning",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {},
+       "comment": "",
+       "enabled": true,
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "ns": "",
+       "schedule": null,
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      },
+      {
+       "_raw": {
+        "drive": "d",
+        "export-media-set": true,
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "pool": "p",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "d",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "pool": "p",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [
+      {
+       "_raw": {
+        "comment": "c",
+        "datastore": "main",
+        "id": "x",
+        "keep-daily": 3,
+        "keep-hourly": 2,
+        "keep-last": 1,
+        "keep-monthly": 5,
+        "keep-weekly": 4,
+        "keep-yearly": 6,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "c",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "keepDaily": 3,
+       "keepHourly": 2,
+       "keepLast": 1,
+       "keepMonthly": 5,
+       "keepWeekly": 4,
+       "keepYearly": 6,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "datastore": "main",
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "warning",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "warning",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {},
+       "comment": "",
+       "enabled": true,
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "ns": "",
+       "schedule": null,
+       "type": "prune"
+      }
+     ],
+     "sync": [
+      {
+       "_raw": {
+        "disable": true,
+        "group-filter": [
+         "all"
+        ],
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "max-depth": 0,
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "rate-limit": 5,
+        "remote-ns": "r",
+        "remove-vanished": 1,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [
+        "all"
+       ],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "maxDepth": 0,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "owner": "",
+       "rateLimit": 5,
+       "remoteNs": "r",
+       "removeVanished": true,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      }
+     ],
+     "tape": [
+      {
+       "_raw": {
+        "drive": "d",
+        "export-media-set": true,
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "pool": "p",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "d",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "pool": "p",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "verify": [
+      {
+       "_raw": {
+        "disable": 1,
+        "id": "x",
+        "ignore-verified": 1,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ok",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "outdated-after": 0,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ok",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "outdatedAfter": 0,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "WARNING",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": false,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "WARNING",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      }
+     ]
+    },
+    "stats": {
+     "byType": {
+      "gc": 2,
+      "prune": 3,
+      "sync": 4,
+      "tape": 2,
+      "verify": 2
+     },
+     "disabled": 2,
+     "enabled": 11,
+     "lastRunStates": {
+      "error": 7,
+      "ok": 2,
+      "unknown": 2,
+      "warning": 2
+     },
+     "total": 13
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list many"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/empty/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "empty",
+     "main"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "disable": true,
+        "group-filter": [
+         "all"
+        ],
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "max-depth": 0,
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "rate-limit": 5,
+        "remote-ns": "r",
+        "remove-vanished": 1,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [
+        "all"
+       ],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "maxDepth": 0,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "owner": "",
+       "rateLimit": 5,
+       "remoteNs": "r",
+       "removeVanished": true,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "disable": 1,
+        "id": "x",
+        "ignore-verified": 1,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ok",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "outdated-after": 0,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ok",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "outdatedAfter": 0,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "comment": "c",
+        "datastore": "main",
+        "id": "x",
+        "keep-daily": 3,
+        "keep-hourly": 2,
+        "keep-last": 1,
+        "keep-monthly": 5,
+        "keep-weekly": 4,
+        "keep-yearly": 6,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "c",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "keepDaily": 3,
+       "keepHourly": 2,
+       "keepLast": 1,
+       "keepMonthly": 5,
+       "keepWeekly": 4,
+       "keepYearly": 6,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      },
+      {
+       "_raw": {
+        "drive": "d",
+        "export-media-set": true,
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "pool": "p",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "d",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "pool": "p",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [
+      {
+       "_raw": {
+        "comment": "c",
+        "datastore": "main",
+        "id": "x",
+        "keep-daily": 3,
+        "keep-hourly": 2,
+        "keep-last": 1,
+        "keep-monthly": 5,
+        "keep-weekly": 4,
+        "keep-yearly": 6,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "c",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "keepDaily": 3,
+       "keepHourly": 2,
+       "keepLast": 1,
+       "keepMonthly": 5,
+       "keepWeekly": 4,
+       "keepYearly": 6,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "schedule": "daily",
+       "type": "prune"
+      }
+     ],
+     "sync": [
+      {
+       "_raw": {
+        "disable": true,
+        "group-filter": [
+         "all"
+        ],
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "max-depth": 0,
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "rate-limit": 5,
+        "remote-ns": "r",
+        "remove-vanished": 1,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [
+        "all"
+       ],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "maxDepth": 0,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "owner": "",
+       "rateLimit": 5,
+       "remoteNs": "r",
+       "removeVanished": true,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      }
+     ],
+     "tape": [
+      {
+       "_raw": {
+        "drive": "d",
+        "export-media-set": true,
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "pool": "p",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "drive": "d",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "pool": "p",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "verify": [
+      {
+       "_raw": {
+        "disable": 1,
+        "id": "x",
+        "ignore-verified": 1,
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ok",
+        "next-run": 1765756800,
+        "ns": "tenant-a",
+        "outdated-after": 0,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": false,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": true,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ok",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-a",
+       "outdatedAfter": 0,
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      }
+     ]
+    },
+    "stats": {
+     "byType": {
+      "gc": 2,
+      "prune": 1,
+      "sync": 2,
+      "tape": 1,
+      "verify": 1
+     },
+     "disabled": 2,
+     "enabled": 5,
+     "lastRunStates": {
+      "error": 4,
+      "ok": 2,
+      "unknown": 1,
+      "warning": 0
+     },
+     "total": 7
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list as a tenant"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "main"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "WARNING",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": false,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "WARNING",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      },
+      {
+       "_raw": {
+        "datastore": "main",
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "warning",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "warning",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "type": "prune"
+      },
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [
+      {
+       "_raw": {
+        "datastore": "main",
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "warning",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "datastore": "main",
+       "enabled": true,
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "warning",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "type": "prune"
+      }
+     ],
+     "sync": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "main",
+       "type": "sync"
+      }
+     ],
+     "tape": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "verify": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "WARNING",
+        "next-run": 1765756800,
+        "ns": "tenant-b",
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "ignoreVerified": false,
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "WARNING",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "tenant-b",
+       "schedule": "daily",
+       "store": "main",
+       "type": "verify"
+      }
+     ]
+    },
+    "stats": {
+     "byType": {
+      "gc": 1,
+      "prune": 1,
+      "sync": 1,
+      "tape": 1,
+      "verify": 1
+     },
+     "disabled": 0,
+     "enabled": 5,
+     "lastRunStates": {
+      "error": 2,
+      "ok": 1,
+      "unknown": 0,
+      "warning": 2
+     },
+     "total": 5
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list as another tenant"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/empty/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "empty"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      },
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "datastore": "empty",
+        "disk-bytes": 0,
+        "disk-chunks": 0,
+        "index-data-bytes": 0,
+        "index-file-count": 0,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "still-bad": 0,
+        "store": "empty"
+       },
+       "datastore": "empty",
+       "id": "gc-empty",
+       "lastRunEndtime": null,
+       "lastRunState": null,
+       "lastRunUpid": null,
+       "nextRun": null,
+       "schedule": null,
+       "status": null,
+       "type": "gc",
+       "upid": null
+      }
+     ],
+     "prune": [],
+     "sync": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "empty"
+       },
+       "comment": "",
+       "enabled": true,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "owner": "",
+       "remoteNs": "",
+       "removeVanished": false,
+       "schedule": "daily",
+       "store": "empty",
+       "type": "sync"
+      }
+     ],
+     "tape": [],
+     "verify": []
+    },
+    "stats": {
+     "byType": {
+      "gc": 1,
+      "prune": 0,
+      "sync": 1,
+      "tape": 0,
+      "verify": 0
+     },
+     "disabled": 0,
+     "enabled": 2,
+     "lastRunStates": {
+      "error": 1,
+      "ok": 0,
+      "unknown": 1,
+      "warning": 0
+     },
+     "total": 2
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list while looking at v-two"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/gone/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore/main/gc",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/tape/backup",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [
+     "main",
+     "gone"
+    ],
+    "jobs": {
+     "all": [
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      },
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "gc": [
+      {
+       "_raw": {
+        "cache-stats": {
+         "hits": 100,
+         "misses": 10
+        },
+        "datastore": "main",
+        "disk-bytes": 21474836480,
+        "disk-chunks": 10240,
+        "duration": 60,
+        "index-data-bytes": 107374182400,
+        "index-file-count": 5,
+        "last-run-endtime": 1765764060,
+        "last-run-state": "OK",
+        "next-run": 1765843200,
+        "pending-bytes": 0,
+        "pending-chunks": 0,
+        "removed-bad": 0,
+        "removed-bytes": 0,
+        "removed-chunks": 0,
+        "schedule": "daily",
+        "still-bad": 0,
+        "store": "main",
+        "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+       },
+       "datastore": "main",
+       "id": "gc-main",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "OK",
+       "lastRunUpid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:",
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "schedule": "daily",
+       "status": null,
+       "type": "gc",
+       "upid": "UPID:pbs:000002C3:0000061C:00000000:693F6BA0:garbage_collection:main:root@pam:"
+      }
+     ],
+     "prune": [],
+     "sync": [],
+     "tape": [
+      {
+       "_raw": {
+        "id": "x",
+        "last-run-endtime": 1765670400,
+        "last-run-state": "ERROR",
+        "next-run": 1765756800,
+        "schedule": "daily",
+        "store": "main"
+       },
+       "comment": "",
+       "ejectMedia": false,
+       "enabled": true,
+       "exportMediaSet": false,
+       "groupFilter": [],
+       "id": "x",
+       "lastRunEndtime": "<time, 3 decimals, zone \"Z\">",
+       "lastRunState": "ERROR",
+       "lastRunUpid": null,
+       "latestOnly": false,
+       "nextRun": "<time, 3 decimals, zone \"Z\">",
+       "ns": "",
+       "schedule": "daily",
+       "store": "main",
+       "type": "tape"
+      }
+     ],
+     "verify": []
+    },
+    "stats": {
+     "byType": {
+      "gc": 1,
+      "prune": 0,
+      "sync": 0,
+      "tape": 1,
+      "verify": 0
+     },
+     "disabled": 0,
+     "enabled": 2,
+     "lastRunStates": {
+      "error": 1,
+      "ok": 1,
+      "unknown": 0,
+      "warning": 0
+     },
+     "total": 2
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list with little to read"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/datastore",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/prune",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/sync",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/admin/verify",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/config/tape-backup-job",
+    "query": {}
+   },
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/tape/backup",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "datastores": [],
+    "jobs": {
+     "all": [],
+     "gc": [],
+     "prune": [],
+     "sync": [],
+     "tape": [],
+     "verify": []
+    },
+    "stats": {
+     "byType": {
+      "gc": 0,
+      "prune": 0,
+      "sync": 0,
+      "tape": 0,
+      "verify": 0
+     },
+     "disabled": 0,
+     "enabled": 0,
+     "lastRunStates": {
+      "error": 0,
+      "ok": 0,
+      "unknown": 0,
+      "warning": 0
+     },
+     "total": 0
+    }
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list while the server is down"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ }
+]
