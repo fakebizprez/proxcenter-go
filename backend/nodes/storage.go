@@ -314,7 +314,7 @@ func deleteContent(c *api.Call) error {
 		Path: r.at("/storage/" + proxmox.Escape(storage) + "/content/" + proxmox.Escape(volume) + "?delay=" + deleteWait)})
 	if err != nil {
 		if text, ok := words(err); ok {
-			return api.Refuse(http.StatusInternalServerError, errorText(text))
+			return api.Refuse(http.StatusInternalServerError, ErrorText(text))
 		}
 		return err
 	}
@@ -376,9 +376,9 @@ func recorded(c *api.Call, e audit.Entry) {
 	}
 }
 
-// errorText is the part of an error of Proxmox a user can read: the fields it
+// ErrorText is the part of an error of Proxmox a user can read: the fields it
 // refuses, or its message without the place in its source.
-func errorText(raw string) string {
+func ErrorText(raw string) string {
 	text := pveBody(raw)
 	if text == "" {
 		return raw

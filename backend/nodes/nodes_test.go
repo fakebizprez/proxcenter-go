@@ -117,8 +117,8 @@ func TestErrorTexts(t *testing.T) {
 		{`PVE 500 /x: {"data":null}`, `{"data":null}`, `PVE 500 /x: {"data":null}`},
 		{"other side closed", "other side closed", "other side closed"},
 	} {
-		if got := errorText(tt[0]); got != tt[1] {
-			t.Errorf("errorText(%q) = %q, want %q", tt[0], got, tt[1])
+		if got := ErrorText(tt[0]); got != tt[1] {
+			t.Errorf("ErrorText(%q) = %q, want %q", tt[0], got, tt[1])
 		}
 		if got := scanFailure(tt[0]); got != tt[2] {
 			t.Errorf("scanFailure(%q) = %q, want %q", tt[0], got, tt[2])

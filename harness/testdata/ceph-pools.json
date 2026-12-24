@@ -1,0 +1,3810 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "10.0.0.11",
+      "ipVerified": true,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "10.9.0.12",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshPort": 22,
+       "sshUser": "root",
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephcreatepool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"create\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephcreatepool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "addStorage": false,
+        "allowSingleCopy": true,
+        "application": "cephfs",
+        "autoscale": "warn",
+        "crushRule": "replicated_rule",
+        "minSize": 1,
+        "name": "vms",
+        "size": "2",
+        "targetRatio": "0.50"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"create with everything\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "0"
+     ],
+     "application": [
+      "cephfs"
+     ],
+     "crush_rule": [
+      "replicated_rule"
+     ],
+     "min_size": [
+      "1"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "warn"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "2"
+     ],
+     "target_size_ratio": [
+      "0.5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create with everything"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephcreatepool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "application": "rgw",
+        "autoscale": "off",
+        "minSize": 2,
+        "name": "vms",
+        "size": 3,
+        "targetSizeGiB": 100
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"create with a target size\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rgw"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "off"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ],
+     "target_size": [
+      "107374182400"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create with a target size"
+ },
+ {
+  "body": {
+   "error": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "-x",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most",
+      "id": "<nanoid 1 of \"a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "-x",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong name"
+ },
+ {
+  "body": {
+   "error": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most",
+      "id": "<nanoid 1 of \"no name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no name"
+ },
+ {
+  "body": {
+   "error": "Application must be rbd, cephfs or rgw"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "application": "x",
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Application must be rbd, cephfs or rgw",
+      "id": "<nanoid 1 of \"a wrong application\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong application"
+ },
+ {
+  "body": {
+   "error": "Size must be a whole number from 1 to 7"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 8
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Size must be a whole number from 1 to 7",
+      "id": "<nanoid 1 of \"a wrong size\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong size"
+ },
+ {
+  "body": {
+   "error": "Size must be a whole number from 1 to 7"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 2.5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Size must be a whole number from 1 to 7",
+      "id": "<nanoid 1 of \"a size that is not whole\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a size that is not whole"
+ },
+ {
+  "body": {
+   "error": "Min. size must be a whole number from 1 to the size"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 4,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Min. size must be a whole number from 1 to the size",
+      "id": "<nanoid 1 of \"a least size above the size\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a least size above the size"
+ },
+ {
+  "body": {
+   "error": "Min. size 1 accepts writes on a single copy: confirm it explicitly"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 1,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Min. size 1 accepts writes on a single copy: confirm it explicitly",
+      "id": "<nanoid 1 of \"a single copy\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a single copy"
+ },
+ {
+  "body": {
+   "error": "PG autoscale mode must be on, warn or off"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "autoscale": "x",
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "PG autoscale mode must be on, warn or off",
+      "id": "<nanoid 1 of \"a wrong mode\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong mode"
+ },
+ {
+  "body": {
+   "error": "Invalid CRUSH rule name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "crushRule": "a b",
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Invalid CRUSH rule name",
+      "id": "<nanoid 1 of \"a wrong rule\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong rule"
+ },
+ {
+  "body": {
+   "error": "Set a target ratio or a target size, not both"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3,
+        "targetRatio": 0.5,
+        "targetSizeGiB": 1
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Set a target ratio or a target size, not both",
+      "id": "<nanoid 1 of \"two targets\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "two targets"
+ },
+ {
+  "body": {
+   "error": "Target ratio must be between 0 and 1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3,
+        "targetRatio": 1.5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Target ratio must be between 0 and 1",
+      "id": "<nanoid 1 of \"a wrong ratio\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong ratio"
+ },
+ {
+  "body": {
+   "error": "Target size must be a whole number of GiB"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3,
+        "targetSizeGiB": 1.5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Target size must be a whole number of GiB",
+      "id": "<nanoid 1 of \"a wrong target size\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong target size"
+ },
+ {
+  "body": {
+   "error": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most",
+      "id": "<nanoid 1 of \"broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "broken JSON"
+ },
+ {
+  "body": {
+   "error": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": null,
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "Pool name: letters, digits, dot, dash and underscore, 64 characters at most",
+      "id": "<nanoid 1 of \"a null body\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a null body"
+ },
+ {
+  "body": {
+   "error": "PVE 500 /nodes/pve1/ceph/pool: {\"data\":null,\"message\":\"pool 'vms' already exists\\n\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "PVE 500 /nodes/pve1/ceph/pool: {\"data\":null,\"message\":\"pool 'vms' already exists\\n\"}\n",
+      "id": "<nanoid 1 of \"Proxmox refuses\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox refuses"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve2",
+    "upid": "UPID:two"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the first node has no monitor\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve2/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the first node has no monitor"
+ },
+ {
+  "body": {
+   "error": "PVE 500 /nodes/pve2/ceph/pool: {\"data\":null,\"message\":\"binary not installed: /usr/bin/ceph-mon\\n\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "PVE 500 /nodes/pve2/ceph/pool: {\"data\":null,\"message\":\"binary not installed: /usr/bin/ceph-mon\\n\"}\n",
+      "id": "<nanoid 1 of \"no node has a monitor\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "add_storages": [
+      "1"
+     ],
+     "application": [
+      "rbd"
+     ],
+     "min_size": [
+      "2"
+     ],
+     "name": [
+      "vms"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "pg_num": [
+      "32"
+     ],
+     "size": [
+      "3"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve2/ceph/pool",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "no node has a monitor"
+ },
+ {
+  "body": {
+   "error": "No node of the cluster is online"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 503,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "No node of the cluster is online",
+      "id": "<nanoid 1 of \"every node is off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 503,
+  "step": "every node is off"
+ },
+ {
+  "body": {
+   "error": "No node of the cluster is online"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 503,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools"
+      },
+      "error_message": "No node of the cluster is online",
+      "id": "<nanoid 1 of \"Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 503,
+  "step": "Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "Connection not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_create",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "nope"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "name": "vms",
+        "size": 3
+       },
+       "route": "/api/v1/connections/nope/ceph/pools"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"an unknown connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "an unknown connection"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephsetpool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "size": 2,
+        "targetRatio": 0
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "min_size": [
+      "2"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "size": [
+      "2"
+     ],
+     "target_size_ratio": [
+      "0"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change"
+ },
+ {
+  "body": {
+   "error": "Size must be a whole number from 1 to 7"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "size": 0
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "Size must be a whole number from 1 to 7",
+      "id": "<nanoid 1 of \"change to a wrong size\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change to a wrong size"
+ },
+ {
+  "body": {
+   "error": "Size must be a whole number from 1 to 7"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "Size must be a whole number from 1 to 7",
+      "id": "<nanoid 1 of \"change without a body\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change without a body"
+ },
+ {
+  "body": {
+   "error": "Invalid pool name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "a/b"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "size": 2
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/a%2Fb"
+      },
+      "error_message": "Invalid pool name",
+      "id": "<nanoid 1 of \"change a wrong pool\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "a/b",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change a wrong pool"
+ },
+ {
+  "body": {
+   "error": "PVE 400 /nodes/pve1/ceph/pool/vms: {\"data\":null,\"message\":\"Parameter verification failed.\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "size": 2
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "PVE 400 /nodes/pve1/ceph/pool/vms: {\"data\":null,\"message\":\"Parameter verification failed.\"}\n",
+      "id": "<nanoid 1 of \"a change that is refused\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "min_size": [
+      "2"
+     ],
+     "pg_autoscale_mode": [
+      "on"
+     ],
+     "size": [
+      "2"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "a change that is refused"
+ },
+ {
+  "body": {
+   "error": "No node of the cluster is online"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_update",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 503,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "request": {
+        "minSize": 2,
+        "size": 2
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "No node of the cluster is online",
+      "id": "<nanoid 1 of \"change while every node is off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 503,
+  "step": "change while every node is off"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephdestroypool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephdestroypool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {
+        "removeStorages": "1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete with its storages\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {
+     "remove_storages": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete with its storages"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephdestroypool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {
+        "force": "1",
+        "removeStorages": "true"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete with another value\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete with another value"
+ },
+ {
+  "body": {
+   "code": "POOL_HAS_GUEST_DISKS",
+   "disks": [
+    "vms:vm-100-disk-0",
+    "ct:subvol-101-disk-0"
+   ],
+   "error": "The pool still holds guest disks"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 409,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "The pool still holds guest disks",
+      "id": "<nanoid 1 of \"disks of guests\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "disks of guests"
+ },
+ {
+  "body": {
+   "code": "POOL_GUESTS_UNKNOWN",
+   "error": "The content of a storage of the pool could not be read",
+   "storages": [
+    "vms"
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 409,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "The content of a storage of the pool could not be read",
+      "id": "<nanoid 1 of \"a storage nobody can read\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "a storage nobody can read"
+ },
+ {
+  "body": {
+   "code": "POOL_HAS_GUEST_DISKS",
+   "disks": [
+    "ct:base-1-disk-0"
+   ],
+   "error": "The pool still holds guest disks"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 409,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "The pool still holds guest disks",
+      "id": "<nanoid 1 of \"disks and a storage nobody can read\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "disks and a storage nobody can read"
+ },
+ {
+  "body": {
+   "error": "PVE 403 /storage: {\"data\":null,\"message\":\"Permission check failed\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 500,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "PVE 403 /storage: {\"data\":null,\"message\":\"Permission check failed\"}\n",
+      "id": "<nanoid 1 of \"the storages cannot be read\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "the storages cannot be read"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephdestroypool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the content is not a list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "the content is not a list"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve1",
+    "upid": "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:cephdestroypool::root@pam!harness:"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "else"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/else"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a pool without storages\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "else",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/else",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/other/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "a pool without storages"
+ },
+ {
+  "body": {
+   "error": "PVE 500 /nodes/pve1/ceph/pool/vms: {\"data\":null,\"message\":\"it is used\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 500,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "PVE 500 /nodes/pve1/ceph/pool/vms: {\"data\":null,\"message\":\"it is used\"}\n",
+      "id": "<nanoid 1 of \"a deletion that is refused\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "a deletion that is refused"
+ },
+ {
+  "body": {
+   "data": {
+    "node": "pve2",
+    "upid": "UPID:two"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete on the second node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve2/ceph/pool/vms",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ct/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/vms/content",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete on the second node"
+ },
+ {
+  "body": {
+   "error": "No node of the cluster is online"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 503,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/vms"
+      },
+      "error_message": "No node of the cluster is online",
+      "id": "<nanoid 1 of \"delete while every node is off\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 503,
+  "step": "delete while every node is off"
+ },
+ {
+  "body": {
+   "error": "Invalid pool name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "pool": "../x"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/ceph/pools/%2e%2e%2fx"
+      },
+      "error_message": "Invalid pool name",
+      "id": "<nanoid 1 of \"delete a wrong pool\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "../x",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a wrong pool"
+ },
+ {
+  "body": {
+   "error": "Connection not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "ceph_pool_delete",
+      "api_token_id": null,
+      "category": "storage",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "nope",
+        "pool": "vms"
+       },
+       "query": {},
+       "route": "/api/v1/connections/nope/ceph/pools/vms"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"delete on an unknown connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vms",
+      "resource_name": null,
+      "resource_type": "ceph_pool",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete on an unknown connection"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "delete without a database"
+ }
+]

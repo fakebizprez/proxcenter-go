@@ -39,7 +39,8 @@ func parseVNI(v any) (*int, error) {
 type overlay struct {
 	name  string
 	vnets []liveVNet
-	vrfs  []int // of its EVPN zones
+	vrfs  []liveVNet      // the VRF of each EVPN zone, which has no name
+	evpn  map[string]bool // its EVPN zones
 }
 
 // overlay reads the VNIs of a cluster.
@@ -49,12 +50,13 @@ func (p cluster) overlay() (overlay, error) {
 		return overlay{}, err
 	}
 	uses := map[string]bool{}
-	out := overlay{}
+	out := overlay{evpn: map[string]bool{}}
 	for _, z := range zones {
-		kind := loose.Text(z.Type)
-		uses[loose.Text(z.Zone)] = kind == "vxlan" || kind == "evpn"
+		kind, name := loose.Text(z.Type), loose.Text(z.Zone)
+		uses[name] = kind == "vxlan" || kind == "evpn"
+		out.evpn[name] = kind == "evpn"
 		if n, ok := loose.Whole(z.VRF); ok && kind == "evpn" {
-			out.vrfs = append(out.vrfs, n)
+			out.vrfs = append(out.vrfs, liveVNet{zone: name, tag: n})
 		}
 	}
 	vnets, err := p.vnets()
@@ -183,7 +185,7 @@ func (w networks) taken(p *cluster, connection string) (map[int]holder, error) {
 			add(v.tag, holder{})
 		}
 		for _, n := range o.vrfs {
-			add(n, holder{})
+			add(n.tag, holder{})
 		}
 	}
 	return taken, nil

@@ -30,6 +30,12 @@ type PVERefusal struct {
 	Message string
 }
 
+// PVEPage is part of a list, which Proxmox answers with the length of the whole.
+type PVEPage struct {
+	Total int
+	Data  any
+}
+
 // PVEReply works out an answer from the form that was sent, for Answer.
 type PVEReply func(form url.Values) any
 
@@ -144,6 +150,10 @@ func (p *PVE) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 	} else if !known {
 		w.WriteHeader(http.StatusNotImplemented)
+	}
+	if page, ok := data.(PVEPage); ok {
+		_ = json.NewEncoder(w).Encode(obj{"data": page.Data, "total": page.Total})
+		return
 	}
 	_ = json.NewEncoder(w).Encode(obj{"data": data})
 }

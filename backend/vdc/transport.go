@@ -163,3 +163,18 @@ func cidr(s string) (netip.Prefix, bool) {
 	}
 	return netip.PrefixFrom(ip, int(n)).Masked(), true
 }
+
+// Address reads an IP address and returns the text to keep.
+func Address(s string) (string, bool) {
+	_, text, ok := address(s)
+	return text, ok
+}
+
+// CIDR reads a network, and clears the host part of its address.
+func CIDR(s string) (netip.Prefix, bool) { return cidr(s) }
+
+// Inside reports whether a text is an address in a network.
+func Inside(s string, network netip.Prefix) bool {
+	ip, _, ok := address(s)
+	return ok && network.Contains(ip)
+}

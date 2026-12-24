@@ -1,0 +1,4012 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "web"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "alias": " Front (1) ",
+        "vnet": " web ",
+        "zone": " z1 "
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": " web ",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "Front (1)"
+     ],
+     "vnet": [
+      "web"
+     ],
+     "zone": [
+      "z1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a network"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "lan"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": "12",
+        "vlanaware": "1",
+        "vnet": "lan",
+        "zone": "zvlan"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a VLAN network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "lan",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "tag": [
+      "12"
+     ],
+     "vlanaware": [
+      "1"
+     ],
+     "vnet": [
+      "lan"
+     ],
+     "zone": [
+      "zvlan"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a VLAN network"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "vx1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": 5000,
+        "vnet": "vx1",
+        "zone": "znew"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a network to a staged zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vx1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "tag": [
+      "5000"
+     ],
+     "vnet": [
+      "vx1"
+     ],
+     "zone": [
+      "znew"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a network to a staged zone"
+ },
+ {
+  "body": {
+   "error": "Zone \"zgone\" is staged for removal."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "web",
+        "zone": "zgone"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Zone \"zgone\" is staged for removal.",
+      "id": "<nanoid 1 of \"a network of a zone to be removed\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a network of a zone to be removed"
+ },
+ {
+  "body": {
+   "error": "Zone \"none\" does not exist on this cluster."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "web",
+        "zone": "none"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Zone \"none\" does not exist on this cluster.",
+      "id": "<nanoid 1 of \"a network of an unknown zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a network of an unknown zone"
+ },
+ {
+  "body": {
+   "error": "Zone \"\" does not exist on this cluster."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "web"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Zone \"\" does not exist on this cluster.",
+      "id": "<nanoid 1 of \"a network without a zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a network without a zone"
+ },
+ {
+  "body": {
+   "error": "VNet ID: 2 to 8 lowercase letters or digits, starting with a letter."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "Web",
+        "zone": "z1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "VNet ID: 2 to 8 lowercase letters or digits, starting with a letter.",
+      "id": "<nanoid 1 of \"a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "Web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong name"
+ },
+ {
+  "body": {
+   "error": "Alias: up to 256 letters, digits, spaces and common punctuation."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "alias": "a\"b",
+        "vnet": "web",
+        "zone": "z1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Alias: up to 256 letters, digits, spaces and common punctuation.",
+      "id": "<nanoid 1 of \"a wrong alias\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong alias"
+ },
+ {
+  "body": {
+   "error": "Tag: the VLAN id of the VNet, between 1 and 4094."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "web",
+        "zone": "zvlan"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Tag: the VLAN id of the VNet, between 1 and 4094.",
+      "id": "<nanoid 1 of \"no tag\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "no tag"
+ },
+ {
+  "body": {
+   "error": "Tag: the VLAN id of the VNet, between 1 and 4094."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": 5000,
+        "vnet": "web",
+        "zone": "zvlan"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Tag: the VLAN id of the VNet, between 1 and 4094.",
+      "id": "<nanoid 1 of \"a wrong VLAN tag\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong VLAN tag"
+ },
+ {
+  "body": {
+   "error": "Tag: the VNI of the VNet, between 1 and 16777215."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": 1.5,
+        "vnet": "web",
+        "zone": "znew"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Tag: the VNI of the VNet, between 1 and 16777215.",
+      "id": "<nanoid 1 of \"a wrong VNI\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong VNI"
+ },
+ {
+  "body": {
+   "error": "Tag: a VNet of a Simple zone carries no tag."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": 5,
+        "vnet": "web",
+        "zone": "z1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Tag: a VNet of a Simple zone carries no tag.",
+      "id": "<nanoid 1 of \"a tag on a simple zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a tag on a simple zone"
+ },
+ {
+  "body": {
+   "error": "VLAN aware: not available on an EVPN zone."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "tag": 5,
+        "vlanaware": true,
+        "vnet": "web",
+        "zone": "evz"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "VLAN aware: not available on an EVPN zone.",
+      "id": "<nanoid 1 of \"VLANs on an EVPN zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "VLANs on an EVPN zone"
+ },
+ {
+  "body": {
+   "error": "Expected a JSON object."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "Expected a JSON object.",
+      "id": "<nanoid 1 of \"broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "broken JSON"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "alias": ""
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "alias,vlanaware"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a network"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "vn2"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn2"
+       },
+       "query": {},
+       "request": {
+        "alias": "lan",
+        "tag": 6,
+        "vlanaware": 1
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn2"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a VLAN network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn2",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "lan"
+     ],
+     "tag": [
+      "6"
+     ],
+     "vlanaware": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/vn2",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn2",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a VLAN network"
+ },
+ {
+  "body": {
+   "error": "Tag: the VLAN id of the VNet, between 1 and 4094."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn2"
+       },
+       "query": {},
+       "request": {
+        "alias": "lan"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn2"
+      },
+      "error_message": "Tag: the VLAN id of the VNet, between 1 and 4094.",
+      "id": "<nanoid 1 of \"change without a tag\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn2",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn2",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change without a tag"
+ },
+ {
+  "body": {
+   "error": "VNet \"bare\" has no zone."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "bare"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/bare"
+      },
+      "error_message": "VNet \"bare\" has no zone.",
+      "id": "<nanoid 1 of \"change a network without a zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "bare",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/bare",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change a network without a zone"
+ },
+ {
+  "body": {
+   "error": {
+    "<json text>": {
+     "data": null
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "nope"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/nope"
+      },
+      "error_message": {
+       "<json text>": {
+        "data": null
+       }
+      },
+      "id": "<nanoid 1 of \"change an unknown network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/nope",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change an unknown network"
+ },
+ {
+  "body": {
+   "error": "VNet ID: 2 to 8 lowercase letters or digits, starting with a letter."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "Not-good"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/Not-good"
+      },
+      "error_message": "VNet ID: 2 to 8 lowercase letters or digits, starting with a letter.",
+      "id": "<nanoid 1 of \"change a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "Not-good",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change a wrong name"
+ },
+ {
+  "body": {
+   "error": "Expected a JSON object."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": [],
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1"
+      },
+      "error_message": "Expected a JSON object.",
+      "id": "<nanoid 1 of \"change with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change with broken JSON"
+ },
+ {
+  "body": {
+   "data": {
+    "cidr": "10.9.0.0/24",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": " 10.9.0.77/24 ",
+        "dhcpRanges": [
+         {
+          "end": "10.9.0.20",
+          "start": "10.9.0.10"
+         },
+         " 10.9.0.30 - 10.9.0.40",
+         "",
+         {}
+        ],
+        "dnszoneprefix": "lab.example",
+        "gateway": " 10.9.0.1",
+        "snat": 1
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "dhcp-range": [
+      "start-address=10.9.0.10,end-address=10.9.0.20",
+      "start-address=10.9.0.30,end-address=10.9.0.40"
+     ],
+     "dnszoneprefix": [
+      "lab.example"
+     ],
+     "gateway": [
+      "10.9.0.1"
+     ],
+     "snat": [
+      "1"
+     ],
+     "subnet": [
+      "10.9.0.0/24"
+     ],
+     "type": [
+      "subnet"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a subnet"
+ },
+ {
+  "body": {
+   "data": {
+    "cidr": "fd00::/64",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "FD00:0:0::5/64",
+        "dhcpRanges": "fd00::1-fd00::9;"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a plain subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "dhcp-range": [
+      "start-address=fd00::1,end-address=fd00::9"
+     ],
+     "subnet": [
+      "fd00::/64"
+     ],
+     "type": [
+      "subnet"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a plain subnet"
+ },
+ {
+  "body": {
+   "error": "CIDR: a network such as 10.20.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/33"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "CIDR: a network such as 10.20.0.0/24.",
+      "id": "<nanoid 1 of \"a wrong CIDR\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong CIDR"
+ },
+ {
+  "body": {
+   "error": "CIDR: a network such as 10.20.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "CIDR: a network such as 10.20.0.0/24.",
+      "id": "<nanoid 1 of \"no CIDR\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "no CIDR"
+ },
+ {
+  "body": {
+   "error": "Gateway: an address inside 10.9.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/24",
+        "gateway": "10.8.0.1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "Gateway: an address inside 10.9.0.0/24.",
+      "id": "<nanoid 1 of \"a gateway outside the subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a gateway outside the subnet"
+ },
+ {
+  "body": {
+   "error": "SNAT needs a gateway."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/24",
+        "snat": true
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "SNAT needs a gateway.",
+      "id": "<nanoid 1 of \"SNAT without a gateway\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "SNAT without a gateway"
+ },
+ {
+  "body": {
+   "error": "DHCP range \"10.9.0.1\": write it as first-last address."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/24",
+        "dhcpRanges": "10.9.0.1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "DHCP range \"10.9.0.1\": write it as first-last address.",
+      "id": "<nanoid 1 of \"a wrong range\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong range"
+ },
+ {
+  "body": {
+   "error": "DHCP range \"10.9.0.1-10.9.1.5\": both addresses must be inside 10.9.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/24",
+        "dhcpRanges": [
+         "10.9.0.1-10.9.1.5"
+        ]
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "DHCP range \"10.9.0.1-10.9.1.5\": both addresses must be inside 10.9.0.0/24.",
+      "id": "<nanoid 1 of \"a range outside the subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a range outside the subnet"
+ },
+ {
+  "body": {
+   "error": "DNS zone prefix: a domain name such as tenant.example."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.9.0.0/24",
+        "dnszoneprefix": "a..b"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "DNS zone prefix: a domain name such as tenant.example.",
+      "id": "<nanoid 1 of \"a wrong DNS prefix\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "a wrong DNS prefix"
+ },
+ {
+  "body": {
+   "error": "Expected a JSON object."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": 5,
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets"
+      },
+      "error_message": "Expected a JSON object.",
+      "id": "<nanoid 1 of \"add with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "add with broken JSON"
+ },
+ {
+  "body": {
+   "data": {
+    "subnet": "z1-10.1.0.0-24",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.1.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "dhcpRanges": [
+         "10.1.0.5-10.1.0.6"
+        ],
+        "gateway": "10.1.0.2"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.1.0.0-24"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.1.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "snat,dnszoneprefix"
+     ],
+     "dhcp-range": [
+      "start-address=10.1.0.5,end-address=10.1.0.6"
+     ],
+     "gateway": [
+      "10.1.0.2"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a subnet"
+ },
+ {
+  "body": {
+   "data": {
+    "subnet": "z1-10.1.0.0-24",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.1.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "cidr": "10.5.0.0/16"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.1.0.0-24"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"clear a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.1.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "gateway,snat,dhcp-range,dnszoneprefix"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "clear a subnet"
+ },
+ {
+  "body": {
+   "data": {
+    "subnet": "z1-10.2.0.0-24",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.2.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "dnszoneprefix": "x",
+        "gateway": "10.2.0.9",
+        "snat": "1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.2.0.0-24"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a staged subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.2.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "delete": [
+      "dhcp-range"
+     ],
+     "dnszoneprefix": [
+      "x"
+     ],
+     "gateway": [
+      "10.2.0.9"
+     ],
+     "snat": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.2.0.0-24",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.2.0.0-24",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a staged subnet"
+ },
+ {
+  "body": {
+   "error": "Gateway: an address inside 10.1.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.1.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {
+        "gateway": "10.2.0.9"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.1.0.0-24"
+      },
+      "error_message": "Gateway: an address inside 10.1.0.0/24.",
+      "id": "<nanoid 1 of \"change with a gateway outside\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.1.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change with a gateway outside"
+ },
+ {
+  "body": {
+   "error": "Not a subnet id."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "nope",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/nope"
+      },
+      "error_message": "Not a subnet id.",
+      "id": "<nanoid 1 of \"change a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change a wrong name"
+ },
+ {
+  "body": {
+   "error": {
+    "<json text>": {
+     "data": null
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.4.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.4.0.0-24"
+      },
+      "error_message": {
+       "<json text>": {
+        "data": null
+       }
+      },
+      "id": "<nanoid 1 of \"change an unknown subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.4.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.4.0.0-24",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "change an unknown subnet"
+ },
+ {
+  "body": {
+   "data": {
+    "subnet": "z1-10.1.0.0-24",
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.1.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.1.0.0-24"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.1.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.1.0.0-24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a subnet"
+ },
+ {
+  "body": {
+   "error": "Not a subnet id."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1"
+      },
+      "error_message": "Not a subnet id.",
+      "id": "<nanoid 1 of \"delete a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a wrong name"
+ },
+ {
+  "body": {
+   "error": "cannot delete subnet '10.2.0.0/24', not empty."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.2.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.2.0.0-24"
+      },
+      "error_message": "cannot delete subnet '10.2.0.0/24', not empty.",
+      "id": "<nanoid 1 of \"delete a subnet in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.2.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/vn1/subnets/z1-10.2.0.0-24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a subnet in use"
+ },
+ {
+  "body": {
+   "data": {
+    "vnet": "vn1"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a network"
+ },
+ {
+  "body": {
+   "error": {
+    "<json text>": {
+     "data": null
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "nope"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/nope"
+      },
+      "error_message": {
+       "<json text>": {
+        "data": null
+       }
+      },
+      "id": "<nanoid 1 of \"delete an unknown network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/nope",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "delete an unknown network"
+ },
+ {
+  "body": {
+   "error": "Connection not found: nope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 502,
+       "method": "PUT",
+       "params": {
+        "id": "nope",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/nope/sdn/vnets/vn1"
+      },
+      "error_message": "Connection not found: nope",
+      "id": "<nanoid 1 of \"change on an unknown connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "change on an unknown connection"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 502,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">"
+       },
+       "query": {},
+       "request": {
+        "vnet": "web",
+        "zone": "z1"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"add while Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "web",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "add while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 502,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"change while Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vn1",
+      "resource_name": null,
+      "resource_type": "sdn_vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "change while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 502,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "subnet": "z1-10.1.0.0-24",
+        "vnet": "vn1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/sdn/vnets/vn1/subnets/z1-10.1.0.0-24"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"delete a subnet while Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "z1-10.1.0.0-24",
+      "resource_name": null,
+      "resource_type": "sdn_subnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/vn1",
+    "query": {
+     "pending": [
+      "1"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "delete a subnet while Proxmox is down"
+ }
+]
