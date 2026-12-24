@@ -1,6 +1,7 @@
 package signin
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/idp"
 )
 
 const userFilter = "(uid={{username}})"
@@ -88,14 +90,17 @@ func saveLDAP(c *api.Call) error {
 		return bad("The CA certificate must be in PEM format (-----BEGIN CERTIFICATE-----)")
 	}
 	rows, start := roleRows(f.raw["group_role_mapping"]), f.text("default_role", "role_viewer")
-	roles := []string{start}
+	mapping := []grant{{Tenant: home, Role: start}}
 	for _, r := range rows {
-		roles = append(roles, r.Role)
+		mapping = append(mapping, grant{Tenant: home, Role: r.Role})
 	}
-	if p := protectedIn(roles...); p != nil {
+	if p := protectedIn(rolesOf(mapping)...); p != nil {
 		if err := superAdminOnly(c, "Only a super admin can set "+strings.Join(p, ", ")+" as the LDAP default role or a group mapping target"); err != nil {
 			return err
 		}
+	}
+	if err := checkMapping(c.Context(), c, mapping); err != nil {
+		return err
 	}
 	allowed := []string{}
 	if list, ok := f.values["allowed_groups"].([]any); ok {
@@ -131,6 +136,16 @@ func saveLDAP(c *api.Call) error {
 	}
 	ctx := c.Context()
 	err = c.Tx(func(tx pgx.Tx) error {
+		if password == "" {
+			var kept string
+			err := tx.QueryRow(ctx, `SELECT url FROM ldap_config WHERE id = 'default' AND coalesce(bind_password_enc, '') <> '' FOR UPDATE`).Scan(&kept)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if err == nil && idp.Moved(kept, address) {
+				return bad("The LDAP address changed: enter the bind password again")
+			}
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO ldap_config AS l (id, created_at, updated_at, enabled, url, bind_dn, base_dn, user_filter, email_attribute, name_attribute, tls_insecure, ca_cert,
 				group_attribute, group_role_mapping, default_role, require_group, allowed_groups, bind_password_enc)
 			VALUES ('default', $1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::text::jsonb, $13, $14, $15::text::jsonb, $16)

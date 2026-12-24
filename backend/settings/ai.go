@@ -130,13 +130,18 @@ func saveAssistant(c *api.Call, fields map[string]any) error {
 }
 
 // mergeKeys seals the keys that were sent. One that was left out or sent as
-// the mask stays as it is stored.
+// the mask stays as it is stored, but not for another address: whoever may save
+// these settings could have the key sent to a server of their own.
 func mergeKeys(k *api.Kit, sent, own map[string]any) error {
 	for _, field := range keyFields {
 		delete(sent, field+"Set")
 		value, there := sent[field]
 		key, _ := value.(string)
 		if !there || value == keyMask {
+			if address := sent["openaiBaseUrl"]; field == "openaiKey" && own[field] != nil && own[field] != "" &&
+				address != nil && address != "" && fmt.Sprint(address) != fmt.Sprint(own["openaiBaseUrl"]) {
+				return api.Refuse(http.StatusBadRequest, "The address of the assistant changed: enter its key again")
+			}
 			if kept, _ := own[field].(string); strings.HasPrefix(kept, sealPrefix) {
 				sent[field] = kept
 				continue

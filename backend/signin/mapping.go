@@ -13,6 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/rbac"
 )
 
 // grant is a row of a group mapping: who is in Group holds Role in a tenant, or
@@ -152,6 +154,22 @@ func protectedIn(roles ...string) []string {
 		}
 	}
 	return found
+}
+
+// mustHold refuses rows with a role that gives more than the caller holds.
+// Whoever runs the identity provider chooses who is in its groups, so saving a
+// row is as good as giving its role.
+func mustHold(c *api.Call, rows []grant, vdcs map[string]vdc) error {
+	for _, g := range rows {
+		scope := authz.Scope{Type: authz.ScopeInherit}
+		if g.VDC != nil {
+			scope = authz.Scope{Type: authz.ScopePool, Target: vdcs[*g.VDC].Pool}
+		}
+		if err := rbac.Holds(c, c.DB, roleID(g.Role), scope); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func rolesOf(mapping []grant) []string {

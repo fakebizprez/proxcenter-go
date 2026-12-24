@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -45,46 +44,6 @@ func checkTokenTarget(c *api.Call, user string) error {
 		err = api.Refuse(http.StatusNotFound, "User not found")
 	}
 	return err
-}
-
-// checkRole returns nil when the caller may give a role to someone in a tenant.
-// The caller is empty for an API token, which is never a super admin.
-func checkRole(ctx context.Context, db authz.Querier, caller, role, tenant string) error {
-	if tenant != authz.DefaultTenant && (slices.Contains(providerRoles, role) || slices.Contains(protectedRoles, role)) {
-		return api.Refuse(http.StatusBadRequest, "This role can only be assigned in the provider tenant (default)")
-	}
-	super, err := holdsAny(ctx, db, caller, []string{authz.SuperAdminRole})
-	if err != nil {
-		return err
-	}
-	unknown := api.Refuse(http.StatusNotFound, "Role not found")
-	if !super && slices.Contains(protectedRoles, role) {
-		return unknown
-	}
-	var (
-		audience                        string
-		global, own, published, network bool
-	)
-	err = db.QueryRow(ctx, `SELECT coalesce(audience, ''), is_system OR tenant_id IS NULL, coalesce(tenant_id = $2, false),
-			publish_all OR EXISTS (SELECT 1 FROM rbac_role_publications WHERE role_id = r.id AND tenant_id = $2),
-			EXISTS (SELECT 1 FROM rbac_role_permissions WHERE role_id = r.id AND permission_id IN ('vm.config.nic.mac', 'vm.config.nic.vlan'))
-		FROM rbac_roles r WHERE id = $1`, role, tenant).Scan(&audience, &global, &own, &published, &network)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return unknown
-	}
-	if err != nil {
-		return fmt.Errorf("read a role: %w", err)
-	}
-	if audience == "service_desk" && super {
-		return api.Refuse(http.StatusBadRequest, "A service desk role is assigned from the service desk assignments, not per tenant")
-	}
-	if !assignable(audience, tenant, global, own, published) {
-		return unknown
-	}
-	if network && !super {
-		return api.Refuse(http.StatusForbidden, "Only a super admin may grant NIC identity permissions")
-	}
-	return nil
 }
 
 // assignable reports whether a role may be given inside a tenant: a role of the

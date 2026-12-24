@@ -258,7 +258,7 @@ func checkTenantMapping(ctx context.Context, c *api.Call, tenant string, mapping
 	if slices.ContainsFunc(roleIDs, func(id string) bool { return !roles[id].grantableBy(tenant) }) {
 		return bad("A group mapping row uses a role that cannot be granted in this tenant")
 	}
-	return nil
+	return mustHold(c, append([]grant{{Tenant: tenant, Role: start}}, mapping...), vdcs)
 }
 
 func deleteTenantSSO(c *api.Call) error {
