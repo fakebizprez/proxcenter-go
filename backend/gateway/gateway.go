@@ -166,6 +166,9 @@ func rewrite(r *httputil.ProxyRequest, host string) {
 			r.Out.Header[name] = append([]string(nil), v...)
 		}
 	}
+	if r.In.TLS != nil { // Node only sees that Go calls it in plain HTTP
+		r.Out.Header.Set("X-Forwarded-Proto", "https")
+	}
 	peer, err := netip.ParseAddrPort(r.In.RemoteAddr)
 	if err != nil {
 		return
