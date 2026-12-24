@@ -54,12 +54,12 @@ func TestInspect(t *testing.T) {
 		"scsi0": "ceph:vm-1-disk-0,size=1G", "scsi1": "file=ceph:x", "virtio0": "/dev/sdb", "ide2": "nas:iso/a.iso,media=cdrom",
 		"ide0": "none,media=cdrom", "usb0": "spice,usb3=1", "usb1": "host=1:2", "lock": "backup", "unused0": "lvm:y", "name": "ceph:z",
 	}, "qemu")
-	want := inspected{storages: []string{"ceph", "lvm"}, images: []string{"nas:iso/a.iso"}, tied: []string{"lock", "usb1", "virtio0"}}
+	want := inspected{storages: []string{"ceph", "lvm"}, volumes: map[string][]string{"ceph": {"ceph:vm-1-disk-0", "ceph:x"}, "lvm": {"lvm:y"}}, images: []string{"nas:iso/a.iso"}, tied: []string{"lock", "usb1", "virtio0"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("machine: %+v", got)
 	}
 	got = inspect(object{"rootfs": "ceph:x", "mp0": "/srv,mp=/srv,shared=1", "dev0": "/dev/a", "scsi0": "/dev/b"}, "lxc")
-	want = inspected{storages: []string{"ceph"}, tied: []string{"dev0", "mp0"}}
+	want = inspected{storages: []string{"ceph"}, volumes: map[string][]string{"ceph": {"ceph:x"}}, tied: []string{"dev0", "mp0"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("container: %+v", got)
 	}

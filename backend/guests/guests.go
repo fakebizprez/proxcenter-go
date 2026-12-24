@@ -6,7 +6,8 @@
 // Creation, clone, configuration, disk changes, consoles, moves between
 // virtual datacenters and moves between clusters stay in Node. They share
 // quota reservations, locks and sessions that live only in its memory. Of the
-// moves between clusters, Go has the checks and the preparation.
+// moves between clusters, Go has the checks, the preparation and the move without
+// a copy.
 //
 // Intended differences from Node:
 //
@@ -20,6 +21,8 @@
 //     the list is asked for with refresh=1.
 //   - Before a move to another cluster, Node also warns about replication jobs of
 //     the closed orchestrator. Go does what Node does without one.
+//   - The proof that two clusters share a storage writes an audit record, because
+//     it creates and deletes a volume. Node writes none.
 //   - The backups of a guest need backup.view on that guest, or everywhere.
 package guests
 
@@ -92,6 +95,12 @@ func Register(k *api.Kit) {
 	k.Path(onePath+"/remote-migrate/prepare", map[string]api.Route{
 		"GET":  {Do: holds, Token: "vm-remote-migrate-prepare-get"},
 		"POST": {Do: remote.clear, Token: "vm-remote-migrate-prepare", Audit: logged("")},
+	})
+	k.Path(onePath+"/remote-migrate/shared-storage", map[string]api.Route{
+		"POST": {Do: sharedStorage, Token: "vm-remote-migrate-shared-storage", Audit: logged("execute")},
+	})
+	k.Path(onePath+"/remote-migrate/handover", map[string]api.Route{
+		"POST": {Do: list.handover, Token: "vm-remote-migrate-handover", Audit: logged("migrate")},
 	})
 	k.Path(onePath+"/disk/snapshot-refs", map[string]api.Route{"GET": {Do: diskReferences}})
 

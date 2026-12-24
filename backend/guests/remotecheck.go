@@ -321,8 +321,8 @@ func (m *move) container(disks inspected) error {
 
 // hasSSH reports whether a connection has SSH switched on, with a key or a
 // password.
-func (m *move) hasSSH(connection string) (has bool, err error) {
-	err = m.c.DB.QueryRow(m.ctx, `SELECT "sshEnabled" AND (coalesce("sshKeyEnc", '') <> '' OR coalesce("sshPassEnc", '') <> '') FROM "Connection" WHERE id = $1`, connection).Scan(&has)
+func hasSSH(c *api.Call, connection string) (has bool, err error) {
+	err = c.DB.QueryRow(c.Context(), `SELECT "sshEnabled" AND (coalesce("sshKeyEnc", '') <> '' OR coalesce("sshPassEnc", '') <> '') FROM "Connection" WHERE id = $1`, connection).Scan(&has)
 	return has, err
 }
 
@@ -342,7 +342,7 @@ func (m *move) deletion() error {
 	if m.stays {
 		return nil
 	}
-	if ssh, err := m.hasSSH(m.conn); err != nil || ssh {
+	if ssh, err := hasSSH(m.c, m.conn); err != nil || ssh {
 		return err
 	}
 	if m.remove {
@@ -572,7 +572,7 @@ func (m *move) withoutCopy(disks inspected) error {
 			object{"status": loose.Text(either(now["status"], "unknown"))}, object{"kind": "shutdown", "reversible": true})
 	}
 	for _, side := range []struct{ name, connection string }{{"source", m.conn}, {"target", m.to.ID}} {
-		ssh, err := m.hasSSH(side.connection)
+		ssh, err := hasSSH(m.c, side.connection)
 		if err != nil {
 			return err
 		}
@@ -634,69 +634,4 @@ func freeNumbers(v any) (lower, upper int) {
 		return usual
 	}
 	return read("lower", 100), read("upper", 1000000)
-}
-
-// inspected is what the configuration of a guest says about a move to another
-// cluster.
-type inspected struct {
-	storages []string // with disks of the guest
-	images   []string // CD-ROM images
-	tied     []string // options that need this node, or a lock
-}
-
-var (
-	machineDisk   = regexp.MustCompile(`^(?:(?:ide|sata|scsi|virtio|unused)[0-9]+|efidisk0|tpmstate0|vmstate)$`)
-	containerDisk = regexp.MustCompile(`^(?:rootfs|(?:mp|unused)[0-9]+)$`)
-	hostDevice    = regexp.MustCompile(`^hostpci[0-9]+$`)
-	usbDevice     = regexp.MustCompile(`^usb[0-9]+$`)
-	portDevice    = regexp.MustCompile(`^(?:serial|parallel)[0-9]+$`)
-	passedDevice  = regexp.MustCompile(`^dev[0-9]+$`)
-	storedVolume  = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9_.-]*):(.+)$`)
-	isCDROM       = regexp.MustCompile(`(?:^|,)media=cdrom(?:,|$)`)
-)
-
-func inspect(config object, kind string) (out inspected) {
-	disk := machineDisk
-	if kind == "lxc" {
-		disk = containerDisk
-	}
-	for _, key := range sortedKeys(config) {
-		value := loose.Text(config[key])
-		if !disk.MatchString(key) {
-			tied := key == "lock"
-			if kind == "lxc" {
-				tied = tied || passedDevice.MatchString(key)
-			} else {
-				tied = tied || hostDevice.MatchString(key) || usbDevice.MatchString(key) && !strings.HasPrefix(value, "spice") ||
-					portDevice.MatchString(key) && strings.HasPrefix(value, "/dev/")
-			}
-			if tied {
-				out.tied = append(out.tied, key)
-			}
-			continue
-		}
-		// The volume comes first, or as "file=" or "volume=".
-		volume, _, _ := strings.Cut(value, ",")
-		if strings.Contains(volume, "=") {
-			volume = ""
-			for _, option := range strings.Split(value, ",") {
-				if name, v, _ := strings.Cut(option, "="); volume == "" && (name == "file" || name == "volume") {
-					volume = v
-				}
-			}
-		}
-		if volume == "cdrom" || strings.HasPrefix(volume, "/") { // the drive, a disk or a folder of the host
-			out.tied = append(out.tied, key)
-			continue
-		}
-		m := storedVolume.FindStringSubmatch(volume)
-		switch {
-		case volume == "none" || m == nil:
-		case isCDROM.MatchString(value) && strings.HasPrefix(m[2], "iso/"):
-			out.images = append(out.images, volume)
-		default:
-			addNew(&out.storages, m[1])
-		}
-	}
-	return out
 }
