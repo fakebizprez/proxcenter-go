@@ -372,3 +372,14 @@ func addCreated(ctx context.Context, client *proxmox.Client, conn proxmox.Connec
 		}
 	}
 }
+
+// Reason says why no job backs up a guest: no_job, not_selected, excluded,
+// other_node or disabled_job. It is "" when one does.
+func Reason(node, vmid string, pool *string, jobs []map[string]any) string {
+	reason, _ := check(guest{Node: node, VMID: vmid, Pool: pool}, jobs)
+	return reason
+}
+
+// OptOutTag reads the tag of guests that need no backup from the alert
+// thresholds. It is "" when there is none.
+func OptOutTag(thresholds any) string { return readRules(thresholds).Tag }

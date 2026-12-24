@@ -1,0 +1,216 @@
+package configbackup
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+)
+
+const pass = "correct horse battery"
+
+// send makes a request with a file in a form.
+func send(t *testing.T, k *api.Kit, file []byte) *api.Call {
+	t.Helper()
+	var b bytes.Buffer
+	w := multipart.NewWriter(&b)
+	part, err := w.CreateFormFile("file", "x.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = part.Write(file)
+	_ = w.WriteField("passphrase", pass)
+	_ = w.Close()
+	c := apitest.Call(t, k, b.String())
+	c.R.Header.Set("Content-Type", w.FormDataContentType())
+	return c
+}
+
+func sealed(t *testing.T, tables map[string]any) []byte {
+	t.Helper()
+	file, err := seal(map[string]any{"tables": tables}, pass, "1", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+func code(err error) string {
+	var r *api.Refusal
+	if !errors.As(err, &r) {
+		return ""
+	}
+	body, _ := r.Body.(map[string]string)
+	return body["code"]
+}
+
+func one[T any](t *testing.T, k *api.Kit, sql string) (v T) {
+	t.Helper()
+	if err := k.DB.QueryRow(t.Context(), sql).Scan(&v); err != nil {
+		t.Fatalf("%s: %v", sql, err)
+	}
+	return v
+}
+
+// The file was written by config-backup/envelope.ts of Node.
+func TestFileOfNode(t *testing.T) {
+	k := apitest.New(t)
+	file, err := os.ReadFile("testdata/node.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := restore(send(t, k, file)); err != nil {
+		t.Fatal(err)
+	}
+	if text := one[string](t, k, `SELECT value->>'text' FROM settings WHERE key = 'note'`); text != "é <&> \u2028" {
+		t.Errorf("%q", text)
+	}
+	if plain, err := k.Keys.Decrypt(one[string](t, k, `SELECT value->>'token' FROM settings WHERE key = 'note'`)); err != nil || plain != "from node" {
+		t.Errorf("%q, %v", plain, err)
+	}
+}
+
+func TestRoundTrip(t *testing.T) {
+	k := apitest.New(t)
+	token, err := k.Keys.Encrypt("secret é")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k,
+		`INSERT INTO settings (key, tenant_id, value) VALUES ('a', 'default', '{"big": 12345678901234567, "token": "`+token+`", "looks": "AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA==.AAAA"}')`,
+		`CREATE TABLE replication_jobs (n bigserial PRIMARY KEY, status text)`, `INSERT INTO replication_jobs VALUES (41, 'active')`,
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('here', 'root', now(), now())`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	file := c.W.(*httptest.ResponseRecorder).Body.Bytes()
+	for _, clear := range []string{"secret", "root@example.test"} {
+		if bytes.Contains(file, []byte(clear)) {
+			t.Errorf("the file shows %q", clear)
+		}
+	}
+	o, err := open(file, pass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := walkText(map[string]any(o.payload)); strings.Contains(text, token) || !strings.Contains(text, "{{pcx-secret:") {
+		t.Error("the secret would not open elsewhere")
+	}
+	apitest.Exec(t, k, `DELETE FROM settings`, `INSERT INTO settings (key, tenant_id, value) VALUES ('later', 'default', '1'), ('syslog_orchestrator_cursor', 'default', '5')`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('later', 'later@example.test', 'user', now(), now())`,
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('gone', 'later', now(), now())`, `DELETE FROM replication_jobs`)
+	if err := restore(send(t, k, file)); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, `SELECT string_agg(key, ' ' ORDER BY key) FROM settings WHERE key IN ('a', 'later', 'syslog_orchestrator_cursor')`); got != "a syslog_orchestrator_cursor" {
+		t.Errorf("settings: %s", got)
+	}
+	if got := one[string](t, k, `SELECT value->>'big' FROM settings WHERE key = 'a'`); got != "12345678901234567" {
+		t.Errorf("a large number: %s", got)
+	}
+	again := one[string](t, k, `SELECT value->>'token' FROM settings WHERE key = 'a'`)
+	if plain, err := k.Keys.Decrypt(again); err != nil || plain != "secret é" || again == token {
+		t.Errorf("the secret: %q, %v", plain, err)
+	}
+	if got := one[string](t, k, `SELECT string_agg(id, ' ') FROM sessions`); got != "here" {
+		t.Errorf("sessions: %s", got)
+	}
+	if got := one[string](t, k, `SELECT status || nextval('replication_jobs_n_seq') FROM replication_jobs`); got != "paused42" {
+		t.Errorf("replication: %s", got)
+	}
+}
+
+func walkText(v any) string {
+	var out strings.Builder
+	walk(v, func(text string) string { out.WriteString(text + "\n"); return text })
+	return out.String()
+}
+
+// Without a super admin the first visitor could set the server up as his.
+func TestNobodyInCharge(t *testing.T) {
+	k := apitest.New(t)
+	for _, tables := range []map[string]any{
+		{"users": []any{}},
+		{"rbac_user_roles": []any{}},
+		{"users": []any{map[string]any{"id": "root", "email": "x", "enabled": false, "created_at": "2025-01-01", "updated_at": "2025-01-01"}}},
+	} {
+		if err := restore(send(t, k, sealed(t, tables))); code(err) != "invalid-file" {
+			t.Errorf("%v: %v", tables, err)
+		}
+	}
+	if n := one[int](t, k, `SELECT count(*) FROM users u JOIN rbac_user_roles r ON r.user_id = u.id WHERE u.enabled`); n != 1 {
+		t.Errorf("%d administrators", n)
+	}
+}
+
+// A change on its way comes before the restore, not in the middle of it.
+func TestRestoreWaits(t *testing.T) {
+	k := apitest.New(t)
+	file := sealed(t, map[string]any{"settings": []any{map[string]any{"key": "a", "tenant_id": "default", "value": 1}}})
+	err := apitest.Behind(t, k, []string{`INSERT INTO settings (key, tenant_id, value) VALUES ('a', 'default', '2'), ('b', 'default', '2')`}, func() error { return restore(send(t, k, file)) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, `SELECT string_agg(key || value, ' ') FROM settings`); got != "a1" {
+		t.Errorf("settings: %s", got)
+	}
+}
+
+func TestLimits(t *testing.T) {
+	k := apitest.New(t)
+	file := sealed(t, map[string]any{"settings": []any{}})
+	was, wasPayload := maxFile, maxPayload
+	defer func() { maxFile, maxPayload = was, wasPayload }()
+	maxPayload = 10
+	if err := restore(send(t, k, file)); code(err) != "invalid-file" {
+		t.Errorf("a file that unpacks to too much: %v", err)
+	}
+	maxFile = 10
+	err := restore(send(t, k, file))
+	var r *api.Refusal
+	if !errors.As(err, &r) || r.Status != http.StatusRequestEntityTooLarge || code(err) != "file-too-large" {
+		t.Errorf("a large file: %v", err)
+	}
+	maxFile = was
+	c := send(t, k, file)
+	c.R.Body = http.MaxBytesReader(c.W, c.R.Body, 200)
+	if err := restore(c); code(err) != "file-too-large" {
+		t.Errorf("a large request: %v", err)
+	}
+	c = send(t, k, file)
+	c.R.Body = io.NopCloser(io.LimitReader(c.R.Body, 200))
+	if err := restore(c); code(err) != "missing-file" {
+		t.Errorf("a request that was cut: %v", err)
+	}
+}
+
+func TestForgedEffort(t *testing.T) {
+	for _, how := range []string{`"N": 1048576, "r": 16, "p": 1`, `"N": 1024, "r": 0, "p": 1`, `"N": 1024, "r": 8, "p": 0`, `"N": 0, "r": 8, "p": 1`, `"N": -2, "r": 8, "p": 1`, `"N": 1, "r": 8, "p": 1`} {
+		if _, err := open([]byte(`{"format": "proxcenter-config-backup", "version": 1, "kdf": {"name": "scrypt", "salt": "AAAA", `+how+`}, "iv": "AAAA", "tag": "AAAA", "data": "AAAA"}`), pass); !errors.Is(err, errInvalid) {
+			t.Errorf("%s: %v", how, err)
+		}
+	}
+}
+
+func TestOrder(t *testing.T) {
+	parents := map[string][]string{"a": {"c", "x"}, "b": {"b", "a"}, "c": {"b"}}
+	if got := ordered([]string{"a", "b", "c", "d"}, parents); !slices.Equal(got, []string{"b", "c", "a", "d"}) {
+		t.Errorf("%q", got) // a loop ends somewhere
+	}
+	for text, want := range map[string]string{"YQ==": "a", "YQ": "a", "YWI=": "ab", "YWJj": "abc", "YWJjZ": "abc", "": "", "/w==": "\uFFFD"} {
+		if got := unpad(text); got != want {
+			t.Errorf("%q: %q", text, got)
+		}
+	}
+}

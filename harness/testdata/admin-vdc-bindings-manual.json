@@ -1,0 +1,1893 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "backup server": [
+   {
+    "authorization": "PBSAPIToken=root@pam!harness:<uuid 3 of \"add a backup server\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": {
+    "baseUrl": "<pbs>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a backup server\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "backups",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pbs",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness:66666666-7777-8888-9999-000000000000>",
+      "baseUrl": "<pbs>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": "46:81:74:FD:18:AE:99:0A:0A:1E:10:56:8E:30:F9:81:9A:8A:CD:23:22:4C:31:9F:4E:C3:EB:4F:6F:29:80:D9",
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a backup server\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "backups",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pbs",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pbs>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pbs"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add a backup server\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a backup server\">",
+      "resource_name": "backups",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add a backup server"
+ },
+ {
+  "body": {
+   "error": "Forbidden"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "a",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "Forbidden",
+      "id": "<nanoid 1 of \"bind by hand without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "bind by hand without the permission"
+ },
+ {
+  "body": {
+   "error": "Missing namespace (required in manual mode)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "Missing namespace (required in manual mode)",
+      "id": "<nanoid 1 of \"bind by hand without a namespace\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "bind by hand without a namespace"
+ },
+ {
+  "body": {
+   "error": "PBS connection not found: nope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "hand/made",
+        "pbsConnectionId": "nope"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "PBS connection not found: nope",
+      "id": "<nanoid 1 of \"bind by hand to an unknown server\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind by hand to an unknown server"
+ },
+ {
+  "body": {
+   "error": "PBS connection not found: <cuid 1 of \"add a connection\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "hand/made",
+        "pbsConnectionId": "<cuid 1 of \"add a connection\">"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "PBS connection not found: <cuid 1 of \"add a connection\">",
+      "id": "<nanoid 1 of \"bind by hand to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind by hand to a cluster"
+ },
+ {
+  "body": {
+   "data": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "datastore": "main",
+    "id": "<uuid 1 of \"bind by hand\">",
+    "mode": "manual",
+    "namespace": "hand/made",
+    "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+    "pbsTokenId": null,
+    "vdcId": "v-acme"
+   },
+   "steps": {
+    "mode": "manual",
+    "pveStorage": "ok"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "hand/made",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+        "pveStorageName": "vault"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"bind by hand\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 1 of \"bind by hand\">",
+      "mode": "manual",
+      "namespace": "hand/made",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   },
+   "vdc_pbs_pve_storages": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 3 of \"bind by hand\">",
+      "managed": false,
+      "pve_connection_id": "<cuid 1 of \"add a connection\">",
+      "pve_storage_name": "vault",
+      "vdc_pbs_namespace_id": "<uuid 1 of \"bind by hand\">"
+     }
+    ]
+   },
+   "vdc_storages": {
+    "added": [
+     {
+      "id": "<uuid 4 of \"bind by hand\">",
+      "storage_id": "vault",
+      "vdc_id": "v-acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "bind by hand"
+ },
+ {
+  "body": {
+   "data": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "datastore": "main",
+    "id": "<uuid 1 of \"bind by hand without a storage\">",
+    "mode": "manual",
+    "namespace": "bare",
+    "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+    "pbsTokenId": null,
+    "vdcId": "v-acme"
+   },
+   "steps": {
+    "mode": "manual",
+    "pveStorage": "skipped"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "bare",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"bind by hand without a storage\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 1 of \"bind by hand without a storage\">",
+      "mode": "manual",
+      "namespace": "bare",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "bind by hand without a storage"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "datastore": "main",
+     "id": "<uuid 1 of \"bind by hand\">",
+     "mode": "manual",
+     "namespace": "hand/made",
+     "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+     "pbsTokenId": null,
+     "vdcId": "v-acme"
+    },
+    {
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "datastore": "main",
+     "id": "<uuid 1 of \"bind by hand without a storage\">",
+     "mode": "manual",
+     "namespace": "bare",
+     "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+     "pbsTokenId": null,
+     "vdcId": "v-acme"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list what was bound by hand"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.vdcPbsNamespace.create()` invocation:\n\n\nUnique constraint failed on the constraint: `vdc_pbs_namespaces_pbs_connection_id_datastore_namespace_key`"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "hand/made",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "\nInvalid `prisma.vdcPbsNamespace.create()` invocation:\n\n\nUnique constraint failed on the constraint: `vdc_pbs_namespaces_pbs_connection_id_datastore_namespace_key`",
+      "id": "<nanoid 1 of \"bind by hand again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind by hand again"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.vdcPbsPveStorage.create()` invocation:\n\n\nUnique constraint failed on the constraint: `vdc_pbs_pve_storages_pve_connection_id_pve_storage_name_key`"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "more",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+        "pveStorageName": "vault"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "\nInvalid `prisma.vdcPbsPveStorage.create()` invocation:\n\n\nUnique constraint failed on the constraint: `vdc_pbs_pve_storages_pve_connection_id_pve_storage_name_key`",
+      "id": "<nanoid 1 of \"bind a storage twice\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 2 of \"bind a storage twice\">",
+      "mode": "manual",
+      "namespace": "more",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind a storage twice"
+ },
+ {
+  "body": {
+   "data": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "datastore": "main",
+    "id": "<uuid 1 of \"bind a storage of another cluster\">",
+    "mode": "manual",
+    "namespace": "far",
+    "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+    "pbsTokenId": null,
+    "vdcId": "v-acme"
+   },
+   "steps": {
+    "mode": "manual",
+    "pveStorage": "ok"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "far",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+        "pveConnectionId": "c-two",
+        "pveStorageName": "vault"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"bind a storage of another cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 1 of \"bind a storage of another cluster\">",
+      "mode": "manual",
+      "namespace": "far",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   },
+   "vdc_pbs_pve_storages": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 3 of \"bind a storage of another cluster\">",
+      "managed": false,
+      "pve_connection_id": "c-two",
+      "pve_storage_name": "vault",
+      "vdc_pbs_namespace_id": "<uuid 1 of \"bind a storage of another cluster\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "bind a storage of another cluster"
+ },
+ {
+  "body": {
+   "data": {
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "datastore": "main",
+    "id": "<uuid 1 of \"bind a storage of the cluster by name\">",
+    "mode": "manual",
+    "namespace": "near",
+    "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+    "pbsTokenId": null,
+    "vdcId": "v-acme"
+   },
+   "steps": {
+    "mode": "manual",
+    "pveStorage": "ok"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "near",
+        "pbsConnectionId": "<cuid 1 of \"add a backup server\">",
+        "pveConnectionId": "<cuid 1 of \"add a connection\">",
+        "pveStorageName": "shed"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"bind a storage of the cluster by name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 1 of \"bind a storage of the cluster by name\">",
+      "mode": "manual",
+      "namespace": "near",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   },
+   "vdc_pbs_pve_storages": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 3 of \"bind a storage of the cluster by name\">",
+      "managed": false,
+      "pve_connection_id": "<cuid 1 of \"add a connection\">",
+      "pve_storage_name": "shed",
+      "vdc_pbs_namespace_id": "<uuid 1 of \"bind a storage of the cluster by name\">"
+     }
+    ]
+   },
+   "vdc_storages": {
+    "added": [
+     {
+      "id": "<uuid 4 of \"bind a storage of the cluster by name\">",
+      "storage_id": "shed",
+      "vdc_id": "v-acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "bind a storage of the cluster by name"
+ },
+ {
+  "body": {
+   "ok": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "bindingId": "<uuid 1 of \"bind by hand\">",
+        "id": "v-acme"
+       },
+       "query": {},
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings/<uuid 1 of \"bind by hand\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"unbind by hand\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"bind by hand\">",
+      "resource_name": null,
+      "resource_type": "pbs_binding",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "vdc_pbs_namespaces": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "datastore": "main",
+      "id": "<uuid 1 of \"bind by hand\">",
+      "mode": "manual",
+      "namespace": "hand/made",
+      "pbs_connection_id": "<cuid 1 of \"add a backup server\">",
+      "pbs_token_id": null,
+      "pbs_token_secret": null,
+      "vdc_id": "v-acme"
+     }
+    ]
+   },
+   "vdc_pbs_pve_storages": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 3 of \"bind by hand\">",
+      "managed": false,
+      "pve_connection_id": "<cuid 1 of \"add a connection\">",
+      "pve_storage_name": "vault",
+      "vdc_pbs_namespace_id": "<uuid 1 of \"bind by hand\">"
+     }
+    ]
+   },
+   "vdc_storages": {
+    "removed": [
+     {
+      "id": "<uuid 4 of \"bind by hand\">",
+      "storage_id": "vault",
+      "vdc_id": "v-acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "unbind by hand"
+ },
+ {
+  "body": {
+   "error": "PBS connection c-owned is owned by tenant msp; vDC bindings can only target provider-pool PBS"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "mode": "manual",
+        "namespace": "hand/made",
+        "pbsConnectionId": "c-owned"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "PBS connection c-owned is owned by tenant msp; vDC bindings can only target provider-pool PBS",
+      "id": "<nanoid 1 of \"bind to the server of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind to the server of a tenant"
+ },
+ {
+  "body": {
+   "error": "PBS connection c-owned is owned by tenant msp; vDC bindings can only target provider-pool PBS"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "datastore": "main",
+        "pbsConnectionId": "c-owned"
+       },
+       "route": "/api/v1/admin/vdcs/v-acme/pbs-bindings"
+      },
+      "error_message": "PBS connection c-owned is owned by tenant msp; vDC bindings can only target provider-pool PBS",
+      "id": "<nanoid 1 of \"bind an automatic one to the server of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "bind an automatic one to the server of a tenant"
+ }
+]

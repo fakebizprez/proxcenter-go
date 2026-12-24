@@ -1,0 +1,4119 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"mia gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"mia signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"mia signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "mia@example.test",
+    "id": "mia",
+    "name": "mia",
+    "role": "viewer",
+    "tenantId": "mia"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia reads the session"
+ },
+ {
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "none"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": null,
+    "description": "For production",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connection_id": "<cuid 1 of \"add a connection\">",
+        "description": "For production",
+        "name": "Strict"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": "For production",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": null,
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "Mallory",
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add in someone's name\">",
+    "is_active": 0,
+    "name": "Named",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "created_by": "Mallory",
+        "name": "Named"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add in someone's name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "Mallory",
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add in someone's name\">",
+      "is_active": false,
+      "name": "Named",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add in someone's name"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": null,
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": null,
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add with empty fields\">",
+    "is_active": 0,
+    "name": "Empty",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connection_id": "",
+        "description": "",
+        "framework_id": "x",
+        "is_active": true,
+        "name": "Empty"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add with empty fields\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add with empty fields\">",
+      "is_active": false,
+      "name": "Empty",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add with empty fields"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": "nope",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": null,
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add for an unknown connection\">",
+    "is_active": 0,
+    "name": "Lost",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connection_id": "nope",
+        "name": "Lost"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add for an unknown connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "nope",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add for an unknown connection\">",
+      "is_active": false,
+      "name": "Lost",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add for an unknown connection"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": null,
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add for a connection of the provider as an IaaS tenant\">",
+    "is_active": 0,
+    "name": "Theirs",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connection_id": "<cuid 1 of \"add a connection\">",
+        "name": "Theirs"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add for a connection of the provider as an IaaS tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add for a connection of the provider as an IaaS tenant\">",
+      "is_active": false,
+      "name": "Theirs",
+      "tenant_id": "acme",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add for a connection of the provider as an IaaS tenant"
+ },
+ {
+  "body": {
+   "error": "Name is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "description": "x"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Name is required",
+      "id": "<nanoid 1 of \"add without a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a name"
+ },
+ {
+  "body": {
+   "error": "Name is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": ""
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Name is required",
+      "id": "<nanoid 1 of \"add with an empty name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with an empty name"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfile.create()` invocation:\n\n{\n  data: {\n    id: \"<uuid 1 of \"add with a number as name\">\",\n    tenantId: \"default\",\n    name: 5,\n          ~\n    description: null,\n    frameworkId: null,\n    isActive: false,\n    connectionId: null,\n    createdBy: null,\n    createdAt: new Date(\"2026-12-24T19:03:01.496Z\"),\n    updatedAt: new Date(\"2026-12-24T19:03:01.496Z\")\n  }\n}\n\nArgument `name`: Invalid value provided. Expected String, provided Int."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": 5
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfile.create()` invocation:\n\n{\n  data: {\n    id: \"<uuid 1 of \"add with a number as name\">\",\n    tenantId: \"default\",\n    name: 5,\n          ~\n    description: null,\n    frameworkId: null,\n    isActive: false,\n    connectionId: null,\n    createdBy: null,\n    createdAt: new Date(\"2026-12-24T19:03:01.496Z\"),\n    updatedAt: new Date(\"2026-12-24T19:03:01.496Z\")\n  }\n}\n\nArgument `name`: Invalid value provided. Expected String, provided Int.",
+      "id": "<nanoid 2 of \"add with a number as name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with a number as name"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfile.create()` invocation:\n\n{\n  data: {\n    id: \"<uuid 1 of \"add with a number as description\">\",\n    tenantId: \"default\",\n    name: \"x\",\n    description: 5,\n                 ~\n    frameworkId: null,\n    isActive: false,\n    connectionId: null,\n    createdBy: null,\n    createdAt: new Date(\"2026-12-24T19:03:01.835Z\"),\n    updatedAt: new Date(\"2026-12-24T19:03:01.835Z\")\n  }\n}\n\nArgument `description`: Invalid value provided. Expected String or Null, provided Int."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "description": 5,
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfile.create()` invocation:\n\n{\n  data: {\n    id: \"<uuid 1 of \"add with a number as description\">\",\n    tenantId: \"default\",\n    name: \"x\",\n    description: 5,\n                 ~\n    frameworkId: null,\n    isActive: false,\n    connectionId: null,\n    createdBy: null,\n    createdAt: new Date(\"2026-12-24T19:03:01.835Z\"),\n    updatedAt: new Date(\"2026-12-24T19:03:01.835Z\")\n  }\n}\n\nArgument `description`: Invalid value provided. Expected String or Null, provided Int.",
+      "id": "<nanoid 2 of \"add with a number as description\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with a number as description"
+ },
+ {
+  "body": {
+   "error": "Name is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": [],
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Name is required",
+      "id": "<nanoid 1 of \"add a list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add a list"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"add with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with broken JSON"
+ },
+ {
+  "body": {
+   "error": "Cannot destructure property 'name' of '(intermediate value)' as it is null."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": null,
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Cannot destructure property 'name' of '(intermediate value)' as it is null.",
+      "id": "<nanoid 1 of \"add null\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add null"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "add as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Permission denied: admin.compliance",
+      "id": "<nanoid 1 of \"add without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": "Permission denied: admin.compliance",
+      "id": "<nanoid 1 of \"add with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add with a grant on another connection"
+ },
+ {
+  "body": {
+   "data": {
+    "connection_id": null,
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": null,
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add as an MSP tenant\">",
+    "is_active": 0,
+    "name": "Mia's",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "Mia's"
+       },
+       "route": "/api/v1/compliance/profiles"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add as an MSP tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add as an MSP tenant\">",
+      "is_active": false,
+      "name": "Mia's",
+      "tenant_id": "mia",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add as an MSP tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "For production",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "read"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "read an unknown one"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "read as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "read without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "read with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "read one of another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Stricter",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "description": null,
+        "name": "Stricter"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"rename\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Stricter",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "For production",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rename"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": null,
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Stricter",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change nothing"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "description": "",
+        "name": ""
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"an empty name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Stricter",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "an empty name"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfile.updateMany()` invocation:\n\n{\n  where: {\n    id: \"<uuid 1 of \"add\">\",\n    tenantId: \"default\"\n  },\n  data: {\n    updatedAt: new Date(\"2026-12-24T19:03:07.732Z\"),\n+   name: String\n  }\n}\n\nArgument `name` must not be null."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "name": null
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfile.updateMany()` invocation:\n\n{\n  where: {\n    id: \"<uuid 1 of \"add\">\",\n    tenantId: \"default\"\n  },\n  data: {\n    updatedAt: new Date(\"2026-12-24T19:03:07.732Z\"),\n+   name: String\n  }\n}\n\nArgument `name` must not be null.",
+      "id": "<nanoid 1 of \"no name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "no name"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfile.updateMany()` invocation:\n\n{\n  where: {\n    id: \"<uuid 1 of \"add\">\",\n    tenantId: \"default\"\n  },\n  data: {\n    updatedAt: new Date(\"2026-12-24T19:03:08.089Z\"),\n    name: 5\n          ~\n  }\n}\n\nArgument `name`: Invalid value provided. Expected String or StringFieldUpdateOperationsInput, provided Int."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "name": 5
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfile.updateMany()` invocation:\n\n{\n  where: {\n    id: \"<uuid 1 of \"add\">\",\n    tenantId: \"default\"\n  },\n  data: {\n    updatedAt: new Date(\"2026-12-24T19:03:08.089Z\"),\n    name: 5\n          ~\n  }\n}\n\nArgument `name`: Invalid value provided. Expected String or StringFieldUpdateOperationsInput, provided Int.",
+      "id": "<nanoid 1 of \"a number as name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a number as name"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [
+     {
+      "category": "cluster",
+      "check_id": "cluster_fw_enabled",
+      "control_ref": "A.1",
+      "enabled": 1,
+      "id": "<uuid 1 of \"set the checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "weight": 1.5
+     }
+    ],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         {
+          "category": "cluster",
+          "check_id": "cluster_fw_enabled",
+          "control_ref": "A.1",
+          "enabled": true,
+          "weight": 1.5
+         }
+        ]
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"set the checks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profile_checks": {
+    "added": [
+     {
+      "category": "cluster",
+      "check_id": "cluster_fw_enabled",
+      "control_ref": "A.1",
+      "enabled": true,
+      "id": "<uuid 1 of \"set the checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1.5
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "set the checks"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [
+     {
+      "category": null,
+      "check_id": "node_firewalls",
+      "control_ref": null,
+      "enabled": 0,
+      "id": "<uuid 1 of \"set other checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "weight": 1
+     }
+    ],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         {
+          "check_id": "node_firewalls",
+          "control_ref": "",
+          "enabled": 0,
+          "profile_id": "x",
+          "weight": 1
+         }
+        ],
+        "name": "Strict"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"set other checks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profile_checks": {
+    "added": [
+     {
+      "category": null,
+      "check_id": "node_firewalls",
+      "control_ref": null,
+      "enabled": false,
+      "id": "<uuid 1 of \"set other checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1
+     }
+    ],
+    "removed": [
+     {
+      "category": "cluster",
+      "check_id": "cluster_fw_enabled",
+      "control_ref": "A.1",
+      "enabled": true,
+      "id": "<uuid 1 of \"set the checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1.5
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "set other checks"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfileCheck.createMany()` invocation:\n\n{\n  data: [\n    {\n      id: \"<uuid 1 of \"a check without an id\">\",\n      tenantId: \"default\",\n      profileId: \"<uuid 1 of \"add\">\",\n      checkId: undefined,\n      enabled: true,\n      weight: 1,\n      controlRef: null,\n      category: null\n    }\n  ]\n}\n\nArgument `checkId` is missing."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         {
+          "enabled": true,
+          "weight": 1
+         }
+        ]
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfileCheck.createMany()` invocation:\n\n{\n  data: [\n    {\n      id: \"<uuid 1 of \"a check without an id\">\",\n      tenantId: \"default\",\n      profileId: \"<uuid 1 of \"add\">\",\n      checkId: undefined,\n      enabled: true,\n      weight: 1,\n      controlRef: null,\n      category: null\n    }\n  ]\n}\n\nArgument `checkId` is missing.",
+      "id": "<nanoid 2 of \"a check without an id\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a check without an id"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [
+     {
+      "category": null,
+      "check_id": "x",
+      "control_ref": null,
+      "enabled": 1,
+      "id": "<uuid 1 of \"a check without a weight\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "weight": 1
+     }
+    ],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         {
+          "check_id": "x",
+          "enabled": true
+         }
+        ]
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a check without a weight\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profile_checks": {
+    "added": [
+     {
+      "category": null,
+      "check_id": "x",
+      "control_ref": null,
+      "enabled": true,
+      "id": "<uuid 1 of \"a check without a weight\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1
+     }
+    ],
+    "removed": [
+     {
+      "category": null,
+      "check_id": "node_firewalls",
+      "control_ref": null,
+      "enabled": false,
+      "id": "<uuid 1 of \"set other checks\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a check without a weight"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.complianceProfileCheck.createMany()` invocation:\n\n{\n  data: [\n    {\n      id: \"<uuid 1 of \"a check with a text as weight\">\",\n      tenantId: \"default\",\n      profileId: \"<uuid 1 of \"add\">\",\n      checkId: \"x\",\n      enabled: true,\n      weight: \"1\",\n      controlRef: null,\n      category: null\n    }\n  ]\n}\n\nArgument `weight`: Invalid value provided. Expected Float, provided String."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         {
+          "check_id": "x",
+          "enabled": true,
+          "weight": "1"
+         }
+        ]
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "\nInvalid `prisma.complianceProfileCheck.createMany()` invocation:\n\n{\n  data: [\n    {\n      id: \"<uuid 1 of \"a check with a text as weight\">\",\n      tenantId: \"default\",\n      profileId: \"<uuid 1 of \"add\">\",\n      checkId: \"x\",\n      enabled: true,\n      weight: \"1\",\n      controlRef: null,\n      category: null\n    }\n  ]\n}\n\nArgument `weight`: Invalid value provided. Expected Float, provided String.",
+      "id": "<nanoid 2 of \"a check with a text as weight\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a check with a text as weight"
+ },
+ {
+  "body": {
+   "error": "Cannot read properties of null (reading 'check_id')"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": [
+         null
+        ]
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Cannot read properties of null (reading 'check_id')",
+      "id": "<nanoid 1 of \"a check that is null\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "a check that is null"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": []
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"remove the checks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profile_checks": {
+    "removed": [
+     {
+      "category": null,
+      "check_id": "x",
+      "control_ref": null,
+      "enabled": true,
+      "id": "<uuid 1 of \"a check without a weight\">",
+      "profile_id": "<uuid 1 of \"add\">",
+      "tenant_id": "default",
+      "weight": 1
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "remove the checks"
+ },
+ {
+  "body": {
+   "data": {
+    "checks": [],
+    "connection_id": "<cuid 1 of \"add a connection\">",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "created_by": "someone",
+    "description": "",
+    "framework_id": null,
+    "id": "<uuid 1 of \"add\">",
+    "is_active": 0,
+    "name": "Strict",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "checks": "x"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"checks that are no list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "checks that are no list"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"change with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "change with broken JSON"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "profileId": "nope"
+       },
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles/nope"
+      },
+      "error_message": "Profile not found",
+      "id": "<nanoid 1 of \"change an unknown one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "change an unknown one"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "change as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Permission denied: admin.compliance",
+      "id": "<nanoid 1 of \"change without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Permission denied: admin.compliance",
+      "id": "<nanoid 1 of \"change with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "change with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "request": {
+        "name": "x"
+       },
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Profile not found",
+      "id": "<nanoid 1 of \"change one of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "change one of another tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "delete as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.compliance"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Permission denied: admin.compliance",
+      "id": "<nanoid 1 of \"delete without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete without the permission"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Profile not found",
+      "id": "<nanoid 1 of \"delete one of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete one of another tenant"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "compliance_profiles": {
+    "removed": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": "",
+      "framework_id": null,
+      "id": "<uuid 1 of \"add\">",
+      "is_active": false,
+      "name": "Strict",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "error": "Profile not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "profileId": "<uuid 1 of \"add\">"
+       },
+       "query": {},
+       "route": "/api/v1/compliance/profiles/<uuid 1 of \"add\">"
+      },
+      "error_message": "Profile not found",
+      "id": "<nanoid 1 of \"delete again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<uuid 1 of \"add\">",
+      "resource_name": null,
+      "resource_type": "profile",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete again"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ }
+]

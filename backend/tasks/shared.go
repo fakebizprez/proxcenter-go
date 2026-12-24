@@ -3,6 +3,7 @@
 package tasks
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"slices"
@@ -119,19 +120,21 @@ var platforms = map[string]string{
 }
 
 func (j job) label() string {
-	name, from := j.VM, "External"
+	name := j.VM
 	if j.VMName != nil && *j.VMName != "" {
 		name = *j.VMName
 	} else if name == "" && j.VMID != nil {
 		name = strconv.Itoa(*j.VMID)
 	}
-	if j.SourceType != nil {
-		from = *j.SourceType
-		if known := platforms[from]; known != "" {
-			from = known
-		}
+	return name + " (" + platform(j.SourceType) + " -> Proxmox)"
+}
+
+// platform names where a migration comes from.
+func platform(kind *string) string {
+	if kind == nil {
+		return "External"
 	}
-	return name + " (" + from + " -> Proxmox)"
+	return cmp.Or(platforms[*kind], *kind)
 }
 
 func listShared(c *api.Call) error {

@@ -3,6 +3,7 @@ package ceph
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -106,6 +107,26 @@ func TestOrderOf(t *testing.T) {
 	} {
 		if got := strings.Join(orderOf(c.online, c.first, c.able), " "); got != c.want {
 			t.Errorf("got %q, want %q", got, c.want)
+		}
+	}
+}
+
+func TestAsk(t *testing.T) {
+	order := Order([]string{"b", "a"}, "", Row{"node": Row{"b": nil}})
+	if !slices.Equal(order, []string{"b"}) || !slices.Equal(Order([]string{"b", "a"}, "", nil), []string{"a"}) {
+		t.Errorf("asks %v", order)
+	}
+	silent := errors.New("PVE 500: Could not connect to ceph cluster despite configured monitors")
+	if !NoMonitor(errors.New("binary not installed: /usr/bin/ceph-mon")) || NoMonitor(nil) || NoMonitor(errors.New("timeout")) {
+		t.Error("does not know a node without a monitor")
+	}
+	for _, tt := range []struct {
+		fails error
+		none  bool
+	}{{nil, false}, {errors.New("binary not installed: /usr/bin/ceph-mon"), true}, {silent, NoMonitor(silent)}} {
+		node, value, none, err := Ask([]string{"a"}, func(node string) (string, error) { return "of " + node, tt.fails })
+		if none != tt.none || err != tt.fails || err == nil && (node != "a" || value != "of a") {
+			t.Errorf("%v: got %q, %q, %t, %v", tt.fails, node, value, none, err)
 		}
 	}
 }

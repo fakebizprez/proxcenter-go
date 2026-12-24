@@ -418,7 +418,7 @@ func addGuest(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	set, drop, reason := withGuest(j, vmid, loose.Text(all[at]["node"]))
+	set, drop, reason := WithGuest(j, vmid, loose.Text(all[at]["node"]))
 	if reason != "" {
 		return &api.Refusal{Status: http.StatusConflict, Body: map[string]string{"error": "This job cannot take the guest", "reason": reason}}
 	}
@@ -454,9 +454,9 @@ func words(v any) []string {
 	return slices.DeleteFunc(separators.Split(loose.Text(v), -1), func(s string) bool { return s == "" })
 }
 
-// withGuest finds the change that makes a job back up one guest more, or the
-// reason why it cannot.
-func withGuest(j row, vmid, node string) (set map[string]string, drop []string, reason string) {
+// WithGuest finds the change that makes a job back up one guest more, or the
+// reason why it cannot: pool, other_node, already or no_selection.
+func WithGuest(j row, vmid, node string) (set map[string]string, drop []string, reason string) {
 	set, drop = map[string]string{}, []string{}
 	listed, excluded := words(j["vmid"]), words(j["exclude"])
 	switch {

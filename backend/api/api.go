@@ -46,6 +46,7 @@ type Kit struct {
 	SSHNodes *nodessh.Resolver
 	Sessions *session.Sessions
 	Getenv   func(string) string
+	Version  string // of the server
 
 	front   *gateway.Gateway
 	shared  sync.Map // by type, see Shared
@@ -60,6 +61,11 @@ func (k *Kit) Background(job func(context.Context)) { k.jobs = append(k.jobs, jo
 // OnChange calls f after each request that changed something, whether Go or
 // Node answered it. Add it while the routes are registered.
 func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
+
+// Answer answers a request as if it had come in from outside: with every check,
+// audit row and OnChange of its route. A route uses it to do what another one
+// does.
+func (k *Kit) Answer(w http.ResponseWriter, r *http.Request) { k.front.ServeHTTP(w, r) }
 
 // Shared returns the one T of a server, which make creates for whoever asks
 // first. Areas that need the same thing in memory share it this way.
@@ -95,7 +101,7 @@ type Config struct {
 // New joins the shared parts.
 func New(c Config) (*Kit, error) {
 	k := &Kit{
-		DB: c.DB, Log: c.Log, Keys: c.Keys, Sessions: c.Sessions, Getenv: c.Getenv, front: c.Front,
+		DB: c.DB, Log: c.Log, Keys: c.Keys, Sessions: c.Sessions, Getenv: c.Getenv, Version: c.Version, front: c.Front,
 		Audit:   audit.New(c.DB, c.Log),
 		Tenants: tenant.New(c.DB),
 		Proxmox: proxmox.New(c.DB, c.Log, proxmox.TimeoutsFromEnv(c.Getenv, c.Log)),

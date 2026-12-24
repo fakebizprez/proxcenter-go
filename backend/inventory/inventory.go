@@ -274,7 +274,7 @@ func (i *Inventory) changed(method, path string) {
 				}
 			}
 		}
-	case area == "", area == "pools", area == "owner", area == "tls":
+	case area == "", area == "pools", area == "owner", area == "tls", area == "nodes" && parts[len(parts)-1] == "maintenance":
 		i.mu.Lock()
 		cluster, server, backups := i.clusters[id], i.servers[id], i.backups[id]
 		i.mu.Unlock()
@@ -296,13 +296,14 @@ type viewer struct {
 	infra  tenant.Infra
 	scope  tenant.RoleScope
 	grants authz.Grants
+	guests string // the permission that shows a guest
 }
 
 // newViewer refuses a caller who holds a permission nowhere. Only a user can
 // choose to look at one virtual datacenter, and only where chosen allows it.
 // Without a permission, a token may call because of the scopes of the route.
 func newViewer(c *api.Call, permission string, chosen bool) (*viewer, error) {
-	v := &viewer{Call: c}
+	v := &viewer{Call: c, guests: "vm.view"}
 	var err error
 	switch {
 	case permission != "":
@@ -385,7 +386,7 @@ func (v *viewer) row(s Source, c *Cluster, ceph string) (Row, bool) {
 	}
 	if !v.grants.IsSuperAdmin() {
 		if v.Caller.Kind == principal.Session {
-			row = tenant.FilterGuests(v.grants, "vm.view", row)
+			row = tenant.FilterGuests(v.grants, v.guests, row)
 		}
 		for _, n := range row["nodes"].([]Row) {
 			for _, g := range n["guests"].([]Row) {
@@ -505,6 +506,30 @@ func (i *Inventory) tree(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{
 		"clusters": clusters, "pbsServers": servers, "externalHypervisors": other(from.others), "cached": cached, "stats": stats,
 	}})
+}
+
+// Seen returns the clusters where the caller holds a permission, narrowed to the
+// nodes and guests it reaches. They belong to the caller. A cluster that cannot
+// be read has no nodes. It refuses who holds the permission nowhere.
+func (i *Inventory) Seen(c *api.Call, permission string) ([]Row, error) {
+	v, err := newViewer(c, permission, true)
+	if err != nil {
+		return nil, err
+	}
+	v.guests = permission
+	from, err := v.connections(i, false)
+	if err != nil {
+		return nil, err
+	}
+	read := make([]Row, len(from.clusters))
+	fleet.Each(from.clusters, func(at int, s Source) {
+		if cluster, _, ok := i.Cluster(c.Context(), s, normal, Want{}); ok {
+			if row, visible := v.row(s, cluster, ""); visible {
+				read[at] = row
+			}
+		}
+	})
+	return slices.DeleteFunc(read, func(r Row) bool { return r == nil }), c.Context().Err()
 }
 
 // without takes fields from the nodes and guests of a cluster, which must
