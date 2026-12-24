@@ -239,11 +239,11 @@ func guestDisks(pve reading, g guest) float64 {
 			extra += float64(info.Size)
 		}
 	}
-	return max(attachedDisks(config, g.Type), least) + extra
+	return max(AttachedDisks(config, g.Type), least) + extra
 }
 
-// attachedDisks adds up the sizes in the configuration of a guest.
-func attachedDisks(config map[string]any, guestType string) float64 {
+// AttachedDisks adds up the sizes in the configuration of a guest.
+func AttachedDisks(config map[string]any, guestType string) float64 {
 	total := 0.0
 	for key, value := range config {
 		text, isText := value.(string)

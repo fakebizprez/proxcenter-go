@@ -15,7 +15,7 @@ import (
 )
 
 // remove answers DELETE: it destroys a stopped guest with its disks.
-func remove(c *api.Call) error {
+func (i *inventory) remove(c *api.Call) error {
 	g, query := fromPath(c), c.R.URL.Query()
 	if g.kind != "qemu" && g.kind != "lxc" {
 		return api.Refuse(http.StatusBadRequest, "Invalid type")
@@ -67,6 +67,8 @@ func remove(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+
+	i.forget(g)
 
 	answer := map[string]any{"success": true, "data": task, "message": "VM " + g.vmid + " deleted"}
 	details := map[string]any{"upid": task}

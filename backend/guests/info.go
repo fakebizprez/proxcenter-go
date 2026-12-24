@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -62,7 +63,7 @@ func (a *agents) info(c *api.Call) error {
 // alone: when that fails, there is no agent to ask the rest.
 func (a *agents) inspect(c *api.Call, conn proxmox.Connection, g guest, booting bool, out *info) {
 	var cards []object
-	err := a.result(c.Context(), c.Proxmox, conn, g, "network-get-interfaces", !booting, &cards)
+	err := a.result(c.Context(), c.Proxmox, conn, g, "network-get-interfaces", !booting, time.Time{}, &cards)
 	var refused *proxmox.StatusError
 	var lost *proxmox.ConnError
 	if errors.Is(err, errQuiet) || errors.As(err, &refused) || errors.As(err, &lost) {
@@ -72,13 +73,13 @@ func (a *agents) inspect(c *api.Call, conn proxmox.Connection, g guest, booting 
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		var o object
-		if a.result(c.Context(), c.Proxmox, conn, g, "get-osinfo", false, &o) == nil {
+		if a.result(c.Context(), c.Proxmox, conn, g, "get-osinfo", false, time.Time{}, &o) == nil {
 			out.System = systemOf(o)
 		}
 	})
 	wg.Go(func() {
 		var disks []object
-		if a.result(c.Context(), c.Proxmox, conn, g, "get-fsinfo", false, &disks) == nil {
+		if a.result(c.Context(), c.Proxmox, conn, g, "get-fsinfo", false, time.Time{}, &disks) == nil {
 			out.Disk = diskUse(disks)
 		}
 	})
@@ -173,22 +174,35 @@ func (g guest) inspectContainer(c *api.Call, conn proxmox.Connection, running bo
 	}
 	if running {
 		cards, _ := proxmox.Get[[]object](c.Context(), c.Proxmox, conn, g.path("/interfaces"))
-		for _, card := range cards {
-			if address := loose.Text(card["inet"]); address != "" && card["name"] != "lo" {
-				out.IP, _, _ = strings.Cut(address, "/")
-				break
-			}
-		}
+		out.IP = liveContainerAddress(cards)
 		for _, key := range sortedKeys(config) {
 			if m := fixedAddress.FindStringSubmatch(loose.Text(config[key])); out.IP == "" && containerCard.MatchString(key) && m != nil && m[1] != "dhcp" {
 				out.IP = m[1]
 			}
 		}
 	}
-	if kind := loose.Text(config["ostype"]); kind != "" {
-		out.System = &system{Type: "other", Name: strings.ToUpper(kind[:1]) + kind[1:]}
-		if slices.Contains(linuxTypes, kind) {
-			out.System.Type = "linux"
+	out.System = containerSystem(config)
+}
+
+func containerSystem(config object) *system {
+	kind := loose.Text(config["ostype"])
+	if kind == "" {
+		return nil
+	}
+	s := &system{Type: "other", Name: strings.ToUpper(kind[:1]) + kind[1:]}
+	if slices.Contains(linuxTypes, kind) {
+		s.Type = "linux"
+	}
+	return s
+}
+
+// liveContainerAddress returns the first address that is not the loopback one.
+func liveContainerAddress(cards []object) string {
+	for _, card := range cards {
+		if address := loose.Text(card["inet"]); address != "" && card["name"] != "lo" {
+			ip, _, _ := strings.Cut(address, "/")
+			return ip
 		}
 	}
+	return ""
 }

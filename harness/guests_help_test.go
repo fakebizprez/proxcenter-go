@@ -21,6 +21,9 @@ const (
 	guPicture  = "Go encodes the JPEG picture with its own library, at the same quality."
 	guCaught   = "Node answers a failure here with an empty body. Go says what is wrong."
 	guOrder    = "Node puts the parts of the guest's name in the wrong order for this check, so a grant on the guest or its node never counts."
+	guReal     = "Node believes the node a request names when it checks a right. Go takes the one the cluster reports, so a grant on one node does not open a guest on another."
+	guOwn      = "Node shows the backups of a number to anyone with backup.view on any one object. Go needs the right on the guest, or everywhere."
+	guReached  = "Without a right everywhere, Go looks only where the cluster of the guest backs up to. Another cluster may have a guest with the same number."
 	guFresh    = "Node keeps what a tenant may see for five seconds. Go sees at once that the node has left the vDC."
 )
 

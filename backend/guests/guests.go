@@ -1,6 +1,7 @@
-// Package guests answers the routes about one virtual machine or container:
-// power, state, snapshots, notes, tasks, migration and deletion. Ported from
-// legacy/frontend/src/app/api/v1/connections/[id]/guests and guests/[vmid].
+// Package guests answers the routes about virtual machines and containers: the
+// lists of guests, and the power, state, snapshots, notes, tasks, backups,
+// migration and deletion of one. Ported from
+// legacy/frontend/src/app/api/v1/connections/[id]/guests, guests/[vmid] and vms.
 //
 // Creation, clone, configuration, disk changes, consoles, moves between
 // virtual datacenters and moves between clusters stay in Node. They share
@@ -13,6 +14,10 @@
 //     the cluster.
 //   - The snapshot quota counts snapshots that were asked for and are not listed
 //     yet, and a guest whose snapshots cannot be read refuses the request.
+//   - The list of guests reads each configuration at most every 15 minutes. Go
+//     does not see that Node changed a disk or an option until then, or until
+//     the list is asked for with refresh=1.
+//   - The backups of a guest need backup.view on that guest, or everywhere.
 package guests
 
 import (
@@ -45,7 +50,17 @@ func Register(k *api.Kit) {
 	keyed := func(action string) *audit.Route {
 		return &audit.Route{Category: "vms", ResourceType: "guest", ResourceParam: "vmid", Action: action}
 	}
-	k.Path(onePath, map[string]api.Route{"DELETE": {Do: remove, Token: "vm-delete", Audit: logged("")}})
+	a := &agents{}
+	list := &inventory{agents: a}
+	k.Path("/api/v1/vms", map[string]api.Route{"GET": {Do: list.show, Token: "vms-list"}})
+	k.Path("/api/v1/vms/ips", map[string]api.Route{
+		"POST": {Do: (&addresses{agents: a}).show, NoAudit: "reads the addresses of guests, with a POST for a large body"},
+	})
+	k.Path("/api/v1/vms/networks", map[string]api.Route{
+		"POST": {Do: networkSegments, NoAudit: "reads the networks of guests, with a POST for a large body"},
+	})
+	k.Path(keyPath+"/backups", map[string]api.Route{"GET": {Do: backups}})
+	k.Path(onePath, map[string]api.Route{"DELETE": {Do: list.remove, Token: "vm-delete", Audit: logged("")}})
 	k.Path(onePath+"/{action}", map[string]api.Route{"POST": {Do: power, Token: "vm-power", Audit: logged("execute")}})
 	for _, name := range []string{"clone", "config", "console", "move-vdc", "remote-migrate", "spice"} {
 		k.KeepInNode(onePath + "/" + name)
@@ -60,10 +75,7 @@ func Register(k *api.Kit) {
 	k.Path(onePath+"/migrate/pending-check", map[string]api.Route{"GET": {Do: pendingChanges}})
 	k.Path(onePath+"/migrate/snapshot-check", map[string]api.Route{"GET": {Do: snapshotCheck}})
 	k.Path(onePath+"/migrate/storage-check", map[string]api.Route{"GET": {Do: storageCheck}})
-	var (
-		a      agents
-		screen screens
-	)
+	var screen screens
 	k.Path(onePath+"/guest", map[string]api.Route{"GET": {Do: a.info}})
 	k.Path(onePath+"/green", map[string]api.Route{"GET": {Do: green}})
 	k.Path(onePath+"/screenshot", map[string]api.Route{"GET": {Do: screen.show}})
@@ -158,8 +170,6 @@ func (g guest) record(c *api.Call, action string, details map[string]any) error 
 	_, err := c.Audit.Record(c.Context(), audit.Entry{Action: action, Category: g.category(), ResourceType: g.kind, ResourceID: g.vmid, Details: details})
 	return err
 }
-
-const formType = "application/x-www-form-urlencoded"
 
 // change sends a change to Proxmox, once.
 func change(c *api.Call, conn proxmox.Connection, method, path string, form proxmox.Form) (json.RawMessage, error) {
