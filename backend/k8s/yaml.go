@@ -202,11 +202,25 @@ type Pair struct {
 // YAML writes a value. Lines are folded at width, or never when it is 0. The
 // keys of an Object are sorted, as kubectl shows them.
 func YAML(v any, width int) string {
-	w := yamlWriter{width}
+	w := yamlWriter{width: width}
 	return w.value(v, "", -1) + "\n"
 }
 
-type yamlWriter struct{ width int }
+// HelmYAML writes values so that Helm reads them the same. It reads the older
+// YAML 1.1, where a plain yes is no text.
+func HelmYAML(v any) string {
+	w := yamlWriter{old: true}
+	return w.value(v, "", -1) + "\n"
+}
+
+type yamlWriter struct {
+	width int
+	old   bool // write for YAML 1.1
+}
+
+// yamlOld is what YAML 1.1 takes for something other than a text, besides what
+// YAML 1.2 does.
+var yamlOld = regexp.MustCompile(`^(?:[YyNn]|[Yy]es|YES|[Nn]o|NO|[Oo]n|ON|[Oo]ff|OFF|[-+]?0b[01_]+|[-+]?0x[0-9a-fA-F_]+|[-+]?[0-9][0-9_]*|[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*|[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+)$`)
 
 // value writes a value whose further lines start with indent. at is how far the
 // first line already is, or -1.
@@ -328,8 +342,8 @@ func (w yamlWriter) text(s, indent string, at int, key bool) string {
 		return w.block(s, indent, at)
 	case !key && strings.Contains(s, "\n"):
 		return w.block(s, indent, at)
-	case key && indent == "  " && yamlMarker.MatchString(s),
-		yamlNull.MatchString(s), yamlBool.MatchString(s), yamlOct.MatchString(s), yamlHex.MatchString(s), yamlInt.MatchString(s), yamlFloat.MatchString(s), yamlOdd.MatchString(s):
+	case w.old && yamlOld.MatchString(s), key && indent == "  " && yamlMarker.MatchString(s),
+		yamlNull.MatchString(s), yamlBool.MatchString(s), !w.old && yamlOct.MatchString(s), yamlHex.MatchString(s), yamlInt.MatchString(s), yamlFloat.MatchString(s), yamlOdd.MatchString(s):
 		return w.quoted(s, indent, at, key)
 	case key:
 		return s
