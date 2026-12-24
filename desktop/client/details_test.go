@@ -144,6 +144,49 @@ func TestNode(t *testing.T) {
 	}
 }
 
+func TestCeph(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Ceph(ctx, id)
+	if err != nil || v == nil || v.Health.Status != "HEALTH_WARN" || len(v.Health.Checks) != 1 || v.OSDs.Up != 1 || len(v.OSDs.List) != 2 || v.Pools.List[0].Name != "vms" {
+		t.Fatalf("ceph %+v %v", v, err)
+	}
+	first, second := v.OSDs.List[0], v.OSDs.List[1]
+	if first.Node != "pve1" || !first.Up || second.Up || !second.In {
+		t.Errorf("disks %+v", v.OSDs.List)
+	}
+	if set, err := c.CephFlags(ctx, id); err != nil || strings.Join(set, ",") != "nobackfill" {
+		t.Errorf("flags %q %v", set, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub"), c.RunOSD(ctx, id, second, "start")} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"value":["1"]`, `"deep":["1"]`, `"service":["osd.1"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	// Ceph says that data would become unreachable.
+	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out"), c.RunOSD(ctx, id, first, "stop")} {
+		if err == nil || !strings.Contains(err.Error(), "3 PG(s) offline") {
+			t.Errorf("an unsafe change: %v", err)
+		}
+	}
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, "ceph/stop") || strings.Contains(calls, "osd/0/out") {
+		t.Errorf("sent anyway:\n%s", calls)
+	}
+	for _, node := range []string{"pve1", "pve2"} {
+		pve.Answer("GET /nodes/"+node+"/ceph/status", harness.PVERefusal{Status: 500, Message: "binary not installed: /usr/bin/ceph-mon"})
+	}
+	if v, err := c.Ceph(ctx, id); err != nil || v != nil {
+		t.Errorf("a cluster without Ceph: %+v %v", v, err)
+	}
+}
+
 func TestRoles(t *testing.T) {
 	c, _, _ := signedIn(t)
 	ctx := t.Context()

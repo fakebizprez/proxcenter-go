@@ -40,6 +40,7 @@ var native = []page{
 	{id: "guests", title: "Guests", view: (*App).guests},
 	{id: "nodes", title: "Nodes", view: (*App).nodes},
 	{id: "storage", title: "Storage", view: (*App).storage},
+	{id: "ceph", title: "Ceph", view: (*App).cephs},
 	{id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{id: "events", title: "Events", view: (*App).events},
 	{id: "alerts", title: "Alerts", view: (*App).alerts},
@@ -55,7 +56,7 @@ var native = []page{
 // old are the pages that still open from the web interface.
 var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
-	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
+	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
 	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},

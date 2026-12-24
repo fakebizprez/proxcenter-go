@@ -105,7 +105,24 @@ func NewCluster(t testing.TB) *Cluster {
 		"GET /nodes/pve1/time":                      map[string]any{"timezone": "Europe/Vienna", "localtime": 1766005200, "time": 1766001600},
 		"GET /nodes/pve1/syslog":                    []any{map[string]any{"n": 1, "t": "first line"}, map[string]any{"n": 2, "t": "second line"}},
 		"POST /nodes/pve1/status":                   nil,
-		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
+		"GET /nodes/pve1/ceph/status": map[string]any{
+			"health": map[string]any{"status": "HEALTH_WARN", "checks": map[string]any{"OSD_DOWN": map[string]any{"severity": "HEALTH_WARN", "summary": map[string]any{"message": "1 osds down"}}}},
+			"pgmap":  map[string]any{"bytes_total": 3 << 40, "bytes_used": 1 << 40, "bytes_avail": 2 << 40, "data_bytes": 1 << 38, "num_pgs": 33},
+			"osdmap": map[string]any{"num_osds": 2, "num_up_osds": 1, "num_in_osds": 2}, "quorum_names": []any{"pve1"}, "monmap": map[string]any{"num_mons": 1},
+		},
+		"GET /nodes/pve1/ceph/osd": map[string]any{"root": map[string]any{"children": []any{map[string]any{"id": -1, "type": "root", "name": "default", "children": []any{
+			map[string]any{"id": -2, "type": "host", "name": "pve1", "children": []any{
+				map[string]any{"id": 0, "type": "osd", "name": "osd.0", "host": "pve1", "status": "up", "in": 1, "device_class": "nvme"},
+				map[string]any{"id": 1, "type": "osd", "name": "osd.1", "host": "pve1", "status": "down", "in": 1, "device_class": "nvme"},
+			}},
+		}}}}},
+		"GET /nodes/pve1/ceph/pool":         []any{map[string]any{"pool": 1, "pool_name": "vms", "size": 3, "min_size": 2, "pg_num": 32}},
+		"GET /cluster/ceph/flags":           []any{map[string]any{"name": "noout", "value": 0}, map[string]any{"name": "nobackfill", "value": 1}},
+		"PUT /cluster/ceph/flags/noout":     nil,
+		"GET /nodes/pve1/ceph/cmd-safety":   map[string]any{"safe": false, "status": "3 PGs are at risk"},
+		"POST /nodes/pve1/ceph/osd/0/scrub": task,
+		"POST /nodes/pve1/ceph/start":       task,
+		"GET /storage":                      []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
 	} {
 		c.Answer(call, answer)
 	}
