@@ -47,6 +47,8 @@ type candidate struct {
 	from               tenant.Set // the clusters that write there, nil when unknown
 }
 
+func (c candidate) place() string { return c.server + "/" + c.store + "/" + c.ns }
+
 // pick returns the newest backup that is certainly of a guest in this cluster.
 // Where it is unknown who wrote a backup, it counts unless a guest of another
 // cluster has the same id. doubt reports that this was the reason to find none.
@@ -59,7 +61,7 @@ func pick(from map[string]candidate, cluster string, shared bool) (hit *candidat
 			doubt = true
 			continue
 		}
-		if hit == nil || c.at > hit.at {
+		if hit == nil || c.at > hit.at || c.at == hit.at && c.place() < hit.place() { // the map has no order
 			hit = &c
 		}
 	}
@@ -156,7 +158,7 @@ func (a *area) freshness(c *api.Call) error {
 		}
 		for _, w := range h.warnings {
 			if mine(w.store, nil) {
-				warnings = append(warnings, "["+s.Name+"] "+w.text)
+				warnings = append(warnings, "["+s.Name+"] "+w.show(!masked))
 			}
 		}
 		for _, b := range h.backups {

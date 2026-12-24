@@ -41,6 +41,16 @@ type contents struct {
 // warning is what went wrong with one datastore.
 type warning struct{ store, text string }
 
+// show words it for the caller. The reason can name a namespace of somebody
+// else, so a tenant that only has a part of the server does not get it.
+func (w warning) show(whole bool) string {
+	text := "Failed to fetch datastore '" + w.store + "'"
+	if whole {
+		text += ": " + w.text
+	}
+	return text
+}
+
 // all reads every backup of the server. It takes long on a large one, so use
 // cache.of.
 func (s server) all() (contents, error) {
@@ -60,7 +70,7 @@ func (s server) all() (contents, error) {
 		found, err := s.inStore(name)
 		if err != nil {
 			s.Log.Warn("cannot read the backups of a datastore", "connection", s.conn.ID, "datastore", name, "error", err)
-			return contents{warnings: []warning{{name, "Failed to fetch datastore '" + name + "': " + err.Error()}}}
+			return contents{warnings: []warning{{name, err.Error()}}}
 		}
 		return contents{backups: found}
 	}) {
@@ -211,6 +221,7 @@ const (
 type cache struct {
 	mu      sync.Mutex
 	entries map[string]*entry
+	changes int // counts the calls of forget
 }
 
 type entry struct {
@@ -273,13 +284,18 @@ func (c *cache) start(s server, e *entry) {
 
 // read reads a server now and keeps the result.
 func (c *cache) read(s server) (contents, error) {
+	c.mu.Lock()
+	before := c.changes
+	c.mu.Unlock()
 	found, err := s.all()
 	if err != nil {
 		return found, err
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.entries[s.key()] = &entry{contents: found}
+	if c.changes == before { // or it may still hold a backup that was deleted
+		c.entries[s.key()] = &entry{contents: found}
+	}
 	return found, nil
 }
 
@@ -288,6 +304,7 @@ func (c *cache) read(s server) (contents, error) {
 func (c *cache) forget(s server) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.changes++
 	delete(c.entries, s.key())
 }
 
@@ -410,7 +427,7 @@ func (a *area) list(c *api.Call) error {
 	warnings := []string{}
 	for _, w := range all.warnings {
 		if whole || stores(places).Has(w.store) {
-			warnings = append(warnings, w.text)
+			warnings = append(warnings, w.show(whole))
 		}
 	}
 	shown := make([]row, len(part))

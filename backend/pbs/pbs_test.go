@@ -157,6 +157,8 @@ type standIn struct {
 	asked atomic.Int32
 	hold  chan struct{} // when set, the list of datastores waits for it
 	fail  atomic.Bool
+	// broken is a namespace that cannot be read.
+	broken string
 }
 
 func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +170,7 @@ func (s *standIn) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("half"))
 		w.(http.Flusher).Flush()
 		panic(http.ErrAbortHandler)
-	case s.fail.Load():
+	case s.fail.Load(), s.broken != "" && ns == s.broken:
 		http.Error(w, "no", http.StatusInternalServerError)
 		return
 	case strings.HasSuffix(r.URL.Path, "/admin/datastore"):
@@ -258,6 +260,106 @@ func TestCacheReadsOnceAndForgets(t *testing.T) {
 	}
 }
 
+// The same for a read that somebody asked for with noCache.
+func TestForgetWhileReadingAnew(t *testing.T) {
+	stand := &standIn{hold: make(chan struct{})}
+	_, s := connect(t, stand)
+	c := newCache()
+	done := make(chan error)
+	go func() { _, err := c.read(s); done <- err }()
+	for stand.asked.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	c.forget(s)
+	close(stand.hold)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if len(c.entries) != 0 {
+		t.Error("the list from before the deletion was kept")
+	}
+}
+
+// Everyone sees only the guests where they may see backups, and a tenant only
+// the backups of its own namespace.
+func TestFreshnessShows(t *testing.T) {
+	k, s := connect(t, &standIn{})
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(row{"data": list{row{"type": "qemu", "vmid": 100, "node": "n", "pool": "pool"}, row{"type": "qemu", "vmid": 101, "node": "n"}}})
+	}))
+	t.Cleanup(cluster.Close)
+	tenantStage(t, k, s.conn.BaseURL, cluster.URL)
+	apitest.Exec(t, k, `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u', 'u@example.test', 'user', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('u', 'default', true, now())`,
+		`INSERT INTO rbac_permissions (id, name, category) VALUES ('backup.view', 'backup.view', 'backup') ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('viewer', 'Viewer', now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'viewer', id FROM rbac_permissions WHERE name = 'backup.view'`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('u', 'u', 'viewer', 'vm', 'c:n:qemu:101', 'default', now())`)
+	a := &area{kept: newCache()}
+	for _, test := range []struct{ user, tenant, want string }{{"root", "default", "100 101"}, {"u", "default", "101"}, {"root", "a", "100 in tenant-a"}} {
+		c := apitest.Call(t, k, "")
+		c.Caller.UserID, c.Caller.Tenant = test.user, test.tenant
+		if err := a.freshness(c); err != nil {
+			t.Fatal(test, err)
+		}
+		var answer struct {
+			Data struct{ Guests []machineRow }
+		}
+		if err := json.Unmarshal(c.W.(*httptest.ResponseRecorder).Body.Bytes(), &answer); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, g := range answer.Data.Guests {
+			text := g.VMID
+			if test.tenant != "default" && g.Namespace != nil {
+				text += " in " + *g.Namespace
+			}
+			got = append(got, text)
+		}
+		if strings.Join(got, " ") != test.want {
+			t.Errorf("%s of %s sees %q, want %q", test.user, test.tenant, got, test.want)
+		}
+	}
+}
+
+// tenantStage has the Backup Server p and the cluster c, where the tenant a has
+// the namespace tenant-a and the pool "pool".
+func tenantStage(t *testing.T, k *api.Kit, server, cluster string) {
+	t.Helper()
+	token, err := k.Keys.Encrypt("root@pam!t:secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, fmt.Sprintf(`WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('p', 'p', 'pbs', '%s', true, '%s', now()), ('c', 'c', 'pve', '%s', true, '%s', now()) RETURNING id, type)
+		INSERT INTO provider_connections (connection_id) SELECT id FROM c WHERE type = 'pve'`, server, token, cluster, token),
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('a', 'a', 'A', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 'a', 'c', 'V', 'v', 'pool')`,
+		`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('vn', 'v', 'n')`,
+		`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace) VALUES ('n', 'v', 'p', 'main', 'tenant-a')`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('a', 'root', 'role_super_admin', 'global', 'a', now())`)
+}
+
+// Why a datastore cannot be read can name the namespace of another tenant.
+func TestTenantWarnings(t *testing.T) {
+	stand := &standIn{broken: "tenant-b"}
+	k, s := connect(t, stand)
+	tenantStage(t, k, s.conn.BaseURL, "https://127.0.0.1:1")
+	a := &area{kept: newCache()}
+	for tenant, told := range map[string]bool{"a": false, "default": true} {
+		for name, do := range map[string]func(*api.Call) error{"list": a.list, "freshness": a.freshness} {
+			c := apitest.Call(t, k, "", "id", "p")
+			c.Caller.Tenant = tenant
+			if err := do(c); err != nil {
+				t.Fatal(tenant, name, err)
+			}
+			body := c.W.(*httptest.ResponseRecorder).Body.String()
+			if !strings.Contains(body, "Failed to fetch datastore 'main'") || strings.Contains(body, "tenant-b") != told {
+				t.Errorf("%s of %s: %s", name, tenant, body)
+			}
+		}
+	}
+}
+
 // A read that began before a deletion must not bring the backup back.
 func TestForgetWhileReading(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -299,6 +401,7 @@ func TestItem(t *testing.T) {
 		{"other/a/b/vm/100/5", "", theirs, item{}, 403},
 		{"main/vm/100/5", "", []tenant.Namespace{}, item{}, 403},
 		{"vm/100/5", "", nil, item{}, 400},
+		{"../vm/100/5", "", nil, item{}, 400},
 	} {
 		r := httptest.NewRequest("GET", "/"+test.query, nil)
 		r.SetPathValue("backupId", test.id)

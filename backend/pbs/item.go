@@ -59,6 +59,9 @@ func (s server) item(c *api.Call, short string) (it item, no *refusal) {
 	if s.allowed != nil && !slices.Contains(s.allowed, tenant.Namespace{Datastore: it.store, Namespace: it.ns}) {
 		return it, &refusal{http.StatusForbidden, "Backup not accessible for this tenant"}
 	}
+	if it.store == "." || it.store == ".." { // it would lead to another address
+		return it, &refusal{http.StatusBadRequest, "Invalid datastore"}
+	}
 	return it, nil
 }
 
