@@ -155,7 +155,7 @@ func start(t testing.TB) string {
 	port := l.Addr().(*net.TCPAddr).Port
 	_ = l.Close()
 	logFile := filepath.Join(dir, "log")
-	options := fmt.Sprintf("-c listen_addresses=127.0.0.1 -k %s -p %d -c fsync=off -c max_connections=200", dir, port)
+	options := fmt.Sprintf("-c listen_addresses=127.0.0.1 -k %s -p %d -c fsync=off -c max_connections=600", dir, port)
 	if err := run("pg_ctl", "-D", data, "-l", logFile, "-o", options, "-w", "start"); err != nil {
 		detail, _ := os.ReadFile(logFile)
 		t.Fatalf("%v\n%s", err, detail)
