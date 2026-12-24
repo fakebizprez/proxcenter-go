@@ -59,6 +59,7 @@ type Side struct {
 	clients   map[string]*http.Client
 	variables map[string]string
 	mask      *masker
+	rates     map[string]rate
 	tablesSQL string
 }
 
@@ -511,6 +512,7 @@ func (s *Side) send(t testing.TB, step Step) obj {
 			headers[name] = value
 		}
 	}
+	s.steadyRate(req, res, headers)
 	out["headers"] = headers
 	cookies := list{}
 	for _, c := range res.Cookies() {
@@ -590,4 +592,35 @@ func (b *lockedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.b.String()
+}
+
+// rate follows one of the request limits of an API token.
+type rate struct {
+	ends    time.Time // of the current minute
+	left    int
+	earlier int // requests counted in the minutes before
+}
+
+// steadyRate rewrites how many requests a token has left, as if the scenario
+// had run within one minute. The servers start counting again on the minute,
+// whichever step that falls on.
+func (s *Side) steadyRate(req *http.Request, res *http.Response, headers obj) {
+	left, err := strconv.Atoi(res.Header.Get("Ratelimit-Remaining"))
+	reset, err2 := strconv.Atoi(res.Header.Get("Ratelimit-Reset"))
+	limit, err3 := strconv.Atoi(res.Header.Get("Ratelimit-Limit"))
+	if err != nil || err2 != nil || err3 != nil {
+		return
+	}
+	key := req.Header.Get("Authorization") + " " + strconv.Itoa(limit)
+	r, known := s.rates[key]
+	ends := time.Now().Add(time.Duration(reset) * time.Second).Round(time.Minute)
+	if known && ends.After(r.ends) {
+		r.earlier += limit - r.left
+	}
+	r.ends, r.left = ends, left
+	if s.rates == nil {
+		s.rates = map[string]rate{}
+	}
+	s.rates[key] = r
+	headers["Ratelimit-Remaining"] = strconv.Itoa(left - r.earlier)
 }

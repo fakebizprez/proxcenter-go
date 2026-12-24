@@ -2,6 +2,9 @@ package harness
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,5 +58,42 @@ func TestMask(t *testing.T) {
 		if l, r := mask(tt.left), mask(tt.right); (l == r) != tt.same {
 			t.Errorf("%s: %s and %s", name, l, r)
 		}
+	}
+}
+
+func TestSteadyRate(t *testing.T) {
+	s := &Side{}
+	seen := func(left, reset int) any {
+		req := httptest.NewRequest("GET", "/", nil)
+		h := http.Header{}
+		h.Set("Ratelimit-Limit", "60")
+		h.Set("Ratelimit-Remaining", strconv.Itoa(left))
+		h.Set("Ratelimit-Reset", strconv.Itoa(reset))
+		out := obj{}
+		s.steadyRate(req, &http.Response{Header: h}, out)
+		return out["Ratelimit-Remaining"]
+	}
+	// The third answer is in the next minute, where the server counts afresh.
+	toMinute := int(time.Until(time.Now().Truncate(time.Minute).Add(time.Minute)).Seconds()) + 1
+	for i, test := range []struct {
+		left, reset int
+		want        string
+	}{{59, toMinute, "59"}, {58, toMinute, "58"}, {59, toMinute + 60, "57"}, {58, toMinute + 60, "56"}, {58, toMinute + 60, "56"}} {
+		if got := seen(test.left, test.reset); got != test.want {
+			t.Errorf("answer %d: got %v, want %s", i, got, test.want)
+		}
+	}
+}
+
+func TestMaskAPITokens(t *testing.T) {
+	m := testMasker()
+	secret := "pxc_abcdefgh" + strings.Repeat("x", 35)
+	if got, want := encode(m.value(obj{"secret": secret, "tokenPrefix": secret[:12], "z": "pxc_reader_h"}, true)),
+		`{"secret":"<api token 1 of \"\">","tokenPrefix":"<start of <api token 1 of \"\">>","z":"pxc_reader_h"}`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got, want := encode(m.value([]any{"AbcdefghIjklmnopqrst0", "abcdefghijklmnopqrst0@service-account.invalid"}, true)),
+		`["<nanoid 2 of \"\">","<nanoid 2 of \"\"> in lower case@service-account.invalid"]`; got != want {
+		t.Errorf("got %s, want %s", got, want)
 	}
 }

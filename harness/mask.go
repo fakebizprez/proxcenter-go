@@ -31,6 +31,8 @@ var (
 	scrypt      = regexp.MustCompile(`^[0-9a-f]{32}:[0-9a-f]{128}$`)
 	jwe         = regexp.MustCompile(`^eyJ[\w-]+\.[\w-]*\.[\w-]+\.[\w-]+\.[\w-]+$`)
 	inside      = regexp.MustCompile(`\bc[a-z0-9]{24}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
+	apiSecret   = regexp.MustCompile(`^pxc_[A-Za-z0-9_-]{43}$`)
+	robotEmail  = regexp.MustCompile(`^([a-z0-9_-]{21})(@service-account\.invalid)$`)
 	hexToken    = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
 
@@ -123,6 +125,27 @@ func (m *masker) text(s string, number bool) any {
 			parts[1] = "" // PostgreSQL drops zeros at the end
 		}
 		return fmt.Sprintf("<time, %d decimals, zone %q>", max(len(parts[1])-1, 0), parts[2])
+	case apiSecret.MatchString(s):
+		// The first characters are stored to find the token by.
+		name := id("api token")
+		if number {
+			m.ids[s[:12]] = "<start of " + name + ">"
+		}
+		return name
+	case strings.HasPrefix(s, "pxc_") && m.ids[s] != "":
+		return id("api token")
+	case robotEmail.MatchString(s):
+		// The address is the id of the account in lower case.
+		found := robotEmail.FindStringSubmatch(s)
+		if !number {
+			return "<nanoid>" + found[2]
+		}
+		for value, name := range m.ids {
+			if strings.ToLower(value) == found[1] {
+				return name + " in lower case" + found[2]
+			}
+		}
+		return m.id("nanoid", found[1]) + found[2]
 	case uuid.MatchString(s):
 		return id("uuid")
 	case cuid.MatchString(s):
