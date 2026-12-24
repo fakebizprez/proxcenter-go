@@ -483,6 +483,9 @@ func TestRun(t *testing.T) {
 				Core       bool
 				Text, Lang string
 			}{"KILL", false, "", ""}))
+		case "flood":
+			_, _ = c.Write([]byte(strings.Repeat("a", 3<<20) + "end"))
+			c.exit(0)
 		case "drop":
 			_ = c.conn.Close()
 		case "hang":
@@ -531,11 +534,25 @@ func TestRun(t *testing.T) {
 			{"fail", Result{Output: "partial", Error: "Exit code 3"}},
 			{"fail loud", Result{Error: "no space"}},
 			{"warn", Result{Success: true, Output: "done", Error: "careful"}},
-			{"killed", Result{Success: true, Output: "half"}},
+			{"killed", Result{Output: "half", Error: "Ended by signal KILL"}},
 			{"drop", Result{Error: "Exit code undefined"}},
 			{"cat", Result{Success: true, Output: "secret"}},
 		} {
 			same(t, c.line, run(t, access, Command{Op: OpMigrateCommon, Line: c.line, Stdin: "secret"}), c.want)
+		}
+	})
+	t.Run("more output than fits", func(t *testing.T) {
+		r.limit = 2 << 20
+		defer func() { r.limit = maxOutput }()
+		flood := Command{Op: OpMigrateCommon, Line: "flood"}
+		same(t, "result", run(t, access, flood), Result{Error: "The command was stopped: it printed more than 2 MiB"})
+
+		streamed := 0
+		flood.OnData = func(chunk string) { streamed += len(chunk) }
+		got := run(t, access, flood)
+		same(t, "streamed", streamed, 3<<20+3)
+		if !got.Success || !strings.HasSuffix(got.Output, "aend") || len(got.Output) > r.limit {
+			t.Errorf("a streamed command: success %v, %d bytes, error %q", got.Success, len(got.Output), got.Error)
 		}
 	})
 	t.Run("signing in", func(t *testing.T) {

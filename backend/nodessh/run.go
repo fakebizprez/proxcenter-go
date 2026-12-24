@@ -12,6 +12,10 @@
 //   - The license check is gone.
 //   - A connection that ends during the handshake is reported at once. Node
 //     waits for the timeout.
+//   - A command that a signal ended has failed. Node counts it as a success,
+//     so half a copy looks like a whole one.
+//   - Output that nobody reads as it arrives may not grow past a limit. Node
+//     keeps it all, so one node can use up the memory of the server.
 package nodessh
 
 import (
@@ -44,6 +48,7 @@ const (
 	keepaliveEvery = 15 * time.Second
 	keepaliveMax   = 4
 	recordEvery    = 10 * time.Minute
+	maxOutput      = 64 << 20 // bytes, of both outputs together
 )
 
 // RefusedCode is the Code of a result when the catalog refused the command.
@@ -74,6 +79,7 @@ type Runner struct {
 	log       *slog.Logger
 	ready     time.Duration
 	keepalive time.Duration
+	limit     int // bytes of output kept
 
 	mu       sync.Mutex
 	recorded map[string]time.Time
@@ -83,7 +89,7 @@ type Runner struct {
 // security, for a command the catalog refused.
 func New(db *pgxpool.Pool, secrets Secrets, audit func(context.Context, RefusedCommand) error, log *slog.Logger) *Runner {
 	return &Runner{Keys: &HostKeys{DB: db, Log: log}, db: db, secrets: secrets, audit: audit, log: log,
-		ready: readyTimeout, keepalive: keepaliveEvery, recorded: map[string]time.Time{}}
+		ready: readyTimeout, keepalive: keepaliveEvery, limit: maxOutput, recorded: map[string]time.Time{}}
 }
 
 // Command is one command to run.
@@ -96,7 +102,9 @@ type Command struct {
 	// no such limit.
 	Inactivity time.Duration
 	// OnData gets the output as it arrives. It is never called after the
-	// command has returned.
+	// command has returned. Without it a command that prints more than 64 MiB
+	// is stopped and fails. With it only the end of a longer output is in the
+	// result.
 	OnData func(chunk string)
 	// AsAccount runs a migration command as the SSH account. Without it, or a
 	// program marked with AsRoot, the whole script runs under "sudo sh -c".
@@ -107,7 +115,7 @@ type Command struct {
 }
 
 // Result is how a command ended. When it failed, Error says why and Output
-// still holds what it printed. Output has no size limit, as in Node.
+// still holds what it printed, unless a limit stopped it.
 type Result struct {
 	Success bool
 	Output  string
@@ -290,7 +298,9 @@ func (r *Runner) send(ctx context.Context, a Access, c Command, line string) (Re
 	}
 	timeout = min(timeout, maxTimeout)
 	defer limit(timeout, fmt.Sprintf("SSH connection timeout (%ds)", seconds(timeout))).Stop()
-	out := &output{onData: c.OnData, active: func() {}}
+	out := &output{onData: c.OnData, active: func() {}, limit: r.limit, full: func() {
+		cancel(failure(fmt.Sprintf("The command was stopped: it printed more than %d MiB", r.limit>>20)))
+	}}
 	if c.Inactivity > 0 {
 		idle := limit(c.Inactivity, fmt.Sprintf("SSH inactivity timeout (%ds with no output)", seconds(c.Inactivity)))
 		defer idle.Stop()
@@ -348,18 +358,21 @@ func (r *Runner) send(ctx context.Context, a Access, c Command, line string) (Re
 	stdout, stderr := trim(out.stdout.text()), trim(out.stderr.text())
 	var exit *ssh.ExitError
 	switch {
-	case err == nil, errors.As(err, &exit) && exit.Signal() != "":
-		// Node also counts a command killed by a signal as a success.
+	case err == nil:
 		r.log.InfoContext(ctx, "SSH command ran", "host", a.Host, "operation", c.Op)
 		return Result{Success: true, Output: stdout, Error: stderr}, nil
 	case run.Err() != nil:
 		return ended(err)
 	}
 	status := "undefined" // what Node says when the connection was lost
-	if exit != nil {
+	if errors.As(err, &exit) {
 		status = strconv.Itoa(exit.ExitStatus())
 	}
-	if stderr == "" {
+	switch {
+	case stderr != "":
+	case exit != nil && exit.Signal() != "":
+		stderr = "Ended by signal " + exit.Signal()
+	default:
 		stderr = "Exit code " + status
 	}
 	return Result{Output: stdout, Error: stderr}, nil
@@ -466,6 +479,8 @@ type output struct {
 	onData         func(string)
 	active         func()
 	silent         atomic.Int32 // probes without an answer
+	limit          int
+	full           func() // stops the command
 	stdout, stderr stream
 }
 
@@ -480,8 +495,16 @@ func (s *stream) Write(p []byte) (int, error) {
 	defer o.mu.Unlock()
 	o.silent.Store(0)
 	o.active()
+	if o.onData == nil && len(o.stdout.data)+len(o.stderr.data)+len(p) > o.limit {
+		o.full()
+		return 0, errors.New("too much output")
+	}
 	s.data = append(s.data, p...)
 	if o.onData != nil {
+		// Half of the limit for each output, and cut in large steps.
+		if keep := o.limit / 4; len(s.data) > 2*keep {
+			s.data = append([]byte(nil), s.data[len(s.data)-keep:]...)
+		}
 		o.onData(strings.ToValidUTF8(string(p), "\uFFFD"))
 	}
 	return len(p), nil
