@@ -109,9 +109,9 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Preparing a migration took a guest number containing 404 for a missing resource. | Closed in `backend/guests`. |
 | Turning off the certificate check of a hypervisor does not ask for its password again. | Closed in `backend/connections`. |
 | The login to an XCP-ng pool follows the address a pool member names as its master, without the check on tenant addresses. | Closed in `backend/connections` and `backend/hypervisors`: the login does not follow it. |
-| Cluster options write the proxy address, which can hold a password, to the audit log and show it with `connection.view`. | Open. |
-| The content list of a shared storage shows a tenant the volumes and VM numbers of others. | Open. |
-| The audit row of a download by URL holds the whole address, with any password in it. | Open. |
+| Cluster options write the proxy address, which can hold a password, to the audit log and show it with `connection.view`. | Closed in `backend/audit`, which masks the password in every address it writes, and in `backend/cluster`: only someone with `connection.manage` sees it. |
+| The content list of a shared storage shows a tenant the volumes and VM numbers of others. | Closed in `backend/nodes`: a tenant sees the disks and backups of its own guests. |
+| The audit row of a download by URL holds the whole address, with any password in it. | Closed in `backend/nodes`. |
 | Metrics of several guests can be asked with a type or node that is not checked. | Closed by the rule on paths in `backend/proxmox`, as far as `..` goes. |
 | In a move between clusters without a copy, a write that timed out after it worked could leave the guest on both clusters, and a lost answer while taking it off the source undoes nothing. | Open. Settle this before the test on a real cluster. |
 | Through one node, Proxmox takes the disk service (OSD) of any node in or out, so a grant on one node reached them all. | Closed in `backend/ceph`. |
@@ -124,12 +124,12 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Migration to another cluster restored high availability and replication of any id with only `vm.migrate`. | Closed in `backend/moves`. |
 | A move resumed after a restart could delete a new guest that had taken the same number, and a copy whose end was unknown could run twice. | Closed in `backend/moves`: an unknown end is treated as unknown. |
 | A tenant's restore without a storage could write to storages outside the virtual datacenter. | Closed in `backend/provision`. |
-| The backup metrics of a virtual datacenter tenant count backups of unknown owner in the provider's root namespace. | Open. |
-| A container without `cores` counts as one processor against a quota, although it may use all. | Open. |
-| The EFI and TPM disks of a deployment do not count against the storage quota. | Open. |
+| The backup metrics of a virtual datacenter tenant count backups of unknown owner in the provider's root namespace. | Closed in `backend/inventory`. |
+| A container without `cores` counts as one processor against a quota, although it may use all. | Closed in `backend/provision`: it counts as all processors of its node. Taking the number away counts too. |
+| The EFI and TPM disks of a deployment do not count against the storage quota. | Closed in `backend/templates`. |
 | A provider's migration into a tenant's virtual datacenter is not held to its quota. | Open. |
-| Removing a network card with `delete` leaves its address reserved. | Open. |
-| Deleting an EVPN zone while someone adds a cluster to it can leave the zone in Proxmox without a row. | Open. |
+| Removing a network card with `delete` leaves its address reserved. | Closed in `backend/provision`. |
+| Deleting an EVPN zone while someone adds a cluster to it can leave the zone in Proxmox without a row. | Closed in `backend/vdcnet`: only one change of a zone runs at a time. |
 | Someone with a grant on one connection could trust or forget SSH host keys of others. | Closed in `backend/hostkeys`. |
 | A grant on one guest was enough to set the key of the secure notes. | Closed in `backend/securenotes`. |
 | The audit log held the hash and salt that prove the key of the secure notes. | Closed in `backend/securenotes`. |
@@ -145,6 +145,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The password of the cluster's HTTP proxy was in a command line on the node, where every account can read it. | Closed in `backend/migrations`: it is sent as input. |
 | A Hyper-V disk path with `..` led out of the share. | Closed in `backend/hypervisors`. |
 | A batch of migrations stored a bridge, node, library folder and disk paths without checking them. | Closed in `backend/migrations`. |
+| Single sign-on settings put the password of the proxy in the audit log. | Closed in `backend/audit`. |
 | The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
 | A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
 

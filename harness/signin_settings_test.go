@@ -62,7 +62,7 @@ func signinSSOSettings() []Step {
 		put("no client", "admin", path, obj{"enabled": true, "issuer_url": "https://x"}, 400),
 		put("a proxy that is no address", "admin", path, obj{"proxy_url": "proxy"}, 400),
 		put("a proxy of another kind", "admin", path, obj{"proxy_url": "socks5://proxy"}, 400),
-		put("a proxy with a password in it", "admin", path, obj{"proxy_url": "http://u:p@proxy"}, 400),
+		put("a proxy with a password in it", "admin", path, obj{"proxy_url": "http://u:p@proxy"}, 400).tnBut("database.audit_logs.added.0.details.request.proxy_url", "Node writes the password to the audit log."),
 		put("save nothing", "admin", path, obj{}, 200),
 		siGet("the defaults", "admin", path, 200),
 		put("save everything", "admin", path, full, 200),

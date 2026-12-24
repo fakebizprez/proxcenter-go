@@ -496,17 +496,32 @@ func (e *edit) checkDatacenter(c *api.Call, hold *quota.Hold) error {
 		return err
 	}
 	add := quota.Amount{Storage: more.all, ByStorage: more.on}
-	if slices.ContainsFunc([]string{"cores", "sockets", "memory"}, func(key string) bool { return loose.Truthy(e.body[key]) }) {
+	sizes := []string{"cores", "sockets", "memory"}
+	if e.kind == "lxc" {
+		sizes = append(sizes, "cpulimit")
+	}
+	drops := listed(e.body["delete"])
+	if slices.ContainsFunc(sizes, func(key string) bool { return loose.Truthy(e.body[key]) || has(drops, key) }) {
 		after := object{}
 		for key, v := range e.now {
 			after[key] = v
 		}
-		for _, key := range []string{"cores", "sockets", "memory"} {
-			if loose.Truthy(e.body[key]) {
+		for _, key := range sizes {
+			if has(drops, key) {
+				delete(after, key)
+			} else if loose.Truthy(e.body[key]) {
 				after[key] = e.body[key]
 			}
 		}
-		add.VCPUs = max(0, VCPUs(after)-VCPUs(e.now))
+		had, err := processors(c, d, e.conn, e.node, e.kind, e.now)
+		if err != nil {
+			return err
+		}
+		will, err := processors(c, d, e.conn, e.node, e.kind, after)
+		if err != nil {
+			return err
+		}
+		add.VCPUs = max(0, will-had)
 		add.Memory = max(0, Memory(after)-Memory(e.now))
 	}
 	if add.VCPUs == 0 && add.Memory == 0 && add.Storage == 0 {
@@ -589,6 +604,11 @@ func (e *edit) addresses(c *api.Call, form *proxmox.Form) (undo func(), err erro
 	}
 	for key, v := range e.body {
 		after[key] = v
+	}
+	for _, key := range listed(e.body["delete"]) {
+		if isCard(key) {
+			delete(after, key) // Node keeps the address of a card that goes
+		}
 	}
 	var host *string
 	if name, ok := after["name"].(string); ok {

@@ -252,6 +252,19 @@ func content(c *api.Call) error {
 	}
 	all := list(found)
 	if masked {
+		// Several tenants can share a storage. Node shows each the disks and backups
+		// of all.
+		ofGuest := func(v any) bool {
+			row, _ := v.(Row)
+			kind, _ := row["content"].(string)
+			return kind != "iso" && kind != "import" && (row["vmid"] != nil || kind == "images" || kind == "rootdir" || kind == "backup")
+		}
+		var guests tenant.VisibleGuests
+		if slices.ContainsFunc(all, ofGuest) {
+			if guests, err = infra.VisibleGuests(c.Context(), c.Clusters(), id); err != nil {
+				return err
+			}
+		}
 		all = slices.DeleteFunc(all, func(v any) bool {
 			row, _ := v.(Row)
 			kind, _ := row["content"].(string)
@@ -259,7 +272,7 @@ func content(c *api.Call) error {
 				return true
 			}
 			if kind != "iso" && kind != "import" {
-				return false
+				return ofGuest(v) && !guests.Has("", text(row["vmid"]))
 			}
 			volume, _ := row["volid"].(string)
 			slash := strings.LastIndexByte(volume, '/')

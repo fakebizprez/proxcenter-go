@@ -93,6 +93,9 @@ func Of(ctx context.Context, db authz.Querier, tenant, connection, node string) 
 	return &d, nil
 }
 
+// CountsVCPUs reports whether there is a limit on processors.
+func (d *Datacenter) CountsVCPUs() bool { return d.vcpus != nil }
+
 // Has reports whether a node is part of the datacenter.
 func (d *Datacenter) Has(node string) bool {
 	return len(d.nodes) == 0 || slices.Contains(d.nodes, node)

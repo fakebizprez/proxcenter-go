@@ -20,7 +20,8 @@ import (
 // stand is a cluster with the virtual datacenter of tenant t on node a. Its
 // tasks never end, and what it does not know it refuses.
 type stand struct {
-	kit *api.Kit
+	kit  *api.Kit
+	pool string
 
 	mu      sync.Mutex
 	answers map[string]string
@@ -66,7 +67,7 @@ var stands atomic.Int64
 
 func newStand(t *testing.T) *stand {
 	pool := "p" + strconv.FormatInt(stands.Add(1), 10) // what is reserved outlives a test
-	s := &stand{kit: apitest.New(t), answers: map[string]string{
+	s := &stand{pool: pool, kit: apitest.New(t), answers: map[string]string{
 		"/pools/" + pool:                `{"members":[{"type":"qemu","vmid":7,"node":"a","maxcpu":2,"maxmem":1073741824}]}`,
 		"/cluster/resources":            `[{"type":"qemu","vmid":7,"node":"a","pool":"` + pool + `","status":"running"}]`,
 		"/nodes/a/qemu/7/config":        `{"cores":2,"memory":"1024","scsi0":"fast:vm-7-disk-0,size=10G","net0":"virtio=BC:24:11:00:00:07,bridge=net"}`,
@@ -239,6 +240,51 @@ func TestLostAnswer(t *testing.T) {
 		if err := create(s.call(t, `{"vmid":101}`)); (err == nil) != (want == 0) {
 			t.Errorf("%s: another guest: %v", name, err)
 		}
+	}
+}
+
+// A container without a number of cores may use all processors of its node.
+func TestContainerWithoutCores(t *testing.T) {
+	for name, tt := range map[string]struct{ body, status, want string }{
+		"all of the node": {`{"vmid":100}`, `{"cpuinfo":{"cpus":8}}`, "vCPUs: 2/9 used, +8 requested exceeds quota"},
+		"cores":           {`{"vmid":100,"cores":4}`, ``, "none"},
+		"a limit":         {`{"vmid":100,"cpulimit":"7.5"}`, ``, "vCPUs: 2/9 used, +7.5 requested exceeds quota"},
+		"a smaller node":  {`{"vmid":100}`, `{"cpuinfo":{"cpus":7}}`, "none"},
+		"unread":          {`{"vmid":100}`, ``, "unverifiable"},
+	} {
+		s := newStand(t)
+		s.answers["/nodes/a/status"] = tt.status
+		apitest.Exec(t, s.kit, `UPDATE vdc_quotas SET max_vcpus = 9`)
+		err := create(s.call(t, tt.body, "type", "lxc"))
+		got := violations(err)
+		if err == quota.Unverifiable {
+			got = "unverifiable"
+		}
+		if got != tt.want || (err == nil) != (tt.want == "none") {
+			t.Errorf("%s: %q, %v", name, got, err)
+		}
+	}
+	s := newStand(t)
+	s.answers["/nodes/a/status"], s.answers["/nodes/a/lxc/8/config"] = `{"cpuinfo":{"cpus":8}}`, `{"cores":1,"memory":512,"digest":"d"}`
+	s.answers["/cluster/resources"] = `[{"type":"lxc","vmid":8,"node":"a","pool":"` + s.pool + `","status":"stopped"}]`
+	apitest.Exec(t, s.kit, `UPDATE vdc_quotas SET max_vcpus = 8`)
+	if err := change(s.call(t, `{"delete":"cores"}`, "type", "lxc", "vmid", "8")); violations(err) != "vCPUs: 2/8 used, +7 requested exceeds quota" {
+		t.Error("without its cores:", violations(err), err)
+	}
+}
+
+// A card that goes gives its address back.
+func TestCardThatGoes(t *testing.T) {
+	s := newStand(t)
+	s.answers["PUT"] = "null"
+	apitest.Exec(t, s.kit, `INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac, vmid)
+		VALUES ('i', 'v', 's', 'vn', 'c', '10.0.0.7', 167772167, 'BC:24:11:00:00:07', 7)`)
+	if err := change(s.call(t, `{"delete":"net0"}`, "vmid", "7")); err != nil {
+		t.Fatal(err)
+	}
+	var rows int
+	if err := s.kit.DB.QueryRow(t.Context(), `SELECT count(*) FROM vdc_ipam_allocations`).Scan(&rows); err != nil || rows != 0 {
+		t.Errorf("%d addresses are left (%v)", rows, err)
 	}
 }
 

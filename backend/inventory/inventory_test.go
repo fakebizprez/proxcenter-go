@@ -429,18 +429,20 @@ func TestCoverage(t *testing.T) {
 		name     string
 		backups  []owned
 		clusters int
+		tenant   bool
 		want     float64
 	}{
-		{"none", nil, 1, 0},
-		{"no owner, one cluster", []owned{theirs, free, ours}, 1, 5},
-		{"no owner, two clusters", []owned{theirs, free, ours}, 2, 3},
-		{"of either cluster", []owned{free}, 2, 0},
+		{"none", nil, 1, false, 0},
+		{"no owner, one cluster", []owned{theirs, free, ours}, 1, false, 5},
+		{"no owner, two clusters", []owned{theirs, free, ours}, 2, false, 3},
+		{"of either cluster", []owned{free}, 2, false, 0},
+		{"of the provider", []owned{free, ours}, 1, true, 3},
 	} {
 		used := map[string]bool{"c": true}
 		if tt.clusters > 1 {
 			used["d"] = true
 		}
-		got, ok := coverage{map[string][]owned{"vm/1": tt.backups}, map[string]map[string]bool{"vm/1": used}}.newest("c", g)
+		got, ok := coverage{map[string][]owned{"vm/1": tt.backups}, map[string]map[string]bool{"vm/1": used}, tt.tenant}.newest("c", g)
 		if got.at != tt.want || ok != (tt.want > 0) {
 			t.Errorf("%s: got %v, %t", tt.name, got.at, ok)
 		}

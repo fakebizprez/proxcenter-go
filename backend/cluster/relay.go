@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -180,6 +181,21 @@ func options(c *api.Call) error {
 	}
 	if nothing(raw) {
 		raw = json.RawMessage("{}")
+	}
+	// The address of the proxy may hold a password, and Node shows it to all.
+	var all map[string]json.RawMessage
+	var address string
+	if json.Unmarshal(raw, &all) == nil && json.Unmarshal(all["http_proxy"], &address) == nil && audit.HidePassword(address) != address {
+		grants, err := c.Grants()
+		if err != nil {
+			return err
+		}
+		if !grants.Can("connection.manage", authz.Connection(conn.ID)) {
+			if all["http_proxy"], err = json.Marshal(audit.HidePassword(address)); err != nil {
+				return err
+			}
+			return c.JSON(http.StatusOK, data{all})
+		}
 	}
 	return c.JSON(http.StatusOK, data{raw})
 }

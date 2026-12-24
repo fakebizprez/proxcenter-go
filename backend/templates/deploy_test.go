@@ -1,6 +1,7 @@
 package templates
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -165,6 +166,24 @@ func TestDeployTogether(t *testing.T) {
 	}
 	if done != 1 {
 		t.Errorf("%d guests are deployed: %v", done, errs)
+	}
+}
+
+// The firmware and the TPM of a machine have disks too.
+func TestDeployCountsSmallDisks(t *testing.T) {
+	s := newCluster(t, "p5")
+	apitest.Exec(t, s.kit, `UPDATE vdc_quotas SET max_storage_mb = 20484`)
+	try := func(vmid int, more string) error {
+		c := apitest.Call(t, s.kit, `{"connectionId":"c","node":"a","storage":"fast","vmid":`+strconv.Itoa(vmid)+`,"imageSlug":"x","hardware":{"networkBridge":"net","diskSize":"20G"`+more+`}}`)
+		c.Caller.Tenant = "t"
+		return deploy(c)
+	}
+	var full *api.Refusal
+	if err := try(100, `,"bios":"ovmf","tpm":true`); !errors.As(err, &full) || full.Status != http.StatusConflict {
+		t.Error("with both disks:", err)
+	}
+	if err := try(101, `,"bios":"ovmf"`); err != nil {
+		t.Error("with one disk:", err)
 	}
 }
 
