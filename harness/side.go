@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -54,6 +55,7 @@ type Side struct {
 
 	server    *pgtest.Server
 	settings  map[string]string
+	extra     map[string]string
 	stop      []func()
 	log       *lockedBuffer
 	clients   map[string]*http.Client
@@ -67,6 +69,12 @@ type Side struct {
 type Lab struct {
 	server   *pgtest.Server
 	template string
+	extra    map[string]string // settings of this lab only
+}
+
+// With returns a lab whose sides have these settings too.
+func (l *Lab) With(settings map[string]string) *Lab {
+	return &Lab{server: l.server, template: l.template, extra: settings}
 }
 
 // frontend is the folder of the built Node app. A second checkout can use the
@@ -106,6 +114,7 @@ func (s *Side) configure() {
 		"APP_SECRET": appSecret, "NEXTAUTH_SECRET": sessionSecret, "NEXTAUTH_URL": s.URL, "APP_URL": s.URL,
 		"TEMPLATE_CATALOG_AUTO_UPDATE": "false", "PVE_TIMEOUT_MS": "1500", "PVE_SLOW_READ_TIMEOUT_MS": "2000",
 	}
+	maps.Copy(s.settings, s.extra)
 }
 
 // Setting returns an environment variable of this side.
@@ -145,7 +154,7 @@ func environment(extra ...string) []string {
 // Start starts one side and waits until it answers.
 func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	t.Helper()
-	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
+	s := &Side{Name: name, server: l.server, extra: l.extra, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
 
 	nodeListener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

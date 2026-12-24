@@ -41,7 +41,7 @@ func TestRecord(t *testing.T) {
 	if !ok {
 		t.Fatalf("no scenario is called %q", *record)
 	}
-	Record(t, *record, steps, Observe(t, NewLab(t).Start(t, "node", nil), steps))
+	Record(t, *record, steps, Observe(t, NewLab(t).For(t, *record).Start(t, "node", nil), steps))
 }
 
 func TestHarness(t *testing.T) {
@@ -55,7 +55,7 @@ func TestHarness(t *testing.T) {
 	}
 	for name, steps := range scenarios {
 		tests["go matches node in "+name] = func(t *testing.T) {
-			report(t, Compare(t, name, steps, Observe(t, lab.Start(t, "go", goServer), steps), true))
+			report(t, Compare(t, name, steps, Observe(t, lab.For(t, name).Start(t, "go", goServer), steps), true))
 		}
 	}
 	for name, test := range tests {
