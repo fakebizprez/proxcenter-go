@@ -1,6 +1,11 @@
 package harness
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -66,11 +71,27 @@ func tnStage(users ...string) []Step {
 	return steps
 }
 
-// tnToken makes an API token of the provider, kept as {{token <name>}}. The
+// tnTokens makes API tokens of the provider, made by admin, whose scopes are
+// given as "name: scope scope". One named "narrow" is limited to {{conn}}. The
+// secrets are fixed, so that a recording can show their first characters. The
 // scenario needs a license.
-func tnToken(name string, scopes ...string) Step {
-	return Step{Name: "make the token " + name, As: "admin", Method: "POST", Path: "/api/v1/settings/api-tokens", JSON: obj{"name": name, "scopes": scopes}, Status: 201,
-		Save: map[string]string{"token " + name: "data.secret"}}
+func tnTokens(tokens ...string) func(testing.TB, *Side) {
+	return func(t testing.TB, s *Side) {
+		for _, token := range tokens {
+			name, scopes, _ := strings.Cut(token, ": ")
+			secret := fmt.Sprintf("pxc_%-39s", name)
+			secret = strings.ReplaceAll(secret, " ", "-")
+			h := hmac.New(sha256.New, []byte(appSecret))
+			h.Write([]byte(secret))
+			_, err := s.DB.Exec(t.Context(), `INSERT INTO api_tokens (id, tenant_id, name, token_prefix, token_hash, scopes, connection_ids, created_by_user_id, created_by_email, created_at, updated_at)
+				VALUES ($1, 'default', $1, $2, $3, to_jsonb($4::text[]), CASE WHEN $1 = 'narrow' THEN jsonb_build_array($5::text) END, $6, 'admin@example.test', now(), now())`,
+				name, secret[:12], hex.EncodeToString(h.Sum(nil)), strings.Fields(scopes), s.variables["conn"], s.variables["admin id"])
+			if err != nil {
+				t.Error(err)
+			}
+			s.variables["token "+name] = secret
+		}
+	}
 }
 
 // tnWith sends a step with an API token instead of a session.
@@ -120,3 +141,5 @@ var tnAcmeVDC = []string{
 const tnSecondConnection = `WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", country, latitude, longitude, "locationLabel", "updatedAt")
 	SELECT 'c-two', 'second', type, "baseUrl", "insecureTLS", "apiTokenEnc", 'FR', 1, 2, 'Lab', now() FROM "Connection" WHERE id = '{{conn}}' RETURNING id)
 	INSERT INTO provider_connections (connection_id) SELECT id FROM c`
+
+func (s Step) tnSave(name, path string) Step { s.Save = map[string]string{name: path}; return s }
