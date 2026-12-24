@@ -43,6 +43,7 @@ var native = []page{
 	{id: "storage", title: "Storage", view: (*App).storage},
 	{id: "ceph", title: "Ceph", view: (*App).cephs},
 	{id: "networks", title: "Networks", view: (*App).networks},
+	{id: "kubernetes", title: "Kubernetes", view: (*App).kubernetes},
 	{id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{id: "events", title: "Events", view: (*App).events},
 	{id: "alerts", title: "Alerts", view: (*App).alerts},
