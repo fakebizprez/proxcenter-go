@@ -3,7 +3,6 @@ package nodessh
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
@@ -22,6 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/ids"
 )
 
 // HostKeys keeps the SSH host keys in ssh_host_keys, by "host:port" and key
@@ -155,7 +156,7 @@ func (h *HostKeys) Verify(ctx context.Context, host string, port int, key []byte
 		if _, err := h.DB.Exec(ctx, `INSERT INTO ssh_host_keys (id, host, key_type, pending_key_data, pending_seen_at, first_seen_at, last_used_at)
 			VALUES ($1, $2, $3, $4, $5, $5, $5)
 			ON CONFLICT (host, key_type) DO UPDATE SET pending_key_data = $4, pending_seen_at = $5, last_used_at = $5`,
-			rand.Text(), endpoint, kind, key, now()); err != nil {
+			ids.CUID(), endpoint, kind, key, now()); err != nil {
 			h.Log.WarnContext(ctx, "cannot store a pending SSH host key", "endpoint", endpoint, "error", err)
 		}
 		return &Refusal{endpoint, kind, fingerprint(key), state}, nil
@@ -198,7 +199,7 @@ func (h *HostKeys) Verify(ctx context.Context, host string, port int, key []byte
 	if err := h.DB.QueryRow(ctx, `INSERT INTO ssh_host_keys AS k (id, host, key_type, key_data, first_seen_at, last_used_at)
 		VALUES ($1, $2, $3, $4, $5, $5)
 		ON CONFLICT (host, key_type) DO UPDATE SET key_data = coalesce(k.key_data, $4), last_used_at = $5
-		RETURNING key_data`, rand.Text(), endpoint, kind, key, now()).Scan(&kept); err != nil {
+		RETURNING key_data`, ids.CUID(), endpoint, kind, key, now()).Scan(&kept); err != nil {
 		return nil, fmt.Errorf("copy legacy host key: %w", err)
 	}
 	if !bytes.Equal(kept, key) {
