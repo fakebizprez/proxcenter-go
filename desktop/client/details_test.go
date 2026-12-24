@@ -2,9 +2,11 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -103,6 +105,82 @@ func TestCreate(t *testing.T) {
 	} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestRoles(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx := t.Context()
+	rights, err := c.Rights(ctx)
+	if err != nil || len(rights) < 70 || rights[0].Category == "" {
+		t.Fatalf("%d rights %v", len(rights), err)
+	}
+	find := func(name string) *Role {
+		all, err := c.Roles(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := slices.IndexFunc(all, func(r Role) bool { return r.Name == name }); i >= 0 {
+			return &all[i]
+		}
+		return nil
+	}
+	if err := c.SaveRole(ctx, "", "Watcher", "looks", []string{"vm.view"}); err != nil {
+		t.Fatal(err)
+	}
+	r := find("Watcher")
+	if r == nil || r.System || r.Description != "looks" || len(r.Rights) != 1 || r.Rights[0].ID != "vm.view" {
+		t.Fatalf("role %+v", r)
+	}
+	if err := c.SaveRole(ctx, r.ID, "Watcher", "", []string{"node.view", "vm.view"}); err != nil {
+		t.Error(err)
+	}
+	if r = find("Watcher"); r == nil || r.Description != "" || len(r.Rights) != 2 {
+		t.Errorf("changed %+v", r)
+	}
+	if err := c.DeleteRole(ctx, r.ID); err != nil || find("Watcher") != nil {
+		t.Errorf("delete %v", err)
+	}
+	if i := find("Operator"); i == nil || c.SaveRole(ctx, i.ID, "Operator", "", nil) == nil {
+		t.Errorf("a built-in role was changed: %+v", i)
+	}
+}
+
+func TestJobs(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	all, missing, err := c.Jobs(ctx)
+	if err != nil || len(all) != 1 {
+		t.Fatalf("jobs %+v %v %v", all, missing, err)
+	}
+	j := all[0]
+	if j.Cluster != id || j.ClusterName != "lab" || !j.Enabled || j.Selects != "include" || strings.Join(j.Guests, ",") != "100" || j.Keep["last"] != "3" || j.Keep["hourly"] != "1" || j.Next != 1798160400 {
+		t.Errorf("job %+v", j)
+	}
+	if v, err := c.JobStorages(ctx, id); err != nil || strings.Join(v, ",") != "local" {
+		t.Errorf("storages %v %v", v, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.ChangeJob(ctx, j, map[string]any{"enabled": false}), c.RunJob(ctx, j), c.DeleteJob(ctx, j),
+		c.AddJob(ctx, id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"body":{"enabled":["0"]}`, `/nodes/pve1/vzdump`, `"method":"DELETE","path":"/api2/json/cluster/backup/nightly"`, `"exclude":["100"]`, `"prune-backups":["keep-daily=7"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestKeep(t *testing.T) {
+	for in, want := range map[string]Keep{`"keep-last=3,keep-daily=7"`: {"last": "3", "daily": "7"}, `{"keep-weekly":2}`: {"weekly": "2"}, `"keep-all=1"`: {"all": "1"}, `null`: nil} {
+		var got struct{ K Keep }
+		if err := json.Unmarshal([]byte(`{"K":`+in+`}`), &got); err != nil || !maps.Equal(got.K, want) {
+			t.Errorf("%s: %v %v", in, got.K, err)
 		}
 	}
 }

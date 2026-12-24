@@ -54,6 +54,7 @@ func NewCluster(t testing.TB) *Cluster {
 	c.URL = s.URL
 	const vm = "/nodes/pve1/qemu/100"
 	task := "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmstart:100:root@pam!harness:"
+	nightly := map[string]any{"id": "nightly", "enabled": 1, "schedule": "01:00", "storage": "local", "mode": "snapshot", "vmid": "100", "comment": "web only", "next-run": 1798160400, "prune-backups": map[string]any{"keep-last": "3", "keep-hourly": "1"}}
 	for call, answer := range map[string]any{
 		"POST " + vm + "/status/shutdown":           task,
 		"POST " + vm + "/vncproxy":                  map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
@@ -78,6 +79,11 @@ func NewCluster(t testing.TB) *Cluster {
 		"GET /nodes/pve1/tasks/" + task + "/status": map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000, "status": "stopped", "exitstatus": "OK"},
 		"GET /nodes/pve1/tasks/" + task + "/log":    []any{map[string]any{"n": 1, "t": "TASK OK"}},
 		"GET /cluster/tasks":                        []any{map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000}},
+		"GET /cluster/backup":                       []any{nightly},
+		"GET /cluster/backup/nightly":               nightly,
+		"PUT /cluster/backup/nightly":               nil,
+		"DELETE /cluster/backup/nightly":            nil,
+		"POST /cluster/backup":                      nil,
 		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
 	} {
 		c.Answer(call, answer)

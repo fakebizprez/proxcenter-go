@@ -167,7 +167,7 @@ func (a *App) creating(open *ui.Signal[bool]) {
 
 // beside puts two fields next to each other.
 func beside(fields ...func()) {
-	ui.Row().Style(s.Gap(12), s.Width(s.Fill)).Children(func() {
+	ui.Row().Style(s.Gap(12), s.Width(s.Fill), s.Align(s.Start)).Children(func() {
 		for _, f := range fields {
 			ui.Column().Style(s.Grow(1), s.Basis(0)).Children(f)
 		}

@@ -373,6 +373,46 @@ func TestApp(t *testing.T) {
 		t.Errorf("the shell said %q %v", prompt, err)
 	}
 	_ = shell.Close()
+	w.click("Rights")
+	w.until("Operator", true)
+	w.click("New role")
+	w.fill("Name", "Watcher")
+	w.until("Rights chosen: 0", true)
+	w.fill("Search rights", "vm.view")
+	w.until("View VMs and their details", true)
+	w.until("vm.start", false)
+	w.click("vm.view")
+	w.until("Rights chosen: 1", true)
+	w.picture("role")
+	w.click("Save")
+	w.until("“Watcher” is saved", true)
+	w.picture("roles")
+	w.click("Operator")
+	w.until("Copy it instead", true)
+
+	w.click("Backup jobs")
+	w.until("web only", true)
+	w.picture("jobs")
+	w.click("nightly")
+	w.click("Change")
+	w.until("100 web", true)
+	w.fill("Daily", "7")
+	w.picture("job")
+	pve.Calls()
+	w.click("Save")
+	w.until("The backup job is saved", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, `"body":{"prune-backups":["keep-last=3,keep-hourly=1,keep-daily=7"]}`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("New job")
+	w.until("New backup job", true)
+	w.click("Chosen guests")
+	w.until("Choose at least one guest", true)
+	w.click("Cancel")
+	w.until("New backup job", false)
+
 	w.click("Connections")
 	w.until("not checked", true)
 	second := servertest.NewCluster(t)
@@ -472,6 +512,22 @@ func TestMay(t *testing.T) {
 		if all := strings.Join(got, " "); all != c.want {
 			t.Errorf("%s %s: %q, want %q", c.row.Kind, c.row.Status, all, c.want)
 		}
+	}
+}
+
+func TestUnchanged(t *testing.T) {
+	j := &client.Job{Storage: "local", Schedule: "01:00", Mode: "snapshot", Selects: "all", Excluded: []string{"2", "1"}, Keep: client.Keep{"last": "3"}, Enabled: true}
+	same := func() map[string]any {
+		return map[string]any{"storage": "local", "schedule": "01:00", "mode": "snapshot", "comment": "", "enabled": true, "selectionMode": "all", "excludedVmids": []string{"1", "2"}, "keepLast": "3"}
+	}
+	body := same()
+	if unchanged(body, j, client.Keep{"last": "3"}); len(body) > 0 {
+		t.Errorf("sent without a change: %v", body)
+	}
+	body = same()
+	body["excludedVmids"] = []string{"1"}
+	if unchanged(body, j, client.Keep{"last": "3"}); len(body) != 2 || body["selectionMode"] != "all" {
+		t.Errorf("a guest that is backed up again sends %v", body)
 	}
 }
 

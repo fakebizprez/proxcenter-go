@@ -65,10 +65,42 @@ func (c *Client) RemoveFactor(ctx context.Context, id string) error {
 
 // Role is a set of rights.
 type Role struct {
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Description string  `json:"description"`
+	System      bool    `json:"is_system"`
+	Users       int     `json:"user_count"`
+	Audience    string  `json:"audience"` // tenant or service_desk when tenants get it too
+	Rights      []Right `json:"permissions"`
+}
+
+// Right is one thing a role allows.
+type Right struct {
 	ID          string `json:"id"`
-	Name        string `json:"name"`
+	Category    string `json:"category"`
 	Description string `json:"description"`
-	System      bool   `json:"is_system"`
+	Dangerous   bool   `json:"is_dangerous"`
+}
+
+// Rights lists everything a role can allow.
+func (c *Client) Rights(ctx context.Context) ([]Right, error) {
+	return read[[]Right](ctx, c, "/api/v1/rbac/permissions")
+}
+
+// SaveRole makes a role, or changes the one with the id.
+func (c *Client) SaveRole(ctx context.Context, id, name, description string, rights []string) error {
+	method, path := http.MethodPost, "/api/v1/rbac/roles"
+	if id != "" {
+		method, path = http.MethodPatch, path+"/"+url.PathEscape(id)
+	}
+	_, err := Send[struct{}](ctx, c, method, path, map[string]any{"name": name, "description": description, "permissions": rights})
+	return err
+}
+
+// DeleteRole deletes a role that nobody has.
+func (c *Client) DeleteRole(ctx context.Context, id string) error {
+	_, err := Send[struct{}](ctx, c, http.MethodDelete, "/api/v1/rbac/roles/"+url.PathEscape(id), nil)
+	return err
 }
 
 // Roles lists the roles.
