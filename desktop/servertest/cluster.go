@@ -1,0 +1,107 @@
+package servertest
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/coder/websocket"
+
+	"github.com/fakebizprez/proxcenter-go/harness"
+)
+
+// Cluster stands in for a Proxmox VE cluster, with consoles.
+type Cluster struct {
+	*harness.PVE
+	URL string
+	// Play is the other end of a console.
+	Play func(context.Context, *websocket.Conn)
+}
+
+// Connection is the body that adds the cluster to a server.
+func (c *Cluster) Connection() map[string]any {
+	return map[string]any{"name": "lab", "type": "pve", "baseUrl": c.URL, "insecureTLS": true, "apiToken": harness.PVEToken}
+}
+
+// files are the discs and templates of the cluster.
+var files = map[string]string{"iso": "local:iso/debian-13.iso", "vztmpl": "local:vztmpl/debian-13.tar.zst"}
+
+// NewCluster starts a stand-in.
+func NewCluster(t testing.TB) *Cluster {
+	t.Helper()
+	c := &Cluster{PVE: harness.NewPVE(t)}
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if file := files[r.URL.Query().Get("content")]; file != "" && strings.HasSuffix(r.URL.Path, "/storage/local/content") {
+			_, _ = fmt.Fprintf(w, `{"data":[{"volid":%q}]}`, file)
+			return
+		}
+		if !strings.HasSuffix(r.URL.Path, "/vncwebsocket") {
+			c.ServeHTTP(w, r)
+			return
+		}
+		conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true, Subprotocols: []string{"binary"}})
+		if err != nil {
+			return
+		}
+		defer func() { _ = conn.CloseNow() }()
+		conn.SetReadLimit(-1)
+		c.Play(r.Context(), conn)
+	}))
+	t.Cleanup(s.Close)
+	c.URL = s.URL
+	const vm = "/nodes/pve1/qemu/100"
+	task := "UPID:pve1:0001A2B3:0C4D5E6F:6BCD1234:qmstart:100:root@pam!harness:"
+	nightly := map[string]any{"id": "nightly", "enabled": 1, "schedule": "01:00", "storage": "local", "mode": "snapshot", "vmid": "100", "comment": "web only", "next-run": 1798160400, "prune-backups": map[string]any{"keep-last": "3", "keep-hourly": "1"}}
+	rules := []any{
+		map[string]any{"pos": 0, "type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "22", "source": "10.0.0.0/24", "comment": "office", "digest": "abc"},
+		map[string]any{"pos": 1, "type": "in", "action": "DROP", "enable": 0, "macro": "HTTP", "digest": "abc"},
+	}
+	for call, answer := range map[string]any{
+		"POST " + vm + "/status/shutdown":           task,
+		"POST " + vm + "/vncproxy":                  map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
+		"POST /nodes/pve1/termproxy":                map[string]any{"port": "5900", "ticket": "PVEVNC:6BCD1234::c2VjcmV0", "user": "root@pam!harness", "upid": task},
+		"POST " + vm + "/config":                    task,
+		"PUT " + vm + "/config":                     nil,
+		"POST " + vm + "/migrate":                   task,
+		"GET /nodes/pve2/lxc/200/status/current":    map[string]any{"status": "stopped", "vmid": 200},
+		"GET /cluster/nextid":                       "101",
+		"GET /nodes/pve1/network":                   []any{map[string]any{"iface": "eno1", "type": "eth"}, map[string]any{"iface": "vmbr0", "type": "bridge"}},
+		"POST /nodes/pve1/qemu":                     task,
+		"POST /nodes/pve1/lxc":                      task,
+		"POST " + vm + "/clone":                     task,
+		"DELETE /nodes/pve2/lxc/200":                task,
+		"POST " + vm + "/snapshot":                  task,
+		"POST /nodes/pve1/vzdump":                   task,
+		"GET /nodes/pve1/storage/local/content":     []any{map[string]any{"volid": "local:backup/vzdump-qemu-100-2025_12_17-20_13_20.vma.zst", "vmid": 100, "ctime": 1766002400, "size": 3 << 30, "format": "vma.zst", "notes": "weekly", "protected": 1}},
+		"POST " + vm + "/snapshot/before/rollback":  task,
+		"DELETE " + vm + "/snapshot/before":         task,
+		"GET " + vm + "/snapshot":                   []any{map[string]any{"name": "before", "description": "before the update\n", "snaptime": 1766000000, "vmstate": 1}, map[string]any{"name": "current", "parent": "before"}},
+		"GET /nodes/pve1/tasks":                     []any{map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000, "endtime": 1766000005, "status": "OK"}},
+		"GET /nodes/pve1/tasks/" + task + "/status": map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000, "status": "stopped", "exitstatus": "OK"},
+		"GET /nodes/pve1/tasks/" + task + "/log":    []any{map[string]any{"n": 1, "t": "TASK OK"}},
+		"GET /cluster/tasks":                        []any{map[string]any{"upid": task, "type": "qmstart", "id": "100", "user": "root@pam", "node": "pve1", "starttime": 1766000000}},
+		"GET /cluster/backup":                       []any{nightly},
+		"GET /cluster/backup/nightly":               nightly,
+		"PUT /cluster/backup/nightly":               nil,
+		"DELETE /cluster/backup/nightly":            nil,
+		"POST /cluster/backup":                      nil,
+		"GET /cluster/firewall/options":             map[string]any{"enable": 1, "digest": "opt"},
+		"PUT /cluster/firewall/options":             nil,
+		"GET /cluster/firewall/rules":               rules,
+		"POST /cluster/firewall/rules":              nil,
+		"PUT /cluster/firewall/rules/0":             nil,
+		"PUT /cluster/firewall/rules/1":             nil,
+		"DELETE /cluster/firewall/rules/1":          nil,
+		"GET /cluster/firewall/groups":              []any{map[string]any{"group": "webservers"}},
+		"GET " + vm + "/firewall/options":           map[string]any{"digest": "opt"},
+		"PUT " + vm + "/firewall/options":           nil,
+		"GET " + vm + "/firewall/rules":             []any{},
+		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
+	} {
+		c.Answer(call, answer)
+	}
+	return c
+}

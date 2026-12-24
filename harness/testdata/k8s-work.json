@@ -1,0 +1,4743 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "id": "<cuid 1 of \"import the cluster\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 2 of \"import the cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": null,
+      "last_success_at": null,
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "import the cluster"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"far gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"far signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"far signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "far"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "far@example.test",
+    "id": "far",
+    "name": "far",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"member gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"member signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"member signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "member"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "member@example.test",
+    "id": "member",
+    "name": "member",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"reader gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "reader gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"reader signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "reader@example.test",
+      "user_id": "reader"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"reader signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "reader"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "reader@example.test",
+      "enabled": true,
+      "id": "reader",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "reader",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "reader@example.test",
+      "enabled": true,
+      "id": "reader",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "reader",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "reader signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "reader@example.test",
+    "id": "reader",
+    "name": "reader",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "reader reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"no rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "no rights"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a viewer changes nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a viewer changes nothing"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a grant on another cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a grant on another cluster"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a project viewer changes nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "reader@example.test",
+      "user_id": "reader"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a project viewer changes nothing"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "side"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a member and another namespace\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a member and another namespace"
+ },
+ {
+  "body": {
+   "error": "action not available for this kind"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "scale",
+        "kind": "daemonset",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "action not available for this kind",
+      "id": "<nanoid 1 of \"an action the kind does not have\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "an action the kind does not have"
+ },
+ {
+  "body": {
+   "error": "invalid namespace"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "../x"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "invalid namespace",
+      "id": "<nanoid 1 of \"a namespace that moves\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a namespace that moves"
+ },
+ {
+  "body": {
+   "error": "invalid name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "restart",
+        "kind": "deployment",
+        "name": "..",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "invalid name",
+      "id": "<nanoid 1 of \"a name that moves\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "..",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a name that moves"
+ },
+ {
+  "body": {
+   "error": "replicas must be an integer between 0 and 1000"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "scale",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop",
+        "replicas": 1001
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "replicas must be an integer between 0 and 1000",
+      "id": "<nanoid 1 of \"too many replicas\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "too many replicas"
+ },
+ {
+  "body": {
+   "error": "replicas must be an integer between 0 and 1000"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "scale",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop",
+        "replicas": 1.5
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "replicas must be an integer between 0 and 1000",
+      "id": "<nanoid 1 of \"half a replica\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "half a replica"
+ },
+ {
+  "body": {
+   "error": "revision must be a positive integer"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "action": "rollback",
+        "kind": "deployment",
+        "name": "web",
+        "namespace": "shop"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "revision must be a positive integer",
+      "id": "<nanoid 1 of \"no revision\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no revision"
+ },
+ {
+  "body": {
+   "error": "action not available for this kind"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+      },
+      "error_message": "action not available for this kind",
+      "id": "<nanoid 1 of \"no JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no JSON"
+ },
+ {
+  "body": {
+   "restartedAt": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "restart",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "kind": "deployment",
+       "namespace": "shop"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"restart\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/deployment/web",
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "template": {
+       "metadata": {
+        "annotations": {
+         "kubectl.kubernetes.io/restartedAt": "<time, 0 decimals, zone \"Z\">"
+        }
+       }
+      }
+     }
+    },
+    "method": "PATCH",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "restart"
+ },
+ {
+  "body": {
+   "replicas": 3
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "scale",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "kind": "deployment",
+       "namespace": "shop",
+       "replicas": 3
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a member scales\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/deployment/web",
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "replicas": 3
+     }
+    },
+    "method": "PATCH",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web/scale",
+    "type": "application/merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a member scales"
+ },
+ {
+  "body": {
+   "replicas": 0
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "scale",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "kind": "statefulset",
+       "namespace": "shop",
+       "replicas": 0
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"scale a set\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/statefulset/db",
+      "resource_name": "db",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "replicas": 0
+     }
+    },
+    "method": "PATCH",
+    "path": "/apis/apps/v1/namespaces/shop/statefulsets/db/scale",
+    "type": "application/merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scale a set"
+ },
+ {
+  "body": {
+   "revision": 1
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rollback",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "kind": "deployment",
+       "namespace": "shop",
+       "revision": 1
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"roll back\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/deployment/web",
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": [
+     {
+      "op": "replace",
+      "path": "/spec/template",
+      "value": {
+       "metadata": {
+        "labels": {
+         "app": "web"
+        }
+       },
+       "spec": {
+        "containers": [
+         {
+          "env": [
+           {
+            "name": "PASSWORD",
+            "value": "hush"
+           },
+           {
+            "name": "FROM",
+            "valueFrom": {
+             "secretKeyRef": {
+              "key": "password",
+              "name": "db"
+             }
+            }
+           }
+          ],
+          "image": "registry.example.test/shop/web:1.3",
+          "imagePullPolicy": "IfNotPresent",
+          "livenessProbe": {
+           "httpGet": {
+            "path": "/healthz",
+            "port": 8080
+           },
+           "periodSeconds": 10
+          },
+          "name": "web",
+          "ports": [
+           {
+            "containerPort": 8080,
+            "name": "http",
+            "protocol": "TCP"
+           }
+          ],
+          "resources": {
+           "limits": {
+            "cpu": "1",
+            "memory": "1Gi"
+           },
+           "requests": {
+            "cpu": "250m",
+            "memory": "128Mi"
+           }
+          },
+          "volumeMounts": [
+           {
+            "mountPath": "/data",
+            "name": "data"
+           }
+          ]
+         },
+         {
+          "image": "envoy",
+          "name": "sidecar"
+         }
+        ],
+        "initContainers": [
+         {
+          "env": [
+           {
+            "name": "SECRET",
+            "value": "hush"
+           }
+          ],
+          "image": "busybox:1.36",
+          "name": "setup"
+         }
+        ],
+        "nodeName": "worker-1",
+        "nodeSelector": {
+         "disk": "ssd"
+        },
+        "restartPolicy": "Always",
+        "serviceAccountName": "default",
+        "tolerations": [
+         {
+          "effect": "NoSchedule",
+          "key": "gpu",
+          "operator": "Exists"
+         }
+        ],
+        "volumes": [
+         {
+          "name": "data",
+          "persistentVolumeClaim": {
+           "claimName": "data"
+          }
+         },
+         {
+          "name": "db",
+          "secret": {
+           "secretName": "db"
+          }
+         },
+         {
+          "configMap": {
+           "name": "conf"
+          },
+          "name": "conf"
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "method": "PATCH",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web",
+    "type": "application/json-patch+json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/replicasets",
+    "query": {
+     "labelSelector": "app=web"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "roll back"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rollback",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "not_found",
+       "kind": "deployment",
+       "namespace": "shop",
+       "revision": 7
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"roll back to a revision nobody has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/deployment/web",
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/replicasets",
+    "query": {
+     "labelSelector": "app=web"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "roll back to a revision nobody has"
+ },
+ {
+  "body": {
+   "error": "conflict"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rollback",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "conflict",
+       "kind": "deployment",
+       "namespace": "shop",
+       "revision": 2
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"roll back to the same\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/deployment/web",
+      "resource_name": "web",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/deployments/web"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/shop/replicasets",
+    "query": {
+     "labelSelector": "app=web"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "roll back to the same"
+ },
+ {
+  "body": {
+   "deleted": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "kind": "pod",
+       "namespace": "shop"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a pod\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/pod/web-2-b",
+      "resource_name": "web-2-b",
+      "resource_type": "kubernetesPod",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/api/v1/namespaces/shop/pods/web-2-b"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a pod"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "not_found",
+       "kind": "pod",
+       "namespace": "shop"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete it again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/shop/pod/web-2-b",
+      "resource_name": "web-2-b",
+      "resource_type": "kubernetesPod",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/api/v1/namespaces/shop/pods/web-2-b"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete it again"
+ },
+ {
+  "body": {
+   "restartedAt": "<time, 3 decimals, zone \"Z\">"
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writes",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "writes",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "k8s:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a token restarts\">",
+      "token_prefix": "pxc_writes--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writes",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "writes",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "k8s:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"a token restarts\">",
+      "token_prefix": "pxc_writes--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "k8s-cluster-action",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a token restarts\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     },
+     {
+      "action": "restart",
+      "api_token_id": "writes",
+      "category": "k8s",
+      "details": {
+       "kind": "daemonset",
+       "namespace": "kube-system"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"a token restarts\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/kube-system/daemonset/proxy",
+      "resource_name": "proxy",
+      "resource_type": "kubernetesWorkload",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "59",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "template": {
+       "metadata": {
+        "annotations": {
+         "kubectl.kubernetes.io/restartedAt": "<time, 0 decimals, zone \"Z\">"
+        }
+       }
+      }
+     }
+    },
+    "method": "PATCH",
+    "path": "/apis/apps/v1/namespaces/kube-system/daemonsets/proxy",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a token restarts"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "k8s:write"
+   ],
+   "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/actions"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reads",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reads---"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a token that only reads\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a token that only reads"
+ },
+ {
+  "body": {
+   "error": "forbidden"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "forbidden",
+       "kind": "pod",
+       "namespace": "side"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the cluster refuses\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/side/pod/lone",
+      "resource_name": "lone",
+      "resource_type": "kubernetesPod",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/api/v1/namespaces/side/pods/lone"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "the cluster refuses"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor cordons"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {
+        "unschedulable": true
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/cordon"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a viewer cordons\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a viewer cordons"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {
+        "unschedulable": true
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/cordon"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a member cordons\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a member cordons"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {
+        "unschedulable": true
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/cordon"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"another tenant cordons\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another tenant cordons"
+ },
+ {
+  "body": {
+   "error": "Invalid node name"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "a/b"
+       },
+       "query": {},
+       "request": {
+        "unschedulable": true
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/a%2Fb/cordon"
+      },
+      "error_message": "Invalid node name",
+      "id": "<nanoid 1 of \"a node that moves\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "a/b",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "a node that moves"
+ },
+ {
+  "body": {
+   "error": "unschedulable must be a boolean"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {
+        "unschedulable": "yes"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/cordon"
+      },
+      "error_message": "unschedulable must be a boolean",
+      "id": "<nanoid 1 of \"cordon without a word\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "cordon without a word"
+ },
+ {
+  "body": {
+   "unschedulable": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "unschedulable": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"cordon\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "cordon"
+ },
+ {
+  "body": {
+   "unschedulable": false
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "unschedulable": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"uncordon\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": false
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "uncordon"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cordon",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "not_found",
+       "unschedulable": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"cordon a node nobody has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/none",
+      "resource_name": "none",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/none",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "cordon a node nobody has"
+ },
+ {
+  "body": {
+   "unschedulable": false
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "k8s-node-cordon",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/cordon",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a token cordons\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     },
+     {
+      "action": "cordon",
+      "api_token_id": "writes",
+      "category": "k8s",
+      "details": {
+       "unschedulable": false
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a token cordons\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "58",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": false
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a token cordons"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor drains"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/drain"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a viewer drains\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a viewer drains"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/drain"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"a grant on another cluster drains\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a grant on another cluster drains"
+ },
+ {
+  "body": {
+   "error": "force and dryRun must be booleans"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">",
+        "node": "worker-1"
+       },
+       "query": {},
+       "request": {
+        "force": "yes"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/drain"
+      },
+      "error_message": "force and dryRun must be booleans",
+      "id": "<nanoid 1 of \"drain with a word\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "worker-1",
+      "resource_name": null,
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "drain with a word"
+ },
+ {
+  "body": {
+   "blockedByPdb": [],
+   "cordoned": false,
+   "done": false,
+   "evicted": 0,
+   "evictionFailures": [],
+   "refusedEmptyDir": [
+    {
+     "name": "scratch",
+     "namespace": "shop"
+    }
+   ],
+   "refusedUnmanaged": [
+    {
+     "name": "lone",
+     "namespace": "side"
+    }
+   ],
+   "remaining": [
+    {
+     "name": "web-2-a",
+     "namespace": "shop"
+    },
+    {
+     "name": "web-2-c",
+     "namespace": "shop"
+    }
+   ],
+   "skipped": 3
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "try a drain"
+ },
+ {
+  "body": {
+   "blockedByPdb": [
+    {
+     "name": "web-2-a",
+     "namespace": "shop"
+    }
+   ],
+   "cordoned": true,
+   "done": false,
+   "evicted": 0,
+   "evictionFailureReason": "HTTP 500",
+   "evictionFailures": [
+    {
+     "name": "web-2-c",
+     "namespace": "shop"
+    }
+   ],
+   "refusedEmptyDir": [
+    {
+     "name": "scratch",
+     "namespace": "shop"
+    }
+   ],
+   "refusedUnmanaged": [
+    {
+     "name": "lone",
+     "namespace": "side"
+    }
+   ],
+   "remaining": [
+    {
+     "name": "web-2-a",
+     "namespace": "shop"
+    },
+    {
+     "name": "web-2-c",
+     "namespace": "shop"
+    }
+   ],
+   "skipped": 3
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "done": false,
+       "evicted": 0,
+       "force": false,
+       "remaining": 2
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the cluster refuses the evictions\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "web-2-a",
+      "namespace": "shop"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/shop/pods/web-2-a/eviction",
+    "type": "application/json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "web-2-c",
+      "namespace": "shop"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/shop/pods/web-2-c/eviction",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the cluster refuses the evictions"
+ },
+ {
+  "body": {
+   "blockedByPdb": [],
+   "cordoned": true,
+   "done": true,
+   "evicted": 4,
+   "evictionFailures": [],
+   "refusedEmptyDir": [],
+   "refusedUnmanaged": [],
+   "remaining": [],
+   "skipped": 3
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "done": true,
+       "evicted": 4,
+       "force": true,
+       "remaining": 0
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"drain by force\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "scratch",
+      "namespace": "shop"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/shop/pods/scratch/eviction",
+    "type": "application/json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "web-2-a",
+      "namespace": "shop"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/shop/pods/web-2-a/eviction",
+    "type": "application/json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "web-2-c",
+      "namespace": "shop"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/shop/pods/web-2-c/eviction",
+    "type": "application/json"
+   },
+   {
+    "body": {
+     "apiVersion": "policy/v1",
+     "kind": "Eviction",
+     "metadata": {
+      "name": "lone",
+      "namespace": "side"
+     }
+    },
+    "method": "POST",
+    "path": "/api/v1/namespaces/side/pods/lone/eviction",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "drain by force"
+ },
+ {
+  "body": {
+   "blockedByPdb": [],
+   "cordoned": true,
+   "done": true,
+   "evicted": 0,
+   "evictionFailures": [],
+   "refusedEmptyDir": [],
+   "refusedUnmanaged": [],
+   "remaining": [],
+   "skipped": 3
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writes",
+      "category": "api_tokens",
+      "details": {
+       "entry": "k8s-node-drain",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/nodes/worker-1/drain",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a token drains\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writes",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     },
+     {
+      "action": "drain",
+      "api_token_id": "writes",
+      "category": "k8s",
+      "details": {
+       "done": true,
+       "evicted": 0,
+       "force": false,
+       "remaining": 0
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a token drains\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/worker-1",
+      "resource_name": "worker-1",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "57",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/worker-1",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes/worker-1"
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/pods",
+    "query": {
+     "fieldSelector": "spec.nodeName=worker-1"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a token drains"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "drain",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "not_found",
+       "force": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"drain a node nobody has\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">/none",
+      "resource_name": "none",
+      "resource_type": "kubernetesNode",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "spec": {
+      "unschedulable": true
+     }
+    },
+    "method": "PATCH",
+    "path": "/api/v1/nodes/none",
+    "type": "application/strategic-merge-patch+json"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "drain a node nobody has"
+ }
+]

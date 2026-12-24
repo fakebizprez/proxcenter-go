@@ -202,6 +202,27 @@ func count(v any, otherwise float64) float64 {
 // VCPUs returns the processors a configuration gives a guest.
 func VCPUs(config object) float64 { return count(config["cores"], 1) * count(config["sockets"], 1) }
 
+// processors returns what a guest on a node counts against the limit of a
+// virtual datacenter. A container without cores may use all of the node, and
+// Proxmox lists it so.
+func processors(c *api.Call, d *quota.Datacenter, conn proxmox.Connection, node, kind string, config object) (float64, error) {
+	if kind != "lxc" || loose.Truthy(config["cores"]) || !d.CountsVCPUs() {
+		return VCPUs(config), nil
+	}
+	if limit, ok := loose.Numeric(config["cpulimit"]); ok && limit > 0 {
+		return limit, nil
+	}
+	status, err := proxmox.Get[struct {
+		CPU struct{ CPUs any } `json:"cpuinfo"`
+	}](c.Context(), c.Proxmox, conn, "/nodes/"+proxmox.Escape(node)+"/status")
+	all, ok := loose.Numeric(status.CPU.CPUs)
+	if err != nil || !ok || all <= 0 {
+		c.Log.Warn("cannot read the processors of a node", "connection", conn.ID, "node", node, "error", err)
+		return 0, quota.Unverifiable
+	}
+	return all, nil
+}
+
 // memory reads the memory of a configuration, such as "4096" or
 // "current=2048,hugepages=1". extras are the parts besides the size.
 func memory(v any) (mb float64, extras []string) {

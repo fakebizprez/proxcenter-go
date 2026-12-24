@@ -59,6 +59,14 @@ func tables() (out []table) {
 	return out
 }
 
+// Tables names the tables of a backup.
+func Tables() (out []string) {
+	for _, t := range tables() {
+		out = append(out, t.name)
+	}
+	return out
+}
+
 // ordered puts every table after those it points at, and otherwise keeps the
 // order.
 func ordered(names []string, parents map[string][]string) []string {

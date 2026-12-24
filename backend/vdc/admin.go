@@ -11,7 +11,7 @@ import (
 // Refresh counts what the guests of a vDC use and returns it with the new
 // figures. The caller must check who may see it.
 func Refresh(c *api.Call, v Details) (Details, error) {
-	if err := refreshUsage(c, v); err != nil {
+	if err := refreshUsage(c.Context(), c.Kit, v, false); err != nil {
 		return v, err
 	}
 	found, err := List(c.Context(), c.DB, `v.id = $1`, v.ID)

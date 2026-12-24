@@ -384,8 +384,8 @@ type cargo struct {
 
 const (
 	archiveFolder = "/var/lib/proxcenter/handover"
-	rulesThere    = "PXC_FW_PRESENT"
-	rulesAbsent   = "PXC_FW_ABSENT"
+	fileThere     = "PXC_FW_PRESENT"
+	fileAbsent    = "PXC_FW_ABSENT"
 )
 
 func (g guest) rulesFile() string { return "/etc/pve/firewall/" + g.vmid + ".fw" }
@@ -470,11 +470,11 @@ func (p *passage) load(source shell, bridge string) (out cargo, err error) {
 	}
 
 	file := nodessh.Quote(p.rulesFile())
-	read = source("if [ -e "+file+" ]; then echo "+rulesThere+"; cat "+file+"; else echo "+rulesAbsent+"; fi", "")
+	read = source("if [ -e "+file+" ]; then echo "+fileThere+"; cat "+file+"; else echo "+fileAbsent+"; fi", "")
 	if !read.Success {
 		return out, failed{Code: "CONF_UNREADABLE", Message: "Could not read the guest firewall rules over SSH: " + or(read.Error, "unknown error")}.refusal()
 	}
-	if rules, there := strings.CutPrefix(read.Output, rulesThere); there {
+	if rules, there := strings.CutPrefix(read.Output, fileThere); there {
 		out.rules = asFile(strings.TrimPrefix(rules, "\n"))
 	}
 	resources, _ := list(p.from, "/cluster/resources?type=vm")
@@ -500,60 +500,17 @@ func (p *passage) move(source, target shell, bridge string, start bool) (*moved,
 	if err != nil {
 		return nil, err
 	}
-	quote := nodessh.Quote
+	p.ctx = context.WithoutCancel(p.ctx) // a caller who leaves must not stop it halfway
 	done := &moved{OK: true, Storages: load.storages, Taken: load.taken, Firewall: load.rules != "", Pool: load.pool,
 		Archive: archiveFolder + "/" + p.vmid + "-" + time.Now().UTC().Format("20060102T150405Z")}
-	sourceConf, targetConf := quote(p.confFile(p.node)), quote(p.confFile(p.toNode))
-	rules, keptConf, keptRules := quote(p.rulesFile()), quote(done.Archive+".conf"), quote(done.Archive+".fw")
-
-	undo := func(code, message string, written ...string) error {
-		var manual []string
-		if len(written) > 0 {
-			remove := "rm -f " + strings.Join(written, " ")
-			if !target(remove, "").Success {
-				manual = append(manual, "on "+p.toNode+": "+remove)
-			}
-		}
-		restore := "mv " + keptConf + " " + sourceConf
-		if done.Firewall {
-			restore += " && mv " + keptRules + " " + rules
-		}
-		if !source(restore, "").Success {
-			manual = append([]string{restore}, manual...)
-		}
-		if len(manual) > 0 {
-			return failed{Code: "ROLLBACK_FAILED", Message: message + ". The rollback did not complete: finish it by hand on " + p.node, Manual: manual}.refusal()
-		}
-		return failed{Code: code, Message: message}.refusal()
-	}
-
-	// The source stops knowing the guest.
-	take := "mkdir -p " + quote(archiveFolder) + " && chmod 700 " + quote(archiveFolder) + " && mv " + sourceConf + " " + keptConf
-	if done.Firewall {
-		take += " && { mv " + rules + " " + keptRules + " || { mv " + keptConf + " " + sourceConf + "; exit 1; }; }"
-	}
-	if r := source(take, ""); !r.Success {
-		return nil, failed{Code: "DETACH_FAILED", Message: "Could not detach the guest from the source cluster: " + or(r.Error, "unknown error")}.refusal()
-	}
-	// The file that was moved must be the one that was checked.
-	if r := source("cat "+keptConf, ""); !r.Success || asFile(r.Output) != load.before {
-		return nil, undo("CONF_CHANGED", "The guest configuration changed during the move")
-	}
-	// The target learns of it. Proxmox refuses a number another node has, and
-	// the test refuses one this node has.
-	if r := target("[ ! -e "+targetConf+" ] && tee "+targetConf+" > /dev/null", asFile(load.after)); !r.Success {
-		return nil, undo("TARGET_WRITE_FAILED", "The target cluster refused the guest configuration: "+or(r.Error, "the file already exists"))
-	}
-	written := []string{targetConf}
-	if done.Firewall {
-		if r := target("tee "+rules+" > /dev/null", load.rules); !r.Success {
-			return nil, undo("TARGET_WRITE_FAILED", "The target cluster refused the guest firewall rules: "+or(r.Error, "unknown error"), written...)
-		}
-		written = append(written, rules)
-	}
 	there := "/nodes/" + proxmox.Escape(p.toNode) + "/" + p.kind + "/" + p.vmid
-	if _, err := p.c.Proxmox.PVE(p.ctx, p.to, proxmox.Request{Path: there + "/config"}); err != nil {
-		return nil, undo("TARGET_NOT_VISIBLE", "The target cluster does not show the guest: "+err.Error(), written...)
+	files := carrying{passage: p, cargo: load, archive: done.Archive, source: source, target: target}
+	err = files.carry(func() error {
+		_, err := p.c.Proxmox.PVE(p.ctx, p.to, proxmox.Request{Path: there + "/config"})
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	// A new guest with this number would inherit the place in the pool.
@@ -571,4 +528,143 @@ func (p *passage) move(source, target shell, bridge string, start bool) (*moved,
 		}
 	}
 	return done, nil
+}
+
+// carrying is the part of a move that changes files.
+type carrying struct {
+	*passage
+	cargo
+	archive        string // the files of the source, without their endings
+	source, target shell
+}
+
+func (m carrying) kept() (conf, rules string) {
+	return nodessh.Quote(m.archive + ".conf"), nodessh.Quote(m.archive + ".fw")
+}
+
+// carry moves the files. shown asks the target for the guest.
+//
+// A command that failed may still have done its work, because its answer can be
+// lost. So the guest only goes back to the source when the target is known not
+// to have it.
+func (m carrying) carry(shown func() error) error {
+	quote := nodessh.Quote
+	sourceConf, targetConf, rules := quote(m.confFile(m.node)), quote(m.confFile(m.toNode)), quote(m.rulesFile())
+	keptConf, keptRules := m.kept()
+
+	// The source stops knowing the guest.
+	take := "mkdir -p " + quote(archiveFolder) + " && chmod 700 " + quote(archiveFolder) + " && mv " + sourceConf + " " + keptConf
+	if m.rules != "" {
+		take += " && { mv " + rules + " " + keptRules + " || { mv " + keptConf + " " + sourceConf + "; exit 1; }; }"
+	}
+	if r := m.source(take, ""); !r.Success {
+		message := "Could not detach the guest from the source cluster: " + or(r.Error, "unknown error")
+		if !m.source(m.mend(), "").Success {
+			return m.stuck(message)
+		}
+		return failed{Code: "DETACH_FAILED", Message: message}.refusal()
+	}
+	// The file that was moved must be the one that was checked.
+	if r := m.source("cat "+keptConf, ""); !r.Success || asFile(r.Output) != m.before {
+		return m.undo("CONF_CHANGED", "The guest configuration changed during the move")
+	}
+	// The target learns of it. Proxmox refuses a number another node has, and
+	// the test refuses one this node has.
+	if r := m.target("[ ! -e "+targetConf+" ] && tee "+targetConf+" > /dev/null", asFile(m.after)); !r.Success {
+		message := "The target cluster refused the guest configuration: " + or(r.Error, "the file already exists")
+		switch m.look(targetConf) {
+		case absent:
+			return m.undo("TARGET_WRITE_FAILED", message)
+		case ours:
+			return m.undo("TARGET_WRITE_FAILED", message, targetConf)
+		}
+		return m.stuck(message, targetConf)
+	}
+	if m.rules != "" {
+		if r := m.target("tee "+rules+" > /dev/null", m.rules); !r.Success {
+			return m.undo("TARGET_WRITE_FAILED", "The target cluster refused the guest firewall rules: "+or(r.Error, "unknown error"), targetConf, rules)
+		}
+	}
+	if err := shown(); err != nil {
+		written := []string{targetConf}
+		if m.rules != "" {
+			written = append(written, rules)
+		}
+		return m.undo("TARGET_NOT_VISIBLE", "The target cluster does not show the guest: "+err.Error(), written...)
+	}
+	return nil
+}
+
+// What the target has after a write that failed.
+type found int
+
+const (
+	unknown found = iota
+	absent        // no file, or that of another guest
+	ours          // what was sent, or its beginning
+)
+
+func (m carrying) look(conf string) found {
+	r := m.target("if [ -e "+conf+" ]; then echo "+fileThere+"; cat "+conf+"; else echo "+fileAbsent+"; fi", "")
+	text, there := strings.CutPrefix(r.Output, fileThere)
+	switch {
+	case !r.Success:
+		return unknown
+	case !there && strings.TrimSpace(r.Output) == fileAbsent:
+		return absent
+	case !there:
+		return unknown
+	case strings.HasPrefix(asFile(m.after), strings.TrimPrefix(text, "\n")): // SSH cuts off the last line break
+		return ours
+	}
+	return absent
+}
+
+// restore is the command that gives the guest back to the source.
+func (m carrying) restore() string {
+	keptConf, keptRules := m.kept()
+	line := "mv " + keptConf + " " + nodessh.Quote(m.confFile(m.node))
+	if m.rules != "" {
+		line += " && mv " + keptRules + " " + nodessh.Quote(m.rulesFile())
+	}
+	return line
+}
+
+// mend is restore for when it is not known how far a command came. It succeeds
+// only when the source has the guest.
+func (m carrying) mend() string {
+	keptConf, keptRules := m.kept()
+	conf := nodessh.Quote(m.confFile(m.node))
+	line := "{ [ ! -e " + keptConf + " ] || mv " + keptConf + " " + conf + "; }"
+	if m.rules != "" {
+		line += " && { [ ! -e " + keptRules + " ] || mv " + keptRules + " " + nodessh.Quote(m.rulesFile()) + "; }"
+	}
+	return line + " && [ -e " + conf + " ]"
+}
+
+// undo takes the written files off the target and gives the guest back to the
+// source.
+func (m carrying) undo(code, message string, written ...string) error {
+	if len(written) > 0 {
+		remove := "rm -f " + strings.Join(written, " ")
+		if !m.target(remove, "").Success && !m.target(remove, "").Success {
+			return m.stuck(message, written...)
+		}
+	}
+	if !m.source(m.restore(), "").Success && !m.source(m.mend(), "").Success {
+		return m.stuck(message)
+	}
+	return failed{Code: code, Message: message}.refusal()
+}
+
+// stuck is a move that needs a person. With files the target may still have, the
+// guest stays off the source: two clusters must not run it from one disk.
+func (m carrying) stuck(message string, maybe ...string) error {
+	manual := []string{m.restore()}
+	message += ". The rollback did not complete: finish it by hand on " + m.node
+	if len(maybe) > 0 {
+		manual = []string{"on " + m.toNode + ": rm -f " + strings.Join(maybe, " "), "on " + m.node + ": " + m.restore()}
+		message += ", but only after " + m.toNode + " of the target cluster has no file of the guest"
+	}
+	return failed{Code: "ROLLBACK_FAILED", Message: message, Manual: manual}.refusal()
 }

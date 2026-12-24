@@ -1,0 +1,1332 @@
+{
+ "hosts": [
+  {
+   "in": "pc.lab.test",
+   "out": "pc.lab.test"
+  },
+  {
+   "in": "pc.lab.test:3000",
+   "out": "pc.lab.test"
+  },
+  {
+   "in": "10.0.0.1:80",
+   "out": "10.0.0.1"
+  },
+  {
+   "in": "[2001:db8::1]:3000",
+   "out": "[2001:db8::1]"
+  },
+  {
+   "in": "[2001:db8::1]",
+   "out": "[2001:db8::1]"
+  },
+  {
+   "in": "[::1",
+   "out": null
+  },
+  {
+   "in": "",
+   "out": null
+  },
+  {
+   "in": " a ",
+   "out": "a"
+  },
+  {
+   "in": ":80",
+   "out": null
+  }
+ ],
+ "behind": [
+  {
+   "proto": "https",
+   "ssl": "",
+   "out": true
+  },
+  {
+   "proto": "HTTPS , http",
+   "ssl": "",
+   "out": true
+  },
+  {
+   "proto": "http",
+   "ssl": "on",
+   "out": false
+  },
+  {
+   "proto": "",
+   "ssl": "on",
+   "out": true
+  },
+  {
+   "proto": "",
+   "ssl": " ON ",
+   "out": true
+  },
+  {
+   "proto": "",
+   "ssl": "off",
+   "out": false
+  },
+  {
+   "proto": "",
+   "ssl": "",
+   "out": false
+  },
+  {
+   "proto": "wss",
+   "ssl": "",
+   "out": false
+  },
+  {
+   "proto": "wss",
+   "ssl": "on",
+   "out": true
+  },
+  {
+   "proto": ",https",
+   "ssl": "on",
+   "out": true
+  }
+ ],
+ "ports": [
+  {
+   "in": "https://pc",
+   "out": 443
+  },
+  {
+   "in": "https://pc:8443/x",
+   "out": 8443
+  },
+  {
+   "in": "http://pc:3000",
+   "out": 3000
+  },
+  {
+   "in": "http://pc:80",
+   "out": 443
+  },
+  {
+   "in": "pc",
+   "out": 443
+  },
+  {
+   "in": "",
+   "out": 443
+  }
+ ],
+ "shared": [
+  {
+   "env": {},
+   "host": "10.0.0.41",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "10.0.0.41:443",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "pc.lab.test",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "PC.LAB.TEST:80",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "node-a",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {},
+   "host": "10.0.0.7:1",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "10.0.0.41",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "10.0.0.41:443",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "pc.lab.test",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "node-a",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true"
+   },
+   "host": "10.0.0.7:1",
+   "applies": false,
+   "origin": "http://:3000",
+   "target": null
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.41",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.41:443",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "pc.lab.test",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "node-a",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.7:1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.41",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.41:443",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "pc.lab.test",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "node-a",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100"
+   },
+   "host": "10.0.0.7:1",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "10.0.0.41",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "10.0.0.41:443",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "pc.lab.test",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "node-a",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "HA_REDIRECT_DISABLED": "true"
+   },
+   "host": "10.0.0.7:1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "10.0.0.41",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "10.0.0.41:443",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "pc.lab.test",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "node-a",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://pc.lab.test",
+    "NEXTAUTH_URL": "https://PC.lab.test",
+    "HA_REDIRECT_EXEMPT_HOSTS": " Node-A, ,10.0.0.7"
+   },
+   "host": "10.0.0.7:1",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "10.0.0.41",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "10.0.0.41:443",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "pc.lab.test",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "node-a",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:8443",
+    "NEXTAUTH_URL": "nonsense"
+   },
+   "host": "10.0.0.7:1",
+   "applies": true,
+   "origin": "https://10.0.0.100:8443",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 8443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "10.0.0.41",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "10.0.0.41:443",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "pc.lab.test",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "node-a",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "http://10.0.0.100:81"
+   },
+   "host": "10.0.0.7:1",
+   "applies": true,
+   "origin": "http://10.0.0.100:3000",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 3000
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "10.0.0.41",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "10.0.0.41:443",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "10.0.0.100",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "10.0.0.100:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "localhost:3000",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "127.0.0.1",
+   "applies": false,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "pc.lab.test",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "PC.LAB.TEST:80",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "node-a",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  },
+  {
+   "env": {
+    "HA_ENABLED": "true",
+    "VIP": "10.0.0.100",
+    "APP_URL": "https://10.0.0.100:443"
+   },
+   "host": "10.0.0.7:1",
+   "applies": true,
+   "origin": "https://10.0.0.100",
+   "target": {
+    "host": "10.0.0.100",
+    "port": 443
+   }
+  }
+ ],
+ "relay": [
+  {
+   "name": "a check",
+   "hex": "0d0a0d0a000d0a515549540a20000000",
+   "answer": "proxcenter-relay\n"
+  },
+  {
+   "name": "a check with more",
+   "hex": "0d0a0d0a000d0a515549540a2011000401020304",
+   "answer": "proxcenter-relay\n"
+  },
+  {
+   "name": "a client",
+   "hex": "0d0a0d0a000d0a515549540a2111000cc00002090a00000101bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": "192.0.2.9"
+  },
+  {
+   "name": "a client that lies",
+   "hex": "0d0a0d0a000d0a515549540a2111000cc00002090a00000101bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a582d466f727761726465642d466f723a20312e312e312e310d0a0d0a",
+   "answer": "1.1.1.1, 192.0.2.9"
+  },
+  {
+   "name": "a proxy on this host",
+   "hex": "0d0a0d0a000d0a515549540a2111000c7f0000010a00000101bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a582d466f727761726465642d466f723a203139322e302e322e330d0a0d0a",
+   "answer": "192.0.2.3"
+  },
+  {
+   "name": "an IPv6 client",
+   "hex": "0d0a0d0a000d0a515549540a2121002420010db80000000000000000000000010000000000000000000000000000000001bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": "2001:db8::1"
+  },
+  {
+   "name": "an IPv4 client on IPv6",
+   "hex": "0d0a0d0a000d0a515549540a2121002400000000000000000000ffffc00002090000000000000000000000000000000001bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": "192.0.2.9"
+  },
+  {
+   "name": "a client and more",
+   "hex": "0d0a0d0a000d0a515549540a21110010c00002090a00000101bb01bb04000100474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": "192.0.2.9"
+  },
+  {
+   "name": "no header",
+   "hex": "474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": ""
+  },
+  {
+   "name": "version 1",
+   "hex": "50524f58592054435034203139322e302e322e392031302e302e302e31203120320d0a474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": ""
+  },
+  {
+   "name": "UDP",
+   "hex": "0d0a0d0a000d0a515549540a2112000cc00002090a00000101bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": ""
+  },
+  {
+   "name": "another command",
+   "hex": "0d0a0d0a000d0a515549540a2211000cc00002090a00000101bb01bb474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": ""
+  },
+  {
+   "name": "too short",
+   "hex": "0d0a0d0a000d0a515549540a21110004c0000209474554202f20485454502f312e310d0a486f73743a20610d0a436f6e6e656374696f6e3a20636c6f73650d0a0d0a",
+   "answer": ""
+  },
+  {
+   "name": "too long",
+   "hex": "0d0a0d0a000d0a515549540a21110801000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "answer": ""
+  }
+ ]
+}

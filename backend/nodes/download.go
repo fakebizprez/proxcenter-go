@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
@@ -130,7 +131,7 @@ func downloadURL(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	r.recorded("update", storage, map[string]any{"node": node, "connectionId": id, "content": in["content"], "filename": in["filename"], "url": in["url"],
+	r.recorded("update", storage, map[string]any{"node": node, "connectionId": id, "content": in["content"], "filename": in["filename"], "url": audit.Address(text(in["url"])),
 		"operation": "download-url", "verifyCertificates": verify, "checksumVerified": digest != nil})
 	return c.JSON(http.StatusOK, map[string]any{"success": true, "data": result})
 }

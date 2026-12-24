@@ -371,8 +371,12 @@ func (r *restoration) reserve(c *api.Call, hold *quota.Hold) (unlock func(), err
 		}
 	}
 	more = more.onto(r.storage)
+	vcpus, err := processors(c, r.vdc, r.conn, r.node, r.kind, will)
+	if err != nil {
+		return none, err
+	}
 	err = r.vdc.Reserve(c, r.conn, r.node, r.vmid, quota.Amount{
-		VCPUs: VCPUs(will), Memory: Memory(will), Storage: more.all, ByStorage: more.on, VMs: 1,
+		VCPUs: vcpus, Memory: Memory(will), Storage: more.all, ByStorage: more.on, VMs: 1,
 	}, hold)
 	if err != nil || r.kind != "qemu" {
 		return none, err

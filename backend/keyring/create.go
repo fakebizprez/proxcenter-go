@@ -36,7 +36,7 @@ type newKey struct {
 
 // ensure creates the pepper and a first data key when there are none. The
 // pepper is APP_SECRET, so the tokens of an existing install keep working.
-// The data key waits for Node to promote it.
+// The data key waits until every process holds it.
 func (k *Keys) ensure(ctx context.Context) error {
 	var needPepper, needData bool
 	if err := k.db.QueryRow(ctx, needSQL).Scan(&needPepper, &needData); err != nil {

@@ -30,6 +30,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/secret"
+	"github.com/fakebizprez/proxcenter-go/harness/acmetest"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
 
@@ -67,6 +68,7 @@ type Side struct {
 	tablesSQL string
 	standIns  []standIn
 	restart   func(testing.TB)
+	acme      *acmetest.Server // of the scenarios about certificates
 }
 
 // standIn is one more server a side talks to, such as an identity provider.
@@ -339,15 +341,12 @@ func (s *Side) stopBackground() {
 	s.stop = nil
 }
 
-// ready waits for the first certificate, which Node makes in the background as
-// the last thing it does when it starts, and for the settings it stores after
-// saying so.
+// ready waits for the first certificate and the settings of HTTPS, which the
+// server stores in the background as the last thing it does when it starts.
+// The original Node does it, and Go does it in front of what is left of Node.
 func (s *Side) ready() bool {
-	if !strings.Contains(s.log.String(), "[tls] generated") {
-		return false
-	}
 	var stored bool
-	err := s.DB.QueryRow(context.Background(), `SELECT EXISTS (SELECT FROM settings WHERE key = 'tls')`).Scan(&stored)
+	err := s.DB.QueryRow(context.Background(), `SELECT EXISTS (SELECT FROM tls_certificates) AND EXISTS (SELECT FROM settings WHERE key = 'tls')`).Scan(&stored)
 	return err == nil && stored
 }
 

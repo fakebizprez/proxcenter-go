@@ -509,20 +509,9 @@ func (p *plan) allowed(c *api.Call) (out []blocker, err error) {
 	if p.landing == "" {
 		return out, nil
 	}
-	uses := quota.Amount{VCPUs: p.shape.vcpus, Memory: p.shape.memory, Storage: p.shape.disk, VMs: 1, ByStorage: map[string]float64{}}
-	for _, g := range p.shape.storages {
-		uses.ByStorage[p.Storages[g.Storage]] += g.Size
-	}
-	for volume, storage := range p.shape.unsized {
-		info, err := proxmox.Get[struct{ Size any }](c.Context(), c.Proxmox, p.at, "/nodes/"+proxmox.Escape(p.node)+"/storage/"+proxmox.Escape(storage)+"/content/"+proxmox.Escape(volume))
-		bytes, ok := loose.Numeric(info.Size)
-		if err != nil || !ok || bytes <= 0 {
-			c.Log.Warn("cannot measure a disk to move", "connection", p.conn, "volume", volume, "error", err)
-			return nil, quota.Unverifiable
-		}
-		mb := loose.Round(bytes/(1<<20), 0)
-		uses.Storage += mb
-		uses.ByStorage[p.Storages[storage]] += mb
+	uses, err := p.shape.uses(c, p.at, p.node, func(storage string) string { return p.Storages[storage] })
+	if err != nil {
+		return nil, err
 	}
 	err = limits.Reserve(c, conn, p.landing, p.vmid, uses, p.hold)
 	var full *api.Refusal
@@ -532,6 +521,27 @@ func (p *plan) allowed(c *api.Call) (out []blocker, err error) {
 		return append(out, blocker{Code: "QUOTA_EXCEEDED", Details: over}), nil
 	}
 	return out, err
+}
+
+// uses returns what a machine takes of the limits of a virtual datacenter. It
+// runs on a node of conn, and to tells where a storage goes.
+func (s shape) uses(c *api.Call, conn proxmox.Connection, node string, to func(storage string) string) (quota.Amount, error) {
+	out := quota.Amount{VCPUs: s.vcpus, Memory: s.memory, Storage: s.disk, VMs: 1, ByStorage: map[string]float64{}}
+	for _, g := range s.storages {
+		out.ByStorage[to(g.Storage)] += g.Size
+	}
+	for volume, storage := range s.unsized {
+		info, err := proxmox.Get[struct{ Size any }](c.Context(), c.Proxmox, conn, "/nodes/"+proxmox.Escape(node)+"/storage/"+proxmox.Escape(storage)+"/content/"+proxmox.Escape(volume))
+		bytes, ok := loose.Numeric(info.Size)
+		if err != nil || !ok || bytes <= 0 {
+			c.Log.Warn("cannot measure a disk to move", "connection", conn.ID, "volume", volume, "error", err)
+			return out, quota.Unverifiable
+		}
+		mb := loose.Round(bytes/(1<<20), 0)
+		out.Storage += mb
+		out.ByStorage[to(storage)] += mb
+	}
+	return out, nil
 }
 
 // tunnel tells whether the node of the target is too old for the source.

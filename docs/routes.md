@@ -6,11 +6,27 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 ## Moved to Go
 
-Node's version of these is deleted, and what it did is recorded in `harness/testdata/`.
+Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.
 
+- `/api/acme/challenge/{token}`: GET
 - `/api/auth/[...nextauth]`: GET, POST
 - `/api/health`: GET
 - `/api/health/live`: GET
+- `/api/internal/ws/k8s-exec/{session}`: GET
+- `/ws/k8s-exec/{session}`: GET
+- `admin/config-backup/export`: POST
+- `admin/config-backup/import`: POST
+- `admin/config-backup/inspect`: POST
+- `admin/connections`: GET
+- `admin/connections/{id}/available-resources`: GET
+- `admin/connections/{id}/green-config`: GET, PUT
+- `admin/connections/{id}/node-addresses`: GET
+- `admin/connections/{id}/nodes/{node}/green-config`: PUT, DELETE
+- `admin/connections/{id}/provider-bridges`: GET
+- `admin/connections/{id}/storage-policies`: GET, POST
+- `admin/connections/{id}/storage-policies/{policyId}`: PUT, DELETE
+- `admin/connections/{id}/storage-policies/{policyId}/apply`: POST
+- `admin/connections/{id}/storage-policies/{policyId}/disks`: GET
 - `admin/datacenters`: GET, POST
 - `admin/datacenters/{id}`: GET, PUT, DELETE
 - `admin/datacenters/{id}/assignments`: GET, PUT
@@ -20,6 +36,8 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `admin/evpn-zones/{id}`: GET, PUT, DELETE
 - `admin/evpn-zones/{id}/members`: POST, PUT, DELETE
 - `admin/green-assignments`: GET
+- `admin/pbs-connections/{id}/datastores`: GET
+- `admin/pbs-connections/{id}/fingerprint`: POST
 - `admin/sessions`: GET, DELETE
 - `admin/sessions/{sid}`: DELETE
 - `admin/showback`: GET
@@ -35,6 +53,28 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `admin/users/{id}/2fa/require`: POST
 - `admin/users/{id}/sessions`: DELETE
 - `admin/vdc-usage-history/deleted`: GET
+- `admin/vdcs`: GET, POST
+- `admin/vdcs/{id}`: GET, PUT, DELETE
+- `admin/vdcs/{id}/pbs-bindings`: GET, POST
+- `admin/vdcs/{id}/pbs-bindings/{bindingId}`: DELETE
+- `admin/vdcs/{id}/pbs-bindings/{bindingId}/retry-pve-storage`: POST
+- `admin/vdcs/{id}/shared-bridges`: GET, PUT
+- `admin/vdcs/{id}/transport/provision`: GET, POST
+- `admin/vdcs/{id}/usage`: GET
+- `admin/vdcs/{id}/usage/history`: GET
+- `admin/vdcs/{id}/zone`: GET, POST
+- `ai/actions/execute`: POST
+- `ai/chat`: POST
+- `ai/chat/stream`: POST
+- `ai/models`: POST
+- `ai/status`: GET
+- `ai/test`: POST
+- `alert-rules`: GET, POST
+- `alert-rules/{id}`: GET, PUT, PATCH, DELETE
+- `alerts`: GET, POST, PATCH, DELETE
+- `alerts/batch`: DELETE
+- `alerts/silence`: GET, POST, DELETE
+- `alerts/sync`: POST
 - `app/status`: GET
 - `audit`: GET
 - `audit/retention`: GET
@@ -58,6 +98,22 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `backups/coverage`: GET
 - `broadcasts/active`: GET
 - `clusters`: GET
+- `compliance/frameworks`: GET
+- `compliance/frameworks/{frameworkId}/report`: GET
+- `compliance/hardening/{connectionId}`: GET
+- `compliance/hardening/{connectionId}/acceptances`: GET, POST, DELETE
+- `compliance/kubernetes`: GET
+- `compliance/kubernetes/{clusterId}`: GET
+- `compliance/kubernetes/{clusterId}/acceptances`: GET, POST, DELETE
+- `compliance/kubernetes/{clusterId}/frameworks`: GET
+- `compliance/login-lockouts`: GET, DELETE
+- `compliance/policies`: GET, PUT
+- `compliance/profiles`: GET, POST
+- `compliance/profiles/{profileId}`: GET, PUT, DELETE
+- `compliance/profiles/{profileId}/activate`: POST
+- `compliance/report-jobs`: POST
+- `compliance/report-jobs/{jobId}`: GET
+- `compliance/report-jobs/{jobId}/download`: GET
 - `connections`: GET, POST
 - `connections/{id}`: GET, PATCH, DELETE
 - `connections/{id}/backup-jobs`: GET, POST
@@ -104,6 +160,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/guests/{type}/{node}/{vmid}`: DELETE
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/config`: GET, PUT
+- `connections/{id}/guests/{type}/{node}/{vmid}/console`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/move`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/resize`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/snapshot-refs`: GET
@@ -120,6 +177,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare`: GET, POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/shared-storage`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/screenshot`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/spice`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/status`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/template`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/unlock`: GET, POST
@@ -178,6 +236,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/nodes/{node}/subscription`: GET, POST, PUT, DELETE
 - `connections/{id}/nodes/{node}/syslog`: GET
 - `connections/{id}/nodes/{node}/system`: GET, PUT
+- `connections/{id}/nodes/{node}/terminal`: POST
 - `connections/{id}/nodes/{node}/updates`: GET
 - `connections/{id}/nodes/{node}/upgrade`: GET, POST
 - `connections/{id}/nodes/{node}/upgrade/reboot`: POST
@@ -218,6 +277,31 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `events`: GET
 - `events/archive`: GET
 - `favorites`: GET, POST, DELETE
+- `firewall`: GET
+- `firewall/aliases/{connectionId}`: GET, POST
+- `firewall/aliases/{connectionId}/{name}`: PUT, DELETE
+- `firewall/cluster/{connectionId}`: GET, POST, PUT
+- `firewall/cluster/{connectionId}/rules`: POST
+- `firewall/cluster/{connectionId}/rules/{pos}`: PUT, DELETE
+- `firewall/coverage/{connectionId}`: GET
+- `firewall/group-usage/{connectionId}`: GET
+- `firewall/groups/{connectionId}`: GET, POST
+- `firewall/groups/{connectionId}/{groupName}`: DELETE
+- `firewall/groups/{connectionId}/{groupName}/rules`: POST
+- `firewall/groups/{connectionId}/{groupName}/rules/{pos}`: PUT, DELETE
+- `firewall/ipsets/{connectionId}`: GET, POST
+- `firewall/ipsets/{connectionId}/{ipsetName}`: PUT, DELETE
+- `firewall/ipsets/{connectionId}/{ipsetName}/entries`: POST
+- `firewall/ipsets/{connectionId}/{ipsetName}/entries/{cidr}`: DELETE
+- `firewall/logs/{connectionId}`: GET
+- `firewall/nodes/{connectionId}/{node}`: GET, POST, PUT
+- `firewall/nodes/{connectionId}/{node}/rules`: POST
+- `firewall/nodes/{connectionId}/{node}/rules/{pos}`: PUT, DELETE
+- `firewall/publish/{connectionId}`: POST
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`: GET, POST, PUT
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/log`: GET
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/nic-firewall`: PUT
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/rules/{pos}`: PUT, DELETE
 - `gpu`: GET
 - `gpu/actions`: POST
 - `gpu/actions/candidates`: GET
@@ -238,10 +322,89 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `hosts`: GET
 - `hosts/tags`: PATCH
 - `hosts/{id}`: PATCH, DELETE
+- `hyperv/{id}/status`: GET
+- `hyperv/{id}/vms`: GET
+- `hyperv/{id}/vms/{vmid}`: GET
 - `inventory`: GET
 - `inventory/events`: GET
 - `inventory/poll`: POST
 - `inventory/stream`: GET
+- `job`: background
+- `k8s/backup-targets`: GET, POST
+- `k8s/backup-targets/test`: POST
+- `k8s/backup-targets/{targetId}`: PATCH, DELETE
+- `k8s/clusters`: GET, POST
+- `k8s/clusters/counts`: GET
+- `k8s/clusters/validate`: POST
+- `k8s/clusters/{id}`: GET, PATCH, DELETE
+- `k8s/clusters/{id}/access`: GET
+- `k8s/clusters/{id}/actions`: POST
+- `k8s/clusters/{id}/events`: GET
+- `k8s/clusters/{id}/exec`: POST
+- `k8s/clusters/{id}/files`: GET
+- `k8s/clusters/{id}/files/download`: GET
+- `k8s/clusters/{id}/kubeconfig`: GET
+- `k8s/clusters/{id}/logs`: GET
+- `k8s/clusters/{id}/manifest`: GET, POST
+- `k8s/clusters/{id}/namespaces`: POST
+- `k8s/clusters/{id}/namespaces/{name}`: GET, PATCH, DELETE
+- `k8s/clusters/{id}/nodes/{node}/cordon`: POST
+- `k8s/clusters/{id}/nodes/{node}/drain`: POST
+- `k8s/clusters/{id}/projects`: GET, POST
+- `k8s/clusters/{id}/projects/exposure`: PATCH
+- `k8s/clusters/{id}/projects/{projectId}`: PATCH, DELETE
+- `k8s/clusters/{id}/projects/{projectId}/isolation`: POST
+- `k8s/clusters/{id}/projects/{projectId}/namespaces`: POST, DELETE
+- `k8s/clusters/{id}/pull-secrets`: POST, DELETE
+- `k8s/clusters/{id}/relay`: GET, POST, DELETE
+- `k8s/clusters/{id}/relay/sessions`: GET
+- `k8s/clusters/{id}/relay/sessions/{tokenId}`: DELETE
+- `k8s/clusters/{id}/relay/settings`: PATCH
+- `k8s/clusters/{id}/resources`: GET
+- `k8s/clusters/{id}/shells`: POST
+- `k8s/clusters/{id}/user-access`: GET, POST, DELETE
+- `k8s/clusters/{id}/user-access/limits`: GET, PUT
+- `k8s/clusters/{id}/user-access/settings`: PATCH
+- `k8s/projects`: GET
+- `k8s/registries`: GET, POST
+- `k8s/registries/{id}`: PATCH, DELETE
+- `k8s/registries/{id}/check`: POST
+- `k8s/registries/{id}/pull-secrets`: GET
+- `k8s/registries/{id}/repositories`: GET
+- `k8s/registries/{id}/tags`: GET
+- `k8s/registries/{id}/usage`: GET
+- `k8s/settings/audit`: GET, PUT
+- `k8s/settings/pod-access`: GET, PUT
+- `methods /k8s-relay/{cluster}/...`: all
+- `migrations`: GET
+- `migrations/batches`: GET, POST
+- `migrations/batches/cold-source-check`: POST
+- `migrations/batches/copy-check`: POST
+- `migrations/batches/space-check`: POST
+- `migrations/batches/{id}`: GET
+- `migrations/batches/{id}/cancel-queued`: POST
+- `migrations/batches/{id}/copy-rate`: GET, POST
+- `migrations/batches/{id}/cutover`: POST
+- `migrations/batches/{id}/pause`: POST
+- `migrations/batches/{id}/resume`: POST
+- `migrations/batches/{id}/sync-interval`: POST
+- `migrations/network-maps`: GET, PUT
+- `migrations/preflight`: POST
+- `migrations/stats`: GET
+- `migrations/sync-interval`: GET
+- `migrations/warm-node-setup`: POST
+- `migrations/{id}`: GET
+- `migrations/{id}/copy-rate`: GET, PATCH
+- `migrations/{id}/cutover`: POST
+- `migrations/{id}/force-poweroff`: POST
+- `migrations/{id}/root-choice`: POST
+- `migrations/{id}/sync-interval`: GET, PATCH
+- `migrations/{id}/test`: GET, POST, DELETE
+- `nutanix/{id}/status`: GET
+- `nutanix/{id}/vms`: GET
+- `nutanix/{id}/vms/{vmid}`: GET
+- `orchestrator/jobs`: GET
+- `orchestrator/sflow/agents`: GET, POST
 - `pbs-storages`: GET
 - `pbs/{id}/access/acl`: GET
 - `pbs/{id}/access/roles`: GET
@@ -312,6 +475,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `resources/optimization-plan`: GET
 - `resources/overview`: GET
 - `resources/report`: GET
+- `secure-notes/key`: GET, POST, PUT, DELETE
 - `service-accounts`: GET, POST
 - `service-accounts/{id}`: GET, PATCH, DELETE
 - `service-accounts/{id}/tokens`: GET, POST
@@ -344,13 +508,23 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `settings/reports-template`: GET, PUT
 - `settings/syslog`: GET, PUT
 - `settings/syslog/test`: POST
+- `settings/tls`: GET, PUT
+- `settings/tls/acme/dns-test`: POST
+- `settings/tls/acme/order`: POST
 - `settings/tls/certificates`: GET
+- `settings/tls/certificates/{id}/activate`: POST
+- `settings/tls/self-signed`: POST
+- `settings/tls/upload`: POST
 - `settings/vdc-moves`: GET, PUT
 - `settings/vdc-usage-history`: GET, PUT
 - `sla/maintenance-windows`: GET, POST
 - `sla/maintenance-windows/{id}`: PUT, DELETE
 - `sla/policies`: POST
 - `sla/policies/{id}`: PUT, DELETE
+- `ssh/host-keys`: GET
+- `ssh/host-keys/confirm`: POST
+- `ssh/host-keys/{host}`: DELETE
+- `ssh/sudo-rules`: GET
 - `storage`: GET
 - `system/status`: GET
 - `system/status/history`: GET
@@ -402,6 +576,14 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `vms`: GET
 - `vms/ips`: POST
 - `vms/networks`: POST
+- `vmware/{id}/status`: GET
+- `vmware/{id}/vms`: GET
+- `vmware/{id}/vms/networks`: POST
+- `vmware/{id}/vms/{vmid}`: GET
+- `vmware/{id}/vms/{vmid}/copy-interfaces`: GET
+- `xcpng/{id}/status`: GET
+- `xcpng/{id}/vms`: GET
+- `xcpng/{id}/vms/{vmid}`: GET
 
 ## How each phase was chosen
 
@@ -454,39 +636,40 @@ A script followed the code from each handler and recorded every database, Proxmo
 
 ## Endpoints that are not route files
 
-These are served by `start.js`, `ws-proxy.js` and `k8s-relay.js`, so the counts above leave them out.
+In Node these were not route files, so the counts above leave them out. "In Go" marks what has moved.
 
 | Endpoint | Purpose | Phase |
 |---|---|---|
-| `/api/internal/ws/shell/{sessionId}` | Node, VM and container shell | Phase 1 |
-| `/api/internal/ws/console/{sessionId}` | VM and container console | Phase 1 |
-| `/api/internal/ws/spice/{sessionId}` | SPICE console | Phase 1 |
-| `/api/internal/ws/k8s-exec/{sessionId}` | Kubernetes pod terminal | Phase 1 |
-| `/k8s-relay/...` | kubectl access through ProxCenter, forwarded to the orchestrator | Phase 3 |
+| `/api/internal/ws/shell/{sessionId}` | Node, VM and container shell | In Go |
+| `/api/internal/ws/console/{sessionId}` | VM and container console | In Go |
+| `/api/internal/ws/spice/{sessionId}` | SPICE console | In Go |
+| `/api/internal/ws/k8s-exec/{sessionId}` | Kubernetes pod terminal | In Go |
+| `/k8s-relay/...` | kubectl access through ProxCenter. Node forwarded it to the orchestrator, Go calls the cluster itself | In Go |
 
-The WebSocket paths also work without `/api/internal`. Their sessions live in the memory of the Node process, so each one must move to Go together with the route that opens it.
+The WebSocket paths also work without `/api/internal`. Their sessions live in the memory of the process that opened them.
 
 ## Background jobs
 
-These start with the web process in `src/instrumentation-node.ts`. "One owner" means a database lease or lock already keeps two processes from doing the same work.
+These start with the web process in `src/instrumentation-node.ts`. "In Go" marks what has moved. "One owner" means a database lease or lock already keeps two processes from doing the same work.
 
 | Job | One owner | Phase |
 |---|---|---|
-| Encryption key heartbeat | No, each process needs it | Phase 1 |
-| Moving stored secrets to the active key | Check when porting | Phase 1 |
-| Expired session cleanup | No | Phase 1 |
-| Kubernetes user access sync | No | Phase 1 |
-| kubectl relay history cleanup | Yes | Phase 3 |
-| Audit log cleanup | Yes | Phase 1 |
-| sFlow node setup and port maps | No | Phase 3 |
-| vDC usage sampling | Yes | Phase 1 |
-| Host load history | No, each process samples its own host | Phase 1 |
-| GPU usage sampling | Yes | Phase 1 |
+| Encryption key heartbeat | No, each process needs it | In Go |
+| Moving stored secrets to the active key | Check when porting | In Go |
+| Expired session cleanup | No | In Go |
+| Kubernetes user access sync | No | In Go |
+| kubectl relay history cleanup | Yes | In Go |
+| Audit log cleanup | Yes | In Go |
+| sFlow node setup | No | In Go |
+| sFlow port maps, which only the orchestrator reads | No | Phase 3 |
+| vDC usage sampling | Yes | In Go |
+| Host load history | No, each process samples its own host | In Go |
+| GPU usage sampling | Yes | In Go |
 | Migration batch queue | Yes | Phase 1 |
-| Moves between vDCs | Yes | Phase 1 |
-| Image catalog refresh | No | Phase 1 |
+| Moves between vDCs | Yes | In Go |
+| Image catalog refresh | No | In Go |
 | Forwarding orchestrator audit rows to syslog | Yes | Phase 3 |
-| TLS certificate renewal | Yes, for the renewal itself | Phase 1 |
+| TLS certificate renewal | Yes, for the renewal itself | In Go |
 
 ## Open points
 

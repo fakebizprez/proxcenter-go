@@ -1,0 +1,384 @@
+package app
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/fakebizprez/proxcenter-go/desktop/client"
+)
+
+var (
+	side    = s.Of(s.Width(220), s.Height(s.Fill), s.Background(s.Palette.Surface))
+	content = s.Of(s.Grow(1), s.Height(s.Fill), s.Align(s.Stretch))
+	bar     = s.Of(s.Padding(8, 12), s.Gap(8), s.Align(s.Center))
+	cards   = s.Of(s.Padding(12), s.Gap(12), s.Wrap(true))
+	tile    = s.Of(s.Padding(16), s.Gap(4), s.MinWidth(150), s.Grow(1), s.Radius(10), s.Background(s.Palette.Surface))
+	big     = s.Of(s.FontSize(28), s.FontWeight(s.Bold))
+	single  = s.Of(s.NoWrap(true))
+	push    = s.Of(s.Grow(1))
+)
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+// page is a part of the app. One without a view is still a page of the web
+// interface.
+type page struct {
+	id, title string
+	view      func(*App)
+	address   string
+}
+
+var native = []page{
+	{id: "overview", title: "Overview", view: (*App).overview},
+	{id: "guests", title: "Guests", view: (*App).guests},
+	{id: "nodes", title: "Nodes", view: (*App).nodes},
+	{id: "storage", title: "Storage", view: (*App).storage},
+	{id: "tasks", title: "Running tasks", view: (*App).tasks},
+	{id: "events", title: "Events", view: (*App).events},
+	{id: "alerts", title: "Alerts", view: (*App).alerts},
+	{id: "backups", title: "Backup servers", view: (*App).backups},
+	{id: "jobs", title: "Backup jobs", view: (*App).jobs},
+	{id: "firewall", title: "Firewall", view: (*App).firewalls},
+	{id: "connections", title: "Connections", view: (*App).connections},
+	{id: "users", title: "Users", view: (*App).users},
+	{id: "roles", title: "Rights", view: (*App).kinds},
+	{id: "audit", title: "Audit log", view: (*App).audit},
+}
+
+// old are the pages that still open from the web interface.
+var old = []page{
+	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
+	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
+	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
+	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
+	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
+}
+
+func (a *App) openPage(title, path string) {
+	if err := a.host.OpenPage(Page{Title: title, Address: a.client.Server() + path, Fingerprint: a.kept.Fingerprint, Cookies: a.client.Cookies()}); err != nil {
+		a.notify("The page did not open: " + err.Error())
+	}
+}
+
+func (a *App) main() {
+	ui.Row().Style(fill).Children(func() {
+		ui.Column().Style(side).Children(func() {
+			ui.Sidebar(a.page, func() {
+				ui.SidebarSection("ProxCenter", nil, func() {
+					for _, p := range native {
+						ui.SidebarItem(p.id, nil, p.title)
+					}
+				})
+				ui.SidebarItem("web", nil, "More pages")
+			}).Label("Pages").Style(s.Width(s.Fill), s.Grow(1))
+			ui.Row().Style(bar).Children(func() {
+				ui.Text(func() string { return cmp.Or(a.user.Get().Name, a.user.Get().Email) }).Style(muted, single, push)
+				ui.Button("Sign out").OnClick(a.signOut)
+			})
+		})
+		ui.Column().Style(content).Children(func() {
+			ui.Show(func() bool { return a.stale.Get() != "" }, func() {
+				ui.Row().Style(bar).Children(func() {
+					ui.Text(a.stale).Style(warning, push)
+					ui.Button("Try again").OnClick(func() { a.refresh(true) })
+				})
+			})
+			ui.DynamicOn(a.page.Get, func(id string) {
+				if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
+					native[i].view(a)
+				} else {
+					a.webPages()
+				}
+			})
+		})
+	})
+}
+
+// head is the row above a page.
+func (a *App) head(name string, more func()) {
+	ui.Row().Style(bar).Children(func() {
+		ui.Text(name).Style(title)
+		ui.Box().Style(push)
+		if more != nil {
+			more()
+		}
+		ui.Button("Refresh").OnClick(func() { a.refresh(true) })
+	})
+}
+
+func (a *App) webPages() {
+	ui.Row().Style(bar).Children(func() { ui.Text("More pages").Style(title) })
+	ui.Text("These pages open from the web interface, in windows of their own. You are signed in there too.").Style(muted, s.Padding(0, 12))
+	ui.Row().Style(cards).Children(func() {
+		for _, p := range old {
+			ui.Button(p.title).OnClick(func() { a.openPage(p.title, p.address) })
+		}
+	})
+}
+
+func (a *App) overview() {
+	a.head("Overview", nil)
+	number := func(label string, value func(client.Stats) string) {
+		ui.Column().Style(tile).Children(func() {
+			ui.Text(func() string {
+				if inv := a.inventory.Get(); inv != nil {
+					return value(inv.Stats)
+				}
+				return "–"
+			}).Style(big).Label(label)
+			ui.Text(label).Style(muted)
+		})
+	}
+	ui.Row().Style(cards).Children(func() {
+		number("Clusters", func(t client.Stats) string { return itoa(t.Clusters) })
+		number("Nodes online", func(t client.Stats) string { return fmt.Sprintf("%d of %d", t.Online, t.Nodes) })
+		number("Guests running", func(t client.Stats) string { return fmt.Sprintf("%d of %d", t.Running, t.Guests) })
+		number("Backup servers", func(t client.Stats) string { return itoa(t.Servers) })
+		number("Backups", func(t client.Stats) string { return itoa(t.Backups) })
+	})
+	clusters := ui.NewMemoFunc(func() []client.Cluster {
+		if inv := a.inventory.Get(); inv != nil {
+			return inv.Clusters
+		}
+		return nil
+	}, nil)
+	ui.Table(clusters, func(c client.Cluster) string { return c.ID }, []ui.TableColumn{{Title: "Cluster", MinWidth: 160}, {Title: "Status", Width: 120}, {Title: "Nodes", Width: 80, Align: s.End}, {Title: "Ceph", Width: 140}}, func(c client.Cluster, col int) {
+		text := [...]string{c.Name, c.Status, itoa(len(c.Nodes)), "–"}
+		if c.CephHealth != nil {
+			text[3] = *c.CephHealth
+		}
+		ui.Text(text[col]).Style(single)
+	}).RowLabel(func(c client.Cluster) string { return c.Name }).Label("Clusters").Style(s.Grow(1))
+}
+
+var guestColumns = []ui.TableColumn{
+	{Title: "ID", Width: 70, Sortable: true, Align: s.End}, {Title: "Name", MinWidth: 130, Sortable: true}, {Title: "Kind", Width: 85, Sortable: true}, {Title: "State", Width: 90, Sortable: true},
+	{Title: "Cluster", Width: 110, Sortable: true}, {Title: "Node", Width: 90, Sortable: true}, {Title: "CPU", Width: 75, Sortable: true, Align: s.End},
+	{Title: "Memory", Width: 140, Sortable: true, Align: s.End}, {Title: "Up", Width: 85, Sortable: true, Align: s.End},
+}
+
+func sortGuests(rows []Row, by ui.SortOrder) {
+	slices.SortStableFunc(rows, func(a, b Row) int {
+		var d int
+		switch by.Column {
+		case "Name":
+			d = strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		case "Kind":
+			d = strings.Compare(a.Kind, b.Kind)
+		case "State":
+			d = strings.Compare(a.Status, b.Status)
+		case "Cluster":
+			d = strings.Compare(a.ClusterName, b.ClusterName)
+		case "Node":
+			d = strings.Compare(a.Node, b.Node)
+		case "CPU":
+			d = cmp.Compare(a.CPU, b.CPU)
+		case "Memory":
+			d = cmp.Compare(a.Memory, b.Memory)
+		case "Up":
+			d = cmp.Compare(a.Uptime, b.Uptime)
+		}
+		if by.Descending {
+			d = -d
+		}
+		return cmp.Or(d, cmp.Compare(a.VMID, b.VMID))
+	})
+}
+
+// finds reports whether every word of a search is somewhere in a guest.
+func finds(r Row, search string) bool {
+	return has(search, itoa(r.VMID), r.Name, r.Node, r.ClusterName, r.Pool, r.Tags, r.Status)
+}
+
+func (a *App) guests() {
+	ui.DynamicOn(a.opened.Get, func(key [2]string) {
+		if r := pick(guestsOf(a.inventory.Peek()), Row.key, key); r != nil {
+			a.guest(*r)
+		} else {
+			a.guestList()
+		}
+	})
+}
+
+func (a *App) guestList() {
+	order := ui.NewSignal(ui.SortOrder{Column: "Name"})
+	chosen := ui.NewSignal([2]string{})
+	shown := ui.NewMemoFunc(func() []Row {
+		search := a.search.Get()
+		rows := slices.DeleteFunc(guestsOf(a.inventory.Get()), func(r Row) bool { return !finds(r, search) })
+		sortGuests(rows, order.Get())
+		return rows
+	}, nil)
+	// The one the buttons act on, as long as it is there and shown.
+	current := ui.NewMemoFunc(func() *Row { return pick(shown.Get(), Row.key, chosen.Get()) }, nil)
+	q := questions()
+	do := func(r Row, action string) {
+		if action == client.Start {
+			a.power(r, action)
+			return
+		}
+		q.ask(verb[action]+" “"+r.Name+"”?", consequence[action], func() { a.power(r, action) })
+	}
+
+	creating := ui.NewSignal(false)
+	a.creating(creating)
+	a.head("Guests", func() {
+		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
+		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
+		ui.Button("New guest").OnClick(func() { creating.Set(true) })
+	})
+	details := func(r Row) { a.opened.Set(r.key()) }
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Details").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if r := current.Peek(); r != nil {
+				details(*r)
+			}
+		})
+		for _, action := range []string{client.Start, client.Shutdown, client.Reboot, client.Stop} {
+			ui.Button(verb[action]).Disabled(func() bool { r := current.Get(); return r == nil || !may(*r, action) }).OnClick(func() {
+				if r := current.Peek(); r != nil {
+					do(*r, action)
+				}
+			})
+		}
+	})
+	table := ui.Table(shown, Row.key, guestColumns, func(r Row, col int) {
+		ui.Text([...]string{itoa(r.VMID), r.Name, kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
+	}).Sort(order).Select(chosen).OnActivate(details).RowLabel(func(r Row) string { return r.Name }).Label("Guests")
+	table.CellMenu(func(m *ui.Menu, r Row, _ int) {
+		m.Item("Details").OnClick(func() { details(r) })
+		for _, action := range []string{client.Start, client.Shutdown, client.Reboot, client.Stop, client.Reset} {
+			if may(r, action) {
+				m.Item(verb[action]).OnClick(func() { do(r, action) })
+			}
+		}
+	})
+	table.Rows.KeepOffset(true) // the order can change with each look
+	table.Style(s.Grow(1))
+}
+
+var (
+	kinds = map[string]string{"qemu": "VM", "lxc": "Container"}
+	verb  = map[string]string{client.Start: "Start", client.Shutdown: "Shut down", client.Reboot: "Restart", client.Stop: "Stop now", client.Reset: "Reset"}
+
+	consequence = map[string]string{
+		client.Shutdown: "Its system is asked to shut down.", client.Reboot: "Its system is asked to restart.",
+		client.Stop: "It stops at once, like pulling the plug. What it has not saved is lost.", client.Reset: "It restarts at once, like pressing the reset button. What it has not saved is lost.",
+	}
+)
+
+// may reports whether an action makes sense for a guest now. The server checks
+// the rights.
+func may(r Row, action string) bool {
+	switch {
+	case r.Template:
+		return false
+	case action == client.Start:
+		return r.Status == "stopped"
+	case action == client.Reset && r.Kind != "qemu":
+		return false
+	}
+	return r.Status == "running" || r.Status == "paused" && action == client.Stop
+}
+
+func percent(share float64, status string) string {
+	if status != "running" && status != "online" {
+		return "–"
+	}
+	return fmt.Sprintf("%.1f %%", 100*share)
+}
+
+func size(bytes float64) string {
+	for _, unit := range []string{"B", "KB", "MB", "GB"} {
+		if bytes < 1024 {
+			return fmt.Sprintf("%.4g %s", bytes, unit)
+		}
+		bytes /= 1024
+	}
+	return fmt.Sprintf("%.4g TB", bytes)
+}
+
+func memory(r Row) string {
+	if r.Status != "running" {
+		return size(r.MaxMemory)
+	}
+	return size(r.Memory) + " of " + size(r.MaxMemory)
+}
+
+func since(seconds float64) string {
+	d := time.Duration(seconds) * time.Second
+	switch {
+	case d <= 0:
+		return "–"
+	case d < time.Hour:
+		return fmt.Sprintf("%d min", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%d h", int(d.Hours()))
+	}
+	return fmt.Sprintf("%d days", int(d.Hours()/24))
+}
+
+// host is a node with its cluster.
+type host struct {
+	client.Node
+	cluster, clusterName string
+}
+
+func (h host) key() [2]string { return [2]string{h.cluster, h.Name} }
+
+func (a *App) nodes() {
+	a.head("Nodes", nil)
+	shown := ui.NewMemoFunc(func() (out []host) {
+		if inv := a.inventory.Get(); inv != nil {
+			for _, c := range inv.Clusters {
+				for _, n := range c.Nodes {
+					out = append(out, host{n, c.ID, c.Name})
+				}
+			}
+		}
+		return out
+	}, nil)
+	chosen := ui.NewSignal([2]string{})
+	current := ui.NewMemoFunc(func() *host { return pick(shown.Get(), host.key, chosen.Get()) }, nil)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Shell").Disabled(func() bool { h := current.Get(); return h == nil || h.Status != "online" }).OnClick(func() {
+			if h := current.Peek(); h != nil {
+				a.openShell(*h)
+			}
+		})
+	})
+	columns := []ui.TableColumn{{Title: "Node", MinWidth: 140}, {Title: "Cluster", Width: 140}, {Title: "Status", Width: 90}, {Title: "CPU", Width: 80, Align: s.End}, {Title: "Memory", Width: 160, Align: s.End}, {Title: "Guests", Width: 80, Align: s.End}, {Title: "Up", Width: 90, Align: s.End}}
+	ui.Table(shown, host.key, columns, func(h host, col int) {
+		ui.Text([...]string{h.Name, h.clusterName, h.Status, percent(h.CPU, h.Status), size(h.Memory) + " of " + size(h.MaxMemory), itoa(len(h.Guests)), since(h.Uptime)}[col]).Style(single)
+	}).Select(chosen).RowLabel(func(h host) string { return h.Name }).Label("Nodes").Style(s.Grow(1))
+}
+
+func (a *App) backups() {
+	a.head("Backup servers", nil)
+	type store struct {
+		server, name string
+		used, total  float64
+		backups      int
+	}
+	shown := ui.NewMemoFunc(func() (out []store) {
+		if inv := a.inventory.Get(); inv != nil {
+			for _, b := range inv.Backups {
+				for _, d := range b.Datastores {
+					out = append(out, store{b.Name, d.Name, d.Used, d.Total, d.Backups})
+				}
+			}
+		}
+		return out
+	}, nil)
+	columns := []ui.TableColumn{{Title: "Datastore", MinWidth: 140}, {Title: "Server", Width: 160}, {Title: "Used", Width: 180, Align: s.End}, {Title: "Backups", Width: 90, Align: s.End}}
+	ui.Table(shown, func(d store) [2]string { return [2]string{d.server, d.name} }, columns, func(d store, col int) {
+		ui.Text([...]string{d.name, d.server, size(d.used) + " of " + size(d.total), itoa(d.backups)}[col]).Style(single)
+	}).RowLabel(func(d store) string { return d.name }).Label("Datastores").Style(s.Grow(1))
+}

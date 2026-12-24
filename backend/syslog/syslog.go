@@ -226,6 +226,15 @@ func (f *forwarder) load(ctx context.Context, db settings.Querier) error {
 	return nil
 }
 
+// Configured reports whether any destination is enabled.
+func Configured(ctx context.Context, db settings.Querier) (bool, error) {
+	saved, _, err := settings.Get(ctx, db, settingKey, "default")
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(parse(saved).Destinations, func(d destination) bool { return d.Enabled }), nil
+}
+
 func parse(saved any) config {
 	c := config{Version: 1, Destinations: []destination{}}
 	if saved == nil {

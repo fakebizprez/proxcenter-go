@@ -176,7 +176,7 @@ func list(c *api.Call) error {
 		}
 		refreshed = true
 		work.Go(func() {
-			if err := refreshUsage(c, v); err != nil {
+			if err := refreshUsage(c.Context(), c.Kit, v, false); err != nil {
 				c.Log.Warn("cannot count what a vDC uses", "vdc", v.ID, "error", err)
 			}
 		})

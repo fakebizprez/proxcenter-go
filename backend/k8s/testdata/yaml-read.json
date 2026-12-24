@@ -1,0 +1,245 @@
+[
+ {
+  "text": "a: yes\nb: on\nc: 0777\nd: 0o17\ne: 0x1F\nf: 1.0\ng: .5\nh: 1e3\ni: ~\nj:\nk: \"1\"\nl: !!str 5\nm: 2026-01-02\nn: 1_000\no: +7\np: TRUE\nq: 1.50",
+  "bad": false,
+  "value": [
+   {
+    "a": "yes",
+    "b": "on",
+    "c": 777,
+    "d": 15,
+    "e": 31,
+    "f": 1,
+    "g": 0.5,
+    "h": 1000,
+    "i": null,
+    "j": null,
+    "k": "1",
+    "l": "5",
+    "m": "2026-01-02",
+    "n": "1_000",
+    "o": 7,
+    "p": true,
+    "q": 1.5
+   }
+  ],
+  "json": "[{\"a\":\"yes\",\"b\":\"on\",\"c\":777,\"d\":15,\"e\":31,\"f\":1,\"g\":0.5,\"h\":1000,\"i\":null,\"j\":null,\"k\":\"1\",\"l\":\"5\",\"m\":\"2026-01-02\",\"n\":\"1_000\",\"o\":7,\"p\":true,\"q\":1.5}]"
+ },
+ {
+  "text": "- 1\n- [a, {b: c}]\n",
+  "bad": false,
+  "value": [
+   [
+    1,
+    [
+     "a",
+     {
+      "b": "c"
+     }
+    ]
+   ]
+  ],
+  "json": "[[1,[\"a\",{\"b\":\"c\"}]]]"
+ },
+ {
+  "text": "a: 1\n---\nb: 2\n...\n---\n",
+  "bad": false,
+  "value": [
+   {
+    "a": 1
+   },
+   {
+    "b": 2
+   },
+   null
+  ],
+  "json": "[{\"a\":1},{\"b\":2},null]"
+ },
+ {
+  "text": "a: &x {b: 1}\nc: *x\n",
+  "bad": false,
+  "value": [
+   {
+    "a": {
+     "b": 1
+    },
+    "c": {
+     "b": 1
+    }
+   }
+  ],
+  "json": "[{\"a\":{\"b\":1},\"c\":{\"b\":1}}]"
+ },
+ {
+  "text": "<<: {a: 1}\nb: 2",
+  "bad": false,
+  "value": [
+   {
+    "<<": {
+     "a": 1
+    },
+    "b": 2
+   }
+  ],
+  "json": "[{\"<<\":{\"a\":1},\"b\":2}]"
+ },
+ {
+  "text": "1: a\ntrue: b\nnull: c",
+  "bad": false,
+  "value": [
+   {
+    "1": "a",
+    "true": "b",
+    "": "c"
+   }
+  ],
+  "json": "[{\"1\":\"a\",\"true\":\"b\",\"\":\"c\"}]"
+ },
+ {
+  "text": "a: |\n  x\n  y\nb: >\n  x\n  y\n",
+  "bad": false,
+  "value": [
+   {
+    "a": "x\ny\n",
+    "b": "x y\n"
+   }
+  ],
+  "json": "[{\"a\":\"x\\ny\\n\",\"b\":\"x y\\n\"}]"
+ },
+ {
+  "text": "",
+  "bad": false,
+  "value": [],
+  "json": "[]"
+ },
+ {
+  "text": "# only a comment",
+  "bad": false,
+  "value": [],
+  "json": "[]"
+ },
+ {
+  "text": "a: 1\na: 2",
+  "bad": true,
+  "value": null,
+  "json": "null"
+ },
+ {
+  "text": "a: b: c",
+  "bad": true,
+  "value": null,
+  "json": "null"
+ },
+ {
+  "text": "a: [1",
+  "bad": true,
+  "value": null,
+  "json": "null"
+ },
+ {
+  "text": "\t- x",
+  "bad": true,
+  "value": null,
+  "json": "null"
+ },
+ {
+  "text": "a: !foo bar",
+  "bad": false,
+  "value": [
+   {
+    "a": "bar"
+   }
+  ],
+  "json": "[{\"a\":\"bar\"}]"
+ },
+ {
+  "text": "a: \"\\u00e9\"",
+  "bad": false,
+  "value": [
+   {
+    "a": "é"
+   }
+  ],
+  "json": "[{\"a\":\"é\"}]"
+ },
+ {
+  "text": "a: 'it''s'",
+  "bad": false,
+  "value": [
+   {
+    "a": "it's"
+   }
+  ],
+  "json": "[{\"a\":\"it's\"}]"
+ },
+ {
+  "text": "a: *nope",
+  "bad": true,
+  "value": null,
+  "json": "null"
+ },
+ {
+  "text": "{a: 1, b: [x, y]}",
+  "bad": false,
+  "value": [
+   {
+    "a": 1,
+    "b": [
+     "x",
+     "y"
+    ]
+   }
+  ],
+  "json": "[{\"a\":1,\"b\":[\"x\",\"y\"]}]"
+ },
+ {
+  "text": "a: 12345678901",
+  "bad": false,
+  "value": [
+   {
+    "a": 12345678901
+   }
+  ],
+  "json": "[{\"a\":12345678901}]"
+ },
+ {
+  "text": "? a\n: b",
+  "bad": false,
+  "value": [
+   {
+    "a": "b"
+   }
+  ],
+  "json": "[{\"a\":\"b\"}]"
+ },
+ {
+  "text": "a: -0",
+  "bad": false,
+  "value": [
+   {
+    "a": 0
+   }
+  ],
+  "json": "[{\"a\":0}]"
+ },
+ {
+  "text": "a: 00012",
+  "bad": false,
+  "value": [
+   {
+    "a": 12
+   }
+  ],
+  "json": "[{\"a\":12}]"
+ },
+ {
+  "text": "key with spaces: v # c",
+  "bad": false,
+  "value": [
+   {
+    "key with spaces": "v"
+   }
+  ],
+  "json": "[{\"key with spaces\":\"v\"}]"
+ }
+]

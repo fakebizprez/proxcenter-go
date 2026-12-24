@@ -2,18 +2,13 @@
 /**
  * ProxCenter Unified Server
  *
- * Single entry point serving both Next.js HTTP and WebSocket proxy on port 3000.
- * This eliminates the need for a separate ws-proxy process on port 3001 and
- * ensures WebSocket connections work in all deployment modes:
- *   - Community (no nginx): direct access on port 3000
- *   - Enterprise (nginx): nginx proxies to port 3000
- *   - User-configured nginx: upstream points to port 3000
+ * Serves what is left of the Next.js app. The Go server in front of it answers
+ * every WebSocket and the kubectl relay.
  */
 
 const path = require('path')
 const http = require('http')
 const https = require('https')
-const { WebSocketServer } = require('ws')
 
 const dir = path.join(__dirname)
 
@@ -39,15 +34,6 @@ process.env.__NEXT_PRIVATE_STANDALONE_CONFIG = JSON.stringify(nextConfig)
 require('next')
 const { getRequestHandlers } = require('next/dist/server/lib/start-server')
 
-// Import ws-proxy handler and its frame size cap
-// The secret ws-proxy, the kubectl relay and the Next routes share for the
-// /api/internal/* calls they make to one another on localhost: drawn at each
-// start, kept in this process, never written (lib/internal-auth.ts). Set
-// before ws-proxy is required, which reads it once.
-globalThis.__pxcInternalSecret = require('crypto').randomBytes(32).toString('hex')
-const { handleWsConnection, WS_MAX_PAYLOAD_BYTES } = require('./ws-proxy')
-const { refuseForeignWsOrigin } = require('./ws-proxy')
-const { createK8sRelay, isRelayPath, statusBody } = require('./k8s-relay')
 const { RELAY_HTTP_PORT, RELAY_HTTPS_PORT, openRelay, stampForwardedFor } = require('./proxy-relay')
 
 // On an HA node HAProxy publishes 80 and 443 and hands their connections to
@@ -87,18 +73,8 @@ async function main() {
   // subtree is exempt too: docker-compose.ha.yml health-checks
   // /api/health/live in plain HTTP against 127.0.0.1, and a 308 there with a
   // self-signed cert flaps the container.
-  //
-  // /api/internal is exempt for the same reason, one layer in: ws-proxy.js
-  // builds INTERNAL_API_URL as http://localhost:${PORT} and POSTs to
-  // /api/internal/shell/consume, /api/internal/console/consume and
-  // /api/internal/spice/consume to set up every shell, VNC and SPICE session.
-  // A 308 sends those to the PUBLIC HTTPS port, which inside the container is
-  // generally not even listening — and where it is, the certificate does not
-  // answer to "localhost". Redirecting them turns the consoles off the moment
-  // an operator ticks "redirect HTTP to HTTPS".
   const ACME_PREFIX = '/.well-known/acme-challenge/'
   const HEALTH_PREFIX = '/api/health'
-  const INTERNAL_PREFIX = '/api/internal'
 
   // Strips the port from a Host header while keeping IPv6 brackets, and
   // returns null instead of a broken host for anything it cannot parse.
@@ -171,45 +147,16 @@ async function main() {
     })
   }
 
-  // The kubectl relay (/k8s-relay/<clusterId>/…): see k8s-relay.js. Served
-  // over HTTPS only, here or behind a reverse proxy that terminated it:
-  // kubectl would otherwise send its token in clear (and recent versions
-  // refuse to).
-  const k8sRelay = createK8sRelay({
-    internalApiUrl: `http://localhost:${PORT}`,
-    internalHeaders: {
-      'X-Internal-Caller': 'proxcenter-ws-proxy',
-      'X-Internal-Secret': globalThis.__pxcInternalSecret,
-    },
-    orchestratorUrl: process.env.ORCHESTRATOR_URL || '',
-    apiKey: process.env.ORCHESTRATOR_API_KEY || '',
-    // Set by instrumentation-node.ts, which reads the security policy.
-    trustedProxies: () => globalThis.__proxcenterTrustedProxies?.(),
-  })
-  const RELAY_HTTPS_ONLY = 'the ProxCenter kubectl relay is served over HTTPS only'
-
   const makeRequestListener = (secure) => async (req, res) => {
     try {
       stampForwardedFor(req)
 
       const pathname = (req.url || '/').split('?')[0]
 
-      if (isRelayPath(pathname)) {
-        if (!secure && !forwardedFromHttps(req.headers['x-forwarded-proto'], req.headers['x-forwarded-ssl'])) {
-          res.writeHead(403, { 'Content-Type': 'application/json' })
-          res.end(statusBody(403, 'Forbidden', RELAY_HTTPS_ONLY))
-          return
-        }
-        await k8sRelay.handleRequest(req, res)
-        return
-      }
-
       const isExempt =
         pathname.startsWith(ACME_PREFIX) ||
         pathname === HEALTH_PREFIX ||
-        pathname.startsWith(`${HEALTH_PREFIX}/`) ||
-        pathname === INTERNAL_PREFIX ||
-        pathname.startsWith(`${INTERNAL_PREFIX}/`)
+        pathname.startsWith(`${HEALTH_PREFIX}/`)
 
       const viaHttpsProxy = forwardedFromHttps(req.headers['x-forwarded-proto'], req.headers['x-forwarded-ssl'])
 
@@ -247,45 +194,10 @@ async function main() {
     server.keepAliveTimeout = keepAliveTimeout
   }
 
-  // WebSocket server (noServer mode — we handle upgrade routing ourselves).
-  // maxPayload bounds what a browser may send per frame; see ws-proxy.js.
-  const wss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD_BYTES })
-
-  wss.on('connection', (clientWs, req) => {
-    handleWsConnection(clientWs, req)
-  })
-
   // Route upgrade requests
   const routeUpgrade = (req, socket, head) => {
     stampForwardedFor(req)
 
-    const pathname = req.url?.split('?')[0] || ''
-
-    // kubectl exec, attach and port-forward through the relay (WebSocket or SPDY).
-    if (isRelayPath(pathname)) {
-      if (!socket.encrypted && !forwardedFromHttps(req.headers['x-forwarded-proto'], req.headers['x-forwarded-ssl'])) {
-        const body = statusBody(403, 'Forbidden', RELAY_HTTPS_ONLY)
-        socket.end(`HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`)
-        return
-      }
-      k8sRelay.handleUpgrade(req, socket, head).catch(() => socket.destroy())
-      return
-    }
-
-    // Route WebSocket paths to our ws-proxy: the consoles, opened by
-    // ProxCenter's own pages only (a page of another origin is answered 403).
-    if (
-      pathname.startsWith('/ws/') ||
-      pathname.startsWith('/api/internal/ws/')
-    ) {
-      if (refuseForeignWsOrigin(req, socket)) return
-      wss.handleUpgrade(req, socket, head, (clientWs) => {
-        wss.emit('connection', clientWs, req)
-      })
-      return
-    }
-
-    // Everything else (e.g. Next.js HMR) goes to Next.js
     if (nextUpgradeHandler) {
       nextUpgradeHandler(req, socket, head)
     } else {
@@ -479,15 +391,8 @@ ${c.orange}${c.bold} ██████╗ ██╗  ██╗ █████�
  ${c.bold}ProxCenter${c.reset} ${c.dim}v${appVersion}${c.reset} ${c.dim}—${c.reset} ${c.white}${edition} Edition${c.reset}
 
  ${c.dim}Unified server on port ${PORT}${c.reset}
- ${c.dim}├─${c.reset} HTTP + WebSocket  ${c.white}http://${hostname}:${PORT}${c.reset}  ${c.green}✓${c.reset}
+ ${c.dim}├─${c.reset} HTTP              ${c.white}http://${hostname}:${PORT}${c.reset}  ${c.green}✓${c.reset}
  ${c.dim}└─${c.reset} Database          ${c.white}${dbLabel.padEnd(11)}${c.reset}        ${c.green}✓${c.reset}
-
- ${c.dim}WebSocket routes${c.reset}
- ${c.dim}├─${c.reset} /api/internal/ws/shell           ${c.dim}Node/VM/CT shell${c.reset}
- ${c.dim}├─${c.reset} /api/internal/ws/console/{id}    ${c.dim}VM/CT console${c.reset}
- ${c.dim}├─${c.reset} /api/internal/ws/spice/{id}      ${c.dim}VM SPICE console${c.reset}
- ${c.dim}├─${c.reset} /ws/shell                        ${c.dim}(alias)${c.reset}
- ${c.dim}└─${c.reset} /ws/console/{id}                 ${c.dim}(alias)${c.reset}
 `)
 }
 

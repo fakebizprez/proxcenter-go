@@ -19,7 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 )
 
-// samples is how the nodes send samples, and where to. Node keeps it, to set a
+// samples is how the nodes send samples, and where to. It is kept, to set a
 // node up again that lost it.
 type samples struct {
 	Collector string `json:"collectorTarget"`
@@ -28,6 +28,8 @@ type samples struct {
 }
 
 const desired = "sflow.desiredConfig"
+
+const noBridge = "no OVS bridge on this node, nothing to configure"
 
 // These values become part of a command, so their form is checked here, and
 // the whole command again by nodessh.
@@ -106,11 +108,11 @@ func (a *agents) setUp(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	all, _, err := connections(c)
+	all, _, err := connections(c.Context(), c.Kit, c.Caller.Tenant)
 	if err != nil {
 		return err
 	}
-	known, err := hosts(c)
+	known, err := hosts(c.Context(), c.Kit, c.Caller.Tenant)
 	if err != nil {
 		return err
 	}
@@ -248,7 +250,7 @@ func (s samples) apply(ctx context.Context, ssh *nodessh.Runner, h host) (bridge
 	case len(failed) > 0:
 		return bridges, "sFlow could not be set on " + strings.Join(failed, ", ")
 	case bridges == 0:
-		return 0, "no OVS bridge on this node, nothing to configure"
+		return 0, noBridge
 	case unresolved.MatchString(r.Output):
 		return bridges, "sFlow is set, but this node cannot resolve the collector " + s.host() + ", so Open vSwitch sends nothing; use an IP address the node can reach"
 	case withoutRoute.MatchString(r.Output):

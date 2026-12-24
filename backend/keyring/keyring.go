@@ -2,10 +2,10 @@
 // keeps them fresh, and tells the other processes which keys this one holds.
 //
 // An administrator starts a rotation, a recovery or a change of the
-// key-encrypting key here, and Node does the rest in the background: it
-// promotes, rewraps and retires keys. It waits for every live process before
-// it uses a new key, so Run must be running wherever Go reads or writes
-// secrets.
+// key-encrypting key here, and Run does the rest: it promotes, rewraps and
+// retires keys, each once every live process is ready for it. So it must be
+// running wherever Go reads or writes secrets. Package upkeep moves the stored
+// values.
 //
 // Ported from legacy/frontend/src/lib/crypto/keyring.
 package keyring
@@ -45,6 +45,9 @@ var kidPattern = regexp.MustCompile(`^[0-9a-f]{8}$`)
 // Keys holds the data keys and the pepper of this process. All methods are
 // safe for concurrent use.
 type Keys struct {
+	// Record writes the audit rows of what Run does. Set it before Run.
+	Record Recorder
+
 	db        *pgxpool.Pool
 	log       *slog.Logger
 	env       settings
@@ -62,6 +65,8 @@ type Keys struct {
 	held   map[string]heldKey
 	kids   []string // the data keys in the current keyring
 	active string
+	// saidWaiting keeps the note about a missing recovery key to one.
+	saidWaiting bool
 }
 
 // snapshot is what requests see. A refresh replaces it whole.
@@ -165,8 +170,8 @@ func (k *Keys) Run(ctx context.Context) {
 	}
 }
 
-// beat reloads the keys, says which ones this process holds, and creates
-// those a new install lacks. The rest of Node's beat stays with Node.
+// beat reloads the keys, says which ones this process holds, creates those a
+// new install lacks, and goes on with what an administrator started.
 func (k *Keys) beat(ctx context.Context) error {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -176,7 +181,14 @@ func (k *Keys) beat(ctx context.Context) error {
 	if err := k.heartbeat(ctx); err != nil {
 		return err
 	}
-	return k.ensure(ctx)
+	if err := k.ensure(ctx); err != nil {
+		return err
+	}
+	changed, err := k.upkeep(ctx)
+	if changed {
+		err = errors.Join(err, k.refresh(ctx))
+	}
+	return err
 }
 
 // Refresh reloads the keys. When it fails, the keys count as unavailable

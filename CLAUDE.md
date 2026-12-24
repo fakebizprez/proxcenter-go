@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The comparison harness in `harness/` works. Go answers the routes listed under "Moved to Go" in `docs/routes.md` and passes the rest to Node. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md`, the Go server in `backend/` and the start of the desktop app in `desktop/`. The comparison harness in `harness/` works. Go answers the routes listed under "Moved to Go" in `docs/routes.md` and passes the rest to Node. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Go commands
 
@@ -17,8 +17,6 @@ go test -race ./...                              # everything, about 5 minutes
 go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
-
-Some Node files stay although Go serves their routes, because `lib/ai/actions/dispatch.ts` imports them: guest power, migration and snapshots, backup job guests, and node maintenance. Delete them when the AI routes move.
 
 To port a route:
 
@@ -54,7 +52,27 @@ Go packages so far:
 - `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards and their billing, addresses of guests, and the lease Node uses for background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
+- `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser
+- `backend/vdcadmin`, `backend/providerconns`, `backend/storagepolicy`: the provider's side of virtual datacenters, their Backup Server bindings, and limits on disks
+- `backend/configbackup`: export and restore of the configuration. A new table with configuration must be added to `tables.go`
+- `backend/compliance`: hardening checks of clusters and nodes, risks, frameworks, reports, policies, profiles and lockouts. `backend/printer`: a page as PDF
+- `backend/k8s`: Kubernetes clusters, a client that checks every address, scopes of projects, and the hiding of secrets. `k8s/k8stest` is a cluster for unit tests
+- `backend/k8sclusters`, `backend/k8sobjects`, `backend/k8sprojects`, `backend/k8spolicies`: clusters and their removal, objects with YAML and daily work, projects with their network, and the rules for Services of members
+- `backend/k8saccess`: personal kubectl accounts, and the relay that acts as a user in the cluster. `backend/kubectl` only marks an account for removal, in the transaction of the change that causes it
+- `backend/k8spods`: terminals and files of pods. `backend/k8sregistry`, `backend/k8stargets`, `backend/k8ssettings`: registries with pull secrets, S3 targets of backups, and settings
+- `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes
+- `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
+- `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
+- `backend/migrations`: lists, checks, batches and the operator's decisions. Node still runs the migrations and starts the jobs of a batch. The package comment lists the states of a job and who changes them
+- `backend/edge`: the listeners, HTTPS, redirects and the load balancer. `backend/certs`: certificates and ACME, with `dns` for the providers
+- `backend/console`: consoles and shells. `backend/socket`: the WebSockets of pages, and the repeated check of the rights behind them
+- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`
 - `backend/pveform`: form values as Proxmox takes them
+- `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
+- `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
+- `desktop`: the program: windows, keychain and web pages. `desktop/app` holds the state and views and opens no window. `desktop/servertest` runs the real server and a stand-in cluster for its tests
+- `desktop/vnc`: the screen of a guest, drawn natively. `TestRealServer` compares it with a running QEMU
+- `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
@@ -62,7 +80,7 @@ Go packages so far:
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
-Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors` and `migrations` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. A Kubernetes scenario starts with `kbStage`, and its stand-in cluster is in `harness/kube.go`. To test against another Node build, set `PROXCENTER_LEGACY` to its folder.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 
@@ -105,7 +123,7 @@ The source being ported is `legacy/`, a copy of ProxCenter at commit `8e9b48f6`.
 
 ### How a request flows
 
-1. `start.js` is the production entry point. It serves Next.js and WebSockets on one port, and `ws-proxy.js` handles the console, node shell and Kubernetes terminal sockets.
+1. `start.js` is the production entry point and serves Next.js. The sockets and the kubectl relay it also served are in Go.
 2. `src/proxy.ts` is the network gate (Next 16's name for middleware). It handles session cookies, cross-origin write refusal and the API token allowlist, and it deliberately makes no database calls.
 3. `src/app/api/v1/**/route.ts` holds the handlers. They usually check permissions, resolve tenant scope, call `src/lib`, and then filter results to what the caller may see.
 
@@ -116,7 +134,7 @@ The source being ported is `legacy/`, a copy of ProxCenter at commit `8e9b48f6`.
 - **Tenancy:** `src/lib/tenant/` scopes data. The `default` tenant is the provider, and MSP and IaaS tenants see different subsets of connections.
 - **Audit:** `src/lib/audit/withAudit.ts` wraps mutating routes and writes a row even on refusal or failure, unless the route called `audit()` itself.
 - **Encryption:** `src/lib/crypto/secret.ts` reads two formats: `v2:<kid>:iv.tag.data` under a keyring key, and the legacy `iv.tag.data` under the SHA-256 of `APP_SECRET`. Both use AES-256-GCM. `keyring/testdata/kek-vectors.json` beside it holds cross-language test vectors that the Go port should also pass.
-- **Proxmox access:** `src/lib/proxmox/client.ts` and `pbs-client.ts` are the clients for Proxmox VE and Proxmox Backup Server, and `tlsTrust.ts` holds the certificate trust rules. `ws-proxy.js` carries its own copy of those trust rules.
+- **Proxmox access:** `src/lib/proxmox/client.ts` and `pbs-client.ts` are the clients for Proxmox VE and Proxmox Backup Server, and `tlsTrust.ts` holds the certificate trust rules.
 - **Orchestrator:** `src/lib/orchestrator/client.ts` calls a closed-source Go service that is not in the checkout. Routes that depend on it belong to Phase 3, including ones outside the `orchestrator` route folder.
 - **Background jobs:** `src/instrumentation-node.ts` starts them in the web process. Only some take the database lease in `src/lib/scheduler/lease.ts`.
 

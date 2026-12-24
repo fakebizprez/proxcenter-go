@@ -568,18 +568,23 @@ func extendZone(c *api.Call) error {
 		return err
 	}
 	w := changes(c)
-	z, err := w.evpnRow(c.Param("id"))
-	if err != nil {
+	var z evpnRow
+	var plans []evpnPlan
+	// Not while the zone is deleted: that would leave it in this cluster alone.
+	err = w.alone(func() error {
+		if z, err = w.evpnRow(c.Param("id")); err != nil {
+			return err
+		}
+		members, err := parseMembers([]any{map[string]any(o)})
+		if err != nil {
+			return err
+		}
+		if _, err := z.member(members[0].connection); err == nil {
+			return evpnf("this cluster already carries the zone.")
+		}
+		plans, err = w.carry(z, members, func(pgx.Tx) error { return nil })
 		return err
-	}
-	members, err := parseMembers([]any{map[string]any(o)})
-	if err != nil {
-		return err
-	}
-	if _, err := z.member(members[0].connection); err == nil {
-		return evpnf("this cluster already carries the zone.")
-	}
-	plans, err := w.carry(z, members, func(pgx.Tx) error { return nil })
+	})
 	if err != nil {
 		return err
 	}
@@ -644,11 +649,14 @@ func shrinkZone(c *api.Call) error {
 		return api.Refuse(http.StatusBadRequest, "connectionId is required")
 	}
 	w := changes(c)
-	z, err := w.evpnRow(c.Param("id"))
-	if err != nil {
+	var z evpnRow
+	var one *notApplied
+	err := w.alone(func() (err error) {
+		if z, err = w.evpnRow(c.Param("id")); err == nil {
+			one, err = w.removeZone(z, connection)
+		}
 		return err
-	}
-	one, err := w.removeZone(z, connection)
+	})
 	if err != nil {
 		return err
 	}
@@ -667,28 +675,32 @@ func shrinkZone(c *api.Call) error {
 
 func deleteZone(c *api.Call) error {
 	w := changes(c)
-	z, err := w.evpnRow(c.Param("id"))
-	if err != nil {
-		return err
-	}
-	if err := w.attachedVDCs(z, "", ""); err != nil {
-		return err
-	}
-	// Node finds out after it has emptied the clusters, when the database refuses.
-	if z.Networks > 0 {
-		return evpnf(`"%s" still holds %d network(s) of tenants. Delete them first.`, z.Name, z.Networks)
-	}
+	var z evpnRow
 	late := []notApplied{}
-	for _, m := range z.Members {
-		one, err := w.removeZone(z, m.Connection)
-		if err != nil {
+	err := w.alone(func() (err error) {
+		if z, err = w.evpnRow(c.Param("id")); err != nil {
 			return err
 		}
-		if one != nil {
-			late = append(late, *one)
+		if err := w.attachedVDCs(z, "", ""); err != nil {
+			return err
 		}
-	}
-	if _, err := c.DB.Exec(w.ctx, `DELETE FROM sdn_evpn_zones WHERE id = $1`, z.ID); err != nil {
+		// Node finds out after it has emptied the clusters, when the database refuses.
+		if z.Networks > 0 {
+			return evpnf(`"%s" still holds %d network(s) of tenants. Delete them first.`, z.Name, z.Networks)
+		}
+		for _, m := range z.Members {
+			one, err := w.removeZone(z, m.Connection)
+			if err != nil {
+				return err
+			}
+			if one != nil {
+				late = append(late, *one)
+			}
+		}
+		_, err = c.DB.Exec(w.ctx, `DELETE FROM sdn_evpn_zones WHERE id = $1`, z.ID)
+		return err
+	})
+	if err != nil {
 		return err
 	}
 	if _, err := c.Audit.Record(w.ctx, z.record("delete", map[string]any{"zoneName": z.Zone, "clusters": z.clusters(), "applyErrors": len(late)})); err != nil {

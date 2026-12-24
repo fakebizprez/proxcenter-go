@@ -56,6 +56,9 @@ type Login struct {
 	Forge  bool // sign with another key
 }
 
+// NewIdP starts a stand-in on its own, for the tests of other packages.
+func NewIdP(t testing.TB) *IdP { return newIdP(t) }
+
 func newIdP(t testing.TB) *IdP {
 	p := &IdP{codes: map[string]idpGrant{}}
 	server := httptest.NewServer(p)

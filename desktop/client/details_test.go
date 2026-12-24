@@ -1,0 +1,417 @@
+package client
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/coder/websocket"
+
+	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
+)
+
+// signedIn returns a client on a server with one cluster, and its id.
+func signedIn(t *testing.T) (*Client, *servertest.Cluster, string) {
+	t.Helper()
+	pve := servertest.NewCluster(t)
+	c, ctx := trusted(t, servertest.Start(t)), t.Context()
+	if err := c.Setup(ctx, servertest.SetupToken, "Ada", "ada@example.test", password); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SignIn(ctx, "ada@example.test", password, ""); err != nil {
+		t.Fatal(err)
+	}
+	a, err := Send[data[struct{ ID string }]](ctx, c, http.MethodPost, "/api/v1/connections", pve.Connection())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c, pve, a.Data.ID
+}
+
+func TestDetails(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx, web := t.Context(), Ref{id, "qemu", "pve1", 100}
+	if v, err := c.Config(ctx, web); err != nil || v["name"] != "web" {
+		t.Errorf("configuration %v %v", v, err)
+	}
+	if v, err := c.Snapshots(ctx, web); err != nil || len(v) != 1 || v[0].Name != "before" || !bool(v[0].Memory) || v[0].Taken != 1766000000 {
+		t.Errorf("snapshots %+v %v", v, err)
+	}
+	if v, err := c.GuestTasks(ctx, web); err != nil || len(v) != 1 || v[0].Status != "success" || v[0].Duration == "" {
+		t.Errorf("tasks %+v %v", v, err)
+	}
+	if v, missing, err := c.Storages(ctx); err != nil || len(v) != 1 || v[0].Name != "local" || len(missing) > 0 {
+		t.Errorf("storages %+v %v %v", v, missing, err)
+	}
+	if v, missing, err := c.Backups(ctx, web); err != nil || len(missing) > 0 || len(v) != 1 || v[0].Place() != "local on pve1" || v[0].Time != 1766002400 || !v[0].Protected || v[0].Comment != "weekly" {
+		t.Errorf("backups %+v %v %v", v, missing, err)
+	}
+	running, err := c.Running(ctx)
+	if err != nil || len(running) != 1 || running[0].Label != "Start VM" || running[0].Entity != "100" || running[0].Start.Unix() != 1766000000 {
+		t.Fatalf("running %+v %v", running, err)
+	}
+	if v, err := c.Task(ctx, id, "pve1", running[0].ID); err != nil || v == nil || v.Exit != "OK" || len(v.Log) != 1 || v.Log[0].Text != "TASK OK" {
+		t.Errorf("task %+v %v", v, err)
+	}
+
+	pve.Calls()
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2"), c.Delete(ctx, Ref{id, "lxc", "pve2", 200})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump", "/qemu/100/config", "/qemu/100/migrate", "/nodes/pve2/lxc/200\""} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not asked for:\n%s", want, calls)
+		}
+	}
+}
+
+func TestCreate(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	o, err := c.Offers(ctx, id, "pve1", "lxc")
+	if err != nil || strings.Join(o.Disks, ",") != "local" || strings.Join(o.Sources, ",") != "local:vztmpl/debian-13.tar.zst" || strings.Join(o.Bridges, ",") != "vmbr0" || len(o.Missing) > 0 {
+		t.Errorf("offer %+v %v", o, err)
+	}
+	pve.Calls()
+	base := Plan{Cluster: id, Node: "pve1", Name: "new", Cores: 2, Memory: 2048, Disk: 32, Storage: "local", Bridge: "vmbr0"}
+	machine, box, windows := base, base, base
+	machine.Kind, machine.Source, machine.Start = "qemu", "local:iso/debian-13.iso", true
+	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
+	windows.Kind, windows.Windows = "qemu", true
+	for _, p := range []Plan{machine, box, windows} {
+		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+			t.Errorf("%+v: %d %v", p, made, err)
+		}
+	}
+	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+		t.Errorf("clone %d %v", made, err)
+	}
+	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
+	for _, want := range []string{
+		`"scsi0":"local:32"`, `"ide2":"local:iso/debian-13.iso,media=cdrom"`, `"boot":"order=scsi0;ide2"`, `"start":1`, `"net0":"virtio,bridge=vmbr0"`,
+		`"rootfs":"local:32"`, `"unprivileged":1`, `"ostemplate":"local:vztmpl/debian-13.tar.zst"`,
+		`"sata0":"local:32"`, `"bios":"ovmf"`, `"boot":"order=sata0"`, `"newid":["101"]`, `"full":["1"]`,
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestRoles(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx := t.Context()
+	rights, err := c.Rights(ctx)
+	if err != nil || len(rights) < 70 || rights[0].Category == "" {
+		t.Fatalf("%d rights %v", len(rights), err)
+	}
+	find := func(name string) *Role {
+		all, err := c.Roles(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i := slices.IndexFunc(all, func(r Role) bool { return r.Name == name }); i >= 0 {
+			return &all[i]
+		}
+		return nil
+	}
+	if err := c.SaveRole(ctx, "", "Watcher", "looks", []string{"vm.view"}); err != nil {
+		t.Fatal(err)
+	}
+	r := find("Watcher")
+	if r == nil || r.System || r.Description != "looks" || len(r.Rights) != 1 || r.Rights[0].ID != "vm.view" {
+		t.Fatalf("role %+v", r)
+	}
+	if err := c.SaveRole(ctx, r.ID, "Watcher", "", []string{"node.view", "vm.view"}); err != nil {
+		t.Error(err)
+	}
+	if r = find("Watcher"); r == nil || r.Description != "" || len(r.Rights) != 2 {
+		t.Errorf("changed %+v", r)
+	}
+	if err := c.DeleteRole(ctx, r.ID); err != nil || find("Watcher") != nil {
+		t.Errorf("delete %v", err)
+	}
+	if i := find("Operator"); i == nil || c.SaveRole(ctx, i.ID, "Operator", "", nil) == nil {
+		t.Errorf("a built-in role was changed: %+v", i)
+	}
+}
+
+func TestFirewall(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx, w := t.Context(), Wall{Cluster: id}
+	if o, err := c.WallOptions(ctx, w); err != nil || o.On != "1" || o.In != "" {
+		t.Errorf("options %+v %v", o, err)
+	}
+	if g, err := c.Groups(ctx, id); err != nil || strings.Join(g, ",") != "webservers" {
+		t.Errorf("groups %v %v", g, err)
+	}
+	rules, err := c.Rules(ctx, w)
+	if err != nil || len(rules) != 2 || rules[0].Ports != "22" || rules[0].On != "1" || rules[1].On != "0" || rules[1].Macro != "HTTP" {
+		t.Fatalf("rules %+v %v", rules, err)
+	}
+	pve.Calls()
+	guest := Wall{Cluster: id, Guest: &Ref{id, "qemu", "pve1", 100}}
+	for _, err := range []error{c.ChangeRule(ctx, w, rules[0], map[string]any{"dport": "2222"}), c.MoveRule(ctx, w, rules[0], 1), c.DeleteRule(ctx, w, rules[1]),
+		c.AddRule(ctx, w, 0, Rule{Type: "in", Action: "DROP", On: "1", Source: "192.0.2.1"}, "abc"), c.SetWall(ctx, w, map[string]any{"policy_in": "DROP"}), c.SetWall(ctx, guest, map[string]any{"enable": 1})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"digest":["abc"],"dport":["2222"]`, `"moveto":["2"]`, `"method":"DELETE","path":"/api2/json/cluster/firewall/rules/1","query":{"digest":["abc"]}`, `"source":["192.0.2.1"]`, `"policy_in":["DROP"]`, `/qemu/100/firewall/options`, `firewall=1`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	// Nothing happens to a list that is not the one the user saw.
+	old := rules[1]
+	old.Digest = "older"
+	if err := c.DeleteRule(ctx, w, old); err == nil || !strings.Contains(err.Error(), "changed in Proxmox") {
+		t.Errorf("a rule of an older list: %v", err)
+	}
+	other := rules[1]
+	other.Action = "ACCEPT"
+	if err := c.DeleteRule(ctx, w, other); err == nil || !strings.Contains(err.Error(), "is not the one") {
+		t.Errorf("another rule at the same place: %v", err)
+	}
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, `"DELETE"`) {
+		t.Errorf("a rule was deleted: %s", calls)
+	}
+}
+
+func TestChanges(t *testing.T) {
+	r := Rule{Type: "in", Action: "ACCEPT", On: "1", Ports: "22", Proto: "tcp"}
+	if got := r.Changes(map[string]any{"type": "in", "action": "ACCEPT", "dport": "22", "comment": ""}); len(got) > 0 {
+		t.Errorf("without a change: %v", got)
+	}
+	if got := r.Changes(map[string]any{"type": "in", "action": "DROP", "dport": "22"}); len(got) != 2 || got["type"] != "in" || got["action"] != "DROP" {
+		t.Errorf("another action: %v", got)
+	}
+}
+
+func TestJobs(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	all, missing, err := c.Jobs(ctx)
+	if err != nil || len(all) != 1 {
+		t.Fatalf("jobs %+v %v %v", all, missing, err)
+	}
+	j := all[0]
+	if j.Cluster != id || j.ClusterName != "lab" || !j.Enabled || j.Selects != "include" || strings.Join(j.Guests, ",") != "100" || j.Keep["last"] != "3" || j.Keep["hourly"] != "1" || j.Next != 1798160400 {
+		t.Errorf("job %+v", j)
+	}
+	if v, err := c.JobStorages(ctx, id); err != nil || strings.Join(v, ",") != "local" {
+		t.Errorf("storages %v %v", v, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.ChangeJob(ctx, j, map[string]any{"enabled": false}), c.RunJob(ctx, j), c.DeleteJob(ctx, j),
+		c.AddJob(ctx, id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"body":{"enabled":["0"]}`, `/nodes/pve1/vzdump`, `"method":"DELETE","path":"/api2/json/cluster/backup/nightly"`, `"exclude":["100"]`, `"prune-backups":["keep-daily=7"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestKeep(t *testing.T) {
+	for in, want := range map[string]Keep{`"keep-last=3,keep-daily=7"`: {"last": "3", "daily": "7"}, `{"keep-weekly":2}`: {"weekly": "2"}, `"keep-all=1"`: {"all": "1"}, `null`: nil} {
+		var got struct{ K Keep }
+		if err := json.Unmarshal([]byte(`{"K":`+in+`}`), &got); err != nil || !maps.Equal(got.K, want) {
+			t.Errorf("%s: %v %v", in, got.K, err)
+		}
+	}
+}
+
+func TestConnections(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx, other := t.Context(), servertest.NewCluster(t)
+	n := NewConnection{Name: "second", Kind: "pve", Address: other.URL, Token: harness.PVEToken}
+	var no *Unconfirmed
+	if err := c.Connect(ctx, n); !errors.As(err, &no) || no.Fingerprint == "" || no.Shown.Ends == "" {
+		t.Fatalf("an unknown certificate gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out before the certificate was confirmed: %q", calls)
+	}
+	wrong := n
+	wrong.Confirmed = strings.Repeat("AB:", 31) + "AB"
+	if err := c.Connect(ctx, wrong); !errors.As(err, &no) {
+		t.Errorf("another fingerprint gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out with another fingerprint: %q", calls)
+	}
+	n.Confirmed = no.Fingerprint
+	if err := c.Connect(ctx, n); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.Connections(ctx)
+	if err != nil || len(all) != 2 || all[0].Name != "second" || all[0].Insecure || !all[1].Insecure || all[1].ID != id {
+		t.Fatalf("connections %+v %v", all, err)
+	}
+	found, err := c.Check(ctx, all[0].ID)
+	if err != nil || !slices.ContainsFunc(found, func(f Finding) bool { return f.ID == "api.primary" && f.Status == "ok" }) {
+		t.Errorf("check %+v %v", found, err)
+	}
+	if err := c.Disconnect(ctx, all[0].ID); err != nil {
+		t.Error(err)
+	}
+	if all, err = c.Connections(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the removal %+v %v", all, err)
+	}
+	var e *Error
+	if err := c.Connect(ctx, NewConnection{Kind: "pve", Address: other.URL}); !errors.As(err, &e) || !strings.Contains(e.Message, "name is required") {
+		t.Errorf("a connection without a name gives %v", err)
+	}
+}
+
+func TestWatch(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx := t.Context()
+	if v, err := c.History(ctx); err != nil || len(v) == 0 || v[0].Cluster != id || v[0].Name != "web" || v[0].Who() != "root@pam" || v[0].Time.Unix() != 1766000000 {
+		t.Errorf("history %+v %v", v, err)
+	}
+	if _, err := Send[any](ctx, c, http.MethodPost, "/api/v1/alerts", map[string]any{"severity": "warn", "message": "hot", "source": "lab"}); err != nil {
+		t.Fatal(err)
+	}
+	v, err := c.Alerts(ctx, Active)
+	if err != nil || len(v) != 1 || v[0].Message != "hot" || v[0].Times != 1 || v[0].Last.IsZero() {
+		t.Fatalf("alerts %+v %v", v, err)
+	}
+	if err := c.MarkAlert(ctx, v[0].ID, Resolve); err != nil {
+		t.Error(err)
+	}
+	if v, err := c.Alerts(ctx, Active); err != nil || len(v) != 0 {
+		t.Errorf("open after it was resolved: %+v %v", v, err)
+	}
+	if v, err := c.Alerts(ctx, ""); err != nil || len(v) != 1 || v[0].Status != Resolved {
+		t.Errorf("all %+v %v", v, err)
+	}
+	all, total, err := c.Audit(ctx, "", 2, 1)
+	if err != nil || len(all) != 2 || total < 4 {
+		t.Errorf("audit log %+v %d %v", all, total, err)
+	}
+	if v, n, err := c.Audit(ctx, "login", 10, 0); err != nil || len(v) != 1 || n != 1 || v[0].Email != "ada@example.test" {
+		t.Errorf("sign-ins %+v %d %v", v, n, err)
+	}
+}
+
+func TestAccounts(t *testing.T) {
+	c, _, cluster := signedIn(t)
+	ctx := t.Context()
+	if err := c.AddAccount(ctx, "Bob", "bob@example.test", "another-horse-7"); err != nil {
+		t.Fatal(err)
+	}
+	bob := func() Account {
+		t.Helper()
+		all, err := c.Accounts(ctx)
+		for _, v := range all {
+			if v.Email == "bob@example.test" {
+				return v
+			}
+		}
+		t.Fatalf("no Bob in %+v %v", all, err)
+		return Account{}
+	}
+	if v := bob(); !v.Enabled || v.Super || v.Factor || v.Last != nil || v.Provider != "credentials" {
+		t.Errorf("a new user %+v", v)
+	}
+	roles, err := c.Roles(ctx)
+	if err != nil || len(roles) < 5 {
+		t.Fatalf("roles %+v %v", roles, err)
+	}
+	id := bob().ID
+	if err := c.GiveRole(ctx, id, "role_viewer", OneCluster, cluster); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Assignments(ctx, id)
+	if err != nil || len(got) != 1 || got[0].Role.ID != "role_viewer" || got[0].Scope != OneCluster || got[0].Target != cluster {
+		t.Fatalf("assignments %+v %v", got, err)
+	}
+	if err := c.TakeRole(ctx, got[0].ID); err != nil {
+		t.Error(err)
+	}
+	if got, err := c.Assignments(ctx, id); err != nil || len(got) != 0 {
+		t.Errorf("left %+v %v", got, err)
+	}
+	for _, err := range []error{c.SetPassword(ctx, id, "a-third-horse-5"), c.EndSessions(ctx, id), c.EnableAccount(ctx, id, false)} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	if bob().Enabled {
+		t.Error("Bob is still enabled")
+	}
+	if err := c.DeleteAccount(ctx, id); err != nil {
+		t.Error(err)
+	}
+	if all, err := c.Accounts(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the deletion %+v %v", all, err)
+	}
+}
+
+func TestShell(t *testing.T) {
+	c, pve, id := signedIn(t)
+	pve.Play = func(ctx context.Context, conn *websocket.Conn) {
+		if _, login, err := conn.Read(ctx); err != nil || !strings.HasPrefix(string(login), "root@pam!harness:PVEVNC:") {
+			return
+		}
+		_ = conn.Write(ctx, websocket.MessageText, []byte("OK"))
+		for range 2 {
+			_, got, err := conn.Read(ctx)
+			if err != nil {
+				return
+			}
+			_ = conn.Write(ctx, websocket.MessageBinary, fmt.Appendf(nil, "[%s]", got))
+		}
+		_ = conn.Close(websocket.StatusNormalClosure, "")
+	}
+	s, err := c.OpenShell(t.Context(), id, "pve1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Resize(80, 24); err != nil {
+		t.Error(err)
+	}
+	if _, err := s.Write([]byte("é\r")); err != nil {
+		t.Error(err)
+	}
+	said, err := io.ReadAll(s)
+	if err != nil || string(said) != "[1:80:24:][0:3:é\r]" {
+		t.Errorf("the shell said %q %v", said, err)
+	}
+	_ = s.Close()
+}
+
+func TestScreen(t *testing.T) {
+	c, pve, id := signedIn(t)
+	pve.Play = func(ctx context.Context, conn *websocket.Conn) {
+		_ = conn.Write(ctx, websocket.MessageBinary, []byte("RFB 003.008\n"))
+		_, _, _ = conn.Read(ctx)
+	}
+	s, err := c.OpenScreen(t.Context(), Ref{id, "qemu", "pve1", 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	hello := make([]byte, 12)
+	if _, err := io.ReadFull(s, hello); err != nil || string(hello) != "RFB 003.008\n" || s.Password == "" {
+		t.Errorf("%q %v", hello, err)
+	}
+}
