@@ -44,6 +44,23 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. | No |
 | Reading a finished task can unlock a VM over SSH. | `app/api/v1/tasks/[connectionId]/[node]/[upid]/route.ts:850` | Rule 5. | Yes |
 | Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. | No |
+| Moves between virtual datacenters, energy use and datacenter lists accept a grant on any single object and are not filtered. | `app/api/v1/vdc/moves/route.ts:16`, `app/api/v1/vdcs/[id]/green/route.ts:33`, `app/api/v1/vdcs/[id]/datacenters/route.ts:59` | Rule 1, and filter by scope. | No |
+| The virtual datacenter filter shows everything when a grant has a scope type it does not know. | `lib/rbac/vdcVisibility.ts:17` | Ignore the unknown grant. | No |
+| Capturing a Backup Server fingerprint checks for a super admin but not for the provider tenant. | `app/api/v1/admin/pbs-connections/[id]/fingerprint/route.ts:14` | Add the provider tenant check. | No |
+| Shared bridges can be changed with a lower permission through the virtual datacenter update than through their own route. | `app/api/v1/admin/vdcs/[id]/shared-bridges/route.ts:59` | Use the higher permission in both. | No |
+| Applying a storage policy reports a VM as unchanged when reading or writing it failed. | `lib/vdc/driveGuard.ts:254` | Report the failure. | No |
+| Any signed-in user can read all visible roles and the permission catalog. | `lib/auth/actingUser.ts:44` | Need `admin.rbac.view` for browser sessions too. | No |
+| Incidents looked up by alert are not limited to alerts the caller can see. | `app/api/v1/incidents/by-alerts/route.ts:22` | Filter by alert visibility. This one is Phase 3. | No |
+| The migration interval route does not check the source connection it is asked about. | `app/api/v1/migrations/sync-interval/route.ts:19` | Check `vm.migrate` on that connection. | No |
+| The SSHFS check is not tied to a connection or node. | `app/api/v1/connections/[id]/nodes/[node]/check-sshfs/route.ts:24` | Rule 1. | No |
+| File restore jobs are listed for the whole tenant when no connection is given. | `app/api/v1/guest-file-restore/jobs/route.ts:46` | Filter by scope, and move cleanup out of the GET. | No |
+| The shared storage check creates and deletes a volume without an audit record. | `app/api/v1/connections/[id]/guests/[type]/[node]/[vmid]/remote-migrate/shared-storage/route.ts:66` | Rule 4. | No |
+| Several node routes check the connection instead of the node. | `app/api/v1/connections/[id]/nodes/[node]/disks/route.ts:35` and the matching ceph, notes, replication, report, sensors, syslog, system and updates routes | Check the node. | No |
+| Automatic high availability settings can be saved for a connection that does not exist. | `app/api/v1/connections/[id]/ha/auto-ha/route.ts:53` | Load the connection first. | No |
+| High availability writes do not validate the service id, and treat any failed read as "does not exist". | `app/api/v1/connections/[id]/ha/[sid]/route.ts:79` | Validate the id, and create only after a real "not found". | No |
+| Deleting a connection skips the check for linked features when the orchestrator does not answer. | `lib/connections/connectionUsage.ts:29` | Rule 2. | No |
+| For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. | No |
+| Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. | No |
 
 ## Phase 3
 
@@ -57,3 +74,7 @@ These routes are replaced by our own designs. The new designs must not repeat th
 - The recovery plan list shows two sample plans when the orchestrator fails (`app/api/v1/orchestrator/replication/plans/route.ts:12`).
 - Vulnerability scans need only `node.view` and write no audit record on the Node side (`app/api/v1/cve/[connectionId]/route.ts:66`).
 - The Kubernetes provisioning status returns the cluster's admin credentials without an audit record in the handler. Checked (`app/api/v1/k8s/clusters/provision/[runId]/route.ts:21`).
+- Creating DRS recommendations and running an evaluation do the same work under different permissions, with no audit record (`app/api/v1/orchestrator/drs/evaluate/route.ts:10`).
+- DRS recommendations, migrations and snapshots without a connection are shown to every tenant (`app/api/v1/orchestrator/drs/recommendations/route.ts:24`).
+- Report ownership is checked only inside the orchestrator, so our version must check it (`app/api/v1/orchestrator/reports/[id]/route.ts:10`).
+- Kubernetes provisioning status and logs leave the tenant check to the orchestrator, so our version must do it (`lib/k8s/provisionOrchestrator.ts:161`).
