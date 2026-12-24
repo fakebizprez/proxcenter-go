@@ -3,6 +3,7 @@
 package issues
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,6 +83,9 @@ func (v Value) Array(most int, item func(Value)) {
 	v.length(0, most)
 }
 
+// Least checks that a list or text has at least a number of items.
+func (v Value) Least(n int) { v.length(n, math.MaxInt) }
+
 // Text returns a text of least to most characters.
 func (v Value) Text(least, most int) string {
 	v.is("string")
@@ -144,4 +148,19 @@ func (v Value) OneOf(options ...string) string {
 		v.add(Issue{"code": "invalid_value", "values": options, "message": `Invalid option: expected one of "` + strings.Join(options, `"|"`) + `"`})
 	}
 	return s
+}
+
+// Flatten groups issues by the first part of their path, as the flatten method
+// of an error does in the library. An issue about the whole goes to formErrors.
+func Flatten(list []Issue) map[string]any {
+	form, fields := []any{}, map[string][]any{}
+	for _, i := range list {
+		if path := i["path"].([]any); len(path) > 0 {
+			key, _ := path[0].(string)
+			fields[key] = append(fields[key], i["message"])
+		} else {
+			form = append(form, i["message"])
+		}
+	}
+	return map[string]any{"formErrors": form, "fieldErrors": fields}
 }
