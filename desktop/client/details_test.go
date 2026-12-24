@@ -2,15 +2,18 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/coder/websocket"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 // signedIn returns a client on a server with one cluster, and its id.
@@ -101,6 +104,49 @@ func TestCreate(t *testing.T) {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}
+	}
+}
+
+func TestConnections(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx, other := t.Context(), servertest.NewCluster(t)
+	n := NewConnection{Name: "second", Kind: "pve", Address: other.URL, Token: harness.PVEToken}
+	var no *Unconfirmed
+	if err := c.Connect(ctx, n); !errors.As(err, &no) || no.Fingerprint == "" || no.Shown.Ends == "" {
+		t.Fatalf("an unknown certificate gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out before the certificate was confirmed: %q", calls)
+	}
+	wrong := n
+	wrong.Confirmed = strings.Repeat("AB:", 31) + "AB"
+	if err := c.Connect(ctx, wrong); !errors.As(err, &no) {
+		t.Errorf("another fingerprint gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out with another fingerprint: %q", calls)
+	}
+	n.Confirmed = no.Fingerprint
+	if err := c.Connect(ctx, n); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.Connections(ctx)
+	if err != nil || len(all) != 2 || all[0].Name != "second" || all[0].Insecure || !all[1].Insecure || all[1].ID != id {
+		t.Fatalf("connections %+v %v", all, err)
+	}
+	found, err := c.Check(ctx, all[0].ID)
+	if err != nil || !slices.ContainsFunc(found, func(f Finding) bool { return f.ID == "api.primary" && f.Status == "ok" }) {
+		t.Errorf("check %+v %v", found, err)
+	}
+	if err := c.Disconnect(ctx, all[0].ID); err != nil {
+		t.Error(err)
+	}
+	if all, err = c.Connections(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the removal %+v %v", all, err)
+	}
+	var e *Error
+	if err := c.Connect(ctx, NewConnection{Kind: "pve", Address: other.URL}); !errors.As(err, &e) || !strings.Contains(e.Message, "name is required") {
+		t.Errorf("a connection without a name gives %v", err)
 	}
 }
 

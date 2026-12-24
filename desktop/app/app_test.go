@@ -19,6 +19,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 const password = "correct-horse-9"
@@ -372,6 +373,35 @@ func TestApp(t *testing.T) {
 		t.Errorf("the shell said %q %v", prompt, err)
 	}
 	_ = shell.Close()
+	w.click("Connections")
+	w.until("not checked", true)
+	second := servertest.NewCluster(t)
+	w.click("Add a server")
+	w.fill("Name", "second")
+	w.fill("Address", second.URL)
+	w.fill("API token", harness.PVEToken)
+	w.picture("connect")
+	w.click("Add")
+	w.until("Trust this certificate?", true)
+	w.picture("confirm")
+	if sent := second.Calls(); len(sent) > 0 {
+		t.Errorf("sent before the certificate was confirmed: %q", sent)
+	}
+	w.click("Trust it and add")
+	w.until("“second” is added", true)
+	w.until(second.URL, true)
+	w.click("second")
+	w.click("Check")
+	w.until("Rights of the token", true)
+	w.picture("check")
+	w.click("Close")
+	w.click("Remove")
+	w.until("Remove “second”?", true)
+	w.picture("connections")
+	w.click("Go on")
+	w.until("“second” is removed", true)
+	w.until(second.URL, false)
+
 	w.click("More pages")
 	w.click("Topology")
 	if !slices.Equal(w.opened, []string{server.URL + "/infrastructure/topology"}) {
@@ -442,6 +472,22 @@ func TestMay(t *testing.T) {
 		if all := strings.Join(got, " "); all != c.want {
 			t.Errorf("%s %s: %q, want %q", c.row.Kind, c.row.Status, all, c.want)
 		}
+	}
+}
+
+func TestWithPort(t *testing.T) {
+	for in, want := range map[string]string{
+		"pve1.example.com":        "https://pve1.example.com:8006",
+		" https://pve1:443/ ":     "https://pve1:443",
+		"https://proxy/cluster-a": "https://proxy/cluster-a",
+		"[fd00::1]":               "https://[fd00::1]:8006",
+	} {
+		if got := withPort(in, 0); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	if got := withPort("backup", 1); got != "https://backup:8007" {
+		t.Error(got)
 	}
 }
 

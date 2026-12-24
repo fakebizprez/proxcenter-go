@@ -14,9 +14,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -106,6 +108,7 @@ type Error struct {
 	Status  int
 	Code    string
 	Message string
+	Body    json.RawMessage // the whole answer
 }
 
 func (e *Error) Error() string {
@@ -157,11 +160,26 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 	defer func() { _ = res.Body.Close() }()
 	e := &Error{Status: res.StatusCode}
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-	var said struct{ Error, Message, Code, URL any }
+	e.Body = raw
+	var said struct {
+		Error, Message, Code, URL any
+		Details                   struct {
+			FormErrors  []string
+			FieldErrors map[string][]string
+		}
+	}
 	if json.Unmarshal(raw, &said) == nil {
 		e.Code, _ = said.Code.(string)
 		if e.Message, _ = said.Error.(string); e.Message == "" {
 			e.Message, _ = said.Message.(string)
+		}
+		// What is wrong with the input is only in the details.
+		why := said.Details.FormErrors
+		for _, field := range slices.Sorted(maps.Keys(said.Details.FieldErrors)) {
+			why = append(why, said.Details.FieldErrors[field]...)
+		}
+		if len(why) > 0 {
+			e.Message = strings.TrimPrefix(e.Message+": "+strings.Join(why, ", "), ": ")
 		}
 		// A failed sign-in names the page that would show why.
 		if page, _ := said.URL.(string); e.Message == "" && page != "" {
