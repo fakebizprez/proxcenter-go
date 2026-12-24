@@ -96,6 +96,12 @@ func WriteRefusal(w http.ResponseWriter, err error) bool {
 	return true
 }
 
+// SignedOut reports whether an error of User means that nobody has finished
+// signing in, as opposed to someone who is refused or a failed lookup.
+func SignedOut(err error) bool {
+	return errors.Is(err, errNotAuthenticated) || errors.Is(err, errEnroll)
+}
+
 // HasCookie lets a request through to h with a readable cookie, without asking
 // the database. It is for answers that say nothing about anyone.
 func (s *Sessions) HasCookie(h http.Handler) http.Handler {

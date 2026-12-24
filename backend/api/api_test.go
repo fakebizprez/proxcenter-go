@@ -1,10 +1,12 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
@@ -191,5 +193,20 @@ func TestFailHidesInternals(t *testing.T) {
 	c.fail(errors.New("password=hunter2"))
 	if w := c.W.(*httptest.ResponseRecorder); w.Code != 500 || w.Body.String() != `{"error":"Server error"}` {
 		t.Errorf("%d %s", w.Code, w.Body)
+	}
+}
+
+func TestRunWaitsForTheJobs(t *testing.T) {
+	k := &Kit{}
+	k.Run(t.Context()) // nothing to do
+	var stopped atomic.Int32
+	for range 2 {
+		k.Background(func(ctx context.Context) { <-ctx.Done(); stopped.Add(1) })
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	k.Run(ctx)
+	if stopped.Load() != 2 {
+		t.Error("Run left a job behind")
 	}
 }

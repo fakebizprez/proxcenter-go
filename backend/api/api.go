@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,6 +48,20 @@ type Kit struct {
 
 	front   *gateway.Gateway
 	ownURLs []string
+	jobs    []func(context.Context)
+}
+
+// Background adds work that runs beside the routes until its context ends. Add
+// it while the routes are registered.
+func (k *Kit) Background(job func(context.Context)) { k.jobs = append(k.jobs, job) }
+
+// Run does the background work and returns when all of it has stopped.
+func (k *Kit) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	for _, job := range k.jobs {
+		wg.Go(func() { job(ctx) })
+	}
+	wg.Wait()
 }
 
 // Config has what New cannot make itself.

@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -17,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -54,6 +56,7 @@ type Side struct {
 
 	server    *pgtest.Server
 	settings  map[string]string
+	extra     map[string]string // from the lab
 	stop      []func()
 	log       *lockedBuffer
 	clients   map[string]*http.Client
@@ -65,6 +68,11 @@ type Side struct {
 // Lab holds what the sides share: one database server and one prepared
 // database, which every side gets an identical copy of.
 type Lab struct {
+	// Settings are added to the environment of every side.
+	Settings map[string]string
+	// Mask is pairs of a text and what stands for it in the results.
+	Mask []string
+
 	server   *pgtest.Server
 	template string
 }
@@ -106,6 +114,7 @@ func (s *Side) configure() {
 		"APP_SECRET": appSecret, "NEXTAUTH_SECRET": sessionSecret, "NEXTAUTH_URL": s.URL, "APP_URL": s.URL,
 		"TEMPLATE_CATALOG_AUTO_UPDATE": "false", "PVE_TIMEOUT_MS": "1500", "PVE_SLOW_READ_TIMEOUT_MS": "2000",
 	}
+	maps.Copy(s.settings, s.extra)
 }
 
 // Setting returns an environment variable of this side.
@@ -145,7 +154,7 @@ func environment(extra ...string) []string {
 // Start starts one side and waits until it answers.
 func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	t.Helper()
-	s := &Side{Name: name, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
+	s := &Side{Name: name, extra: l.Settings, server: l.server, DB: l.server.Create(t, l.template), PVE: newPVE(t), PBS: newPBS(t), SSH: newSSH(t), log: &lockedBuffer{}, clients: map[string]*http.Client{}, variables: map[string]string{}}
 
 	nodeListener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -202,8 +211,8 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	pbs, _ := url.Parse(s.PBS.URL)
 	s.mask = &masker{
 		// The longest first: a replacer tries them in order.
-		replace: strings.NewReplacer(s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
-			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>"),
+		replace: strings.NewReplacer(append(slices.Clone(l.Mask), s.PVE.URL, "<pve>", s.PBS.URL, "<pbs>", pbs.Host, "<pbs host>", s.URL, "<self>", pve.Host, "<pve host>", self.Host, "<self host>", nodeAddress, "<self host>",
+			"127.0.0.1:"+sshPort, "<ssh host>", s.DB.Config().ConnConfig.Database, "<database>", url.QueryEscape(s.URL), "<self escaped>")...),
 		numbers: map[string]string{sshPort: "<ssh port>", pve.Port(): "<pve port>", pbs.Port(): "<pbs port>"},
 		keys:    s.Keyring, ids: map[string]string{}, started: time.Now(),
 	}

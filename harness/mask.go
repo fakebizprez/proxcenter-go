@@ -107,6 +107,10 @@ func (m *masker) text(s string, number bool) any {
 			return map[string]any{"<json text>": m.value(v, number)}
 		}
 	}
+	// The keys of the assistant are stored sealed behind a prefix.
+	if sealed, ok := strings.CutPrefix(s, "enc:"); ok && secret.IsSealed(sealed) {
+		return fmt.Sprintf("enc:%v", m.text(sealed, number))
+	}
 	id := func(kind string) string {
 		if !number {
 			return "<" + kind + ">"

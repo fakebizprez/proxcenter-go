@@ -104,6 +104,16 @@ func stringify(v any, redact bool) string {
 	return b.String()
 }
 
+// Redact masks the credentials in the details of a row, for a copy that leaves
+// the server.
+func Redact(details string) string {
+	v, ok := parse([]byte(details))
+	if !ok {
+		return ""
+	}
+	return stringify(v, true)
+}
+
 func write(b *strings.Builder, v any, redact bool) {
 	switch v := v.(type) {
 	case nil:
