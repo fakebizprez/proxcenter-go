@@ -1,6 +1,7 @@
 package clusters
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -280,5 +282,34 @@ func TestFormatBytes(t *testing.T) {
 		if got := formatBytes(n); got != want {
 			t.Errorf("formatBytes(%v) = %s", n, got)
 		}
+	}
+}
+
+func TestOwnErrorsStayOutOfAnswers(t *testing.T) {
+	if status, message := failed(errors.New(`ERROR: relation "Connection" does not exist (SQLSTATE 42P01)`), nil); status != http.StatusInternalServerError || message != "Server error" {
+		t.Error(status, message)
+	}
+	for _, err := range []error{proxmox.ErrNotFound, &proxmox.ConnError{Message: "other side closed"}, api.Refuse(http.StatusConflict, "in use")} {
+		if message := problem(err); message == "Server error" {
+			t.Errorf("%v is hidden", err)
+		}
+	}
+}
+
+// A change that has begun is finished, and so is what cleans up after it.
+func TestAChangeOutlivesItsCaller(t *testing.T) {
+	c := apitest.Call(t, apitest.New(t), "", "id", "c1")
+	ctx, leave := context.WithCancel(t.Context())
+	c.R = c.R.WithContext(ctx)
+	k, err := toChange(c)
+	leave()
+	if !errors.Is(err, proxmox.ErrNotFound) {
+		t.Fatal(err)
+	}
+	if k.ctx.Err() != nil {
+		t.Error(k.ctx.Err())
+	}
+	if _, err := k.PVE("c1"); !errors.Is(err, proxmox.ErrNotFound) {
+		t.Errorf("another connection cannot be loaded: %v", err)
 	}
 }

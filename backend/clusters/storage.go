@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -37,9 +38,8 @@ func ownStorages(c *api.Call, verb string) error {
 // toChange is load for a change, which goes on when the caller leaves: a half
 // done one would be worse.
 func toChange(c *api.Call) (cluster, error) {
-	k, err := load(c)
-	k.ctx = context.WithoutCancel(k.ctx)
-	return k, err
+	c.R = c.R.WithContext(context.WithoutCancel(c.R.Context()))
+	return load(c)
 }
 
 // record writes an audit row about a storage. A failure of its own must not
@@ -52,7 +52,20 @@ func (k cluster) record(action, storage, status, problem string, details row) {
 	}
 }
 
+// ours reports whether an error comes from ProxCenter itself, such as from its
+// database, and not from Proxmox. Its text is only for the log.
+func ours(err error) bool {
+	var (
+		status  *proxmox.StatusError
+		connect *proxmox.ConnError
+	)
+	return !isRefusal(err) && !errors.As(err, &status) && !errors.As(err, &connect) && !errors.Is(err, proxmox.ErrNotFound)
+}
+
 func problem(err error) string {
+	if ours(err) {
+		return "Server error"
+	}
 	if r := (*api.Refusal)(nil); errors.As(err, &r) {
 		switch body := r.Body.(type) {
 		case row:
@@ -62,6 +75,14 @@ func problem(err error) string {
 		}
 	}
 	return reasonByField(err)
+}
+
+// failed is the function failed, with the errors of ProxCenter itself in the log.
+func (k cluster) failed(err error, body loose.Object) (status int, message string) {
+	if ours(err) {
+		k.Log.Error("cannot work on a storage", "connection", k.id, "error", err)
+	}
+	return failed(err, body)
 }
 
 // failed words what went wrong, without the secrets of the request.
@@ -135,7 +156,7 @@ func addStorage(c *api.Call) error {
 		_, err = k.Proxmox.PVE(k.ctx, k.conn, proxmox.Request{Method: http.MethodPost, Path: "/storage", Body: set.form})
 	}
 	if err != nil {
-		status, message := failed(err, body)
+		status, message := k.failed(err, body)
 		k.record("create", name, audit.Failure, message, details)
 		return api.Refuse(status, message)
 	}
@@ -246,7 +267,7 @@ func readStorage(c *api.Call) error {
 	}
 	config, err := k.config(name)
 	if err != nil {
-		return api.Refuse(failed(err, nil))
+		return api.Refuse(k.failed(err, nil))
 	}
 	return c.JSON(http.StatusOK, data{withoutSecrets(config)})
 }
@@ -259,8 +280,12 @@ func changeStorage(c *api.Call) error {
 	if !storageName.MatchString(name) {
 		return api.Refuse(http.StatusBadRequest, "Invalid storage id")
 	}
+	raw, err := io.ReadAll(c.R.Body)
+	if err != nil {
+		return err
+	}
 	var sent any
-	if err := json.NewDecoder(c.R.Body).Decode(&sent); err != nil {
+	if json.Unmarshal(raw, &sent) != nil {
 		sent = nil
 	}
 	body, ok := sent.(row)
@@ -301,7 +326,7 @@ func changeStorage(c *api.Call) error {
 		}
 	}
 	if err != nil {
-		status, message := failed(err, body)
+		status, message := k.failed(err, body)
 		k.record("update", name, audit.Failure, message, row{})
 		return api.Refuse(status, message)
 	}
@@ -337,7 +362,7 @@ func removeStorage(c *api.Call) error {
 		return c.JSON(http.StatusOK, data{answer})
 	}
 	if s := (*proxmox.StatusError)(nil); errors.As(err, &s) {
-		return api.Refuse(failed(err, nil))
+		return api.Refuse(k.failed(err, nil))
 	}
 	k.record("delete", name, audit.Failure, problem(err), row{"type": "pbs"})
 	return err

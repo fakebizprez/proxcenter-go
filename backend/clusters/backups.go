@@ -272,7 +272,7 @@ func attachBackups(c *api.Call, body loose.Object) error {
 			name = "(unnamed)"
 		}
 		message := err.Error()
-		if isRefusal(err) {
+		if isRefusal(err) || ours(err) {
 			message = problem(err)
 		}
 		k.record("create", name, audit.Failure, message, row{"type": "pbs", "pbsConnectionId": server})

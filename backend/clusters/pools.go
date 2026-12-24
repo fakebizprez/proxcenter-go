@@ -2,7 +2,6 @@ package clusters
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -167,8 +166,7 @@ func poolWrite(c *api.Call, pool any) (cluster, string, error) {
 	if !isPool(name) {
 		return cluster{}, "", api.Refuse(http.StatusBadRequest, "Invalid pool id")
 	}
-	k, err := load(c)
-	k.ctx = context.WithoutCancel(k.ctx) // a change goes on when the caller leaves
+	k, err := toChange(c)
 	return k, name, err
 }
 
