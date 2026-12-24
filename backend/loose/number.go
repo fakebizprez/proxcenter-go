@@ -57,3 +57,26 @@ func Text(v any) string {
 	}
 	return ""
 }
+
+// Fixed writes a number as x.toFixed(decimals) does: halves go away from zero.
+// strconv rounds an exact half to the even digit.
+func Fixed(x float64, decimals int) string {
+	exact := strconv.FormatFloat(x, 'f', 60, 64)
+	if rest := exact[strings.IndexByte(exact, '.')+1+decimals:]; rest[0] == '5' && strings.Trim(rest[1:], "0") == "" {
+		x = math.Nextafter(x, math.Copysign(math.Inf(1), x))
+	}
+	return strconv.FormatFloat(x, 'f', decimals, 64)
+}
+
+// Bytes writes a size as people read it, such as "1.5 GiB".
+func Bytes(n float64) string {
+	if n == 0 || math.IsNaN(n) {
+		return "0 B"
+	}
+	if n < 0 {
+		return "NaN undefined" // as Node shows it
+	}
+	i := max(0, min(int(math.Floor(math.Log(n)/math.Log(1024))), 5))
+	s := Fixed(n/math.Pow(1024, float64(i)), 2)
+	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".") + " " + []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}[i]
+}

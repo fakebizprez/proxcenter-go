@@ -24,3 +24,22 @@ func TestText(t *testing.T) {
 		}
 	}
 }
+
+func TestFixed(t *testing.T) {
+	for want, x := range map[string]float64{"1.13": 1.125, "1.00": 1.005, "-1.13": -1.125, "0.00": 0, "2.50": 2.5, "1.38": 1.375} {
+		if got := Fixed(x, 2); got != want {
+			t.Errorf("%v: got %s, want %s", x, got, want)
+		}
+	}
+	if got := Fixed(2.5, 0); got != "3" {
+		t.Errorf("got %s, want 3", got)
+	}
+}
+
+func TestBytes(t *testing.T) {
+	for want, n := range map[string]float64{"0 B": 0, "1000 B": 1000, "1.13 KiB": 1152, "1 GiB": 1 << 30, "1.5 GiB": 1.5 * (1 << 30), "2048 PiB": 1 << 61} {
+		if got := Bytes(n); got != want {
+			t.Errorf("%v: got %s, want %s", n, got, want)
+		}
+	}
+}
