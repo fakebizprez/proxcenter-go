@@ -1,0 +1,1847 @@
+[
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "boss@example.test",
+    "enabled": true,
+    "id": "boss",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The boss",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the password of someone with more rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "boss",
+      "resource_name": "boss@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the password of someone with more rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "wide@example.test",
+    "enabled": true,
+    "id": "wide",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The wide",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the password of someone with the same right elsewhere\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "wide",
+      "resource_name": "wide@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "wide@example.test",
+      "enabled": true,
+      "id": "wide",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The wide",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "wide@example.test",
+      "enabled": true,
+      "id": "wide",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The wide",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the password of someone with the same right elsewhere"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "tom@example.test",
+    "enabled": true,
+    "id": "tom",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The tom",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the password of someone with more rights in a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tom",
+      "resource_name": "tom@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the password of someone with more rights in a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "same@example.test",
+    "enabled": true,
+    "id": "same",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The same",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the password of someone with the same rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "same",
+      "resource_name": "same@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "k8s_relay_tokens": {
+    "added": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "k1",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay same",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "pxk_",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "revoked_by": null,
+      "revoked_reason": "sessions revoked",
+      "tenant_id": "default",
+      "token_hash": "hash of same",
+      "user_email": "same@example.test",
+      "user_id": "same"
+     }
+    ],
+    "removed": [
+     {
+      "calls": 0,
+      "client": null,
+      "cluster_id": "k1",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "relay same",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_call_at": null,
+      "last_ip": null,
+      "last_used_at": null,
+      "prefix": "pxk_",
+      "revoked_at": null,
+      "revoked_by": null,
+      "revoked_reason": null,
+      "tenant_id": "default",
+      "token_hash": "hash of same",
+      "user_email": "same@example.test",
+      "user_id": "same"
+     }
+    ]
+   },
+   "k8s_user_accesses": {
+    "added": [
+     {
+      "cluster_id": "k1",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access same",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": null,
+      "service_account": "sa-same",
+      "state": "revoke_pending",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "same@example.test",
+      "user_id": "same"
+     }
+    ],
+    "removed": [
+     {
+      "cluster_id": "k1",
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "grants": {},
+      "id": "access same",
+      "issued_at": "<time, 0 decimals, zone \"\">",
+      "last_error": null,
+      "service_account": "sa-same",
+      "state": "active",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_email": "same@example.test",
+      "user_id": "same"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "same@example.test",
+      "enabled": true,
+      "id": "same",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The same",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "same@example.test",
+      "enabled": true,
+      "id": "same",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The same",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the password of someone with the same rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "few@example.test",
+    "enabled": true,
+    "id": "few",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The few",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the password of someone with fewer rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "few",
+      "resource_name": "few@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-few",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "few"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-few",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "few"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "few@example.test",
+      "enabled": true,
+      "id": "few",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The few",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "few@example.test",
+      "enabled": true,
+      "id": "few",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The few",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the password of someone with fewer rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "boss@example.test",
+    "enabled": true,
+    "id": "boss",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "Boss",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "name": "Boss"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the name of someone with more rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "boss",
+      "resource_name": "boss@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "helen@example.test",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the name of someone with more rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "tom@example.test",
+    "enabled": true,
+    "id": "tom",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The tom",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant administrator and someone with more rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tom",
+      "resource_name": "tom@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tina@example.test",
+      "user_id": "tina"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant administrator and someone with more rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "max@example.test",
+    "enabled": true,
+    "id": "max",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The max",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant administrator and someone with one more permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "max",
+      "resource_name": "max@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tina@example.test",
+      "user_id": "tina"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "max@example.test",
+      "enabled": true,
+      "id": "max",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The max",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "max@example.test",
+      "enabled": true,
+      "id": "max",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The max",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant administrator and someone with one more permission"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "mia@example.test",
+    "enabled": true,
+    "id": "mia",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The mia",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant administrator and someone with fewer rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "mia",
+      "resource_name": "mia@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tina@example.test",
+      "user_id": "tina"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-mia",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "mia"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-mia",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant administrator and someone with fewer rights"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "boss@example.test",
+    "enabled": true,
+    "id": "boss",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "Boss",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a super admin sets any password\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "boss",
+      "resource_name": "boss@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "boss@example.test",
+      "enabled": true,
+      "id": "boss",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Boss",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a super admin sets any password"
+ },
+ {
+  "body": {
+   "data": {
+    "api_tokens_deleted": 0,
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "helen@example.test",
+    "enabled": true,
+    "id": "helen",
+    "last_login_at": null,
+    "local_login_allowed": false,
+    "name": "The helen",
+    "role": "viewer",
+    "updated_at": "<time, 3 decimals, zone \"Z\">"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "passwordChanged": true
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the own password\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "helen",
+      "resource_name": "helen@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-helen",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "helen"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-helen",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "helen"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "helen@example.test",
+      "enabled": true,
+      "id": "helen",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The helen",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "helen@example.test",
+      "enabled": true,
+      "id": "helen",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "The helen",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the own password"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.add_user",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "addedUserId": "few"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a member with a role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": null,
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mae@example.test",
+      "user_id": "mae"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "mae",
+      "id": "tenant_add_acme_few_1798120454473",
+      "role_id": "role_tenant_admin",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "few"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "few"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "few"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "few"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add a member with a role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.add_user",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "addedUserId": "same"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a member with a role one holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": null,
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mae@example.test",
+      "user_id": "mae"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "mae",
+      "id": "tenant_add_acme_same_1798120454827",
+      "role_id": "role_own",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "same"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "same"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "same"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "same"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add a member with a role one holds"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.add_user",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "addedUserId": "pam"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a protected user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": null,
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mae@example.test",
+      "user_id": "mae"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": "mae",
+      "id": "tenant_add_acme_pam_1798120455181",
+      "role_id": "role_own",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "acme",
+      "user_id": "pam"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "pam"
+     },
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "acme",
+      "user_id": "pam"
+     }
+    ],
+    "removed": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "pam"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add a protected user"
+ },
+ {
+  "body": {
+   "data": {
+    "ok": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "session_revoked_single",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "by": "admin"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"end the session of someone with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "mia",
+      "resource_name": "mia@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-mia",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "mia"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-mia",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "end the session of someone with access to a cluster"
+ },
+ {
+  "body": {
+   "data": {
+    "apiSelfService": false,
+    "builtInCatalog": true,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "description": null,
+    "enabled": false,
+    "id": "acme",
+    "name": "Tenant acme",
+    "operatingModel": "msp",
+    "settings": null,
+    "slug": "acme-slug",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "vmidRangeEnd": null,
+    "vmidRangeStart": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "tenant.update",
+      "api_token_id": null,
+      "category": "admin",
+      "details": {
+       "enabled": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"disable the tenant of someone with access to a cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "Tenant acme",
+      "resource_type": "tenant",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-tina",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "tina"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "session-tina",
+      "id_token": null,
+      "ip_address": "192.0.2.7",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
+      "user_id": "tina"
+     }
+    ]
+   },
+   "tenants": {
+    "added": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": false,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": false,
+      "operating_model": "msp",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ],
+    "removed": [
+     {
+      "api_self_service": false,
+      "built_in_catalog": true,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "enabled": true,
+      "id": "acme",
+      "name": "Tenant acme",
+      "oidc_self_service": false,
+      "operating_model": "msp",
+      "settings": null,
+      "slug": "acme-slug",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vmid_range_end": null,
+      "vmid_range_start": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "disable the tenant of someone with access to a cluster"
+ }
+]

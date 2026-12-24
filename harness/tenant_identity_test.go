@@ -77,7 +77,7 @@ func tenantIdentity() []Step {
 		try("check with a grant on a connection", "acme-else", obj{"issuer_url": idp}, 403),
 		try("check through a proxy", "acme", obj{"issuer_url": idp}, 200).tnBefore(tnSQL(`UPDATE oidc_config SET proxy_url = 'http://proxy.example:3128', proxy_bypass = 'other.example' WHERE id = 'acme'`)),
 		put("save behind a proxy", "acme", with(nil), 400),
-		put("save an address that needs no proxy", "acme", with(nil), 200).tnBefore(tnSQL(`UPDATE oidc_config SET proxy_bypass = 'other.example, 93.184.216.34:443' WHERE id = 'acme'`)),
+		secRefused(put("save an address that needs no proxy", "acme", with(nil), 200).tnBefore(tnSQL(`UPDATE oidc_config SET proxy_bypass = 'other.example, 93.184.216.34:443' WHERE id = 'acme'`)), secNoSecret),
 		tnLost("read without a database", "acme", path),
 	)
 }

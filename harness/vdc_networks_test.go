@@ -21,11 +21,25 @@ var tnNetVDC = tnBoth(tnSQL(append(append([]string{}, tnAcmeVDC...), tnSecondCon
 	`UPDATE vdcs SET connection_id = 'c-two', sdn_zone_name = 'zacme' WHERE id = 'v-acme'`,
 	`INSERT INTO vdc_vlan_pools (id, vdc_id, bridge, range_start, range_end) VALUES ('vp1', 'v-acme', 'vmbr0', 210, 211), ('vp0', 'v-acme', 'vmbr0', 100, 101)`)...),
 	func(_ testing.TB, s *Side) {
+		s.PVE.Answer("GET /cluster/sdn/vnets", list{})
+		s.PVE.Answer("GET /cluster/sdn/zones", list{obj{"zone": "z1", "type": "vxlan"}})
+		s.PVE.Answer("GET /nodes/pve2/lxc/200/config", obj{"net0": "name=eth0,bridge=vmbr0"})
 		s.PVE.Answer("POST /cluster/sdn/zones", nil)
 		s.PVE.Answer("POST /cluster/sdn/vnets", nil)
 		s.PVE.Answer("PUT /cluster/sdn", tnApplyTask)
 		s.PVE.Answer("GET /nodes/pve1/tasks/"+tnApplyTask+"/status", obj{"status": "stopped", "exitstatus": "OK"})
 	})
+
+// tnSilent makes Proxmox fail a call that it answered so far.
+func tnSilent(calls ...string) func(testing.TB, *Side) {
+	return func(_ testing.TB, s *Side) {
+		s.PVE.mu.Lock()
+		defer s.PVE.mu.Unlock()
+		for _, call := range calls {
+			delete(s.PVE.answers, call)
+		}
+	}
+}
 
 // tnFirewall lets Proxmox accept the firewall option of networks.
 func tnFirewall(names ...string) func(testing.TB, *Side) {
@@ -56,7 +70,8 @@ func vdcNetworks() []Step {
 				}
 			}),
 		post("add a network without a firewall", "admin", obj{"pveName": "plain", "firewall": false, "externalAddressing": true, "subnet": obj{"cidr": "10.43.0.0/16", "gateway": "10.43.255.254", "dnsServers": list{" 1.1.1.1 ", "", 5}}}, 201).
-			tnBefore(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 10007}, obj{"vnet": "lan", "zone": "vl1", "tag": 20000}, obj{"vnet": "notag", "zone": "z1"}})),
+			tnBefore(tnBoth(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 10007}, obj{"vnet": "lan", "zone": "vl1", "tag": 20000}, obj{"vnet": "notag", "zone": "z1"}}),
+				tnAnswer("GET /cluster/sdn/zones", list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "vl1", "type": "vxlan"}}))),
 		post("add a network where zones are known", "acme", obj{"displayName": "auto", "subnet": obj{}}, 201).tnBefore(tnAnswer("GET /cluster/sdn/zones",
 			list{obj{"zone": "z1", "type": "vxlan"}, obj{"zone": "ev", "type": "evpn", "vrf-vxlan": 20001}, obj{"zone": "vl1", "type": "vlan", "bridge": "vmbr0"}})),
 		post("add a VLAN network", "acme", obj{"displayName": "tagged", "type": "vlan", "bridge": " vmbr0 "}, 201).tnBefore(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "lan", "zone": "vl1", "tag": 100}})),
@@ -183,6 +198,7 @@ func vdcNetworkAddresses() []Step {
 				('i5', 'v-acme', 'sn4', 'n4', 'c-two', '10.0.4.1', 167773185, 'BC:24:11:00:00:05', 100, NULL)`),
 			func(_ testing.TB, s *Side) {
 				s.PVE.Answer("GET /pools/apps", obj{"poolid": "apps", "members": list{obj{"type": "qemu", "vmid": 100, "node": "pve1"}, obj{"type": "qemu", "vmid": "101", "node": "pve1"}, obj{"type": "lxc", "vmid": 200, "node": "pve2"}, obj{"type": "qemu", "vmid": 102}, obj{"type": "storage", "storage": "x"}}})
+				s.PVE.Answer("GET /nodes/pve1/qemu/101/config", obj{})
 				s.PVE.Answer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio=bc:24:11:00:00:01,bridge=aa000001", "ipconfig0": "ip=200.0.0.3/24,gw=200.0.0.2", "net1": "virtio,bridge=aa000001", "ipconfig1": "ip=dhcp", "net2": "virtio,bridge=vmbr0", "ipconfig2": "ip=200.0.0.5/24", "net3": "model=virtio,bridge = aa000001", "ipconfig3": "gw=1.1.1.1, ip = 200.0.0.6"})
 			}))),
 		tnGet("the next free address", "acme", path+"/front"+next, 200).tnBut("body.data.suggestedMac", random),
@@ -307,7 +323,7 @@ func vdcEVPNNetworks() []Step {
 		tnSend("delete a shared network in use", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 409),
 		tnSend("delete a shared network from one vDC", "acme", "DELETE", vnets+"/shared", nil, 200).tnBefore(tnAnswer("GET /nodes/pve1/qemu/100/config", obj{"net0": "virtio,bridge=vmbr0"})),
 		tnSend("delete a shared network from its last vDC", "acme", "DELETE", "/api/v1/vdcs/v-near/vnets/shared", nil, 200),
-		post("Proxmox is down", "acme", obj{"displayName": "late", "subnet": subnet, "vdcIds": list{"v-near"}}, 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		post("Proxmox is down", "acme", obj{"displayName": "late", "subnet": subnet, "vdcIds": list{"v-near"}}, 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "status", secNoAnswer, "body", secFollows, "database", secFollows),
 		tnLost("shared networks without a database", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
