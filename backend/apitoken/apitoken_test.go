@@ -821,15 +821,17 @@ func TestMintable(t *testing.T) {
 		want        []string
 	}{
 		{"ann", some("c1"), []string{"vms:delete", "users:read"}}, // a connection never gives an administration right
-		{"ann", some("c1", "c2"), []string{"vms:write", "vms:delete", "users:read"}},
-		{"ann", some(), []string{"vms:write", "vms:delete", "users:read"}},
-		{"ann", all, []string{"vms:write", "vms:delete", "users:read"}},
+		{"ann", some("c1", "c2"), ask},
+		{"ann", some(), ask},
+		{"ann", all, ask},
 		{"root", all, nil},
-		{"", all, []string{"vms:write", "vms:delete", "users:read"}},
 	} {
-		if got, err := f.tokens.Ungrantable(ctx, tt.user, "t1", ask, tt.connections); err != nil || !slices.Equal(got, tt.want) {
+		if got, err := f.tokens.NotHeld(ctx, tt.user, "t1", ask, tt.connections); err != nil || !slices.Equal(got, tt.want) {
 			t.Errorf("%s over %+v cannot grant %v, %v", tt.user, tt.connections, got, err)
 		}
+	}
+	if _, err := f.tokens.NotHeld(ctx, "", "t1", ask, all); err == nil {
+		t.Error("nobody holds scopes")
 	}
 	if got, err := f.tokens.NotHeld(ctx, "bob", "t1", []string{"vms:read", "nope"}, all); err != nil || len(got) != 2 {
 		t.Errorf("got %v, %v", got, err)

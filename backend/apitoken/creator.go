@@ -15,20 +15,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 )
 
-// Ungrantable returns the scopes a user may not put on a token, in order. The
-// user must hold every permission of a scope that writes or reads
-// administration data, over all the token's connections. The other scopes are
-// free to grant.
-func (t *Tokens) Ungrantable(ctx context.Context, user, tenant string, scopes []string, connections principal.Connections) ([]string, error) {
-	checked := slices.DeleteFunc(slices.Clone(scopes), func(s string) bool { return !is(s, write|adminData) })
-	if len(checked) == 0 || user == "" {
-		return checked, nil
-	}
-	return t.NotHeld(ctx, user, tenant, checked, connections)
-}
-
 // NotHeld returns the scopes with a permission that the user or service
-// account does not hold over all the connections, in order.
+// account does not hold over all the connections, in order. Nobody may put such
+// a scope on a token.
 func (t *Tokens) NotHeld(ctx context.Context, user, tenant string, scopes []string, connections principal.Connections) ([]string, error) {
 	g, err := authz.Load(ctx, t.DB, user, tenant, t.now())
 	if err != nil {

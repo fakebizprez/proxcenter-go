@@ -108,7 +108,7 @@ func mayMint(c *api.Call, a account, scopes []string, connections principal.Conn
 	if !member {
 		return errNoAccess
 	}
-	missing, err := c.Tokens.Ungrantable(c.Context(), user, a.Tenant, scopes, connections)
+	missing, err := c.Tokens.NotHeld(c.Context(), user, a.Tenant, scopes, connections)
 	if err != nil {
 		return failed(err)
 	}
@@ -268,7 +268,7 @@ func listAll(c *api.Call) error {
 
 // mayGrant refuses scopes that the caller does not hold in the tenant.
 func mayGrant(c *api.Call, tenant string, scopes []string, connections principal.Connections, message string) error {
-	missing, err := c.Tokens.Ungrantable(c.Context(), c.Caller.UserID, tenant, scopes, connections)
+	missing, err := c.Tokens.NotHeld(c.Context(), c.Caller.UserID, tenant, scopes, connections)
 	if err != nil {
 		c.Log.Error("cannot look up the rights behind a token", "error", err)
 		return errCannotVerify
@@ -437,7 +437,7 @@ func grantable(c *api.Call) error {
 	if err := inTenant(c, tenant); err != nil {
 		return err
 	}
-	missing, err := c.Tokens.Ungrantable(c.Context(), c.Caller.UserID, tenant, scopes, connections)
+	missing, err := c.Tokens.NotHeld(c.Context(), c.Caller.UserID, tenant, scopes, connections)
 	if err != nil {
 		return err
 	}

@@ -177,7 +177,7 @@ func number(v any) float64 {
 }
 
 // Mintable returns why no token of this tenant can have these scopes and
-// connections, or nil. Whether the user may grant them is for Ungrantable.
+// connections, or nil. Whether the user may grant them is for NotHeld.
 func (t *Tokens) Mintable(ctx context.Context, tenant string, req Request) (*Refusal, error) {
 	if tenant != authz.DefaultTenant {
 		if i := slices.IndexFunc(req.Scopes, func(s string) bool { return is(s, providerOnly) }); i >= 0 {
