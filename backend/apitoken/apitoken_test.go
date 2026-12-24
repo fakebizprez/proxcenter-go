@@ -940,11 +940,11 @@ func TestMadeBy(t *testing.T) {
 	if got := ids(f.tokens.ListMadeBy(ctx, "ann", "t1")); !slices.Equal(got, []string{one}) {
 		t.Errorf("got %v", got)
 	}
-	removed, err := f.tokens.DeleteMadeBy(ctx, "ann", "t1")
+	removed, err := deleteMadeBy(f, "ann", "t1")
 	if err != nil || len(removed) != 1 || removed[0].ID != one || removed[0].Name != "test" || len(removed[0].Prefix) != 12 {
 		t.Errorf("%+v, %v", removed, err)
 	}
-	if removed, err := f.tokens.DeleteMadeBy(ctx, "ann", ""); err != nil || len(removed) != 1 || removed[0].ID != two {
+	if removed, err := deleteMadeBy(f, "ann", ""); err != nil || len(removed) != 1 || removed[0].ID != two {
 		t.Errorf("%+v, %v", removed, err)
 	}
 	if left := ids(f.tokens.List(ctx, "")); len(left) != 4 || !slices.Contains(left, bobs) {
@@ -971,4 +971,12 @@ func FuzzMembers(f *testing.F) {
 		}
 		t.Errorf("a handler reads %v from %q unseen", used.Name, s)
 	})
+}
+
+func deleteMadeBy(f *fixture, user, tenant string) (removed []Removed, err error) {
+	err = pgx.BeginFunc(context.Background(), f.tokens.DB, func(tx pgx.Tx) error {
+		removed, err = f.tokens.DeleteMadeBy(context.Background(), tx, user, tenant)
+		return err
+	})
+	return removed, err
 }

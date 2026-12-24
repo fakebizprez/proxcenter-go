@@ -404,9 +404,9 @@ type Removed struct {
 
 // DeleteMadeBy deletes what ListMadeBy returns. Call it before deleting the
 // user, because afterwards nothing says who made them. The caller records the
-// result with the change to the user.
-func (t *Tokens) DeleteMadeBy(ctx context.Context, user, tenant string) ([]Removed, error) {
-	rows, err := t.DB.Query(ctx, `DELETE FROM api_tokens t WHERE`+madeBySQL+` RETURNING t.id, t.name, t.token_prefix`, user, t.now().UTC(), tenant)
+// result with the change to the user, in the same transaction.
+func (t *Tokens) DeleteMadeBy(ctx context.Context, tx pgx.Tx, user, tenant string) ([]Removed, error) {
+	rows, err := tx.Query(ctx, `DELETE FROM api_tokens t WHERE`+madeBySQL+` RETURNING t.id, t.name, t.token_prefix`, user, t.now().UTC(), tenant)
 	if err != nil {
 		return nil, fmt.Errorf("delete the API tokens of a user: %w", err)
 	}
