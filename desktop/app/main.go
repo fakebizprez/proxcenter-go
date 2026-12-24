@@ -38,6 +38,7 @@ type page struct {
 var native = []page{
 	{id: "overview", title: "Overview", view: (*App).overview},
 	{id: "guests", title: "Guests", view: (*App).guests},
+	{id: "images", title: "Images", view: (*App).images},
 	{id: "nodes", title: "Nodes", view: (*App).nodes},
 	{id: "storage", title: "Storage", view: (*App).storage},
 	{id: "ceph", title: "Ceph", view: (*App).cephs},
@@ -59,7 +60,7 @@ var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Microsegmentation", address: "/automation/network"},
-	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
+	{title: "Own images and blueprints", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 

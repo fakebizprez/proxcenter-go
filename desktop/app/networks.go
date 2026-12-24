@@ -303,7 +303,7 @@ func (a *App) subnets(cluster, vnet string, held bool, changed func()) {
 		})
 	})
 	l.shows("No subnets.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Subnet", MinWidth: 130}, {Title: "Gateway", Width: 130}, {Title: "DHCP", MinWidth: 200}, {Title: "Hides guests (SNAT)", Width: 140}, {Title: "Waiting", Width: 120}}, func(v client.Subnet, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Subnet", MinWidth: 130}, {Title: "Gateway", Width: 130}, {Title: "DHCP", MinWidth: 200}, {Title: "SNAT", Width: 60}, {Title: "Waiting", Width: 120}}, func(v client.Subnet, col int) {
 		hides := "no"
 		if v.SNAT {
 			hides = "yes"

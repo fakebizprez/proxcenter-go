@@ -24,22 +24,7 @@ const nothing = "None"
 func (a *App) creating(open *ui.Signal[bool]) {
 	ui.Dialog(open, func(panel ui.Element) {
 		panel.Label("New guest").Style(s.Width(520), s.MaxWidth(520))
-		// The nodes that are up, by "node (cluster)".
-		places, labels := map[string][2]string{}, []string{}
-		if inv := a.inventory.Peek(); inv != nil {
-			for _, c := range inv.Clusters {
-				for _, n := range c.Nodes {
-					if n.Status == "online" {
-						label := n.Name + " (" + c.Name + ")"
-						for places[label] != [2]string{} { // two clusters of one name
-							label += " "
-						}
-						places[label] = [2]string{c.ID, n.Name}
-						labels = append(labels, label)
-					}
-				}
-			}
-		}
+		places, labels := a.nodesUp()
 		ui.Text("New guest").Style(title)
 		if len(labels) == 0 {
 			ui.Text("No node is up.").Style(warning)
