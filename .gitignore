@@ -1,0 +1,47 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/bin/
+/dist/
+
+# Test binaries, coverage, and profiles
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+*.prof
+
+# Go workspace
+go.work
+go.work.sum
+
+# Dependencies (remove if vendoring)
+/vendor/
+
+# Debugger
+__debug_bin*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
