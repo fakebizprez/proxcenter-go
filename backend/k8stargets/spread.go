@@ -68,7 +68,6 @@ func spread(c *api.Call, t *Target) (*outcome, error) {
 			gone := false
 			if err == nil {
 				gone, err = write(cl, client, u)
-				client.Close()
 			}
 			switch {
 			case err != nil:

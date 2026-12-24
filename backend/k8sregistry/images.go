@@ -160,7 +160,6 @@ func acrossClusters[T any](c *api.Call, may func(id string) bool, read func(cont
 			}
 			client, err := cl.Client()
 			if err == nil {
-				defer client.Close()
 				found[i], how[i].Truncated, err = read(c.Context(), client, row)
 			}
 			if err != nil {

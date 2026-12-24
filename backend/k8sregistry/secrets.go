@@ -219,7 +219,6 @@ func (r *registry) writeInto(ctx context.Context, cl *k8s.Cluster, namespace, na
 	if err != nil {
 		return false, false, err
 	}
-	defer client.Close()
 	accountAt := k8s.Path("/api/v1/namespaces", namespace, "serviceaccounts", account)
 	var pulls []any
 	if account != "" { // first, so that a missing one fails before anything is written
@@ -289,7 +288,6 @@ func takeOut(ctx context.Context, cl *k8s.Cluster, namespace, name string) ([]st
 	if err != nil {
 		return nil, err
 	}
-	defer client.Close()
 	path := k8s.Path("/api/v1/namespaces", namespace, "secrets", name)
 	secret, err := client.Get(ctx, path)
 	if err != nil {
