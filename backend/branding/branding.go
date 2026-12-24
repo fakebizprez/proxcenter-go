@@ -210,12 +210,16 @@ func uploadLogo(c *api.Call) error {
 	if file.Ext == "" {
 		file.Ext = "png"
 	}
+	var small []byte
+	if slot == "logo" {
+		small = emailLogo(file.Data)
+	}
 	tenant := c.Caller.Tenant
 	err = c.Tx(func(tx pgx.Tx) error {
 		if err := storeAsset(c.Context(), tx, tenant, "branding", slot, file.asset); err != nil || slot != "logo" {
 			return err
 		}
-		if small := emailLogo(file.Data); small != nil {
+		if small != nil {
 			return storeAsset(c.Context(), tx, tenant, "branding", emailSlot, asset{"png", "image/png", small})
 		}
 		return removeAsset(c.Context(), tx, tenant, "branding", emailSlot) // it shows the logo before this one

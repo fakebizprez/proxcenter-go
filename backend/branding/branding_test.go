@@ -2,18 +2,25 @@ package branding
 
 import (
 	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
+	"log/slog"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 	"github.com/fakebizprez/proxcenter-go/harness/vectors"
 )
 
@@ -133,5 +140,52 @@ func TestOnDisk(t *testing.T) {
 	}
 	if onDisk(filepath.Join(data, "none"), "branding", "acme", "logo.png") != nil {
 		t.Error("read without a folder")
+	}
+}
+
+// The harness cannot compare the rows of a drawing with Node, which makes a
+// copy for emails.
+func TestUploadLogoRows(t *testing.T) {
+	db, log := pgtest.New(t), slog.New(slog.DiscardHandler)
+	for _, sql := range []string{
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u1', 'u1@example.test', 'viewer', now(), now())`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('role_super_admin', 'super', true, now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('g1', 'u1', 'role_super_admin', 'global', 'default', now())`,
+	} {
+		if _, err := db.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	k := &api.Kit{DB: db, Log: log, Audit: audit.New(db, log)}
+	answer := regexp.MustCompile(`^/api/v1/settings/branding/uploads/logo\.(png|svg)\?t=\d{13}&tenant=default&scope=default$`)
+	const drawing = `<svg xmlns="http://www.w3.org/2000/svg"/>`
+	for _, tt := range []struct {
+		name, kind, data string
+		copied           bool
+	}{{"A.PNG", "image/png", string(sample(t, 40, 20)), true}, {"b.svg", "image/svg+xml", drawing, false}} {
+		var b bytes.Buffer
+		w := multipart.NewWriter(&b)
+		part, _ := w.CreatePart(textproto.MIMEHeader{"Content-Disposition": {`form-data; name="file"; filename="` + tt.name + `"`}, "Content-Type": {tt.kind}})
+		_, _ = part.Write([]byte(tt.data))
+		_ = w.WriteField("type", "logo")
+		_ = w.Close()
+		r := httptest.NewRequestWithContext(t.Context(), "POST", "/", &b)
+		r.Header.Set("Content-Type", w.FormDataContentType())
+		out := httptest.NewRecorder()
+		if err := uploadLogo(&api.Call{Kit: k, W: out, R: r, Caller: principal.Principal{Kind: principal.Session, Tenant: "default", UserID: "u1"}}); err != nil {
+			t.Fatal(err)
+		}
+		var sent uploaded
+		if err := json.Unmarshal(out.Body.Bytes(), &sent); err != nil || !sent.Success || !answer.MatchString(sent.URL) {
+			t.Errorf("%s: %s, %v", tt.name, out.Body, err)
+		}
+		logo, err := loadAsset(t.Context(), db, "default", "branding", "logo")
+		if err != nil || logo == nil || logo.Ext != strings.ToLower(tt.name[2:]) || logo.Type != tt.kind || string(logo.Data) != tt.data {
+			t.Errorf("%s is stored as %+v, %v", tt.name, logo, err)
+		}
+		small, err := loadAsset(t.Context(), db, "default", "branding", emailSlot)
+		if err != nil || (small != nil) != tt.copied {
+			t.Errorf("%s: copy for emails %+v, %v", tt.name, small, err)
+		}
 	}
 }
