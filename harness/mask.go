@@ -1,6 +1,8 @@
 package harness
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -27,8 +29,9 @@ var (
 	bcrypt      = regexp.MustCompile(`^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$`)
 	scrypt      = regexp.MustCompile(`^[0-9a-f]{32}:[0-9a-f]{128}$`)
 	jwe         = regexp.MustCompile(`^eyJ[\w-]+\.[\w-]*\.[\w-]+\.[\w-]+\.[\w-]+$`)
-	inside      = regexp.MustCompile(`\bc[a-z0-9]{24}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
+	inside      = regexp.MustCompile(`\bc[a-z0-9]{24}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\bv[0-9a-f]{7}\b`)
 	hexToken    = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	networkName = regexp.MustCompile(`^v[0-9a-f]{7}$`)
 )
 
 // masker rewrites what one side produced. Ids are named after the step and the
@@ -48,6 +51,11 @@ func (m *masker) id(kind, value string) string {
 	if m.ids[value] == "" {
 		m.count++
 		m.ids[value] = fmt.Sprintf("<%s %d of %q>", kind, m.count, m.step)
+		if kind == "uuid" {
+			// The Proxmox name of a tenant network is made from its id.
+			sum := sha256.Sum256([]byte(value))
+			m.ids["v"+hex.EncodeToString(sum[:])[:7]] = "<network name of " + m.ids[value] + ">"
+		}
 	}
 	return m.ids[value]
 }
@@ -140,6 +148,11 @@ func (m *masker) text(s string, number bool) any {
 		return "<session token>"
 	case hexToken.MatchString(s):
 		return id("hash")
+	case networkName.MatchString(s) && m.ids[s] != "":
+		if !number {
+			return "<network name>"
+		}
+		return m.ids[s]
 	case secret.IsSealed(s):
 		format := "legacy"
 		if strings.HasPrefix(s, "v2:") {
@@ -157,6 +170,12 @@ func (m *masker) text(s string, number bool) any {
 	}
 	// Ids inside a longer text, such as a path or "connection:node".
 	return inside.ReplaceAllStringFunc(m.replace.Replace(s), func(found string) string {
+		if found[0] == 'v' {
+			if m.ids[found] == "" {
+				return found
+			}
+			return m.ids[found]
+		}
 		if !number {
 			return "<id>"
 		}
