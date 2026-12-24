@@ -1,0 +1,4859 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"scoped gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"scoped signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"scoped signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "scoped@example.test",
+    "id": "scoped",
+    "name": "scoped",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"mia gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"mia signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"mia signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "mia@example.test",
+    "id": "mia",
+    "name": "mia",
+    "role": "viewer",
+    "tenantId": "mia"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "accessProfile": "full_admin",
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "fingerprint": null,
+    "hasCeph": false,
+    "hypervShareName": null,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "licenseExcluded": false,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshKeyConfigured": false,
+    "sshPassConfigured": true,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "subType": null,
+    "tags": null,
+    "tenantId": "default",
+    "tlsCheckName": true,
+    "tlsConfirmedAt": null,
+    "tlsConfirmedBy": null,
+    "tlsTrustFingerprint": null,
+    "tlsTrustKind": null,
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "vmwareDatacenter": null,
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ],
+    "removed": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshKeyEnc": null,
+       "sshPassChanged": true,
+       "sshUser": "root"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn on SSH\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn on SSH"
+ },
+ {
+  "body": {
+   "data": {
+    "accessProfile": "full_admin",
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "fingerprint": null,
+    "hasCeph": false,
+    "hypervShareName": null,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "licenseExcluded": false,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshKeyConfigured": false,
+    "sshPassConfigured": true,
+    "sshPort": "<ssh port>",
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "subType": null,
+    "tags": null,
+    "tenantId": "default",
+    "tlsCheckName": true,
+    "tlsConfirmedAt": null,
+    "tlsConfirmedBy": null,
+    "tlsTrustFingerprint": null,
+    "tlsTrustKind": null,
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "vmwareDatacenter": null,
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the target"
+ },
+ {
+  "body": {
+   "data": {
+    "jobId": "<cuid 1 of \"a system with snapshots\">",
+    "status": "pending"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "cold",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vsource001",
+        "sourceVmId": "vm-10",
+        "sourceVmName": "web",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "targetStorage": "local-lvm",
+        "transferMode": "https"
+       },
+       "route": "/api/v1/migrations"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a system with snapshots\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https"
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "failed",
+      "cutover_requested_at": null,
+      "error": "virt-v2v failed: virt-v2v exited 1 after 5s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] btrfsvol:/dev/system/root/@/.snapshots/1/snapshot (SUSE Linux Enterprise Server 15 SP4)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: virt-v2v stopped to ask which root filesystem to convert, which means the root filesystem it was given does not match any root found by guest inspection. Use one of the values listed just above the question in this log, exactly as printed, in the \"Root filesystem (advanced)\" field of the migration dialog.",
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"a system with snapshots\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-1 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-2 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4002), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] btrfsvol:/dev/system/root/@/.snapshots/1/snapshot (SUSE Linux Enterprise Server 15 SP4)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Selecting /dev/system/root: it is the only candidate that is not a btrfs/snapper snapshot subvolume. Retrying the conversion with --root.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4003), streaming progress...",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "error",
+        "msg": "Migration failed: virt-v2v failed: virt-v2v exited 1 after 5s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] btrfsvol:/dev/system/root/@/.snapshots/1/snapshot (SUSE Linux Enterprise Server 15 SP4)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: virt-v2v stopped to ask which root filesystem to convert, which means the root filesystem it was given does not match any root found by guest inspection. Use one of the values listed just above the question in this log, exactly as printed, in the \"Root filesystem (advanced)\" field of the migration dialog.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "ssh_host_keys": {
+    "added": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ],
+    "removed": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh host>",
+      "id": "harness",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/nextid",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "echo ok",
+   "which virt-v2v",
+   "PLUGIN=$(ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null | head -1); SD=$(ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null | head -1); if [ -n \"$PLUGIN\" ] && [ -n \"$SD\" ] && [ -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then echo yes; else echo no; fi",
+   "virt-v2v --help 2>&1 | grep -q -- '--block-driver' && echo yes || echo no",
+   "printf '%s' 'se:cret' > '/tmp/v2v-pwfile-<cuid 1 of \"a system with snapshots\">' && chmod 600 '/tmp/v2v-pwfile-<cuid 1 of \"a system with snapshots\">'",
+   "which nbdkit >/dev/null 2>&1 && which nbdcopy >/dev/null 2>&1 && echo ok || echo missing",
+   "apt-get update -qq || true; apt-get install -y nbdkit libnbd-bin",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"a system with snapshots\">'",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/<vsphere host>' 2>/dev/null; then echo \"ep-0=open\"; else echo \"ep-0=closed\"; fi",
+   "printf '%s' 'use strict;\nuse warnings;\nmy ($file, $pos, $position) = @ARGV;\n$pos = 0 unless defined $pos && $pos =~ /^\\d+$/;\n$position = 0 unless defined $position && $position =~ /^\\d+$/;\nmy $size = -s $file;\n$size = 0 unless defined $size;\nmy ($capacity, $grain, $eos) = (0, 128, 0);\nmy $fh;\nif ($size >= 512 && open($fh, '\\''<:raw'\\'', $file)) {\n  my $hdr = '\\'''\\'';\n  if (sysread($fh, $hdr, 512) == 512 && substr($hdr, 0, 4) eq '\\''KDMV'\\'') {\n    my $cap = unpack('\\''Q<'\\'', substr($hdr, 12, 8));\n    my $gs = unpack('\\''Q<'\\'', substr($hdr, 20, 8));\n    my $overhead = unpack('\\''Q<'\\'', substr($hdr, 64, 8));\n    if ($cap > 0 && $gs > 0) {\n      $capacity = $cap * 512;\n      $grain = $gs;\n      my $start = $overhead * 512;\n      $pos = $start if $pos < $start;\n      while ($pos + 16 <= $size) {\n        my $m = '\\'''\\'';\n        last unless sysseek($fh, $pos, 0);\n        last unless sysread($fh, $m, 16) == 16;\n        my ($val, $len, $type) = unpack('\\''Q< L< L<'\\'', $m);\n        if ($len > 0) {\n          my $next = $pos + int(($len + 12 + 511) / 512) * 512;\n          last if $next > $size;\n          my $end = ($val + $grain) * 512;\n          $end = $capacity if $end > $capacity;\n          $position = $end if $end > $position;\n          $pos = $next;\n        } elsif ($type == 0) {\n          # Stay on the marker: a later call resuming from here must see it too.\n          $eos = 1;\n          last;\n        } else {\n          my $next = $pos + 512 + $val * 512;\n          last if $next > $size;\n          $pos = $next;\n        }\n      }\n    }\n  }\n  close($fh);\n}\nprintf(\"size=%d pos=%d position=%d capacity=%d eos=%d\\n\", $size, $pos, $position, $capacity, $eos);\n' > '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/nfc-probe.pl'",
+   "printf '%s' 'header = \"Cookie: vmware_soap_session=\\\"1\\\"\"\noutput = \"/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk\"\nurl = \"<vsphere>/nfc/52-1/disk-0.vmdk\"\nwrite-out = \"http_code=%{http_code}\\nresponse_code=%{response_code}\\nsize_download=%{size_download}\\ntime_total=%{time_total}\\ncontent_type=%{content_type}\\nnum_connects=%{num_connects}\\nspeed_download=%{speed_download}\\n\"\nsilent\nshow-error\nfail\ninsecure' > '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.curlcfg' && chmod 600 '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.curlcfg'",
+   "nohup bash -c 'curl -K '\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.curlcfg'\\'' >'\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.stats'\\'' 2>'\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.err'\\''; echo $? > '\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.exit'\\''; rm -f '\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.curlcfg'\\''' > /dev/null 2>&1 & echo $!",
+   "echo 4001 > '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.pid'",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "perl '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk' 0 0 2>/dev/null || echo PROBE_FAILED",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 1000 '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.err' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.stats' 2>/dev/null",
+   "perl '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk' 1048576 67108864 2>/dev/null || echo PROBE_FAILED",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.pid' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.exit' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.err' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk.ctrl.stats'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/nfc-probe.pl'",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"a system with snapshots\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' 2>/dev/null",
+   "du -sb '/tmp/v2v-<cuid 1 of \"a system with snapshots\">' 2>/dev/null | awk '{print $1}'",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit'",
+   "find '/tmp/v2v-<cuid 1 of \"a system with snapshots\">' -maxdepth 1 -name '*-sd?' -type f -delete",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"a system with snapshots\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk'\\''\\'\\'''\\'' --root '\\''\\'\\'''\\''/dev/system/root'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system with snapshots\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.log' '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/v2v.exit'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"a system with snapshots\">'",
+   "rm -rf '/tmp/v2v-<cuid 1 of \"a system with snapshots\">'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"a system with snapshots\">'",
+   "rm -rf '/tmp/v2v-home-<cuid 1 of \"a system with snapshots\">'",
+   "rm -rf '/tmp/nutanix-<cuid 1 of \"a system with snapshots\">'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system with snapshots\">/disk-0.vmdk'"
+  ],
+  "status": 200,
+  "step": "a system with snapshots",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-1</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-2</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseProgress><urn:_this type=\"HttpNfcLease\">lease-2</urn:_this><urn:percent>99</urn:percent></urn:HttpNfcLeaseProgress>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-2</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-10</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "jobId": "<cuid 1 of \"a system that was named\">",
+    "status": "pending"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "cold",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vsource001",
+        "sourceVmId": "vm-10",
+        "sourceVmName": "web",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "targetStorage": "local-lvm",
+        "transferMode": "https",
+        "v2vRoot": "/dev/system/other"
+       },
+       "route": "/api/v1/migrations"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"a system that was named\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRoot": "/dev/system/other"
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "failed",
+      "cutover_requested_at": null,
+      "error": "virt-v2v failed: virt-v2v exited 1 after 10s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] /dev/sdb1 (Debian 11)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: virt-v2v stopped to ask which root filesystem to convert, which means the root filesystem it was given does not match any root found by guest inspection. Use one of the values listed just above the question in this log, exactly as printed, in the \"Root filesystem (advanced)\" field of the migration dialog.",
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"a system that was named\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-3 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-4 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Converting the root filesystem pinned in the migration options: /dev/system/other",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4005), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "error",
+        "msg": "Migration failed: virt-v2v failed: virt-v2v exited 1 after 10s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] /dev/sdb1 (Debian 11)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: virt-v2v stopped to ask which root filesystem to convert, which means the root filesystem it was given does not match any root found by guest inspection. Use one of the values listed just above the question in this log, exactly as printed, in the \"Root filesystem (advanced)\" field of the migration dialog.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/nextid",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "echo ok",
+   "which virt-v2v",
+   "PLUGIN=$(ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null | head -1); SD=$(ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null | head -1); if [ -n \"$PLUGIN\" ] && [ -n \"$SD\" ] && [ -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then echo yes; else echo no; fi",
+   "virt-v2v --help 2>&1 | grep -q -- '--block-driver' && echo yes || echo no",
+   "printf '%s' 'se:cret' > '/tmp/v2v-pwfile-<cuid 1 of \"a system that was named\">' && chmod 600 '/tmp/v2v-pwfile-<cuid 1 of \"a system that was named\">'",
+   "which nbdkit >/dev/null 2>&1 && which nbdcopy >/dev/null 2>&1 && echo ok || echo missing",
+   "apt-get update -qq || true; apt-get install -y nbdkit libnbd-bin",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"a system that was named\">'",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/<vsphere host>' 2>/dev/null; then echo \"ep-0=open\"; else echo \"ep-0=closed\"; fi",
+   "printf '%s' 'use strict;\nuse warnings;\nmy ($file, $pos, $position) = @ARGV;\n$pos = 0 unless defined $pos && $pos =~ /^\\d+$/;\n$position = 0 unless defined $position && $position =~ /^\\d+$/;\nmy $size = -s $file;\n$size = 0 unless defined $size;\nmy ($capacity, $grain, $eos) = (0, 128, 0);\nmy $fh;\nif ($size >= 512 && open($fh, '\\''<:raw'\\'', $file)) {\n  my $hdr = '\\'''\\'';\n  if (sysread($fh, $hdr, 512) == 512 && substr($hdr, 0, 4) eq '\\''KDMV'\\'') {\n    my $cap = unpack('\\''Q<'\\'', substr($hdr, 12, 8));\n    my $gs = unpack('\\''Q<'\\'', substr($hdr, 20, 8));\n    my $overhead = unpack('\\''Q<'\\'', substr($hdr, 64, 8));\n    if ($cap > 0 && $gs > 0) {\n      $capacity = $cap * 512;\n      $grain = $gs;\n      my $start = $overhead * 512;\n      $pos = $start if $pos < $start;\n      while ($pos + 16 <= $size) {\n        my $m = '\\'''\\'';\n        last unless sysseek($fh, $pos, 0);\n        last unless sysread($fh, $m, 16) == 16;\n        my ($val, $len, $type) = unpack('\\''Q< L< L<'\\'', $m);\n        if ($len > 0) {\n          my $next = $pos + int(($len + 12 + 511) / 512) * 512;\n          last if $next > $size;\n          my $end = ($val + $grain) * 512;\n          $end = $capacity if $end > $capacity;\n          $position = $end if $end > $position;\n          $pos = $next;\n        } elsif ($type == 0) {\n          # Stay on the marker: a later call resuming from here must see it too.\n          $eos = 1;\n          last;\n        } else {\n          my $next = $pos + 512 + $val * 512;\n          last if $next > $size;\n          $pos = $next;\n        }\n      }\n    }\n  }\n  close($fh);\n}\nprintf(\"size=%d pos=%d position=%d capacity=%d eos=%d\\n\", $size, $pos, $position, $capacity, $eos);\n' > '/tmp/v2v-<cuid 1 of \"a system that was named\">/nfc-probe.pl'",
+   "printf '%s' 'header = \"Cookie: vmware_soap_session=\\\"1\\\"\"\noutput = \"/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk\"\nurl = \"<vsphere>/nfc/52-1/disk-0.vmdk\"\nwrite-out = \"http_code=%{http_code}\\nresponse_code=%{response_code}\\nsize_download=%{size_download}\\ntime_total=%{time_total}\\ncontent_type=%{content_type}\\nnum_connects=%{num_connects}\\nspeed_download=%{speed_download}\\n\"\nsilent\nshow-error\nfail\ninsecure' > '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.curlcfg' && chmod 600 '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.curlcfg'",
+   "nohup bash -c 'curl -K '\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.curlcfg'\\'' >'\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.stats'\\'' 2>'\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.err'\\''; echo $? > '\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.exit'\\''; rm -f '\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.curlcfg'\\''' > /dev/null 2>&1 & echo $!",
+   "echo 4004 > '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.pid'",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "perl '/tmp/v2v-<cuid 1 of \"a system that was named\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk' 0 0 2>/dev/null || echo PROBE_FAILED",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 1000 '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.err' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.stats' 2>/dev/null",
+   "perl '/tmp/v2v-<cuid 1 of \"a system that was named\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk' 1048576 67108864 2>/dev/null || echo PROBE_FAILED",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.pid' '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.exit' '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.err' '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk.ctrl.stats'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system that was named\">/nfc-probe.pl'",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"a system that was named\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system that was named\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk'\\''\\'\\'''\\'' --root '\\''\\'\\'''\\''/dev/system/other'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system that was named\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"a system that was named\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.log' 2>/dev/null",
+   "du -sb '/tmp/v2v-<cuid 1 of \"a system that was named\">' 2>/dev/null | awk '{print $1}'",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.log' '/tmp/v2v-<cuid 1 of \"a system that was named\">/v2v.exit'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"a system that was named\">'",
+   "rm -rf '/tmp/v2v-<cuid 1 of \"a system that was named\">'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"a system that was named\">'",
+   "rm -rf '/tmp/v2v-home-<cuid 1 of \"a system that was named\">'",
+   "rm -rf '/tmp/nutanix-<cuid 1 of \"a system that was named\">'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"a system that was named\">/disk-0.vmdk'"
+  ],
+  "status": 200,
+  "step": "a system that was named",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-3</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-4</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseProgress><urn:_this type=\"HttpNfcLease\">lease-4</urn:_this><urn:percent>99</urn:percent></urn:HttpNfcLeaseProgress>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-3</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-4</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-10</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "jobId": "<cuid 1 of \"two systems\">",
+    "status": "pending"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "cold",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vsource001",
+        "sourceVmId": "vm-10",
+        "sourceVmName": "web",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "targetStorage": "local-lvm",
+        "transferMode": "https"
+       },
+       "route": "/api/v1/migrations"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"two systems\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "awaiting_root_choice",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-5 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-6 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4007), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "transferring",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/nextid",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "echo ok",
+   "which virt-v2v",
+   "PLUGIN=$(ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null | head -1); SD=$(ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null | head -1); if [ -n \"$PLUGIN\" ] && [ -n \"$SD\" ] && [ -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then echo yes; else echo no; fi",
+   "virt-v2v --help 2>&1 | grep -q -- '--block-driver' && echo yes || echo no",
+   "printf '%s' 'se:cret' > '/tmp/v2v-pwfile-<cuid 1 of \"two systems\">' && chmod 600 '/tmp/v2v-pwfile-<cuid 1 of \"two systems\">'",
+   "which nbdkit >/dev/null 2>&1 && which nbdcopy >/dev/null 2>&1 && echo ok || echo missing",
+   "apt-get update -qq || true; apt-get install -y nbdkit libnbd-bin",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"two systems\">'",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/<vsphere host>' 2>/dev/null; then echo \"ep-0=open\"; else echo \"ep-0=closed\"; fi",
+   "printf '%s' 'use strict;\nuse warnings;\nmy ($file, $pos, $position) = @ARGV;\n$pos = 0 unless defined $pos && $pos =~ /^\\d+$/;\n$position = 0 unless defined $position && $position =~ /^\\d+$/;\nmy $size = -s $file;\n$size = 0 unless defined $size;\nmy ($capacity, $grain, $eos) = (0, 128, 0);\nmy $fh;\nif ($size >= 512 && open($fh, '\\''<:raw'\\'', $file)) {\n  my $hdr = '\\'''\\'';\n  if (sysread($fh, $hdr, 512) == 512 && substr($hdr, 0, 4) eq '\\''KDMV'\\'') {\n    my $cap = unpack('\\''Q<'\\'', substr($hdr, 12, 8));\n    my $gs = unpack('\\''Q<'\\'', substr($hdr, 20, 8));\n    my $overhead = unpack('\\''Q<'\\'', substr($hdr, 64, 8));\n    if ($cap > 0 && $gs > 0) {\n      $capacity = $cap * 512;\n      $grain = $gs;\n      my $start = $overhead * 512;\n      $pos = $start if $pos < $start;\n      while ($pos + 16 <= $size) {\n        my $m = '\\'''\\'';\n        last unless sysseek($fh, $pos, 0);\n        last unless sysread($fh, $m, 16) == 16;\n        my ($val, $len, $type) = unpack('\\''Q< L< L<'\\'', $m);\n        if ($len > 0) {\n          my $next = $pos + int(($len + 12 + 511) / 512) * 512;\n          last if $next > $size;\n          my $end = ($val + $grain) * 512;\n          $end = $capacity if $end > $capacity;\n          $position = $end if $end > $position;\n          $pos = $next;\n        } elsif ($type == 0) {\n          # Stay on the marker: a later call resuming from here must see it too.\n          $eos = 1;\n          last;\n        } else {\n          my $next = $pos + 512 + $val * 512;\n          last if $next > $size;\n          $pos = $next;\n        }\n      }\n    }\n  }\n  close($fh);\n}\nprintf(\"size=%d pos=%d position=%d capacity=%d eos=%d\\n\", $size, $pos, $position, $capacity, $eos);\n' > '/tmp/v2v-<cuid 1 of \"two systems\">/nfc-probe.pl'",
+   "printf '%s' 'header = \"Cookie: vmware_soap_session=\\\"1\\\"\"\noutput = \"/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk\"\nurl = \"<vsphere>/nfc/52-1/disk-0.vmdk\"\nwrite-out = \"http_code=%{http_code}\\nresponse_code=%{response_code}\\nsize_download=%{size_download}\\ntime_total=%{time_total}\\ncontent_type=%{content_type}\\nnum_connects=%{num_connects}\\nspeed_download=%{speed_download}\\n\"\nsilent\nshow-error\nfail\ninsecure' > '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.curlcfg' && chmod 600 '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.curlcfg'",
+   "nohup bash -c 'curl -K '\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.curlcfg'\\'' >'\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.stats'\\'' 2>'\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.err'\\''; echo $? > '\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.exit'\\''; rm -f '\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.curlcfg'\\''' > /dev/null 2>&1 & echo $!",
+   "echo 4006 > '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.pid'",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "perl '/tmp/v2v-<cuid 1 of \"two systems\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk' 0 0 2>/dev/null || echo PROBE_FAILED",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 1000 '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.err' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.stats' 2>/dev/null",
+   "perl '/tmp/v2v-<cuid 1 of \"two systems\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk' 1048576 67108864 2>/dev/null || echo PROBE_FAILED",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.pid' '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.exit' '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.err' '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk.ctrl.stats'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems\">/nfc-probe.pl'",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"two systems\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' 2>/dev/null",
+   "du -sb '/tmp/v2v-<cuid 1 of \"two systems\">' 2>/dev/null | awk '{print $1}'",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit'"
+  ],
+  "status": 200,
+  "step": "two systems",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-5</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-6</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseProgress><urn:_this type=\"HttpNfcLease\">lease-6</urn:_this><urn:percent>99</urn:percent></urn:HttpNfcLeaseProgress>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-5</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-6</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-10</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "root": "/dev/sdb1",
+    "status": "<nanoid 1 of \"choose a system\">"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"two systems\">"
+       },
+       "query": {},
+       "request": {
+        "root": "/dev/sdb1"
+       },
+       "route": "/api/v1/migrations/<cuid 1 of \"two systems\">/root-choice"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"choose a system\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"two systems\">",
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "failed",
+      "cutover_requested_at": null,
+      "error": "virt-v2v failed: virt-v2v exited 1 after 5s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] /dev/sdb1 (Debian 11)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: guest inspection found several bootable root filesystems and 2 of them could be the system to convert, so none can be picked automatically. Re-run the migration with the \"Root filesystem (advanced)\" field of the migration dialog set to one of these exact values:\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)\nPick the system you want to migrate: the value is the device holding its root filesystem, for example /dev/sda2 on a plain disk or /dev/system/root on LVM. An entry under .snapshots/N/snapshot is a read-only snapshot and is never the right target.",
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-5 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-6 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4007), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Operator chose /dev/sdb1. Resuming the conversion with --root, no new transfer needed.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4008), streaming progress...",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "error",
+        "msg": "Migration failed: virt-v2v failed: virt-v2v exited 1 after 5s. Last lines:\n[   1.0] Inspecting the source\n\n***\nDual- or multi-boot operating system detected.  Choose the root filesystem\nthat contains the main operating system from the list below:\n\n [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n [2] /dev/sdb1 (Debian 11)\n\nEnter a number between 1 and 2, or 'exit': virt-v2v: error: aborted\n\nHint: guest inspection found several bootable root filesystems and 2 of them could be the system to convert, so none can be picked automatically. Re-run the migration with the \"Root filesystem (advanced)\" field of the migration dialog set to one of these exact values:\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)\nPick the system you want to migrate: the value is the device holding its root filesystem, for example /dev/sda2 on a plain disk or /dev/system/root on LVM. An entry under .snapshots/N/snapshot is a read-only snapshot and is never the right target.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": "/dev/sdb1",
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "failed",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "awaiting_root_choice",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-5 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-6 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4007), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "transferring",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "find '/tmp/v2v-<cuid 1 of \"two systems\">' -maxdepth 1 -name '*-sd?' -type f -delete",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"two systems\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk'\\''\\'\\'''\\'' --root '\\''\\'\\'''\\''/dev/sdb1'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.log' '/tmp/v2v-<cuid 1 of \"two systems\">/v2v.exit'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"two systems\">'",
+   "rm -rf '/tmp/v2v-<cuid 1 of \"two systems\">'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"two systems\">'",
+   "rm -rf '/tmp/v2v-home-<cuid 1 of \"two systems\">'",
+   "rm -rf '/tmp/nutanix-<cuid 1 of \"two systems\">'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems\">/disk-0.vmdk'"
+  ],
+  "status": 200,
+  "step": "choose a system"
+ },
+ {
+  "body": {
+   "data": {
+    "jobId": "<cuid 1 of \"two systems again\">",
+    "status": "pending"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "cold",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vsource001",
+        "sourceVmId": "vm-10",
+        "sourceVmName": "web",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetNode": "pve1",
+        "targetStorage": "local-lvm",
+        "transferMode": "https"
+       },
+       "route": "/api/v1/migrations"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"two systems again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "awaiting_root_choice",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems again\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-7 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-8 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4010), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "transferring",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/nextid",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/storage/local-lvm",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "echo ok",
+   "which virt-v2v",
+   "PLUGIN=$(ls /usr/lib/*/ntfs-3g/ntfs-plugin-80000017.so 2>/dev/null | head -1); SD=$(ls -d /usr/lib/*/guestfs/supermin.d 2>/dev/null | head -1); if [ -n \"$PLUGIN\" ] && [ -n \"$SD\" ] && [ -f \"$SD/zz-ntfs-3g-system-compression.tar.gz\" ]; then echo yes; else echo no; fi",
+   "virt-v2v --help 2>&1 | grep -q -- '--block-driver' && echo yes || echo no",
+   "printf '%s' 'se:cret' > '/tmp/v2v-pwfile-<cuid 1 of \"two systems again\">' && chmod 600 '/tmp/v2v-pwfile-<cuid 1 of \"two systems again\">'",
+   "which nbdkit >/dev/null 2>&1 && which nbdcopy >/dev/null 2>&1 && echo ok || echo missing",
+   "apt-get update -qq || true; apt-get install -y nbdkit libnbd-bin",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"two systems again\">'",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/<vsphere host>' 2>/dev/null; then echo \"ep-0=open\"; else echo \"ep-0=closed\"; fi",
+   "printf '%s' 'use strict;\nuse warnings;\nmy ($file, $pos, $position) = @ARGV;\n$pos = 0 unless defined $pos && $pos =~ /^\\d+$/;\n$position = 0 unless defined $position && $position =~ /^\\d+$/;\nmy $size = -s $file;\n$size = 0 unless defined $size;\nmy ($capacity, $grain, $eos) = (0, 128, 0);\nmy $fh;\nif ($size >= 512 && open($fh, '\\''<:raw'\\'', $file)) {\n  my $hdr = '\\'''\\'';\n  if (sysread($fh, $hdr, 512) == 512 && substr($hdr, 0, 4) eq '\\''KDMV'\\'') {\n    my $cap = unpack('\\''Q<'\\'', substr($hdr, 12, 8));\n    my $gs = unpack('\\''Q<'\\'', substr($hdr, 20, 8));\n    my $overhead = unpack('\\''Q<'\\'', substr($hdr, 64, 8));\n    if ($cap > 0 && $gs > 0) {\n      $capacity = $cap * 512;\n      $grain = $gs;\n      my $start = $overhead * 512;\n      $pos = $start if $pos < $start;\n      while ($pos + 16 <= $size) {\n        my $m = '\\'''\\'';\n        last unless sysseek($fh, $pos, 0);\n        last unless sysread($fh, $m, 16) == 16;\n        my ($val, $len, $type) = unpack('\\''Q< L< L<'\\'', $m);\n        if ($len > 0) {\n          my $next = $pos + int(($len + 12 + 511) / 512) * 512;\n          last if $next > $size;\n          my $end = ($val + $grain) * 512;\n          $end = $capacity if $end > $capacity;\n          $position = $end if $end > $position;\n          $pos = $next;\n        } elsif ($type == 0) {\n          # Stay on the marker: a later call resuming from here must see it too.\n          $eos = 1;\n          last;\n        } else {\n          my $next = $pos + 512 + $val * 512;\n          last if $next > $size;\n          $pos = $next;\n        }\n      }\n    }\n  }\n  close($fh);\n}\nprintf(\"size=%d pos=%d position=%d capacity=%d eos=%d\\n\", $size, $pos, $position, $capacity, $eos);\n' > '/tmp/v2v-<cuid 1 of \"two systems again\">/nfc-probe.pl'",
+   "printf '%s' 'header = \"Cookie: vmware_soap_session=\\\"1\\\"\"\noutput = \"/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk\"\nurl = \"<vsphere>/nfc/52-1/disk-0.vmdk\"\nwrite-out = \"http_code=%{http_code}\\nresponse_code=%{response_code}\\nsize_download=%{size_download}\\ntime_total=%{time_total}\\ncontent_type=%{content_type}\\nnum_connects=%{num_connects}\\nspeed_download=%{speed_download}\\n\"\nsilent\nshow-error\nfail\ninsecure' > '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.curlcfg' && chmod 600 '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.curlcfg'",
+   "nohup bash -c 'curl -K '\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.curlcfg'\\'' >'\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.stats'\\'' 2>'\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.err'\\''; echo $? > '\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.exit'\\''; rm -f '\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.curlcfg'\\''' > /dev/null 2>&1 & echo $!",
+   "echo 4009 > '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.pid'",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "perl '/tmp/v2v-<cuid 1 of \"two systems again\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk' 0 0 2>/dev/null || echo PROBE_FAILED",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 1000 '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.err' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.stats' 2>/dev/null",
+   "perl '/tmp/v2v-<cuid 1 of \"two systems again\">/nfc-probe.pl' '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk' 1048576 67108864 2>/dev/null || echo PROBE_FAILED",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.pid' '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.exit' '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.err' '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk.ctrl.stats'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems again\">/nfc-probe.pl'",
+   "mkdir -p '/tmp/v2v-<cuid 1 of \"two systems again\">'",
+   "nohup bash -c 'exec setsid bash -c '\\''export '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems again\">'\\''\\'\\'''\\''; stdbuf -oL virt-v2v -i disk '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk'\\''\\'\\'''\\'' --block-driver virtio-scsi -o local -os '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems again\">'\\''\\'\\'''\\'' --machine-readable < /dev/null > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.log'\\''\\'\\'''\\'' 2>&1; RC=$?; for p in $(pgrep '\\''\\'\\'''\\''passt|qemu-system'\\''\\'\\'''\\''); do if grep -qzxF '\\''\\'\\'''\\''PROXCENTER_CONVERSION=/tmp/v2v-<cuid 1 of \"two systems again\">'\\''\\'\\'''\\'' \"/proc/$p/environ\" 2>/dev/null; then kill \"$p\"; fi; done; echo $RC > '\\''\\'\\'''\\''/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.exit'\\''\\'\\'''\\'''\\''' > /dev/null 2>&1 & echo $!",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.log' 2>/dev/null",
+   "du -sb '/tmp/v2v-<cuid 1 of \"two systems again\">' 2>/dev/null | awk '{print $1}'",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.exit' 2>/dev/null || echo RUNNING",
+   "tail -c 4000 '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.log' 2>/dev/null",
+   "cat '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.log' 2>/dev/null",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.log' '/tmp/v2v-<cuid 1 of \"two systems again\">/v2v.exit'"
+  ],
+  "status": 200,
+  "step": "two systems again",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:ExportVm><urn:_this type=\"VirtualMachine\">vm-10</urn:_this></urn:ExportVm>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-7</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseComplete><urn:_this type=\"HttpNfcLease\">lease-8</urn:_this></urn:HttpNfcLeaseComplete>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:HttpNfcLeaseProgress><urn:_this type=\"HttpNfcLease\">lease-8</urn:_this><urn:percent>99</urn:percent></urn:HttpNfcLeaseProgress>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-7</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HttpNfcLease</urn:type><urn:pathSet>state</urn:pathSet><urn:pathSet>info</urn:pathSet><urn:pathSet>error</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HttpNfcLease\">lease-8</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-10</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "status": "cancelled"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "cancel",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"two systems again\">"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/<cuid 1 of \"two systems again\">/cancel"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"cancel instead of a choice\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"two systems again\">",
+      "resource_name": null,
+      "resource_type": "migration",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": "<time, 0 decimals, zone \"\">",
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "cancelled",
+      "cutover_requested_at": null,
+      "error": "Migration cancelled",
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems again\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-7 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-8 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4010), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "error",
+        "msg": "Migration failed: Migration cancelled",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "cancelled",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "batch_id": null,
+      "batch_order": null,
+      "bytes_transferred": 67108864,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vsource001",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-10",
+       "sourceVmName": "web",
+       "startAfterMigration": false,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "local-lvm",
+       "transferMode": "https",
+       "v2vRootCandidates": [
+        {
+         "description": "SUSE Linux Enterprise Server 15 SP4",
+         "device": "/dev/system/root"
+        },
+        {
+         "description": "Debian 11",
+         "device": "/dev/sdb1"
+        }
+       ]
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "awaiting_root_choice",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 1 of \"two systems again\">",
+      "logs": [
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v pre-flight checks...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Target node: pve1 (<ssh host>)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "virt-v2v is available on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Preparing source connection credentials...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "Credentials prepared on target node",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening SOAP session to vCenter for NFC export...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Source VM has 1 disk(s) on datastores: ds1. Using NFC transport (vCenter canonical API).",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "nbdkit or libnbd-bin missing on target node; auto-installing (required for virt-v2v NFC path)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "nbdkit + libnbd-bin installed successfully",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Opening NFC export lease via vCenter (HttpNfcLease)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Initiating NFC export lease via vCenter ExportVm...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "NFC lease lease-7 created, waiting for ready state...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC lease ready: 1 disk URL(s) to download",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "NFC download address reachable from pve1: <vsphere host>",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Downloading 1 disk(s), up to 1 at a time",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Opening fresh NFC lease...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Fresh lease lease-8 ready, 1 device URL(s) available, targeting index 0",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] Downloading disk-0.vmdk (0.1 GB)...",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "[NFC disk 1/1] 99% (0.1 GB of 0.1 GB, 1.0 MB on the wire)",
+        "progress": 0,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "[NFC disk 1/1] Download complete in 10s: 1.0 MB on the wire for a 0.1 GB disk",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "success",
+        "msg": "All 1 disk(s) downloaded, NFC leases completed",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocating VMID on Proxmox cluster...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Allocated VMID 500",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Starting virt-v2v conversion (source: vcenter, VM: \"web\", transport: NFC)...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "Running virt-v2v on pve1...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v launched in background (PID 4010), streaming progress...",
+        "progress": 50,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "info",
+        "msg": "virt-v2v still running (5s elapsed, output dir now 0.00 GB). Silent phases (Inspecting/Converting/Mapping) can take several minutes; progress updates resume during \"Copying disk\".",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "virt-v2v stopped to ask which root filesystem to convert. Guest inspection found 2 candidate(s):\n  [1] /dev/system/root (SUSE Linux Enterprise Server 15 SP4)\n  [2] /dev/sdb1 (Debian 11)",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       },
+       {
+        "level": "warn",
+        "msg": "Waiting up to 2h for an operator to choose which system to convert. The downloaded disks are kept meanwhile, so the choice resumes the conversion without transferring again.",
+        "progress": 58,
+        "ts": "<time, 0 decimals, zone \"Z\">"
+       }
+      ],
+      "owner_instance_id": "<machine>",
+      "progress": 58,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vsource001",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-10",
+      "source_vm_name": "web",
+      "started_at": "<time, 0 decimals, zone \"\">",
+      "status": "transferring",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "local-lvm",
+      "target_vmid": 500,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": 67108864,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "rm -rf '/tmp/v2v-<cuid 1 of \"two systems again\">'",
+   "rm -f '/tmp/v2v-pwfile-<cuid 1 of \"two systems again\">'",
+   "rm -rf '/tmp/v2v-home-<cuid 1 of \"two systems again\">'",
+   "rm -rf '/tmp/nutanix-<cuid 1 of \"two systems again\">'",
+   "rm -f '/tmp/v2v-<cuid 1 of \"two systems again\">/disk-0.vmdk'"
+  ],
+  "status": 200,
+  "step": "cancel instead of a choice"
+ }
+]

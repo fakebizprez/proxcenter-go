@@ -273,11 +273,13 @@ func newHyVSphere() *hyVSphere {
 }
 
 // hyAddVSphere puts it at {{vsphere}}.
-func hyAddVSphere(h *hyVSphere) func(testing.TB, *Side) {
+func hyAddVSphere(h *hyVSphere) func(testing.TB, *Side) { return hyAddVSphereAt(h, h.take) }
+
+func hyAddVSphereAt(h http.Handler, take func() []string) func(testing.TB, *Side) {
 	return func(t testing.TB, s *Side) {
 		server := httptest.NewTLSServer(h)
 		t.Cleanup(server.Close)
-		s.AddStandIn("vsphere", server.URL, h.take)
+		s.AddStandIn("vsphere", server.URL, take)
 		s.mask.hide(strings.TrimPrefix(server.URL, "https://"), "<vsphere host>")
 	}
 }
@@ -294,6 +296,11 @@ func hyPrism(t testing.TB, s *Side) {
 		"disk_list": [` + disk("DISK", `, "uuid": "d1", "data_source_reference": {"uuid": "vmdisk-1"}, "disk_size_bytes": 1000, "storage_config": {"storage_container_reference": {"uuid": "sc1"}}`) + `, ` + disk("CDROM", `, "disk_size_mib": 9`) + `, ` + disk("DISK", `, "disk_size_mib": 2`) + `,
 		{"device_properties": {"device_type": "VOLUME_GROUP"}, "volume_group_reference": {"uuid": "vg1"}}]}}}`
 	two := `{"metadata": {"uuid": "nx-2"}, "spec": {"name": "db", "resources": {"num_sockets": 3, "memory_size_mib": 10}}, "status": {"resources": {"guest_customization": {"cloud_init": {"meta_data": "x"}}, "guest_tools": {"nutanix_guest_tools": {"guest_os_version": "hidden"}}}}}`
+	var (
+		mu     sync.Mutex
+		images int
+		looks  = map[string]int{}
+	)
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		body, err := decode(raw)
@@ -322,6 +329,32 @@ func hyPrism(t testing.TB, s *Side) {
 			_, _ = io.WriteString(w, one)
 		case path == "/vms/nx-2":
 			_, _ = io.WriteString(w, two)
+		case path == "/vms/nx-3":
+			_, _ = io.WriteString(w, strings.ReplaceAll(one, "vmdisk-1", "vmdisk-broken"))
+		case path == "/images" && r.Method == http.MethodPost:
+			mu.Lock()
+			images++
+			id := fmt.Sprint(images)
+			mu.Unlock()
+			if strings.Contains(string(raw), "vmdisk-broken") {
+				id = "broken-" + id
+			}
+			_, _ = io.WriteString(w, `{"metadata": {"uuid": "img-`+id+`"}, "status": {"execution_context": {"task_uuid": "task-`+id+`"}}}`)
+		case strings.HasPrefix(path, "/tasks/"):
+			mu.Lock()
+			looks[path]++
+			n := looks[path]
+			mu.Unlock()
+			state := "SUCCEEDED"
+			if n < 2 {
+				state = "RUNNING"
+			} else if strings.Contains(path, "broken") {
+				state = `FAILED", "error_detail": "the disk is in use`
+			}
+			_, _ = io.WriteString(w, `{"status": "`+state+`"}`)
+		case strings.HasPrefix(path, "/images/") && r.Method == http.MethodDelete:
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = io.WriteString(w, `{}`)
 		case path == "/volume_groups/list":
 			_, _ = io.WriteString(w, `{"entities": [{"metadata": {"uuid": "vg1"}, "status": {"resources": {"disk_list": [{"uuid": "vgd", "index": 4, "disk_size_mib": 5, "storage_container_uuid": "sc2"}]}}}]}`)
 		default:
@@ -527,6 +560,16 @@ func hyWindows(t testing.TB, s *Side) {
 func hyOutput(script string) string {
 	const web = `{"VMId":"11111111-2222-3333-4444-555555555555","Name":"café","State":2,"ProcessorCount":4,"MemoryMB":2048,"MemoryStartupMB":1024,"DynamicMemoryMaxMB":1048576,"Generation":2,"Disks":[{"Path":"D:\\HYPERV\\web\\Virtual Hard Disks\\web.vhdx","SizeBytes":4096},{"Path":"E:\\other\\data.vhdx","SizeBytes":10}]`
 	switch {
+	case strings.Contains(script, "CheckpointCount"):
+		switch {
+		case strings.Contains(script, "aaaaaaaa"):
+			return `{"State":2,"CheckpointCount":0}`
+		case strings.Contains(script, "bbbbbbbb"):
+			return `{"State":3,"CheckpointCount":2}`
+		case strings.Contains(script, "99999999"):
+			return ""
+		}
+		return `{"State":3,"CheckpointCount":0}`
 	case strings.Contains(script, "COMPUTERNAME"):
 		return `{"Hostname":"HV1","Version":"Windows Server 2022"}`
 	case strings.Contains(script, "foreach ($vm in Get-VM)"):
