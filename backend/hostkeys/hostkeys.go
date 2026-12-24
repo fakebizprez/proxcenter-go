@@ -198,8 +198,8 @@ func confirm(c *api.Call) error {
 	if !scope.Allows(host) {
 		return unknown(asked)
 	}
-	if inner, ok := strings.CutPrefix(host, "["); ok {
-		host = strings.TrimSuffix(inner, "]") // the table has no brackets
+	if strings.HasPrefix(host, "[") && strings.HasSuffix(host, "]") {
+		host = host[1 : len(host)-1] // the table has no brackets
 	}
 	endpoint := host + ":" + strconv.Itoa(port)
 	found, err := c.SSH.Keys.Confirm(c.Context(), endpoint, print, c.Caller.Email)
