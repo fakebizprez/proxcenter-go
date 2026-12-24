@@ -70,7 +70,7 @@ func startEnrollment(c *api.Call) error {
 		if err != nil {
 			body = nil // as if it were empty, which is not enough
 		}
-		if ok, err := reauthenticate(ctx, c, user, a.password, body); err != nil {
+		if ok, err := Reauthenticate(ctx, c, user, a.password, body); err != nil {
 			return err
 		} else if !ok {
 			return errReauth
@@ -115,7 +115,7 @@ func finishEnrollment(c *api.Call) error {
 		return api.Refuse(http.StatusUnauthorized, unauthorized)
 	}
 	if a.enabled {
-		if ok, err := reauthenticate(ctx, c, user, a.password, body); err != nil {
+		if ok, err := Reauthenticate(ctx, c, user, a.password, body); err != nil {
 			return err
 		} else if !ok {
 			return errReauth
@@ -171,7 +171,7 @@ func replaceRecoveryCodes(c *api.Call) error {
 	if a == nil || !a.enabled {
 		return errNoFactor
 	}
-	if ok, err := reauthenticate(ctx, c, user, a.password, body); err != nil {
+	if ok, err := Reauthenticate(ctx, c, user, a.password, body); err != nil {
 		return err
 	} else if !ok {
 		return errReauth
@@ -208,7 +208,7 @@ func disableFactor(c *api.Call) error {
 	if a == nil || !a.enabled {
 		return errNoFactor
 	}
-	if ok, err := reauthenticate(ctx, c, user, a.password, body); err != nil {
+	if ok, err := Reauthenticate(ctx, c, user, a.password, body); err != nil {
 		return err
 	} else if !ok {
 		return errReauth

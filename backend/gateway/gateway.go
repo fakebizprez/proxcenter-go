@@ -24,6 +24,7 @@ type Gateway struct {
 	routes  *http.ServeMux
 	node    *httputil.ReverseProxy
 	changed []func(method, path string)
+	trees   []tree
 }
 
 // New returns a gateway in front of the Node server at nodeURL.
@@ -98,6 +99,17 @@ func (g *Gateway) KeepInNode(path string) { g.HandlePath(path, g.node) }
 // although Go has taken over the others. GET takes HEAD with it.
 func (g *Gateway) KeepMethodInNode(pattern string) { g.Handle(pattern, g.node) }
 
+// HandleTree takes over everything under a prefix that ends in a slash, in
+// whatever form the path was sent. The handler must judge the path itself.
+func (g *Gateway) HandleTree(prefix string, h http.Handler) {
+	g.trees = append(g.trees, tree{prefix, h})
+}
+
+type tree struct {
+	prefix string
+	http.Handler
+}
+
 // OnChange calls f after each request that changed something, whether Go or
 // Node answered it. Whoever keeps a copy of what a cluster holds needs to know.
 func (g *Gateway) OnChange(f func(method, path string)) { g.changed = append(g.changed, f) }
@@ -132,6 +144,12 @@ func (s *status) WriteHeader(code int) {
 func (s *status) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 func (g *Gateway) serve(w http.ResponseWriter, r *http.Request) {
+	for _, t := range g.trees {
+		if strings.HasPrefix(r.URL.EscapedPath(), t.prefix) {
+			t.ServeHTTP(w, r)
+			return
+		}
+	}
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.
 	// An encoded dot segment counts as one, as in Node: as a parameter it would
