@@ -179,10 +179,14 @@ func (k *Kit) handler(route Route) http.Handler {
 			})))
 		})))
 		if route.Token != "" {
+			written := logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				audit.HasRow(r.Context())
+				do.ServeHTTP(w, r)
+			}))
 			token := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				p, _ := principal.From(r.Context())
 				audit.SetActor(r.Context(), audit.Actor{TokenID: p.TokenID, Tenant: p.Tenant})
-				logged(do).ServeHTTP(w, r)
+				written.ServeHTTP(w, r)
 			})
 			signed = k.Tokens.Guard(route.Token, token, signed)
 		}
