@@ -31,7 +31,7 @@ type data struct {
 
 // Register adds the routes.
 func Register(k *api.Kit) {
-	a := &area{kept: newCache()}
+	a := areaOf(k)
 	get := func(path string, do func(*api.Call) error) {
 		k.Path(root+path, map[string]api.Route{"GET": {Do: do}})
 	}
@@ -95,6 +95,8 @@ func Register(k *api.Kit) {
 
 // area is what the routes share.
 type area struct{ kept *cache }
+
+func areaOf(k *api.Kit) *area { return api.Shared(k, func() *area { return &area{kept: newCache()} }) }
 
 // server is a Backup Server the caller may use.
 type server struct {

@@ -1,0 +1,4288 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "id": "<cuid 1 of \"import the cluster\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 2 of \"import the cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesCluster",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "kubernetes_clusters": {
+    "added": [
+     {
+      "api_server_url": "<kube>",
+      "ca_data_pem": "<kube ca>",
+      "cluster_uid": null,
+      "context_name": "lab",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "credential_enc": "<sealed v2: kube-harness-token>",
+      "credential_type": "token",
+      "credential_updated_at": "<time, 0 decimals, zone \"\">",
+      "credential_version": 1,
+      "distro": "generic",
+      "health_detail": {
+       "nodesReady": 2,
+       "nodesTotal": 2
+      },
+      "health_state": "unknown",
+      "id": "<cuid 1 of \"import the cluster\">",
+      "insecure_skip_tls_verify": false,
+      "last_error_code": null,
+      "last_error_message": null,
+      "last_failure_at": null,
+      "last_health_at": null,
+      "last_success_at": null,
+      "member_load_balancer": true,
+      "member_node_port": false,
+      "name": "lab",
+      "provisioning_run_id": null,
+      "proxmox_connection_id": null,
+      "relay_enabled": false,
+      "relay_retention_days": 90,
+      "relay_ttl_hours": 8,
+      "source": "imported",
+      "tenant_id": "default",
+      "tls_server_name": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "user_access_enabled": false,
+      "user_access_ttl_hours": 8,
+      "version": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/nodes"
+   },
+   {
+    "method": "GET",
+    "path": "/version"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "import the cluster"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"far gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"far signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"far signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "far"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "far@example.test",
+      "enabled": true,
+      "id": "far",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "far",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "far@example.test",
+    "id": "far",
+    "name": "far",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "far reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"member gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"member signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"member signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "member"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "member@example.test",
+      "enabled": true,
+      "id": "member",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "member",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "member@example.test",
+    "id": "member",
+    "name": "member",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "member reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"outsider gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "outsider gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"outsider signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "outsider@example.test",
+      "user_id": "outsider"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"outsider signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "outsider"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "outsider@example.test",
+      "enabled": true,
+      "id": "outsider",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "outsider",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "outsider@example.test",
+      "enabled": true,
+      "id": "outsider",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "outsider",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "outsider signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "outsider@example.test",
+    "id": "outsider",
+    "name": "outsider",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "outsider reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "save: visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"save: who only looks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save: who only looks"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"save: another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "save: another tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"save: a grant on another cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "far@example.test",
+      "user_id": "far"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save: a grant on another cluster"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"save: a member of a project\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "member@example.test",
+      "user_id": "member"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "save: a member of a project"
+ },
+ {
+  "body": {
+   "name": "pxc-cafe-du-nord"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": false,
+       "retentionDays": 7,
+       "schedule": "pxc-cafe-du-nord"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-cafe-du-nord",
+      "namespace": "velero"
+     },
+     "spec": {
+      "paused": false,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     }
+    },
+    "method": "POST",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-cafe-du-nord"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save"
+ },
+ {
+  "body": {
+   "error": "schedule_exists"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 409,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "create": true,
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Cafe du nord",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "schedule_exists",
+      "id": "<nanoid 1 of \"save it as a new one again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules",
+    "query": {
+     "limit": "500"
+    }
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "save it as a new one again"
+ },
+ {
+  "body": {
+   "name": "pxc-cafe-du-nord"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": true,
+       "retentionDays": 7,
+       "schedule": "pxc-cafe-du-nord"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change it\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-cafe-du-nord",
+      "namespace": "velero",
+      "resourceVersion": "1059"
+     },
+     "spec": {
+      "paused": true,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     }
+    },
+    "method": "PUT",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-cafe-du-nord",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-cafe-du-nord"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change it"
+ },
+ {
+  "body": {
+   "name": "pxc-daily"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": false,
+       "retentionDays": 7,
+       "schedule": "pxc-daily"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change one that ran\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-daily",
+      "namespace": "velero",
+      "resourceVersion": "1055"
+     },
+     "spec": {
+      "paused": false,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     },
+     "status": {
+      "lastBackup": "<time, 0 decimals, zone \"Z\">",
+      "phase": "Enabled"
+     }
+    },
+    "method": "PUT",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change one that ran"
+ },
+ {
+  "body": {
+   "name": "pxc-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": false,
+       "retentionDays": 7,
+       "schedule": "pxc-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save a long name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "namespace": "velero"
+     },
+     "spec": {
+      "paused": false,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     }
+    },
+    "method": "POST",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save a long name"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "!!",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save without a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save without a name"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": "0 3 * *",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save with a time that is none\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save with a time that is none"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": "0 3 * * $(x)",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save with a command for a time\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save with a command for a time"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "velero"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save a namespace that is not there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save a namespace that is not there"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 0
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save for no days\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save for no days"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"save no JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "save no JSON"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "none"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/none/velero/schedules"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"save in an unknown cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "none",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "save in an unknown cluster"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "delete: visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: k8s.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {
+        "name": "by-hand"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Permission denied: k8s.manage",
+      "id": "<nanoid 1 of \"delete: who only looks\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "delete: who only looks"
+ },
+ {
+  "body": {
+   "error": "Cluster not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {
+        "name": "by-hand"
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "Cluster not found",
+      "id": "<nanoid 1 of \"delete: another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete: another tenant"
+ },
+ {
+  "body": {
+   "deleted": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "schedule": "by-hand"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/by-hand"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "deleted": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "schedule": "pxc-cafe-du-nord"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete: who keeps backups\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-cafe-du-nord"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete: who keeps backups"
+ },
+ {
+  "body": {
+   "error": "schedule_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "not_found",
+       "schedule": "by-hand"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete it again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/by-hand"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete it again"
+ },
+ {
+  "body": {
+   "error": "invalid_request"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {
+        "name": ""
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "invalid_request",
+      "id": "<nanoid 1 of \"delete nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete nothing"
+ },
+ {
+  "body": {
+   "error": "conflict"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "error": "conflict",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": false,
+       "retentionDays": 7,
+       "schedule": "pxc-daily"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"someone else changed it\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-daily",
+      "namespace": "velero",
+      "resourceVersion": "1061"
+     },
+     "spec": {
+      "paused": false,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     },
+     "status": {
+      "lastBackup": "<time, 0 decimals, zone \"Z\">",
+      "phase": "Enabled"
+     }
+    },
+    "method": "PUT",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "someone else changed it"
+ },
+ {
+  "body": {
+   "error": "cluster_unreachable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "cron": "0 3 * * 1-5",
+       "error": "forbidden",
+       "namespaces": [
+        "shop"
+       ],
+       "paused": false,
+       "retentionDays": 7,
+       "schedule": "pxc-daily"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the cluster refuses a change\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "body": {
+     "apiVersion": "velero.io/v1",
+     "kind": "Schedule",
+     "metadata": {
+      "labels": {
+       "app.kubernetes.io/managed-by": "proxcenter"
+      },
+      "name": "pxc-daily",
+      "namespace": "velero",
+      "resourceVersion": "1061"
+     },
+     "spec": {
+      "paused": false,
+      "schedule": "0 3 * * 1-5",
+      "template": {
+       "defaultVolumesToFsBackup": true,
+       "includedNamespaces": [
+        "shop"
+       ],
+       "storageLocation": "default",
+       "ttl": "168h0m0s"
+      }
+     },
+     "status": {
+      "lastBackup": "<time, 0 decimals, zone \"Z\">",
+      "phase": "Enabled"
+     }
+    },
+    "method": "PUT",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily",
+    "type": "application/json"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces",
+    "query": {
+     "limit": "500"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "the cluster refuses a change"
+ },
+ {
+  "body": {
+   "error": "cluster_unreachable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "error": "forbidden",
+       "schedule": "pxc-daily"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the cluster refuses to delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": "lab",
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube": [
+   {
+    "method": "DELETE",
+    "path": "/apis/velero.io/v1/namespaces/velero/schedules/pxc-daily"
+   }
+  ],
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "the cluster refuses to delete"
+ },
+ {
+  "body": {
+   "error": "velero_foreign"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 409,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "velero_foreign",
+      "id": "<nanoid 1 of \"next to the Velero of others\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/api/v1/namespaces/velero/secrets/pxc-velero-s3"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   },
+   {
+    "method": "GET",
+    "path": "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "next to the Velero of others"
+ },
+ {
+  "body": {
+   "error": "velero_absent"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 409,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "velero_absent",
+      "id": "<nanoid 1 of \"without Velero\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "kube reads": [
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/deployments",
+    "query": {
+     "labelSelector": "app.kubernetes.io/name=velero",
+     "limit": "5"
+    }
+   },
+   {
+    "method": "GET",
+    "path": "/apis/apps/v1/namespaces/velero/deployments/velero"
+   }
+  ],
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "without Velero"
+ },
+ {
+  "body": {
+   "error": "cluster_unreachable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "k8s",
+      "details": {
+       "httpStatus": 502,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"import the cluster\">"
+       },
+       "query": {},
+       "request": {
+        "cron": " 0 3 *  * 1-5 ",
+        "name": "Shop",
+        "namespaces": [
+         "shop"
+        ],
+        "retentionDays": 7
+       },
+       "route": "/api/v1/k8s/clusters/<cuid 1 of \"import the cluster\">/velero/schedules"
+      },
+      "error_message": "cluster_unreachable",
+      "id": "<nanoid 1 of \"the cluster is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"import the cluster\">",
+      "resource_name": null,
+      "resource_type": "kubernetesVeleroSchedule",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 502,
+  "step": "the cluster is down"
+ }
+]

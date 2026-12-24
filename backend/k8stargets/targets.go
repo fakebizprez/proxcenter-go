@@ -84,6 +84,18 @@ func wrong(field string) error {
 	return &api.Refusal{Status: http.StatusBadRequest, Body: map[string]any{"error": "invalid_target", "field": field}}
 }
 
+// Named returns a target without its secret, for whoever shows where the backups
+// of a cluster go. The caller must know that the cluster uses it.
+func Named(ctx context.Context, db k8s.Querier, id string) (*Target, error) {
+	rows, err := db.Query(ctx, `SELECT `+columns+` FROM backup_targets WHERE id = $1`, id)
+	if err != nil {
+		return nil, err
+	}
+	t, err := pgx.CollectExactlyOneRow(rows, scan)
+	t.sealed = ""
+	return &t, err
+}
+
 // Find returns a target of the caller's tenant with its secret.
 func Find(c *api.Call, db k8s.Querier, id string) (*Target, error) { return find(c, db, id, "") }
 

@@ -47,10 +47,10 @@ func (w Wall) path() string {
 	return "/api/v1/firewall/cluster/" + url.PathEscape(w.Cluster)
 }
 
-// loose is a text that may come as a number.
-type loose string
+// Loose is a text that may come as a number.
+type Loose string
 
-func (l *loose) UnmarshalJSON(raw []byte) error {
+func (l *Loose) UnmarshalJSON(raw []byte) error {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return err
@@ -58,9 +58,9 @@ func (l *loose) UnmarshalJSON(raw []byte) error {
 	switch v := v.(type) {
 	case nil:
 	case float64:
-		*l = loose(strconv.FormatFloat(v, 'f', -1, 64))
+		*l = Loose(strconv.FormatFloat(v, 'f', -1, 64))
 	default:
-		*l = loose(fmt.Sprint(v))
+		*l = Loose(fmt.Sprint(v))
 	}
 	return nil
 }
@@ -68,9 +68,9 @@ func (l *loose) UnmarshalJSON(raw []byte) error {
 // WallOptions are the switches of a firewall. Empty ones have the usual value
 // of Proxmox.
 type WallOptions struct {
-	On  loose `json:"enable"`
-	In  loose `json:"policy_in"`
-	Out loose `json:"policy_out"`
+	On  Loose `json:"enable"`
+	In  Loose `json:"policy_in"`
+	Out Loose `json:"policy_out"`
 }
 
 // Rule is one rule of a firewall.
@@ -78,12 +78,12 @@ type Rule struct {
 	Pos     int    `json:"pos"`
 	Type    string `json:"type"`   // in, out or group
 	Action  string `json:"action"` // ACCEPT, DROP or REJECT, or the name of a group
-	On      loose  `json:"enable"`
+	On      Loose  `json:"enable"`
 	Source  string `json:"source"`
 	Dest    string `json:"dest"`
-	Proto   loose  `json:"proto"`
-	Ports   loose  `json:"dport"`
-	From    loose  `json:"sport"`
+	Proto   Loose  `json:"proto"`
+	Ports   Loose  `json:"dport"`
+	From    Loose  `json:"sport"`
 	Macro   string `json:"macro"`
 	Card    string `json:"iface"`
 	Comment string `json:"comment"`

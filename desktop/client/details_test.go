@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -103,6 +104,127 @@ func TestCreate(t *testing.T) {
 		`"rootfs":"local:32"`, `"unprivileged":1`, `"ostemplate":"local:vztmpl/debian-13.tar.zst"`,
 		`"sata0":"local:32"`, `"bios":"ovmf"`, `"boot":"order=sata0"`, `"newid":["101"]`, `"full":["1"]`,
 	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestNode(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	if v, warning, err := c.Updates(ctx, id, "pve1"); err != nil || warning != "" || len(v) != 1 || v[0].Name != "pve-manager" || v[0].New != "9.1.4" {
+		t.Errorf("updates %+v %q %v", v, warning, err)
+	}
+	if v, err := c.Cards(ctx, id, "pve1"); err != nil || len(v) != 2 || v[0].Up() {
+		t.Errorf("cards %+v %v", v, err)
+	}
+	if v, err := c.DisksOf(ctx, id, "pve1"); err != nil || len(v) != 1 || v[0].Left() != "97 %" || v[0].Health != "PASSED" {
+		t.Errorf("disks %+v %v", v, err)
+	}
+	if on, err := c.Resting(ctx, id, "pve1"); err != nil || on {
+		t.Errorf("maintenance %v %v", on, err)
+	}
+	pve.Calls()
+	if v, err := c.Log(ctx, id, "pve1", "pveproxy", time.Hour); err != nil || strings.Join(v, ",") != "second line,first line" {
+		t.Errorf("log %q %v", v, err)
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "reboot"); err != nil {
+		t.Error(err)
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	// The clock of the node says 21:00.
+	for _, want := range []string{`"since":["2025-12-17 20:00:00"]`, `"service":["pveproxy"]`, `"command":["reboot"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "halt"); err == nil {
+		t.Error("an unknown command was accepted")
+	}
+}
+
+func TestCeph(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Ceph(ctx, id)
+	if err != nil || v == nil || v.Health.Status != "HEALTH_WARN" || len(v.Health.Checks) != 1 || v.OSDs.Up != 1 || len(v.OSDs.List) != 2 || v.Pools.List[0].Name != "vms" {
+		t.Fatalf("ceph %+v %v", v, err)
+	}
+	first, second := v.OSDs.List[0], v.OSDs.List[1]
+	if first.Node != "pve1" || !first.Up || second.Up || !second.In {
+		t.Errorf("disks %+v", v.OSDs.List)
+	}
+	if set, err := c.CephFlags(ctx, id); err != nil || strings.Join(set, ",") != "nobackfill" {
+		t.Errorf("flags %q %v", set, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub"), c.RunOSD(ctx, id, second, "start")} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"value":["1"]`, `"deep":["1"]`, `"service":["osd.1"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	// Ceph says that data would become unreachable.
+	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out"), c.RunOSD(ctx, id, first, "stop")} {
+		if err == nil || !strings.Contains(err.Error(), "3 PG(s) offline") {
+			t.Errorf("an unsafe change: %v", err)
+		}
+	}
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, "ceph/stop") || strings.Contains(calls, "osd/0/out") {
+		t.Errorf("sent anyway:\n%s", calls)
+	}
+	for _, node := range []string{"pve1", "pve2"} {
+		pve.Answer("GET /nodes/"+node+"/ceph/status", harness.PVERefusal{Status: 500, Message: "binary not installed: /usr/bin/ceph-mon"})
+	}
+	if v, err := c.Ceph(ctx, id); err != nil || v != nil {
+		t.Errorf("a cluster without Ceph: %+v %v", v, err)
+	}
+}
+
+func TestNetworks(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	v, err := c.Networks(ctx, id)
+	if err != nil || len(v.Zones) != 2 || len(v.VNets) != 1 || !v.Waiting {
+		t.Fatalf("networks %+v %v", v, err)
+	}
+	// What waits is laid over what is there.
+	zone, vnet := v.Zones[1], v.VNets[0]
+	if zone.ID != "lab" || zone.DHCP != "dnsmasq" || zone.Waits() != "will be made" || vnet.Alias != "Staff" || vnet.Aware != "" || vnet.Tag != "20" || vnet.Waits() != "will be changed" {
+		t.Errorf("zone %+v, network %+v", zone, vnet)
+	}
+	subnets, err := c.Subnets(ctx, id, "staff")
+	if err != nil || len(subnets) != 1 || subnets[0].DHCP() != "10.20.0.100-10.20.0.200" || !subnets[0].SNAT {
+		t.Fatalf("subnets %+v %v", subnets, err)
+	}
+	pve.Calls()
+	subnet := subnets[0]
+	subnet.SNAT = false
+	vnet.Tag = "21"
+	for name, err := range map[string]error{
+		"new zone":      c.SaveZone(ctx, id, true, Zone{ID: "wide", Type: "vxlan", Peers: "10.0.0.1, 10.0.0.2"}),
+		"zone":          c.SaveZone(ctx, id, false, Zone{ID: "office", Type: "vlan", Bridge: "vmbr1"}),
+		"new network":   c.SaveVNet(ctx, id, true, VNet{ID: "guests", Zone: "office", Tag: "30"}),
+		"network":       c.SaveVNet(ctx, id, false, vnet),
+		"new subnet":    c.SaveSubnet(ctx, id, "staff", true, Subnet{CIDR: "10.30.0.0/24"}, "10.30.0.5-10.30.0.9, 10.30.0.20-10.30.0.29"),
+		"subnet":        c.SaveSubnet(ctx, id, "staff", false, subnet, ""),
+		"subnet delete": c.DeleteSubnet(ctx, id, "staff", subnet.ID),
+		"delete":        c.DeleteVNet(ctx, id, "staff"),
+		"zone delete":   c.DeleteZone(ctx, id, "office"),
+		"apply":         c.ApplyNetworks(ctx, id),
+	} {
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`, `"path":"/api2/json/cluster/sdn","query"`} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}

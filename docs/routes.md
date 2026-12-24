@@ -339,17 +339,47 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/clusters/{id}`: GET, PATCH, DELETE
 - `k8s/clusters/{id}/access`: GET
 - `k8s/clusters/{id}/actions`: POST
+- `k8s/clusters/{id}/applications`: GET
+- `k8s/clusters/{id}/certificates`: GET
+- `k8s/clusters/{id}/costs`: GET
+- `k8s/clusters/{id}/costs/rates`: GET, PUT, DELETE
+- `k8s/clusters/{id}/custom-resources`: GET
+- `k8s/clusters/{id}/deploy-options`: GET
+- `k8s/clusters/{id}/etcd`: GET
 - `k8s/clusters/{id}/events`: GET
 - `k8s/clusters/{id}/exec`: POST
 - `k8s/clusters/{id}/files`: GET
 - `k8s/clusters/{id}/files/download`: GET
+- `k8s/clusters/{id}/gitops`: GET
+- `k8s/clusters/{id}/gitops/{kind}/{namespace}/{name}`: GET, POST
+- `k8s/clusters/{id}/helm/releases`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/progress`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/proxmox`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/revisions/{revision}`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/source`: GET
+- `k8s/clusters/{id}/history`: GET
+- `k8s/clusters/{id}/infra`: GET
+- `k8s/clusters/{id}/infra/sync`: POST
+- `k8s/clusters/{id}/infra/volumes`: GET
+- `k8s/clusters/{id}/integrations`: GET
 - `k8s/clusters/{id}/kubeconfig`: GET
 - `k8s/clusters/{id}/logs`: GET
 - `k8s/clusters/{id}/manifest`: GET, POST
+- `k8s/clusters/{id}/metrics`: GET
+- `k8s/clusters/{id}/metrics/series`: GET
+- `k8s/clusters/{id}/metrics/source`: GET, PUT, DELETE
+- `k8s/clusters/{id}/metrics/source/test`: POST
+- `k8s/clusters/{id}/metrics/top`: GET
 - `k8s/clusters/{id}/namespaces`: POST
 - `k8s/clusters/{id}/namespaces/{name}`: GET, PATCH, DELETE
+- `k8s/clusters/{id}/node-backups`: GET
+- `k8s/clusters/{id}/node-vms`: GET
 - `k8s/clusters/{id}/nodes/{node}/cordon`: POST
 - `k8s/clusters/{id}/nodes/{node}/drain`: POST
+- `k8s/clusters/{id}/policies`: GET, PUT
+- `k8s/clusters/{id}/policies/network`: GET, POST, DELETE
+- `k8s/clusters/{id}/policies/violations`: GET
 - `k8s/clusters/{id}/projects`: GET, POST
 - `k8s/clusters/{id}/projects/exposure`: PATCH
 - `k8s/clusters/{id}/projects/{projectId}`: PATCH, DELETE
@@ -361,10 +391,20 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/clusters/{id}/relay/sessions/{tokenId}`: DELETE
 - `k8s/clusters/{id}/relay/settings`: PATCH
 - `k8s/clusters/{id}/resources`: GET
+- `k8s/clusters/{id}/revisions`: GET
 - `k8s/clusters/{id}/shells`: POST
+- `k8s/clusters/{id}/topology`: GET
+- `k8s/clusters/{id}/traffic`: GET
+- `k8s/clusters/{id}/traffic/policy`: GET, POST, DELETE
 - `k8s/clusters/{id}/user-access`: GET, POST, DELETE
 - `k8s/clusters/{id}/user-access/limits`: GET, PUT
 - `k8s/clusters/{id}/user-access/settings`: PATCH
+- `k8s/clusters/{id}/velero`: GET
+- `k8s/clusters/{id}/velero/backups`: POST, DELETE
+- `k8s/clusters/{id}/velero/restores`: POST
+- `k8s/clusters/{id}/velero/schedules`: PUT, DELETE
+- `k8s/clusters/{id}/vulnerabilities`: GET
+- `k8s/clusters/{id}/vulnerabilities/{namespace}/{name}`: GET
 - `k8s/projects`: GET
 - `k8s/registries`: GET, POST
 - `k8s/registries/{id}`: PATCH, DELETE

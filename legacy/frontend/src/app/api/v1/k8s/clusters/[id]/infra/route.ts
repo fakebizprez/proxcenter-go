@@ -10,20 +10,18 @@ import { NextResponse } from 'next/server'
 import { PERMISSIONS, checkPermission } from '@/lib/rbac'
 import { requireHelmCluster } from '@/lib/k8s/helm/routeAccess'
 import { withAudit } from '@/lib/audit/withAudit'
-import { getHelmOperation, listHelmBricks, startHelmUninstall } from '@/lib/k8s/helm/actions'
-import { getTenantInfrastructureScope } from '@/lib/tenant/infraScope'
-import { resolveNodeVms } from '@/lib/k8s/server/nodeVms'
-import { BRICKS, BRICK_NAMESPACE, BRICK_RELEASE, ORCHESTRATOR_BRICK, type BrickId } from '@/lib/k8s/infra/bricks'
+import { getHelmOperation, startHelmUninstall } from '@/lib/k8s/helm/actions'
+import { BRICKS, BRICK_NAMESPACE, BRICK_RELEASE, type BrickId } from '@/lib/k8s/infra/bricks'
 import { detectInfra, type InfraDetection } from '@/lib/k8s/infra/detect'
-import { refreshBrickStatus, startBrickInstall, type CsiOptions, type MetallbOptions } from '@/lib/k8s/infra/install'
-import { getBricks, getCsiIdentity, setBrickStatus } from '@/lib/k8s/infra/repo'
+import { startBrickInstall, type CsiOptions, type MetallbOptions } from '@/lib/k8s/infra/install'
+import { getBricks, setBrickStatus } from '@/lib/k8s/infra/repo'
 import { finishUninstall } from '@/lib/k8s/infra/uninstall'
 import { PVE_STORAGE, PVE_TOKEN_ID } from '@/lib/k8s/infra/pveWords'
 import { isNamespaceName, isRegistry } from '@/lib/k8s/policies/catalog'
 import { removeOurPolicies } from '@/lib/k8s/policies/cluster'
 import { restorePolicies } from '@/lib/k8s/policies/settings'
 import type { KyvernoOptions } from '@/lib/k8s/policies/engine'
-import { actorName, contextOf, identityView } from './shared'
+import { actorName, contextOf } from './shared'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -31,56 +29,6 @@ const AUDIT = { category: 'k8s', resourceType: 'kubernetesInfraBrick', resourceP
 // Both end in the pveum commands shown to an administrator: Proxmox identifiers only.
 const STORAGE_ID = PVE_STORAGE
 const TOKEN_ID = PVE_TOKEN_ID
-
-const sameSet = (a: number[], b: number[]) => a.length === b.length && a.every(x => b.includes(x))
-
-/** A node whose VM moved to another Proxmox node keeps its old zone until a sync. */
-function zoneDrift(d: InfraDetection, links: { node: string; pveNode?: string }[]): boolean {
-  return d.nodes.some(n => {
-    const pveNode = links.find(l => l.node === n.name)?.pveNode
-    return !!pveNode && n.zone !== pveNode
-  })
-}
-
-function subnetHint(d: InfraDetection | null): string | null {
-  const ip = d?.nodes.find(n => n.internalIP)?.internalIP
-  const m = ip ? /^(\d+\.\d+\.\d+)\.\d+$/.exec(ip) : null
-  return m ? `${m[1]}.0/24` : null
-}
-
-async function handleGet(_req: Request, ctx: Ctx) {
-  const { id } = await ctx.params
-  const access = await requireHelmCluster(id, PERMISSIONS.K8S_VIEW)
-  if (!access.ok) return access.response
-  const rows = (await Promise.all((await getBricks(access.tenantId, id)).map(r => refreshBrickStatus(access.tenantId, id, r, access.input)))).filter((r): r is NonNullable<typeof r> => r !== null)
-  let detection: InfraDetection | null = null
-  let detectionError: string | undefined
-  try {
-    detection = await detectInfra(access.input, rows)
-  } catch {
-    detectionError = 'unreachable'
-  }
-  const [scope, identity, orchestrator] = await Promise.all([getTenantInfrastructureScope(access.tenantId), getCsiIdentity(access.tenantId, id), listHelmBricks()])
-  const links = detection ? (await resolveNodeVms(access.tenantId, id, detection.nodes.map(n => n.name))).nodes : []
-  const connections = [...new Set(links.filter(l => l.connectionId).map(l => l.connectionId!))]
-  const vmids = links.filter(l => l.vmid).map(l => l.vmid!)
-  const versions = Object.fromEntries(BRICKS.filter(b => orchestrator[ORCHESTRATOR_BRICK[b]]).map(b => [b, orchestrator[ORCHESTRATOR_BRICK[b]]]))
-  return NextResponse.json({
-    bricks: rows.map(r => ({ brick: r.brick, status: r.status, version: r.version ?? null, error: r.error ?? null, options: r.options, updatedBy: r.updatedBy, updatedAt: r.updatedAt })),
-    detection,
-    ...(detectionError ? { detectionError } : {}),
-    identity: identityView(identity),
-    eligibility: {
-      vdcTenant: scope.kind === 'iaas',
-      connectionId: connections.length === 1 ? connections[0] : null,
-      unlinked: links.filter(l => l.link === 'none').map(l => l.node),
-      severalConnections: connections.length > 1,
-    },
-    versions,
-    drift: identity && detection ? { acl: !sameSet(identity.vmids, vmids), labels: zoneDrift(detection, links) } : null,
-    subnetHint: subnetHint(detection),
-  })
-}
 
 function csiOptions(o: any): CsiOptions | null {
   if (!Array.isArray(o?.storages) || !o.storages.every((s: unknown) => typeof s === 'string' && STORAGE_ID.test(s))) return null
@@ -195,6 +143,5 @@ async function settled(operationId: string): Promise<'succeeded' | 'failed' | 'r
   return 'running'
 }
 
-export const GET = handleGet
 export const POST = withAudit({ ...AUDIT, action: 'create' }, handlePost)
 export const DELETE = withAudit({ ...AUDIT, action: 'delete' }, handleDelete)

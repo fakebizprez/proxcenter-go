@@ -42,5 +42,6 @@ export const ROUTES_WITHOUT_PERMISSION_CHECK: Readonly<Record<string, string>> =
   'internal/alert-config': 'Internal: authenticated by the orchestrator API key, compared in constant time',
   'v1/license/partner-logo': `${EVERY_USER} the partner logo of the License tab`,
   'v1/orchestrator/health': `${EVERY_USER} the orchestrator state shown by the interface`,
+  'v1/k8s/clusters/[id]/helm/releases': 'Delegated: handleReleaseWrite (lib/k8s/helm/releaseWrite.ts) calls requireHelmCluster(id, K8S_MANAGE) before reading the body and audits a denial; checking in the route too would skip that audit row',
   'v1/k8s/clusters/[id]/helm/releases/[namespace]/[name]/upgrade': 'Delegated: handleReleaseWrite (lib/k8s/helm/releaseWrite.ts) calls requireHelmCluster(id, K8S_MANAGE) before reading the body and audits a denial; checking in the route too would skip that audit row',
 }

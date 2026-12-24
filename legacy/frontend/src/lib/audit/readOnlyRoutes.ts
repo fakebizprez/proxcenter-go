@@ -8,7 +8,6 @@ export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
   'v1/auth/ldap/test': 'LDAP connectivity test',
   'v1/backups/restore-drills/preflight': 'Preflight checks, read-only',
   'v1/k8s/clusters/[id]/helm/chart/inspect': 'Reads a chart from Artifact Hub, changes nothing',
-  'v1/k8s/clusters/[id]/metrics/source/test': 'Tries the Prometheus source typed in the metrics Source window, stores nothing',
   'v1/connections/[id]/log-collection/preflight': 'Log forwarder preflight of each node, read-only',
   'v1/connections/[id]/log-collection/check': 'Compares the log forwarder of each node with what was installed, changes nothing on the nodes',
   'v1/cve/[connectionId]': 'Triggers a read-only package vulnerability scan',
