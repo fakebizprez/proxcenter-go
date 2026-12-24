@@ -36,3 +36,11 @@ func TestDate(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareNatural(t *testing.T) {
+	names := []string{"pve10", "pve2", "PVE1", "pve1a"}
+	slices.SortFunc(names, CompareNatural)
+	if got := strings.Join(names, " "); got != "PVE1 pve1a pve2 pve10" {
+		t.Errorf("got %q", got)
+	}
+}
