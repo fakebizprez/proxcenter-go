@@ -31,7 +31,9 @@ type Step struct {
 	Before func(testing.TB, *Side)
 	// NoDatabase cuts the server off from its database during the request.
 	NoDatabase bool
-	Status     int // what Node answers, so a scenario cannot fail unnoticed
+	// Wait returns when the work that a request starts in the background is done.
+	Wait   func(testing.TB, *Side)
+	Status int // what Node answers, so a scenario cannot fail unnoticed
 
 	// Intended explains differences we want between Node and Go, by the place
 	// they appear, such as "status". One that no longer appears is an error.
