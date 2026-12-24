@@ -88,6 +88,10 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 	g.routes.Handle(path, h)
 }
 
+// KeepInNode leaves a path with Node although a pattern Go has taken over, such
+// as /things/{id}/{action}, also matches it.
+func (g *Gateway) KeepInNode(path string) { g.HandlePath(path, g.node) }
+
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.

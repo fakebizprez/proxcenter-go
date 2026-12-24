@@ -171,6 +171,10 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 	}), k.Log, func(r *http.Request) bool { return otherSites[r.Method] || apitoken.Allowed(r) }, k.ownURLs...))
 }
 
+// KeepInNode leaves a path with Node although a path with a parameter in its
+// place has moved. Remove it when the path moves too.
+func (k *Kit) KeepInNode(path string) { k.front.KeepInNode(path) }
+
 // handler puts the checks in the order Node has them: keys, cookie or token,
 // audit, session, and then the route.
 func (k *Kit) handler(route Route) http.Handler {
