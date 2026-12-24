@@ -191,7 +191,7 @@ func (a *App) tenantList(open func(client.Tenant)) {
 		}))
 	})
 	l.shows("No tenants.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Tenant", MinWidth: 160}, {Title: "Has", Width: 150}, {Title: "Open", Width: 60}, {Title: "Ids of guests", Width: 150}, {Title: "API tokens", Width: 90}, {Title: "Since", Width: 140}, {Title: "Description", MinWidth: 180}}, func(t client.Tenant, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Tenant", MinWidth: 160}, {Title: "Has", Width: 140}, {Title: "Open", Width: 60}, {Title: "Ids of guests", Width: 130}, {Title: "API tokens", Width: 90}, {Title: "Since", Width: 135}, {Title: "Description", MinWidth: 140}}, func(t client.Tenant, col int) {
 		numbers := "any"
 		if t.First != nil && t.Last != nil {
 			numbers = fmt.Sprintf("%d to %d", *t.First, *t.Last)
@@ -428,7 +428,6 @@ func (a *App) ssoForm(t client.Tenant, v client.SSO, saved func()) {
 			a.change("The sign-in of “"+t.Name+"” is saved", func(ctx context.Context, c *client.Client) error { return c.SaveSSO(ctx, t, next, clear) }, saved)
 		})
 	})
-	heading := func(text string) { ui.Text(text).Style(s.FontWeight(s.Bold)) }
 	ui.ScrollView().Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Padding(12), s.Gap(12), s.MaxWidth(680)).Children(func() {
 			ui.Checkbox(on, "Members can sign in at their own identity provider")
@@ -454,21 +453,12 @@ func (a *App) ssoForm(t client.Tenant, v client.SSO, saved func()) {
 				ui.Checkbox(every, "Every matching group counts, not only the first").Style(push)
 				ui.Button("Add a group").OnClick(func() { adding.Set(true) })
 			})
-			ui.Dynamic(func() {
-				all := mapping.Get()
-				if len(all) == 0 {
-					ui.Text("No group has a role of its own.").Style(muted)
+			entries(mapping, "No group has a role of its own.", func(m client.GroupRole) string {
+				where := "everywhere in the tenant"
+				if m.VDC != "" {
+					where = "in " + named(v.VDCs, m.VDC)
 				}
-				for i, m := range all {
-					where := "everywhere in the tenant"
-					if m.VDC != "" {
-						where = "in " + named(v.VDCs, m.VDC)
-					}
-					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-						ui.Text(m.Group+": "+named(v.Roles, m.Role)+", "+where).Style(push, single)
-						ui.Button("Take away").Label("Take away " + m.Group).OnClick(func() { mapping.Set(slices.Delete(slices.Clone(mapping.Peek()), i, i+1)) })
-					})
-				}
+				return m.Group + ": " + named(v.Roles, m.Role) + ", " + where
 			})
 			heading("Who looks after this")
 			ui.Checkbox(self, "The administrators of the tenant set this up themselves")

@@ -57,7 +57,10 @@ type Host struct {
 	// ends with the first address that arrived accepts, which the window does not
 	// open itself, or with "" when the user closes the window.
 	OpenSignIn func(address string, arrived func(string) bool, done func(string)) error
-	// CloseWindows closes all of these, as the user signs out.
+	// SaveFile asks where to put a file and writes it there. saved is false when
+	// the user cancels. It is called off the main thread.
+	SaveFile func(name string, raw []byte) (saved bool, err error)
+	// CloseWindows closes the windows, as the user signs out.
 	CloseWindows func()
 	// Go starts background work.
 	Go func(func())

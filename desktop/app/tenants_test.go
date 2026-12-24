@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -112,6 +113,16 @@ func tenantCalled(t *testing.T, c *client.Client, name string) client.Tenant {
 		t.Fatalf("no tenant %s in %+v", name, all)
 	}
 	return *v
+}
+
+// saves collects the files the user saves.
+func (w *window) saves() *sync.Map {
+	files := &sync.Map{}
+	w.app.host.SaveFile = func(name string, raw []byte) (bool, error) {
+		files.Store(name, string(raw))
+		return true, nil
+	}
+	return files
 }
 
 // choose opens the list of a field and takes one of its options.

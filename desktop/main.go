@@ -10,6 +10,7 @@ import (
 	"io"
 	"log"
 	"net/url"
+	"os"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -20,6 +21,16 @@ import (
 	"github.com/fakebizprez/proxcenter-go/desktop/app"
 	"github.com/fakebizprez/proxcenter-go/desktop/vnc"
 )
+
+// saveFile asks where to put a file and writes it there. Only the user may read
+// it, because reports name customers and machines.
+func saveFile(name string, raw []byte) (bool, error) {
+	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: name})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, os.WriteFile(path, raw, 0o600)
+}
 
 // keychain keeps the server and the session of the user.
 type keychain struct{}
@@ -167,7 +178,7 @@ func web(address string) bool {
 func main() {
 	mygo.App.WhenReady(func() {
 		open := windows{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, CloseWindows: open.close})
+		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {
