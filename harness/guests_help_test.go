@@ -18,6 +18,9 @@ const (
 	guAsked    = "Go counts a snapshot that was asked for until Proxmox lists it, so requests that arrive together cannot pass the quota. It looks at the task to see whether the snapshot may still come."
 	guNeedless = "Node reads the usage of the pool although no snapshot quota is set."
 	guTogether = "Node sends the reads of a check at the same time. Go sends them in turn and stops at the first that fails."
+	guPicture  = "Go encodes the JPEG picture with its own library, at the same quality."
+	guCaught   = "Node answers a failure here with an empty body. Go says what is wrong."
+	guOrder    = "Node puts the parts of the guest's name in the wrong order for this check, so a grant on the guest or its node never counts."
 	guFresh    = "Node keeps what a tenant may see for five seconds. Go sees at once that the node has left the vDC."
 )
 

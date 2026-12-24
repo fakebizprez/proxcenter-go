@@ -56,7 +56,8 @@ func (s *snapshots) pool(key string) *pool {
 	return p
 }
 
-type datacenter struct {
+// virtual is a virtual datacenter and its snapshot quota.
+type virtual struct {
 	Pool  string
 	Nodes []string
 	Max   *int
@@ -64,7 +65,7 @@ type datacenter struct {
 
 // datacenterOf returns the virtual datacenter whose quota a guest counts for,
 // or nil when none applies. Node takes any one of the tenant's on the cluster.
-func datacenterOf(c *api.Call, g guest) (*datacenter, error) {
+func datacenterOf(c *api.Call, g guest) (*virtual, error) {
 	if c.Caller.Tenant == authz.DefaultTenant {
 		return nil, nil
 	}
@@ -74,12 +75,12 @@ func datacenterOf(c *api.Call, g guest) (*datacenter, error) {
 	if err != nil {
 		return nil, err
 	}
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[datacenter])
-	if err != nil || len(all) == 0 {
+	owned, err := pgx.CollectRows(rows, pgx.RowToStructByPos[virtual])
+	if err != nil || len(owned) == 0 {
 		return nil, err
 	}
-	of := &all[0]
-	if len(all) > 1 {
+	of := &owned[0]
+	if len(owned) > 1 {
 		guests, err := c.Clusters().Guests(c.Context(), g.conn)
 		if err != nil {
 			return nil, unverifiable
@@ -87,8 +88,8 @@ func datacenterOf(c *api.Call, g guest) (*datacenter, error) {
 		of = nil
 		for _, row := range guests {
 			if row.Type == g.kind && fmt.Sprint(row.VMID) == g.vmid {
-				if at := slices.IndexFunc(all, func(d datacenter) bool { return d.Pool == row.Pool }); at >= 0 {
-					of = &all[at]
+				if at := slices.IndexFunc(owned, func(d virtual) bool { return d.Pool == row.Pool }); at >= 0 {
+					of = &owned[at]
 				}
 			}
 		}

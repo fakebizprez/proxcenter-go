@@ -60,6 +60,16 @@ func Register(k *api.Kit) {
 	k.Path(onePath+"/migrate/pending-check", map[string]api.Route{"GET": {Do: pendingChanges}})
 	k.Path(onePath+"/migrate/snapshot-check", map[string]api.Route{"GET": {Do: snapshotCheck}})
 	k.Path(onePath+"/migrate/storage-check", map[string]api.Route{"GET": {Do: storageCheck}})
+	var (
+		a      agents
+		screen screens
+	)
+	k.Path(onePath+"/guest", map[string]api.Route{"GET": {Do: a.info}})
+	k.Path(onePath+"/green", map[string]api.Route{"GET": {Do: green}})
+	k.Path(onePath+"/screenshot", map[string]api.Route{"GET": {Do: screen.show}})
+	k.Path("/api/v1/connections/{id}/guests/trends", map[string]api.Route{
+		"POST": {Do: trends, NoAudit: "reads metrics, with a POST for a large body"},
+	})
 	k.Path(onePath+"/disk/snapshot-refs", map[string]api.Route{"GET": {Do: diskReferences}})
 
 	var s snapshots
