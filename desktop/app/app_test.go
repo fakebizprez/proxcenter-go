@@ -40,12 +40,16 @@ type window struct {
 	opened, screens []string
 	shell           chan io.ReadWriteCloser
 	app             *App
+	signIn          func(address string, arrived func(string) bool, done func(string))
 }
 
 func open(t *testing.T, vault Vault) *window {
 	t.Helper()
 	w := &window{t: t, shell: make(chan io.ReadWriteCloser, 1)}
-	w.app = New(Host{Vault: vault, OpenScreen: func(title string, _ func(context.Context) (io.ReadWriteCloser, string, error)) error {
+	w.app = New(Host{Vault: vault, OpenSignIn: func(address string, arrived func(string) bool, done func(string)) error {
+		w.signIn(address, arrived, done)
+		return nil
+	}, OpenScreen: func(title string, _ func(context.Context) (io.ReadWriteCloser, string, error)) error {
 		w.screens = append(w.screens, title)
 		return nil
 	}, CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
@@ -491,6 +495,54 @@ func TestApp(t *testing.T) {
 	next.click("Sign in")
 	next.until("Invalid credentials", true)
 	next.picture("signin")
+}
+
+func TestSSO(t *testing.T) {
+	server, idp := servertest.Start(t), harness.NewIdP(t)
+	w := open(t, &keeper{})
+	w.until("Connect to ProxCenter", true)
+	w.fill("Server", server.URL)
+	w.click("Connect")
+	w.until("Trust this certificate?", true)
+	w.click("Trust it")
+	w.until("Set up ProxCenter", true)
+	w.fill("Setup token", servertest.SetupToken)
+	w.fill("Name", "Ada")
+	w.fill("Email", "ada@example.test")
+	w.fill("Password", password)
+	w.click("Create administrator")
+	w.until("Guests running", true)
+	if _, err := client.Send[any](t.Context(), w.app.client, http.MethodPut, "/api/v1/auth/oidc", map[string]any{"enabled": true, "provider_name": "Lab SSO", "issuer_url": idp.URL,
+		"client_id": harness.IdPClient, "client_secret": harness.IdPSecret, "auto_provision": true, "default_role": "viewer", "show_local_login": false}); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Sign out")
+	w.until("Other server", true)
+	w.click("Other server")
+	w.click("Connect")
+	w.until("Sign in with Lab SSO", true)
+	w.until("Password", false)
+	w.picture("sso")
+
+	// Closing the window leaves the user where they were.
+	w.signIn = func(_ string, _ func(string) bool, done func(string)) { done("") }
+	w.click("Sign in with Lab SSO")
+	w.until("Sign in with Lab SSO", true)
+	came := false
+	w.signIn = func(address string, arrived func(string) bool, done func(string)) {
+		code, state := idp.Authorize(t, address, harness.Login{Claims: map[string]any{"sub": "eve", "email": "eve@example.test", "email_verified": true, "name": "Eve"}})
+		back := server.URL + "/api/auth/callback/oidc?code=" + code + "&state=" + state
+		if came = arrived(back) && !arrived(address); !came {
+			t.Errorf("%s is not the way back", back)
+		}
+		done(back)
+	}
+	for end := time.Now().Add(20 * time.Second); !came && time.Now().Before(end); w.Frame() {
+		_ = w.Click("Sign in with Lab SSO") // it is off until the first try is over
+		time.Sleep(5 * time.Millisecond)
+	}
+	w.until("Eve", true)
+	w.until("Guests running", true)
 }
 
 func TestChangedCertificate(t *testing.T) {

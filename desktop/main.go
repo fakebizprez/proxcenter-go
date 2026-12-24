@@ -119,6 +119,33 @@ func (p windows) page(page app.Page) error {
 	return nil
 }
 
+// signIn opens the page of an identity provider. The window never gets the
+// session: the app itself follows the way back.
+func (p windows) signIn(address string, arrived func(string) bool, done func(string)) error {
+	if !web(address) {
+		return errors.New("the address of the identity provider is no web page")
+	}
+	session := mygo.NewEphemeralSession()
+	w := mygo.NewWindow(mygo.WindowOptions{Title: "Sign in", Width: 520, Height: 720, Page: mygo.PageOptions{Session: session, Untrusted: true}})
+	came := ""
+	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
+		if came == "" && arrived(e.URL) {
+			came = e.URL
+		}
+		if came != "" {
+			e.PreventDefault()
+			go mygo.RunOnMain(w.Close) // not while the page asks
+		}
+	})
+	w.OnClosed(func() { done(came) })
+	if err := w.Page().LoadURL(address); err != nil {
+		w.Close()
+		return err
+	}
+	p.add(w)
+	return nil
+}
+
 // trusts reports whether a certificate is the one the user trusts for the
 // server.
 func trusts(server *url.URL, fingerprint, host string, certificate []byte) bool {
@@ -140,7 +167,7 @@ func web(address string) bool {
 func main() {
 	mygo.App.WhenReady(func() {
 		open := windows{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, CloseWindows: open.close})
+		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {

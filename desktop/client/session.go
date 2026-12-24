@@ -66,20 +66,23 @@ func (c *Client) Setup(ctx context.Context, token, name, email, password string)
 	return err
 }
 
-// form sends a form with the token that proves it comes from here.
-func (c *Client) form(ctx context.Context, path string, fields url.Values) error {
+// form sends a form with the token that proves it comes from here. It returns
+// where a browser would go next.
+func (c *Client) form(ctx context.Context, path string, fields url.Values) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	form, err := Get[struct {
 		Token string `json:"csrfToken"`
 	}](ctx, c, "/api/auth/csrf")
 	if err != nil {
-		return err
+		return "", err
 	}
 	fields.Set("csrfToken", form.Token)
 	fields.Set("json", "true")
-	_, err = answer[struct{}](ctx, c, request{method: http.MethodPost, path: path, body: strings.NewReader(fields.Encode()), kind: formKind, accept: "application/json"})
-	return err
+	a, err := answer[struct {
+		URL string `json:"url"`
+	}](ctx, c, request{method: http.MethodPost, path: path, body: strings.NewReader(fields.Encode()), kind: formKind, accept: "application/json"})
+	return a.URL, err
 }
 
 // SignIn signs in with an email address and a password. It returns ErrCode when
@@ -89,7 +92,7 @@ func (c *Client) SignIn(ctx context.Context, email, password, code string) (*Use
 	if code != "" {
 		fields.Set("totpCode", code)
 	}
-	err := c.form(ctx, "/api/auth/callback/credentials", fields)
+	_, err := c.form(ctx, "/api/auth/callback/credentials", fields)
 	var no *Error
 	if errors.As(err, &no) && no.Message == "TOTP_REQUIRED" {
 		return nil, ErrCode
@@ -97,11 +100,94 @@ func (c *Client) SignIn(ctx context.Context, email, password, code string) (*Use
 	if err != nil {
 		return nil, err
 	}
+	return c.entered(ctx)
+}
+
+// entered returns who has just signed in.
+func (c *Client) entered(ctx context.Context) (*User, error) {
 	u, err := c.User(ctx)
 	if err == nil && u == nil {
 		err = errors.New("the server signed you in but keeps no session")
 	}
 	return u, err
+}
+
+// Journey is a sign-in at an identity provider. The user goes to Address in a
+// web page and comes back to Back.
+type Journey struct{ Address, Back string }
+
+// Arrived reports whether an address is the way back.
+func (j Journey) Arrived(address string) bool {
+	at, err := url.Parse(address)
+	if err != nil {
+		return false
+	}
+	back, err := url.Parse(j.Back)
+	return err == nil && at.Scheme == back.Scheme && strings.EqualFold(at.Host, back.Host) && at.Path == back.Path
+}
+
+// StartSSO begins a sign-in at an identity provider. The client keeps what
+// proves later that the answer belongs to this sign-in.
+func (c *Client) StartSSO(ctx context.Context, provider string) (Journey, error) {
+	next, err := c.form(ctx, "/api/auth/signin/"+url.PathEscape(provider), url.Values{"callbackUrl": {"/"}})
+	if err != nil {
+		return Journey{}, denied(err)
+	}
+	u, err := url.Parse(next)
+	if err != nil || u.Scheme != "https" && u.Scheme != "http" {
+		return Journey{}, errors.New("the server named no identity provider")
+	}
+	j := Journey{Address: next, Back: u.Query().Get("redirect_uri")}
+	if j.Back == "" {
+		return Journey{}, denied(&Error{Message: u.Query().Get("error")})
+	}
+	return j, nil
+}
+
+// FinishSSO signs in with the address the identity provider sent the user back
+// to.
+func (c *Client) FinishSSO(ctx context.Context, j Journey, address string) (*User, error) {
+	at, err := url.Parse(address)
+	if err != nil || !j.Arrived(address) {
+		return nil, errors.New("the identity provider sent you somewhere else")
+	}
+	ctx, cancel := context.WithTimeout(ctx, deadline)
+	defer cancel()
+	// The server may be known here by another name than to the provider.
+	path := at.EscapedPath()
+	if at.RawQuery != "" {
+		path += "?" + at.RawQuery
+	}
+	res, err := c.do(ctx, request{method: http.MethodGet, path: path, accept: "text/html"})
+	var moved *Error
+	switch {
+	case err == nil:
+		_ = res.Body.Close()
+	case !errors.As(err, &moved) || moved.Status < 300 || moved.Status >= 400:
+		return nil, err
+	default:
+		if to, err := url.Parse(moved.Location); err == nil && to.Query().Get("error") != "" {
+			return nil, denied(&Error{Message: to.Query().Get("error")})
+		}
+	}
+	return c.entered(ctx)
+}
+
+// denied puts the codes of a failed single sign-on into words.
+func denied(err error) error {
+	var e *Error
+	if !errors.As(err, &e) {
+		return err
+	}
+	switch e.Message {
+	case "AccessDenied":
+		return errors.New("your account may not use this server: ask your administrator")
+	case "OAuthSignin":
+		return errors.New("the server cannot reach the identity provider: the reason is in its log")
+	case "Callback", "OAuthCallback":
+		return errors.New("the identity provider did not sign you in: the reason is in the log of the server")
+	}
+	return err
 }
 
 // User returns who is signed in, or nil.
@@ -114,7 +200,8 @@ func (c *Client) User(ctx context.Context) (*User, error) {
 
 // SignOut ends the session.
 func (c *Client) SignOut(ctx context.Context) error {
-	return c.form(ctx, "/api/auth/signout", url.Values{})
+	_, err := c.form(ctx, "/api/auth/signout", url.Values{})
+	return err
 }
 
 // Cookie is a cookie of the sign-in.

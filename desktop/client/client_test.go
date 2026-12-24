@@ -5,10 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 const password = "correct-horse-9"
@@ -76,6 +78,52 @@ func TestSignIn(t *testing.T) {
 		if _, err := Get[any](ctx, c, "/api/v1/inventory"); !SignedOut(err) {
 			t.Errorf("after the sign-out: %v", err)
 		}
+	}
+}
+
+func TestSSO(t *testing.T) {
+	c, _, _ := signedIn(t)
+	ctx, idp := t.Context(), harness.NewIdP(t)
+	if _, err := Send[any](ctx, c, http.MethodPut, "/api/v1/auth/oidc", map[string]any{"enabled": true, "provider_name": "Lab SSO", "issuer_url": idp.URL,
+		"client_id": harness.IdPClient, "client_secret": harness.IdPSecret, "auto_provision": true, "default_role": "viewer"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SignOut(ctx); err != nil {
+		t.Fatal(err)
+	}
+	o, err := c.Options(ctx)
+	if err != nil || !o.SSO || o.SSOName != "Lab SSO" {
+		t.Fatalf("options %+v %v", o, err)
+	}
+	j, err := c.StartSSO(ctx, o.SSOID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back := func(j Journey, code, state string) string {
+		return j.Back + "?" + url.Values{"code": {code}, "state": {state}}.Encode()
+	}
+	for _, address := range []string{j.Address, idp.URL + "/api/auth/callback/oidc?code=1", strings.Replace(j.Back, "/callback/", "/error/", 1), ""} {
+		if j.Arrived(address) {
+			t.Errorf("%q is taken for the way back", address)
+		}
+		if _, err := c.FinishSSO(ctx, j, address); err == nil {
+			t.Errorf("signed in with %q", address)
+		}
+	}
+	code, state := idp.Authorize(t, j.Address, harness.Login{Claims: map[string]any{"sub": "eve", "email": "eve@example.test", "email_verified": true, "name": "Eve"}})
+	if u, err := c.FinishSSO(ctx, j, back(j, code, "another state")); err == nil {
+		t.Errorf("signed in with the state of someone else: %+v", u)
+	}
+	if j, err = c.StartSSO(ctx, o.SSOID); err != nil {
+		t.Fatal(err)
+	}
+	code, state = idp.Authorize(t, j.Address, harness.Login{Claims: map[string]any{"sub": "eve", "email": "eve@example.test", "email_verified": true, "name": "Eve"}})
+	if u, err := c.FinishSSO(ctx, j, back(j, code, state)); err != nil || u.Email != "eve@example.test" || u.Provider != "oidc" {
+		t.Errorf("signed in as %+v %v", u, err)
+	}
+	idp.Break("/.well-known/openid-configuration")
+	if _, err := c.StartSSO(ctx, "none"); err == nil {
+		t.Error("a provider that is not there was started")
 	}
 }
 
