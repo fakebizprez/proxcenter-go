@@ -367,68 +367,12 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 	if vni != nil && in.kind == "vlan" {
 		return nil, problem("vni applies to VXLAN networks only; use vlanTag for a VLAN network.")
 	}
-	var exists bool
-	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = $1 AND $2 IN (display_name, pve_name))`, v.id, in.name).Scan(&exists); err != nil {
-		return nil, err
-	}
-	if exists {
-		return nil, problemf(`VNet "%s" already exists in this vDC`, in.name)
-	}
-	if current, limit, err := w.quota(v.id); err != nil {
-		return nil, err
-	} else if limit != nil && current >= *limit {
-		return nil, problemf("Quota exceeded: max_vnets=%d, current=%d", *limit, current)
-	}
-	name, err := freeName(v.id+":"+in.name, func(name string) (used bool, err error) {
-		return used, w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE n.pve_name = $1 AND v.connection_id = $2)`, name, v.connection).Scan(&used)
-	})
-	if err != nil {
-		return nil, err
-	}
-	pve, err := w.cluster(v.connection)
-	if err != nil {
-		return nil, err
-	}
-
 	var (
-		tag    int
-		zone   string
-		bridge *string
+		id, name string
+		pve      cluster
 	)
-	if in.kind == "vlan" {
-		bridge = &in.bridge
-		if tag, err = pve.pickVLAN(v, in.bridge, in.vlan); err != nil {
-			return nil, err
-		}
-		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
-			return nil, err
-		}
-	} else {
-		if v.zone == nil || *v.zone == "" {
-			return nil, problem("vDC has no SDN zone - VXLAN networks are unavailable on this vDC")
-		}
-		zone = *v.zone
-		if tag, err = pve.pickVNI(v, vni); err != nil {
-			return nil, err
-		}
-	}
-	if err := pve.createVNet(name, zone, tag, in.name); err != nil {
+	if err := w.alone(func() (err error) { id, name, pve, err = w.create(v, in, vni); return err }); err != nil {
 		return nil, err
-	}
-	id := ids.UUID()
-	err = w.tx(func(tx pgx.Tx) error {
-		_, err := tx.Exec(w.ctx, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, description, vxlan_tag, type, bridge, zone_name, firewall, created_by, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())`, id, v.id, name, in.name, in.description, tag, in.kind, bridge, zone, in.firewall, in.createdBy)
-		if err != nil || in.subnet == nil {
-			return err
-		}
-		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
-			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
-		return err
-	})
-	if err != nil {
-		pve.undo(name, false)
-		return nil, fmt.Errorf("persist a network: %w", err)
 	}
 	pve.applyOrLog(name)
 	if in.firewall {
@@ -441,6 +385,75 @@ func (w networks) add(at place, in wishes) (*vnet, error) {
 		}
 	}
 	return w.find(v.id, id)
+}
+
+// create makes a network in Proxmox and in the database, when the vDC may have
+// one more.
+func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cluster, err error) {
+	var exists bool
+	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = $1 AND $2 IN (display_name, pve_name))`, v.id, in.name).Scan(&exists); err != nil {
+		return "", "", pve, err
+	}
+	if exists {
+		return "", "", pve, problemf(`VNet "%s" already exists in this vDC`, in.name)
+	}
+	if current, limit, err := w.quota(v.id); err != nil {
+		return "", "", pve, err
+	} else if limit != nil && current >= *limit {
+		return "", "", pve, problemf("Quota exceeded: max_vnets=%d, current=%d", *limit, current)
+	}
+	name, err = freeName(v.id+":"+in.name, func(name string) (used bool, err error) {
+		return used, w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE n.pve_name = $1 AND v.connection_id = $2)`, name, v.connection).Scan(&used)
+	})
+	if err != nil {
+		return "", "", pve, err
+	}
+	pve, err = w.cluster(v.connection)
+	if err != nil {
+		return "", "", pve, err
+	}
+
+	var (
+		tag    int
+		zone   string
+		bridge *string
+	)
+	if in.kind == "vlan" {
+		bridge = &in.bridge
+		if tag, err = pve.pickVLAN(v, in.bridge, in.vlan); err != nil {
+			return "", "", pve, err
+		}
+		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
+			return "", "", pve, err
+		}
+	} else {
+		if v.zone == nil || *v.zone == "" {
+			return "", "", pve, problem("vDC has no SDN zone - VXLAN networks are unavailable on this vDC")
+		}
+		zone = *v.zone
+		if tag, err = pve.pickVNI(v, vni); err != nil {
+			return "", "", pve, err
+		}
+	}
+	if err := pve.createVNet(name, zone, tag, in.name); err != nil {
+		return "", "", pve, err
+	}
+	id = ids.UUID()
+	err = w.tx(func(tx pgx.Tx) error {
+		_, err := tx.Exec(w.ctx, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, description, vxlan_tag, type, bridge, zone_name, firewall, created_by, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())`, id, v.id, name, in.name, in.description, tag, in.kind, bridge, zone, in.firewall, in.createdBy)
+		if err != nil || in.subnet == nil {
+			return err
+		}
+		_, err = tx.Exec(w.ctx, `INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway, dns_servers, ipam_enabled, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())`,
+			ids.UUID(), id, in.subnet.cidr, in.subnet.gateway, in.subnet.nameServers, !in.external)
+		return err
+	})
+	if err != nil {
+		pve.undo(name, false)
+		return "", "", pve, fmt.Errorf("persist a network: %w", err)
+	}
+	return id, name, pve, nil
 }
 
 // changeable finds a network its tenant manages itself.
@@ -605,11 +618,11 @@ func (w networks) remove(at place, ref string) error {
 		return err
 	}
 	count, err := pve.attached(n.PVEName)
-	if err != nil {
-		return err
-	}
 	if count > 0 {
 		return &inUse{count: count}
+	}
+	if err != nil {
+		return err
 	}
 	if err := pve.deleteVNet(n.PVEName); err != nil {
 		return err

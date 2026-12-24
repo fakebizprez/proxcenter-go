@@ -176,8 +176,27 @@ func mtuText(mtu *int) string {
 
 // addMember makes a vDC carry a network that spans several.
 func (w networks) addMember(network, vdcID string) (membership, error) {
-	refuse := func(format string, args ...any) (membership, error) {
-		return membership{}, problemf("Tenant network: "+format, args...)
+	var (
+		m   membership
+		pve cluster
+	)
+	if err := w.alone(func() (err error) { m, pve, err = w.createMember(network, vdcID); return err }); err != nil {
+		return membership{}, err
+	}
+	pve.applyOrLog(m.PVEName)
+	if err := pve.firewall(m.PVEName, true); err != nil {
+		w.Log.Warn("cannot turn on the firewall of a network", "vnet", m.PVEName, "error", err)
+	}
+	zones, err := w.syncZones(network)
+	m.Zones = zones
+	return m, err
+}
+
+// createMember makes the network on the cluster of a vDC and in the database,
+// when the vDC may carry it.
+func (w networks) createMember(network, vdcID string) (m membership, pve cluster, err error) {
+	refuse := func(format string, args ...any) (membership, cluster, error) {
+		return m, pve, problemf("Tenant network: "+format, args...)
 	}
 	var (
 		tenant, name, pveName string
@@ -188,7 +207,7 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 		hasSubnet, isMember   bool
 		onCluster             bool
 	)
-	err := w.DB.QueryRow(w.ctx, `SELECT t.tenant_id, t.name, t.pve_name, t.description, t.vni, t.mtu, t.created_by, z.id, z.zone_name, EXISTS (SELECT FROM vdc_subnets WHERE tenant_network_id = t.id),
+	err = w.DB.QueryRow(w.ctx, `SELECT t.tenant_id, t.name, t.pve_name, t.description, t.vni, t.mtu, t.created_by, z.id, z.zone_name, EXISTS (SELECT FROM vdc_subnets WHERE tenant_network_id = t.id),
 		EXISTS (SELECT FROM tenant_network_members WHERE tenant_network_id = t.id AND vdc_id = $2),
 		EXISTS (SELECT FROM tenant_network_members m JOIN vdcs o ON o.id = m.vdc_id JOIN vdcs v ON v.connection_id = o.connection_id WHERE m.tenant_network_id = t.id AND v.id = $2)
 		FROM tenant_networks t LEFT JOIN sdn_evpn_zones z ON z.id = t.evpn_zone_id WHERE t.id = $1`, network, vdcID).
@@ -197,7 +216,7 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 		return refuse("not found: %s", network)
 	}
 	if err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if !hasSubnet && evpnID == nil {
 		return refuse(`"%s" has no subnet yet, define it before adding a vDC.`, name)
@@ -205,10 +224,10 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 
 	found, err := w.zoned(`vdcs v WHERE v.id = $1`, vdcID)
 	if err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if len(found) == 0 {
-		return membership{}, problem("vDC not found: " + vdcID)
+		return m, pve, problem("vDC not found: " + vdcID)
 	}
 	v := found[0]
 	var (
@@ -219,7 +238,7 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 	)
 	if err := w.DB.QueryRow(w.ctx, `SELECT tenant_id, enabled IS NOT FALSE, evpn_zone_id, EXISTS (SELECT FROM vdc_vnets WHERE vdc_id = v.id AND display_name = $2) FROM vdcs v WHERE id = $1`, vdcID, name).
 		Scan(&owner, &enabled, &attached, &clash); err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	zone := v.zone
 	switch {
@@ -245,7 +264,7 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 	}
 	current, limit, err := w.quota(vdcID)
 	if err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if limit != nil && current >= *limit {
 		return refuse(`quota exceeded on vDC "%s": max_vnets=%d, current=%d.`, v.name, *limit, current)
@@ -254,15 +273,15 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 		return refuse(`vDC "%s" already has a network named "%s".`, v.name, name)
 	}
 
-	pve, err := w.cluster(v.connection)
+	pve, err = w.cluster(v.connection)
 	if err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if pveName, err = pve.memberName(network, pveName, v.connection); err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if err := pve.createVNet(pveName, *zone, vni, name); err != nil {
-		return membership{}, err
+		return m, pve, err
 	}
 	if description == nil && evpnID == nil {
 		text := `Tenant network "` + name + `"`
@@ -286,12 +305,7 @@ func (w networks) addMember(network, vdcID string) (membership, error) {
 		w.Log.Error("cannot write down the member of a tenant network", "network", network, "vdc", vdcID, "error", err)
 		return refuse(`failed to persist the membership of vDC "%s"`, v.name)
 	}
-	pve.applyOrLog(pveName)
-	if err := pve.firewall(pveName, true); err != nil {
-		w.Log.Warn("cannot turn on the firewall of a network", "vnet", pveName, "error", err)
-	}
-	zones, err := w.syncZones(network)
-	return membership{vdcID, vnetID, pveName, zones}, err
+	return membership{VDC: vdcID, VNet: vnetID, PVEName: pveName}, pve, nil
 }
 
 // memberName returns the name a network gets on one cluster. It is the same
@@ -318,8 +332,9 @@ func (p cluster) memberName(network, name, connection string) (string, error) {
 }
 
 // removeMember takes a network that spans several vDCs away from one. It
-// refuses while a guest there has a card on it.
-func (w networks) removeMember(network, vdcID string) ([]zoneSync, error) {
+// refuses while a guest there has a card on it, or may have one. An undo takes
+// back a network made a moment ago, so there a doubt does not count.
+func (w networks) removeMember(network, vdcID string, undo bool) ([]zoneSync, error) {
 	var vnetID, pveName, vdcName, connection, name string
 	err := w.DB.QueryRow(w.ctx, `SELECT n.id, n.pve_name, v.name, v.connection_id, t.name FROM tenant_network_members m JOIN vdc_vnets n ON n.id = m.vnet_id
 		JOIN vdcs v ON v.id = m.vdc_id JOIN tenant_networks t ON t.id = m.tenant_network_id WHERE t.id = $1 AND v.id = $2`, network, vdcID).
@@ -335,11 +350,11 @@ func (w networks) removeMember(network, vdcID string) ([]zoneSync, error) {
 		return nil, err
 	}
 	count, err := pve.attached(pveName)
-	if err != nil {
-		return nil, err
-	}
 	if count > 0 {
 		return nil, &inUse{problemf(`Tenant network: %d guest NIC(s) still use "%s" on vDC "%s". Detach them first.`, count, name, vdcName).(problem), count}
+	}
+	if err != nil && !(undo && errors.Is(err, errMaybeInUse)) {
+		return nil, err
 	}
 	if err := pve.deleteVNet(pveName); err != nil {
 		return nil, err

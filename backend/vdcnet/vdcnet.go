@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -159,6 +160,33 @@ type networks struct {
 
 func reads(c *api.Call) networks   { return networks{c.Kit, c.Context()} }
 func changes(c *api.Call) networks { return networks{c.Kit, context.WithoutCancel(c.Context())} }
+
+// Go refuses what it cannot check, where Node takes silence for free or unused.
+var (
+	errNoNumber   = api.Refuse(http.StatusServiceUnavailable, "Cannot choose a number for the network, because a cluster does not say which ones it uses. Try again later.")
+	errMaybeInUse = api.Refuse(http.StatusServiceUnavailable, "Cannot tell whether the network is in use, because the configuration of a guest cannot be read. Try again later.")
+	errNoAddress  = api.Refuse(http.StatusServiceUnavailable, "Cannot suggest an address, because the configuration of a guest cannot be read. Try again later.")
+)
+
+var making sync.Mutex
+
+// alone runs f while nobody else, on this server or another, adds a network. So
+// two requests cannot both take the last place of a quota or the same number.
+// Calls must not nest. The mutex comes first, so that those who wait hold no
+// connection to the database.
+func (w networks) alone(f func() error) error {
+	making.Lock()
+	defer making.Unlock()
+	tx, err := w.DB.Begin(w.ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(w.ctx) }() // frees the lock, there is nothing to commit
+	if _, err := tx.Exec(w.ctx, `SELECT pg_advisory_xact_lock(hashtext('proxcenter:vdc-networks'))`); err != nil {
+		return fmt.Errorf("wait to add a network: %w", err)
+	}
+	return f()
+}
 
 func (w networks) tx(f func(pgx.Tx) error) error { return pgx.BeginFunc(w.ctx, w.DB, f) }
 

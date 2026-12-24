@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
@@ -34,17 +35,19 @@ func parseVNI(v any) (*int, error) {
 	return &n, nil
 }
 
-// overlay is what one cluster uses, as far as it can be read.
+// overlay is what one cluster uses.
 type overlay struct {
 	name  string
 	vnets []liveVNet
 	vrfs  []int // of its EVPN zones
 }
 
-// overlay reads the VNIs of a cluster. A cluster that does not say which zones
-// it has may use the tag of any network as a VNI.
+// overlay reads the VNIs of a cluster.
 func (p cluster) overlay() (overlay, error) {
 	zones, err := p.zones()
+	if err != nil {
+		return overlay{}, err
+	}
 	uses := map[string]bool{}
 	out := overlay{}
 	for _, z := range zones {
@@ -54,20 +57,20 @@ func (p cluster) overlay() (overlay, error) {
 			out.vrfs = append(out.vrfs, n)
 		}
 	}
-	vnets, vnetErr := p.vnets()
-	if vnetErr != nil {
-		return overlay{}, vnetErr
+	vnets, err := p.vnets()
+	if err != nil {
+		return overlay{}, err
 	}
 	for _, v := range vnets {
-		if v.tag >= 0 && (err != nil || uses[v.zone]) {
+		if v.tag >= 0 && uses[v.zone] {
 			out.vnets = append(out.vnets, v)
 		}
 	}
 	return out, nil
 }
 
-// overlays reads every cluster but one at the same time. One that does not
-// answer counts as empty.
+// overlays reads every cluster but one at the same time. It fails when one of
+// them does not answer.
 func (w networks) overlays(except string, read func(cluster) (overlay, error)) ([]overlay, error) {
 	rows, err := w.DB.Query(w.ctx, `SELECT id, name FROM "Connection" WHERE type = 'pve' AND id <> $1`, except)
 	if err != nil {
@@ -78,7 +81,7 @@ func (w networks) overlays(except string, read func(cluster) (overlay, error)) (
 	if err != nil {
 		return nil, err
 	}
-	out := make([]overlay, len(servers))
+	out, failed := make([]overlay, len(servers)), make([]bool, len(servers))
 	var work sync.WaitGroup
 	for i, s := range servers {
 		work.Go(func() {
@@ -88,11 +91,15 @@ func (w networks) overlays(except string, read func(cluster) (overlay, error)) (
 			}
 			if err != nil {
 				w.Log.Warn("cannot read which VNIs a cluster uses", "connection", s.ID, "error", err)
+				failed[i] = true
 			}
 			out[i].name = s.Name
 		})
 	}
 	work.Wait()
+	if slices.Contains(failed, true) {
+		return nil, errNoNumber
+	}
 	return out, nil
 }
 
@@ -163,6 +170,7 @@ func (w networks) taken(p *cluster, connection string) (map[int]holder, error) {
 		own, err := p.overlay()
 		if err != nil {
 			w.Log.Warn("cannot read which VNIs a cluster uses", "connection", connection, "error", err)
+			return nil, errNoNumber
 		}
 		live = append(live, own)
 	}
@@ -249,6 +257,7 @@ func (p cluster) pickVNI(v target, wanted *int) (int, error) {
 	live, err := p.vnets()
 	if err != nil {
 		p.Log.Warn("cannot list the networks of a cluster", "connection", v.connection, "error", err)
+		return 0, errNoNumber
 	}
 	for _, n := range live {
 		vni = max(vni, n.tag+1)
@@ -288,6 +297,7 @@ func (p cluster) pickVLAN(v target, bridge string, wanted *int) (int, error) {
 	}
 	if err := p.liveVLANs(bridge, taken); err != nil {
 		p.Log.Warn("cannot read which VLAN tags a cluster uses", "connection", v.connection, "error", err)
+		return 0, errNoNumber
 	}
 	if wanted != nil {
 		if !inside(*wanted, pools) {
