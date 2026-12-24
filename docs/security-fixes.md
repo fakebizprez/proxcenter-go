@@ -43,9 +43,9 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Favorites use a shared "anonymous" user when there is no session. | `app/api/v1/favorites/route.ts:17` | Refuse without a live session. Done in `backend/session`. | Yes |
 | Compliance profiles trust the connection and author sent in the body. | `app/api/v1/compliance/profiles/route.ts:41`, `app/api/v1/compliance/profiles/[profileId]/activate/route.ts:30` | Rule 3, and take the author from the session. Done in `backend/compliance`. | No |
 | Anyone with `connection.view` can read the cluster join information. | `app/api/v1/connections/[id]/cluster/config/route.ts:26` | Need `connection.manage` for the join details. Done in `backend/cluster`. | No |
-| Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. | No |
+| Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. Done in `backend/k8svelero`. | No |
 | Reading a finished task can unlock a VM over SSH. | `app/api/v1/tasks/[connectionId]/[node]/[upid]/route.ts:850` | Rule 5. Done in `backend/tasks`: it never unlocks. | Yes |
-| Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. | No |
+| Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. Done for infrastructure in `backend/k8sbricks`. The workers route is still in Node. | No |
 | Moves between virtual datacenters, energy use and datacenter lists accept a grant on any single object and are not filtered. | `app/api/v1/vdc/moves/route.ts:16`, `app/api/v1/vdcs/[id]/green/route.ts:33`, `app/api/v1/vdcs/[id]/datacenters/route.ts:59` | Rule 1, and filter by scope. Done in `backend/vdc` and `backend/datacenter`. | No |
 | The virtual datacenter filter shows everything when a grant has a scope type it does not know. | `lib/rbac/vdcVisibility.ts:17` | Ignore the unknown grant. | No |
 | Capturing a Backup Server fingerprint checks for a super admin but not for the provider tenant. | `app/api/v1/admin/pbs-connections/[id]/fingerprint/route.ts:14` | Add the provider tenant check. Done in `backend/providerconns`. | No |
@@ -62,7 +62,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | High availability writes do not validate the service id, and treat any failed read as "does not exist". | `app/api/v1/connections/[id]/ha/[sid]/route.ts:79` | Validate the id, and create only after a real "not found". Done in `backend/ha`. | No |
 | Deleting a connection skips the check for linked features when the orchestrator does not answer. | `lib/connections/connectionUsage.ts:29` | Rule 2. Done in `backend/connections` for links in the database. Links only the orchestrator knows wait for Phase 3. | No |
 | For Hyper-V, the setting that skips certificate checks turns encryption off completely. | `app/api/v1/hyperv/[id]/status/route.ts:41` | Keep TLS on, and skip only the certificate check. Done in `backend/hypervisors`. | No |
-| Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. Done in `backend/k8spods`, `backend/k8sobjects` and `backend/k8sclusters`. | No |
+| Some Kubernetes routes validate the request before checking the permission. | `app/api/v1/k8s/clusters/[id]/shells/route.ts` | Check the permission first. Done in every Kubernetes route Go answers. | No |
 
 ## Found while porting
 
@@ -156,6 +156,11 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Whoever had the id of a pod terminal could connect to it. | Closed in `backend/k8spods`: only the web session that asked for it can, and its rights are checked again. |
 | The list of a registry could send its credentials to another server. | Closed in `backend/k8sregistry`. |
 | A line break in the secret of a backup target got into the credentials file of Velero. | Closed in `backend/k8stargets`. |
+| The backups of cluster nodes showed a tenant with a virtual datacenter the newest backup on the whole Backup Server. | Closed in `backend/k8snodes`: only the namespaces of the tenant count. |
+| The Kubernetes topology told a tenant which guests others have on a shared cluster, through a node with a made-up name. | Closed in `backend/k8stopology`: only the tenant's own guests are compared. |
+| The right to see, restore or delete backups on any one object opened those of a whole Kubernetes cluster. | Closed in `backend/k8svelero` and `backend/k8setcd`: it must hold for the cluster. |
+| The list of custom resources did not check the namespace in its address. | Closed in `backend/k8sviews`. |
+| The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
 
 ## Phase 3
 

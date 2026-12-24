@@ -1,17 +1,17 @@
 export const runtime = 'nodejs'
 
 import { NextResponse } from 'next/server'
-import { PERMISSIONS, checkPermission } from '@/lib/rbac'
-import { requireK8sClusterPermission, requireK8sTenantPermission } from '@/lib/k8s/requireK8sPermission'
+import { PERMISSIONS } from '@/lib/rbac'
+import { requireK8sTenantPermission } from '@/lib/k8s/requireK8sPermission'
 import { getPrincipal } from '@/lib/auth/principal'
 import { getTargetWithSecret } from '@/lib/backups/targets'
 import { getHelmOperation, startHelmInstall } from '@/lib/k8s/helm/actions'
-import { deleteVeleroSettings, getVeleroSettings, saveVeleroSettings, type VeleroSettingsView } from '@/lib/k8s/velero/settings'
-import { detectVelero, listBackups, listNamespaceNames, listRestores, listSchedules, writeVeleroSecret, type VeleroDetection } from '@/lib/k8s/velero/ops'
+import { getVeleroSettings, saveVeleroSettings, type VeleroSettingsView } from '@/lib/k8s/velero/settings'
+import { detectVelero, writeVeleroSecret, type VeleroDetection } from '@/lib/k8s/velero/ops'
 import { VELERO_BRICK, veleroCredentialsFile, veleroPrefix, veleroValues } from '@/lib/k8s/velero/values'
 import { audit } from '@/lib/audit'
 import { withAudit } from '@/lib/audit/withAudit'
-import { NO_STORE, veleroAccess } from './shared'
+import { veleroAccess } from './shared'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -32,46 +32,6 @@ async function follow(tenantId: string, clusterId: string, s: VeleroSettingsView
   await saveVeleroSettings(tenantId, clusterId, next, null)
   return { ...s, status: next.status, error: next.error }
 }
-
-/**
- * Velero in a cluster: whether it runs and whose, the storage ProxCenter
- * installed it on and the install under way, then (ProxCenter's only) the
- * backups, schedules, restores and the namespaces a backup can take. For
- * whoever sees the whole cluster and the backups; any cluster, imported too.
- */
-async function handleGet(_req: Request, ctx: Ctx) {
-  const { id } = await ctx.params
-  const r = await veleroAccess(id, PERMISSIONS.K8S_VIEW, [PERMISSIONS.BACKUP_VIEW])
-  if (r.denied) return r.denied
-  const { tenantId, input } = r.access!
-  const [canManage, canChooseStorage, canRestore, canDelete] = await Promise.all([
-    requireK8sClusterPermission(PERMISSIONS.K8S_MANAGE, id).then(d => d === null),
-    requireK8sTenantPermission(PERMISSIONS.K8S_MANAGE).then(d => d === null),
-    checkPermission(PERMISSIONS.BACKUP_RESTORE).then(d => d === null),
-    checkPermission(PERMISSIONS.BACKUP_DELETE).then(d => d === null),
-  ])
-  const detected = await detectVelero(input)
-  if (!detected.ok) return NextResponse.json({ error: 'cluster_unreachable' }, { status: 502, headers: NO_STORE })
-  const d = detected.value!
-  let settings = await follow(tenantId, id, await getVeleroSettings(id), d)
-  // Velero uninstalled outside ProxCenter (the Helm page): its storage is free again.
-  if (settings && d.present === 'absent' && settings.status !== 'installing') {
-    await deleteVeleroSettings(id)
-    settings = null
-  }
-  const ours = d.present === 'proxcenter'
-  const [backups, schedules, restores, namespaces] = ours
-    ? await Promise.all([listBackups(input), listSchedules(input), listRestores(input), listNamespaceNames(input)])
-    : [null, null, null, null]
-  return NextResponse.json({
-    ...d, settings,
-    backups: backups?.ok ? backups.value : null, schedules: schedules?.ok ? schedules.value : null,
-    restores: restores?.ok ? restores.value : null, namespaces: namespaces?.ok ? namespaces.value : null,
-    canManage, canChooseStorage: canManage && canChooseStorage, canRestore: canManage && canRestore, canDelete: canManage && canDelete,
-  }, { headers: NO_STORE })
-}
-
-export const GET = handleGet
 
 /**
  * Installs Velero on a storage of the organization ({ targetId }), or moves

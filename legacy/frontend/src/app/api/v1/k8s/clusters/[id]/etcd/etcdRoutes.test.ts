@@ -37,7 +37,7 @@ vi.mock('@/lib/audit/withAudit', () => ({ withAudit: (_s: unknown, h: unknown) =
 vi.mock('@/lib/k8s/etcd/s3Snapshots', () => ({ listEtcdS3Snapshots: (...a: unknown[]) => m.s3list(...a), s3TargetGuard: (...a: unknown[]) => m.s3guard(...a) }))
 vi.mock('@/lib/k8s/provisionAccess', () => ({ requireProvisionTarget: (...a: unknown[]) => m.provision(...a) }))
 
-import { GET, PUT } from './route'
+import { PUT } from './route'
 import { DELETE as DELETE_SNAPSHOT, POST as SNAPSHOT } from './snapshot/route'
 import { POST as RESTORE } from './restore/route'
 import { POST as REBUILD } from './rebuild/route'
@@ -80,30 +80,6 @@ beforeEach(() => {
   m.rebuild.mockResolvedValue({ ok: true, value: { runId: 'run-1', status: 'scaling' } })
   m.s3list.mockResolvedValue({ ok: true, truncated: false, snapshots: s3Snaps })
   m.provision.mockResolvedValue(null)
-})
-
-describe('GET etcd', () => {
-  it('says why ProxCenter does not drive the etcd of an imported cluster or another distribution', async () => {
-    m.cluster.mockResolvedValue(row({ source: 'imported', provisioningRunId: null }))
-    expect(await readJson(await callRoute(GET, { params }))).toMatchObject({ supported: false, reason: 'imported' })
-    m.cluster.mockResolvedValue(row({ distro: 'kubeadm' }))
-    expect(await readJson(await callRoute(GET, { params }))).toMatchObject({ supported: false, reason: 'distro' })
-    expect(m.list).not.toHaveBeenCalled()
-  })
-
-  it('lists the snapshots, and the etcd operation under way', async () => {
-    m.run.mockResolvedValue({ ok: true, value: { run: { status: 'scaling', phase: 'etcd-restore', progress: 35 } } })
-    const body = await readJson(await callRoute(GET, { params }))
-    expect(body).toMatchObject({ supported: true, firstServer: null, snapshots: snaps, operation: { phase: 'etcd-restore', running: true, progress: 35, error: null }, busy: true, canManage: true, canRestore: true })
-    expect(m.clusterPerm).toHaveBeenCalledWith('k8s.view', 'c1')
-    expect(m.perm).toHaveBeenCalledWith('backup.view')
-  })
-
-  it('needs the whole cluster and the backups right', async () => {
-    m.perm.mockResolvedValue(new Response(null, { status: 403 }))
-    expect((await callRoute(GET, { params })).status).toBe(403)
-    expect(m.cluster).not.toHaveBeenCalled()
-  })
 })
 
 describe('PUT etcd settings', () => {
@@ -272,49 +248,6 @@ describe('DELETE snapshot', () => {
     expect((await del('s3-1')).status).toBe(403)
     expect(m.perm).toHaveBeenCalledWith('backup.delete')
     expect(m.remove).not.toHaveBeenCalled()
-  })
-})
-
-describe('GET etcd: a cluster that does not answer', () => {
-  it('lists its S3 copies from the bucket and offers a rebuild onto its VMs', async () => {
-    m.list.mockResolvedValue({ ok: false, errorCode: 'unreachable' })
-    m.settings.mockResolvedValue(settingsView)
-    m.run.mockResolvedValue({ ok: true, value: { run: { status: 'completed', phase: 'etcd-snapshot', progress: 100, layout } } })
-    const body = await readJson(await callRoute(GET, { params }))
-    expect(body).toMatchObject({
-      name: 'helm-recette', snapshots: null, snapshotsError: 'unreachable', s3Snapshots: s3Snaps, s3Error: null,
-      rebuild: { allowed: true, nodes: [{ name: 'srv-1', vmid: 101, role: 'server' }, { name: 'srv-2', vmid: 102, role: 'server' }, { name: 'agt-1', vmid: 201, role: 'agent' }] },
-    })
-    expect(m.s3list).toHaveBeenCalledWith('t1', { id: 'c1', name: 'helm-recette' }, 'b1', ['srv-1', 'srv-2', 'agt-1'])
-    // Both rights on the connection: the VMs are destroyed and created again.
-    expect(m.provision.mock.calls).toEqual([['t1', 'pve-1', 'create'], ['t1', 'pve-1', 'delete']])
-  })
-
-  it('reads S3 only when the cluster does not answer, and says why the copies could not be read', async () => {
-    m.settings.mockResolvedValue(settingsView)
-    m.run.mockResolvedValue({ ok: true, value: { run: { status: 'completed', phase: '', progress: 100, layout } } })
-    expect(await readJson(await callRoute(GET, { params }))).toMatchObject({ s3Snapshots: null, s3Error: null })
-    expect(m.s3list).not.toHaveBeenCalled()
-    m.list.mockResolvedValue({ ok: false, errorCode: 'unreachable' })
-    m.s3list.mockResolvedValue({ ok: false, code: 'auth_failed' })
-    expect(await readJson(await callRoute(GET, { params }))).toMatchObject({ s3Snapshots: null, s3Error: 'auth_failed' })
-  })
-
-  const rebuildAllowed = async () => ((await readJson(await callRoute(GET, { params }))) as { rebuild: { allowed: boolean } }).rebuild.allowed
-
-  it('offers no rebuild without the tokens, the S3 target, the restore right or the connection rights', async () => {
-    m.settings.mockResolvedValue(settingsView)
-    m.run.mockResolvedValue({ ok: true, value: { run: { status: 'completed', phase: '', progress: 100, layout: { ...layout, changeable: false } } } })
-    expect((await rebuildAllowed())).toBe(false)
-    m.run.mockResolvedValue({ ok: true, value: { run: { status: 'completed', phase: '', progress: 100, layout } } })
-    m.provision.mockImplementation(async (_t: string, _c: string, action: string) => (action === 'delete' ? new Response(null, { status: 403 }) : null))
-    expect((await rebuildAllowed())).toBe(false)
-    m.provision.mockResolvedValue(null)
-    m.perm.mockImplementation(async (p: string) => (p === 'backup.restore' ? new Response(null, { status: 403 }) : null))
-    expect((await rebuildAllowed())).toBe(false)
-    m.perm.mockResolvedValue(null)
-    m.settings.mockResolvedValue({ ...settingsView, target: null })
-    expect((await rebuildAllowed())).toBe(false)
   })
 })
 
