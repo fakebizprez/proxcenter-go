@@ -169,6 +169,30 @@ func TestApp(t *testing.T) {
 	w.click("Details")
 	w.until("cores", true)
 	w.picture("config")
+	w.click("Change")
+	w.fill("Processors", "x")
+	w.until("must be a whole number", true)
+	w.picture("change")
+	w.Key(0, ui.KeyBackspace)
+	w.Type("2")
+	w.click("Save")
+	w.until("web is changed", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, "/qemu/100/config") && strings.Contains(c, `"cores":["42"]`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("Move")
+	w.until("Move “web”", true)
+	w.click("pve2")
+	w.picture("move")
+	w.click("Move it")
+	w.until("The move to pve2 has started", true)
+	if sent := changes(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, "/qemu/100/migrate") && strings.Contains(c, `"target":["pve2"]`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
 	w.click("Snapshots")
 	w.until("before the update", true)
 	w.click("Take a snapshot")
@@ -274,6 +298,21 @@ func TestApp(t *testing.T) {
 	w.click("Guests")
 	w.until("dns", true)
 
+	w.click("dns")
+	w.click("Details")
+	w.click("Delete")
+	w.fill("Type its name to go on", "dn")
+	w.click("Delete it") // too early
+	w.fill("Type its name to go on", "s")
+	w.picture("delete")
+	pve.Calls()
+	w.click("Delete it")
+	w.until("“dns” is being deleted", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool { return strings.Contains(c, "DELETE") && strings.Contains(c, "/lxc/200") }) {
+		t.Errorf("sent %q", sent)
+	}
+	w.until("Shut down", true)
+
 	w.fill("Search guests", "infra pve2")
 	w.until("web", false)
 	if !w.HasText("dns") {
@@ -316,7 +355,7 @@ func TestApp(t *testing.T) {
 
 	// The next run is signed in, and stays so until the session ends.
 	next := open(t, vault)
-	next.until("1 of 2", true)
+	next.until("1 of 1", true) // dns is deleted
 	w.click("Sign out")
 	w.until("Password", true)
 	if len(w.opened) > 0 {

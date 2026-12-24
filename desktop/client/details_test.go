@@ -58,13 +58,13 @@ func TestDetails(t *testing.T) {
 	}
 
 	pve.Calls()
-	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local")} {
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2"), c.Delete(ctx, Ref{id, "lxc", "pve2", 200})} {
 		if err != nil {
 			t.Error(err)
 		}
 	}
 	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump"} {
+	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump", "/qemu/100/config", "/qemu/100/migrate", "/nodes/pve2/lxc/200\""} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not asked for:\n%s", want, calls)
 		}

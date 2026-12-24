@@ -172,3 +172,24 @@ type TaskDetail struct {
 func (c *Client) Task(ctx context.Context, cluster, node, id string) (*TaskDetail, error) {
 	return Get[*TaskDetail](ctx, c, "/api/v1/tasks/"+url.PathEscape(cluster)+"/"+url.PathEscape(node)+"/"+url.PathEscape(id))
 }
+
+// Change changes settings of a guest, which have the names of Proxmox. The others
+// stay as they are.
+func (c *Client) Change(ctx context.Context, r Ref, settings map[string]any) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPut, r.path()+"/config", settings)
+	return err
+}
+
+// Move starts to move a guest to another node of its cluster. A virtual machine
+// that runs keeps running, and a container restarts there.
+func (c *Client) Move(ctx context.Context, r Ref, node string) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, r.path()+"/migrate", map[string]any{"target": node, "online": true})
+	return err
+}
+
+// Delete deletes a guest with its disks, and takes it out of backup jobs and high
+// availability. The guest must be stopped.
+func (c *Client) Delete(ctx context.Context, r Ref) error {
+	_, err := Send[struct{}](ctx, c, http.MethodDelete, r.path()+"?purge=1", nil)
+	return err
+}
