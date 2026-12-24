@@ -20,7 +20,6 @@ Folders in the new project:
 - `harness/`: the tests that compare Node with Go
 - `docs/`: this strategy, the route list and design decisions
 
-Keep ProxCenter's `LICENSE` and copyright notices in the new project.
 
 ## What your answers changed
 
