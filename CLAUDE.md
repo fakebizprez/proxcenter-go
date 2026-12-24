@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains only `strategy.md`: there is no Go module, no build and no tests yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions I need from you" section lists questions the owner had not answered when it was written.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/` and the route list in `docs/routes.md`: there is no Go module, no build and no new tests yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 Update this file with real build, lint and test commands when the first code lands.
 
 ## The plan in brief
 
-- **Stage 0:** freeze the reference, build a Proxmox lab, list every route, settle licensing, and build the comparison harness.
+- **Stage 0:** freeze the reference, list every route, settle licensing, and build the comparison harness.
 - **Phase 1:** a Go server replaces the Node backend one route group at a time.
 - **Phase 2:** a MyGo desktop app replaces the web interface and talks only to the Go server, through a generated client.
 - **Phase 3:** new designs for the features of the closed-source orchestrator.
+- **Final test:** everything runs against a real Proxmox VE 9 cluster after it is built. No cluster exists before then.
 
 Planned folders:
 
@@ -21,7 +22,7 @@ Planned folders:
 - `backend/`: the Go server, one program with a package per area
 - `desktop/`: the MyGo app
 - `harness/`: black-box tests that compare Node with Go
-- `docs/`: the strategy, route list and design decisions
+- `docs/`: the route list and design decisions
 
 Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `golang.org/x/crypto/ssh`, `client-go` and `govmomi`.
 
@@ -41,7 +42,7 @@ Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `gol
 
 ## The reference codebase
 
-Until `legacy/` exists, the source being ported is the sibling checkout `../proxcenter-ui`. **Treat it as read-only.** The application is in its `frontend/` folder, and the paths below are relative to that folder.
+The source being ported is `legacy/`, a copy of ProxCenter at commit `8e9b48f6`. The sibling checkout `../proxcenter-ui` is the original. **Treat that checkout as read-only.** The application is in `legacy/frontend/`, and the paths below are relative to that folder.
 
 ### How a request flows
 
@@ -62,7 +63,7 @@ Until `legacy/` exists, the source being ported is the sibling checkout `../prox
 
 ### Commands
 
-Run these in `frontend/` of the working copy (`legacy/` once it exists), not in the read-only checkout. Node 24.7 or later is required.
+Run these in `legacy/frontend/`, not in the read-only checkout. Node 24.7 or later is required.
 
 ```bash
 npm ci --legacy-peer-deps       # install
