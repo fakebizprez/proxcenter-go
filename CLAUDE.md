@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The comparison harness in `harness/` works. Go answers the routes listed under "Moved to Go" in `docs/routes.md` and passes the rest to Node. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md`, the Go server in `backend/` and the start of the desktop app in `desktop/`. The comparison harness in `harness/` works. Go answers the routes listed under "Moved to Go" in `docs/routes.md` and passes the rest to Node. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Go commands
 
@@ -60,7 +60,13 @@ Go packages so far:
 - `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
 - `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
 - `backend/migrations`: lists, checks, batches and the operator's decisions. Node still runs the migrations and starts the jobs of a batch. The package comment lists the states of a job and who changes them
+- `backend/edge`: the listeners, HTTPS, redirects and the load balancer. `backend/certs`: certificates and ACME, with `dns` for the providers
+- `backend/console`: consoles and shells. `backend/socket`: the WebSockets of pages, and the repeated check of the rights behind them
+- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`
 - `backend/pveform`: form values as Proxmox takes them
+- `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
+- `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
+- `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results

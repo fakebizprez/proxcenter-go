@@ -35,7 +35,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Deleting a Backup Server binding ignores the virtual datacenter in the URL. | `app/api/v1/admin/vdcs/[id]/pbs-bindings/[bindingId]/route.ts:18` | Check that the binding belongs to it. Done in `backend/vdcadmin`. | No |
 | Deleting a virtual datacenter continues when the check for remaining guests fails. | `lib/vdc/index.ts:994` | Rule 2. Done in `backend/vdcadmin`. | No |
 | Revoking one session leaves the user's kubectl access in place. | `lib/auth/sessions.ts:183` | Decide what one session should revoke, then make it consistent. Every way to end a session now takes kubectl access away. Done in `backend/signin` and `backend/users`. | No |
-| The repeated check of console rights keeps the console open when the lookup fails. | `lib/console/rightsCheck.ts:314` | Retry briefly, then close the console. | No |
+| The repeated check of console rights keeps the console open when the lookup fails. | `lib/console/rightsCheck.ts:314` | Retry briefly, then close the console. Done in `backend/console` and `backend/socket`. | No |
 | First-run setup is open to anyone who can reach the server until a user exists. | `app/api/v1/auth/setup/route.ts:35` | Always need the setup token. Done in `backend/signin`. | No |
 | Login lockouts can be listed and lifted across all tenants. | `lib/auth/loginLockout.ts:306` | Limit to the caller's tenant, except for the provider. Done in `backend/compliance`. | No |
 | Someone limited to some machines can lift any alert silence in the tenant. | `app/api/v1/alerts/silence/route.ts:100` | Use the same scope check as creating one. Done in `backend/alerts`. | No |
@@ -95,7 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A free address is suggested although the configuration of a guest cannot be read, so it may be in use. | Closed in `backend/vdcnet`. |
 | An SSH command that a signal ended counts as a success. | Closed in `backend/nodessh`: it has failed. |
 | The output of an SSH command is kept in memory without a limit. | Closed in `backend/nodessh`: above 64 MiB the command is stopped and fails, unless the caller reads the output as it arrives. |
-| Someone with `admin.settings` in the provider tenant can point single sign-on at an identity provider of their own, and sign in there as any existing user, a super admin too. | Open. |
+| Someone with `admin.settings` in the provider tenant can point single sign-on at an identity provider of their own, and sign in there as any existing user, a super admin too. | Closed in `backend/signin`: single sign-on and LDAP of the provider are changed by a super admin only. |
 | A name such as `..` in a request could reach another Proxmox address. Deleting a snapshot with that name deleted the guest, with only `vm.snapshot`. | Closed for every route in `backend/gateway` and `backend/proxmox`: such a path is refused. |
 | A virtual datacenter tenant could write backups to a foreign storage by sending the storage or node as something other than text. | Closed in `backend/backupjobs`. |
 | The headers of metric servers and webhooks, which can hold tokens, were written to the audit log, and reading them left no audit row. | Closed in `backend/cluster`. |
@@ -113,7 +113,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The content list of a shared storage shows a tenant the volumes and VM numbers of others. | Closed in `backend/nodes`: a tenant sees the disks and backups of its own guests. |
 | The audit row of a download by URL holds the whole address, with any password in it. | Closed in `backend/nodes`. |
 | Metrics of several guests can be asked with a type or node that is not checked. | Closed by the rule on paths in `backend/proxmox`, as far as `..` goes. |
-| In a move between clusters without a copy, a write that timed out after it worked could leave the guest on both clusters, and a lost answer while taking it off the source undoes nothing. | Open. Settle this before the test on a real cluster. |
+| In a move between clusters without a copy, a write that timed out after it worked could leave the guest on both clusters, and a lost answer while taking it off the source undoes nothing. | Closed in `backend/guests/handover.go`: after every lost answer it finds out what happened. The guest goes back to the source only when the target is known not to have it. Otherwise a person gets the commands, in order. |
 | Through one node, Proxmox takes the disk service (OSD) of any node in or out, so a grant on one node reached them all. | Closed in `backend/ceph`. |
 | A cluster that did not answer counted as using no VNI when an EVPN zone was declared. | Closed in `backend/vdcnet`: it refuses. |
 | A tenant user could restore files into, or test, a guest outside their virtual datacenters. | Closed in `backend/filerestore`. |
@@ -127,7 +127,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The backup metrics of a virtual datacenter tenant count backups of unknown owner in the provider's root namespace. | Closed in `backend/inventory`. |
 | A container without `cores` counts as one processor against a quota, although it may use all. | Closed in `backend/provision`: it counts as all processors of its node. Taking the number away counts too. |
 | The EFI and TPM disks of a deployment do not count against the storage quota. | Closed in `backend/templates`. |
-| A provider's migration into a tenant's virtual datacenter is not held to its quota. | Open. |
+| A provider's migration into a tenant's virtual datacenter is not held to its quota. | Closed in `backend/moves`: a copy to another cluster must fit in the datacenter it joins, and land on one of its nodes. A migration inside a cluster stays in its datacenter. |
 | Removing a network card with `delete` leaves its address reserved. | Closed in `backend/provision`. |
 | Deleting an EVPN zone while someone adds a cluster to it can leave the zone in Proxmox without a row. | Closed in `backend/vdcnet`: only one change of a zone runs at a time. |
 | Someone with a grant on one connection could trust or forget SSH host keys of others. | Closed in `backend/hostkeys`. |
@@ -146,6 +146,9 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A Hyper-V disk path with `..` led out of the share. | Closed in `backend/hypervisors`. |
 | A batch of migrations stored a bridge, node, library folder and disk paths without checking them. | Closed in `backend/migrations`. |
 | Single sign-on settings put the password of the proxy in the audit log. | Closed in `backend/audit`. |
+| Whoever had the one-time id of a console could connect to it, without a session. | Closed in `backend/console`: only the web session that asked for it can. |
+| The shell of a node needed `node.console` on the connection, not on the node. | Closed in `backend/console`. |
+| A private key in the certificate field of an upload was stored in the clear. | Closed in `backend/certs`: certificates are written again before they are stored. |
 | The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
 | A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
 

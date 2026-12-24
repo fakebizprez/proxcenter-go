@@ -465,3 +465,50 @@ func TestEndpoint(t *testing.T) {
 		t.Error("the connection shows its token")
 	}
 }
+
+// A machine that the provider copies into a tenant's datacenter must fit there.
+func TestTheProviderKeepsToTheLimits(t *testing.T) {
+	s := newClusters(t)
+	mv := newMover(s.kit)
+	s.set("GET /two/nodes", `[{"node":"b"},{"node":"c"}]`, "GET /one/nodes/a/tasks/"+copyTask+"/status", `{"status":"running"}`)
+	apitest.Exec(t, s.kit, `INSERT INTO vdc_quotas (id, vdc_id, max_vms) VALUES ('q', 'v2', 1)`, `INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('vn', 'v2', 'b')`,
+		`INSERT INTO "ManagedHost" (id, "connectionId", node, ip, "updatedAt") VALUES ('m2', 'two', 'c', '127.0.0.1', now())`)
+	attempt := func(node, number string) error {
+		return mv.across(apitest.Call(t, s.kit, `{"targetConnectionId":"two","targetNode":"`+node+`","targetStorage":"slow","targetBridge":"vmbr0","targetVmid":"`+number+`"}`,
+			"id", "one", "type", "qemu", "node", "a", "vmid", "100"))
+	}
+	refused := func(what, node, number, why string) {
+		t.Helper()
+		var no *api.Refusal
+		if err := attempt(node, number); !errors.As(err, &no) || no.Status != http.StatusConflict || !strings.Contains(fmt.Sprint(no.Body), why) {
+			t.Errorf("%s: %v", what, err)
+		}
+		if n := strings.Count(s.changes(), "remote_migrate"); n != 0 {
+			t.Errorf("%s: a copy started", what)
+		}
+	}
+
+	s.set("GET /two/pools/p2", `{"members":[{"type":"qemu","vmid":700,"node":"b","maxcpu":1}]}`)
+	refused("a full datacenter", "b", "500", "VMs: 1/1 used")
+	s.set("GET /two/pools/p2", `{"members":[]}`)
+	refused("a node outside of it", "c", "500", "NODE_NOT_IN_VDC")
+	s.set("POST /one/nodes/a/qemu/100/remote_migrate", "!no")
+	if attempt("b", "500") == nil {
+		t.Error("a refused copy counts as started")
+	}
+	s.changes()
+	s.set("POST /one/nodes/a/qemu/100/remote_migrate", `"`+copyTask+`"`)
+	if err := attempt("b", "500"); err != nil { // the refused one holds nothing
+		t.Errorf("a copy that fits: %v", err)
+	}
+	s.changes()
+	refused("another while the first still runs", "b", "501", "VMs: 1/1 used")
+}
+
+func TestMapped(t *testing.T) {
+	for form, want := range map[string]string{"slow": "slow", "fast:slow": "slow", "x:y,fast:slow": "slow", "x:y": "fast", "x:y,all": "all", "all,fast:slow": "slow"} {
+		if got := mapped(form, "fast"); got != want {
+			t.Errorf("%q puts it on %q, want %q", form, got, want)
+		}
+	}
+}

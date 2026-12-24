@@ -6,8 +6,9 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 ## Moved to Go
 
-Node's version of these is deleted, and what it did is recorded in `harness/testdata/`.
+Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The three `/api/internal/*/consume` routes are gone, because only Node's sockets called them.
 
+- `/api/acme/challenge/{token}`: GET
 - `/api/auth/[...nextauth]`: GET, POST
 - `/api/health`: GET
 - `/api/health/live`: GET
@@ -157,6 +158,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/guests/{type}/{node}/{vmid}`: DELETE
 - `connections/{id}/guests/{type}/{node}/{vmid}/clone`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/config`: GET, PUT
+- `connections/{id}/guests/{type}/{node}/{vmid}/console`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/move`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/resize`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/snapshot-refs`: GET
@@ -173,6 +175,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare`: GET, POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/shared-storage`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/screenshot`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/spice`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/status`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/template`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/unlock`: GET, POST
@@ -231,6 +234,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/nodes/{node}/subscription`: GET, POST, PUT, DELETE
 - `connections/{id}/nodes/{node}/syslog`: GET
 - `connections/{id}/nodes/{node}/system`: GET, PUT
+- `connections/{id}/nodes/{node}/terminal`: POST
 - `connections/{id}/nodes/{node}/updates`: GET
 - `connections/{id}/nodes/{node}/upgrade`: GET, POST
 - `connections/{id}/nodes/{node}/upgrade/reboot`: POST
@@ -455,7 +459,13 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `settings/reports-template`: GET, PUT
 - `settings/syslog`: GET, PUT
 - `settings/syslog/test`: POST
+- `settings/tls`: GET, PUT
+- `settings/tls/acme/dns-test`: POST
+- `settings/tls/acme/order`: POST
 - `settings/tls/certificates`: GET
+- `settings/tls/certificates/{id}/activate`: POST
+- `settings/tls/self-signed`: POST
+- `settings/tls/upload`: POST
 - `settings/vdc-moves`: GET, PUT
 - `settings/vdc-usage-history`: GET, PUT
 - `sla/maintenance-windows`: GET, POST
@@ -577,13 +587,13 @@ A script followed the code from each handler and recorded every database, Proxmo
 
 ## Endpoints that are not route files
 
-These are served by `start.js`, `ws-proxy.js` and `k8s-relay.js`, so the counts above leave them out.
+These are served by `start.js`, `ws-proxy.js` and `k8s-relay.js`, so the counts above leave them out. "In Go" marks what has moved.
 
 | Endpoint | Purpose | Phase |
 |---|---|---|
-| `/api/internal/ws/shell/{sessionId}` | Node, VM and container shell | Phase 1 |
-| `/api/internal/ws/console/{sessionId}` | VM and container console | Phase 1 |
-| `/api/internal/ws/spice/{sessionId}` | SPICE console | Phase 1 |
+| `/api/internal/ws/shell/{sessionId}` | Node, VM and container shell | In Go |
+| `/api/internal/ws/console/{sessionId}` | VM and container console | In Go |
+| `/api/internal/ws/spice/{sessionId}` | SPICE console | In Go |
 | `/api/internal/ws/k8s-exec/{sessionId}` | Kubernetes pod terminal | Phase 1 |
 | `/k8s-relay/...` | kubectl access through ProxCenter, forwarded to the orchestrator | Phase 3 |
 
@@ -591,25 +601,26 @@ The WebSocket paths also work without `/api/internal`. Their sessions live in th
 
 ## Background jobs
 
-These start with the web process in `src/instrumentation-node.ts`. "One owner" means a database lease or lock already keeps two processes from doing the same work.
+These start with the web process in `src/instrumentation-node.ts`. "In Go" marks what has moved. "One owner" means a database lease or lock already keeps two processes from doing the same work.
 
 | Job | One owner | Phase |
 |---|---|---|
-| Encryption key heartbeat | No, each process needs it | Phase 1 |
-| Moving stored secrets to the active key | Check when porting | Phase 1 |
-| Expired session cleanup | No | Phase 1 |
+| Encryption key heartbeat | No, each process needs it | In Go |
+| Moving stored secrets to the active key | Check when porting | In Go |
+| Expired session cleanup | No | In Go |
 | Kubernetes user access sync | No | Phase 1 |
 | kubectl relay history cleanup | Yes | Phase 3 |
-| Audit log cleanup | Yes | Phase 1 |
-| sFlow node setup and port maps | No | Phase 3 |
-| vDC usage sampling | Yes | Phase 1 |
-| Host load history | No, each process samples its own host | Phase 1 |
-| GPU usage sampling | Yes | Phase 1 |
+| Audit log cleanup | Yes | In Go |
+| sFlow node setup | No | In Go |
+| sFlow port maps, which only the orchestrator reads | No | Phase 3 |
+| vDC usage sampling | Yes | In Go |
+| Host load history | No, each process samples its own host | In Go |
+| GPU usage sampling | Yes | In Go |
 | Migration batch queue | Yes | Phase 1 |
-| Moves between vDCs | Yes | Phase 1 |
-| Image catalog refresh | No | Phase 1 |
+| Moves between vDCs | Yes | In Go |
+| Image catalog refresh | No | In Go |
 | Forwarding orchestrator audit rows to syslog | Yes | Phase 3 |
-| TLS certificate renewal | Yes, for the renewal itself | Phase 1 |
+| TLS certificate renewal | Yes, for the renewal itself | In Go |
 
 ## Open points
 

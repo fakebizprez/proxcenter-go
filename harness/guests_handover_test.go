@@ -99,6 +99,10 @@ func (g *guCluster) set(t testing.TB, s *Side) {
 				return reply
 			}
 		}
+		if strings.HasPrefix(command, "if [ -e '/etc/pve/nodes/pve2/") { // only Go looks
+			reply.Output = "PXC_FW_ABSENT\n"
+			return reply
+		}
 		if guStamp.MatchString(command) && strings.HasPrefix(command, "cat ") {
 			reply.Output = g.files["100.conf"]
 		}
@@ -226,16 +230,20 @@ func guestHandoverFails() []Step {
 		})
 	}
 	hidden := guAnswers("GET /nodes/pve2/qemu/100/config", PVERefusal{500, "no such guest\n"})
+	const (
+		looks = "A failed command may have done its work. Go finds out before it gives the guest back to the source."
+		stays = "The target may still have the guest, so Go does not give it back to the source. Two clusters could run it from the same disk."
+	)
 	return append(guStage(),
-		do("the source cannot be moved away", 500).tnBefore(guAll(guShares, fails("mkdir ", "read-only"))),
+		do("the source cannot be moved away", 500).tnBefore(guAll(guShares, fails("mkdir ", "read-only"))).tnBut("ssh.3", looks),
 		do("the configuration changed", 409).tnBefore(guWith(func(g *guCluster) { g.fails = map[string]string{"cat '/var/lib": "gone"} })),
-		do("the target refuses", 409).tnBefore(fails("qemu-server/100.conf' > /dev/null", "exists")),
-		do("the target refuses the rules", 409).tnBefore(fails(".fw' > /dev/null", "full")),
+		do("the target refuses", 409).tnBefore(fails("qemu-server/100.conf' > /dev/null", "exists")).tnBut("ssh.5", looks, "ssh.6", looks),
+		do("the target refuses the rules", 409).tnBefore(fails(".fw' > /dev/null", "full")).tnBut("ssh.6", "Go also removes the rules, which may be there in part."),
 		do("the target does not show the guest", 500).tnBefore(guAll(fails(), hidden)),
 		do("the source does not come back", 500).tnBefore(guAll(fails("mv '/var/lib/proxcenter/handover/", "full"), guWith(func(g *guCluster) {
 			g.fails = map[string]string{"qemu-server/100.conf' > /dev/null": "exists", "mv '/var/lib": "full"}
-		}))),
-		do("nothing can be undone", 500).tnBefore(guAll(guWith(func(g *guCluster) { g.fails = map[string]string{"rm -f": "busy", "mv '/var/lib": "full"} }), hidden)),
+		}))).tnBut("ssh.5", looks, "ssh.6", looks, "ssh.7", looks),
+		do("nothing can be undone", 500).tnBefore(guAll(guWith(func(g *guCluster) { g.fails = map[string]string{"rm -f": "busy", "mv '/var/lib": "full"} }), hidden)).tnBut("ssh.6", stays, "body.manual", stays, "body.error", stays, "database.audit_logs.added.0.error_message", stays),
 	)
 }
 

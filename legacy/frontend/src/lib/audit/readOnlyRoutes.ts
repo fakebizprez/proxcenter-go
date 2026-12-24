@@ -4,13 +4,10 @@
 // Every other mutating route must be wrapped; routeCoverage.test.ts enforces it.
 // Keys are route directories relative to src/app/api.
 export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
-  'internal/console/consume': 'One-time console ticket redeemed by the WebSocket proxy; opening the console is audited',
   'internal/console-sessions/check': 'The WebSocket proxy asks whether the open consoles may stay open; changes nothing, and a console closed for its rights is audited inside under its opener',
   'internal/k8s-exec/closed': 'The WebSocket proxy reports the end of a pod terminal; the route itself writes the closing audit row under the opener',
   'internal/k8s-relay/authorize': 'The kubectl relay of start.js trades a relay token for the identity the orchestrator acts under; refused known tokens are audited inside, the calls by the orchestrator',
   'internal/k8s-exec/consume': 'One-time pod terminal ticket redeemed by the WebSocket proxy; opening the terminal is audited',
-  'internal/shell/consume': 'One-time shell ticket redeemed by the WebSocket proxy; opening the shell is audited',
-  'internal/spice/consume': 'One-time SPICE ticket redeemed by the WebSocket proxy; opening the console is audited',
   'v1/auth/ldap/diagnose': 'LDAP diagnostics, read-only',
   'v1/auth/ldap/test': 'LDAP connectivity test',
   'v1/k8s/backup-targets/test': 'Read-only check of an S3 target (one ListObjectsV2), nothing is saved or written',
@@ -25,7 +22,6 @@ export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
   'v1/ha/validate': 'Validates a ProxCenter HA configuration, read-only',
   'v1/incidents/for-outages': 'Lookup of the incidents matching a list of outages (POST for a large body), read-only',
   'v1/pbs/[id]/update/preflight': 'Backup server update preflight, read-only',
-  'v1/settings/tls/acme/dns-test': 'Reads the DNS zones with the stored DNS-01 credentials, writes nothing',
   'v1/orchestrator/alerts/events': 'Forwards Proxmox events to the orchestrator for analysis',
   'v1/orchestrator/alerts/backup-coverage/check': 'Backup coverage check, read-only',
   'v1/orchestrator/drs/evaluate': 'Recomputes DRS recommendations, executes nothing',

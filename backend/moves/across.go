@@ -20,6 +20,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
+	"github.com/fakebizprez/proxcenter-go/backend/quota"
 )
 
 // crossing is a copy to another cluster that the provider or an MSP asks for.
@@ -218,7 +219,9 @@ func (mv *mover) across(c *api.Call) error {
 		form.Add("bwlimit", x.limit)
 	}
 
-	link, err := mv.linkOf(c, x, entry)
+	var hold quota.Hold // what the machine will use of the datacenter it joins
+	defer func() { hold.Release() }()
+	link, err := mv.linkOf(c, x, entry, to, &hold)
 	if err != nil {
 		return err
 	}
@@ -233,6 +236,7 @@ func (mv *mover) across(c *api.Call) error {
 		}
 	}
 	if err != nil {
+		hold.Settle(c.Kit, from, x.node, "", err)
 		return explained(err)
 	}
 	if _, err := c.Audit.Record(c.Context(), audit.Entry{Action: "migrate", Category: "vms", ResourceType: x.kind, ResourceID: x.vmid, Details: object{
@@ -249,7 +253,12 @@ func (mv *mover) across(c *api.Call) error {
 			j.mine = mv.pulse(own, move)
 		}
 		j.from, j.to = from, to
-		go mv.guarded(own, move, func() { mv.accompany(own, j, move) })
+		held := hold
+		hold = quota.Hold{}
+		go mv.guarded(own, move, func() {
+			defer held.Release()
+			mv.accompany(own, j, move)
+		})
 	}
 	noun := map[string]string{"qemu": "VM", "lxc": "container"}[x.kind]
 	return c.JSON(http.StatusOK, object{
@@ -287,8 +296,9 @@ type link struct {
 }
 
 // linkOf returns the link of a copy, or nil when there is nothing to join. It
-// looks before the copy starts, because the machine can be gone soon after.
-func (mv *mover) linkOf(c *api.Call, x *crossing, entry object) (*link, error) {
+// looks before the copy starts, because the machine can be gone soon after. The
+// machine must fit in the limits of the datacenter, which hold keeps for it.
+func (mv *mover) linkOf(c *api.Call, x *crossing, entry object, to proxmox.Connection, hold *quota.Hold) (*link, error) {
 	pool := loose.Text(entry["pool"])
 	if x.kind == "lxc" || pool == "" {
 		return nil, nil
@@ -321,7 +331,34 @@ func (mv *mover) linkOf(c *api.Call, x *crossing, entry object) (*link, error) {
 	for _, g := range s.bridges {
 		l.Bridges[g.Bridge] = x.bridge
 	}
-	return l, nil
+	limits, err := quota.Of(c.Context(), c.DB, l.target.tenant, x.target, x.landing.node)
+	if errors.Is(err, quota.ErrNode) {
+		return nil, coded(http.StatusConflict, "NODE_NOT_IN_VDC", "The node "+x.landing.node+" is not part of the vDC "+l.target.name+", which the VM would join")
+	}
+	if err != nil || limits == nil {
+		return l, err
+	}
+	uses, err := s.uses(c, conn, x.node, func(storage string) string { return mapped(x.storage, storage) })
+	if err != nil {
+		return nil, err
+	}
+	return l, limits.Reserve(c, to, x.landing.node, x.landing.vmid, uses, hold)
+}
+
+// mapped returns where Proxmox puts something from a storage: the form is one
+// name for all, or pairs such as "a:b" with commas between them.
+func mapped(form, from string) string {
+	all := from
+	for _, part := range strings.Split(form, ",") {
+		a, b, pair := strings.Cut(part, ":")
+		switch {
+		case !pair:
+			all = a
+		case a == from:
+			return b
+		}
+	}
+	return all
 }
 
 // store writes the row of a copy that has started, and returns its id.
