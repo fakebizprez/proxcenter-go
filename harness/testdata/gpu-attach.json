@@ -1,0 +1,5612 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "stock",
+     "node": "pve1",
+     "pool": "other",
+     "status": "stopped",
+     "vmid": "104"
+    },
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "web",
+     "node": "pve1",
+     "pool": "apps",
+     "status": "stopped",
+     "vmid": "100"
+    },
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "desk",
+     "node": "pve1",
+     "pool": "apps",
+     "status": "running",
+     "vmid": "103"
+    },
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "render",
+     "node": "pve1",
+     "pool": "apps",
+     "status": "running",
+     "vmid": "101"
+    },
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "VM 105",
+     "node": "pve1",
+     "pool": null,
+     "status": "running",
+     "vmid": "105"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "guests for a card"
+ },
+ {
+  "body": {
+   "error": "invalid_device"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guests for no card"
+ },
+ {
+  "body": {
+   "error": "invalid_device"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "guests for a card of an unknown cluster"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "guests for a card as a visitor"
+ },
+ {
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "guests for a card without the permission"
+ },
+ {
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "guests for a card with a grant on another connection"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "web",
+     "node": "pve1",
+     "pool": "apps",
+     "status": "stopped",
+     "vmid": "100"
+    },
+    {
+     "connId": "<cuid 1 of \"add a connection\">",
+     "name": "desk",
+     "node": "pve1",
+     "pool": "apps",
+     "status": "running",
+     "vmid": "103"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "guests for a card with a grant on a tag"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "guests for a card as a tenant"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "available": 2,
+     "name": "A100-4C",
+     "type": "nvidia-471"
+    },
+    {
+     "available": 0,
+     "name": "nvidia-472",
+     "type": "nvidia-472"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci/a100/mdev",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "profiles of a card"
+ },
+ {
+  "body": {
+   "error": "not_vgpu_capable"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "profiles of a card that does not split"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "profiles of a card that is not there"
+ },
+ {
+  "body": {
+   "error": "invalid_device"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "profiles of no card"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "profiles as a visitor"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "profiles without the permission"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "profiles with a grant on a tag"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "profiles as a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "hostpci": "hostpci1",
+    "mapping": "gpu-pve1-06-00",
+    "mappingCreated": true,
+    "pending": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"attach a card\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "description": [
+      "ProxCenter GPU Navi 31"
+     ],
+     "id": [
+      "gpu-pve1-06-00"
+     ],
+     "map": [
+      "node=pve1,path=0000:06:00,id=1002:744c,iommugroup=5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d104"
+     ],
+     "hostpci1": [
+      "mapping=gpu-pve1-06-00,pcie=1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/104/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/status/current",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "attach a card"
+ },
+ {
+  "body": {
+   "data": {
+    "hostpci": "hostpci1",
+    "mapping": "rtx",
+    "mappingCreated": false,
+    "pending": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": "104"
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"attach a card that has a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d104"
+     ],
+     "hostpci1": [
+      "mapping=rtx,pcie=1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/104/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/status/current",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "attach a card that has a name"
+ },
+ {
+  "body": {
+   "error": "already_attached"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 100
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "already_attached",
+      "id": "<nanoid 1 of \"attach a card to its guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach a card to its guest"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "device_not_found",
+      "id": "<nanoid 1 of \"attach the console\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "attach the console"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "device_not_found",
+      "id": "<nanoid 1 of \"attach a card of an unknown cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "attach a card of an unknown cluster"
+ },
+ {
+  "body": {
+   "error": "profile_required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "profile_required",
+      "id": "<nanoid 1 of \"attach a card that splits\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "attach a card that splits"
+ },
+ {
+  "body": {
+   "data": {
+    "hostpci": "hostpci1",
+    "mapping": "a100",
+    "mappingCreated": false,
+    "pending": true,
+    "profile": "nvidia-471"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "nvidia-471",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"attach a part of a card\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d104"
+     ],
+     "hostpci1": [
+      "mapping=a100,mdev=nvidia-471,pcie=1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/104/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci/a100/mdev",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/status/current",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "attach a part of a card"
+ },
+ {
+  "body": {
+   "error": "profile_unavailable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "nvidia-472",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "profile_unavailable",
+      "id": "<nanoid 1 of \"attach a part nobody has left\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci/a100/mdev",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach a part nobody has left"
+ },
+ {
+  "body": {
+   "error": "not_vgpu_capable"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "nvidia-471",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "not_vgpu_capable",
+      "id": "<nanoid 1 of \"attach a part of a card that does not split\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach a part of a card that does not split"
+ },
+ {
+  "body": {
+   "error": "invalid_body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "intel",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "invalid_body",
+      "id": "<nanoid 1 of \"attach a wrong profile\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "attach a wrong profile"
+ },
+ {
+  "body": {
+   "error": "vm_is_template"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 102
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "vm_is_template",
+      "id": "<nanoid 1 of \"attach to a template\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach to a template"
+ },
+ {
+  "body": {
+   "error": "vm_not_on_node"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 9999
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "vm_not_on_node",
+      "id": "<nanoid 1 of \"attach to a guest elsewhere\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/9999/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach to a guest elsewhere"
+ },
+ {
+  "body": {
+   "error": "invalid_body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": "10x"
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "invalid_body",
+      "id": "<nanoid 1 of \"attach to no guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "attach to no guest"
+ },
+ {
+  "body": {
+   "error": "invalid_body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "invalid_body",
+      "id": "<nanoid 1 of \"attach unreadable JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "attach unreadable JSON"
+ },
+ {
+  "body": {
+   "error": "invalid_body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "dance",
+        "vmid": 1
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "invalid_body",
+      "id": "<nanoid 1 of \"no action\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "no action"
+ },
+ {
+  "body": {
+   "count": 0,
+   "error": "quota_exceeded",
+   "line": {
+    "kind": "whole",
+    "modelName": "Navi 31",
+    "profileName": ""
+   },
+   "used": 0
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 100
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "quota_exceeded",
+      "id": "<nanoid 1 of \"attach past the quota\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach past the quota"
+ },
+ {
+  "body": {
+   "count": 3,
+   "error": "quota_exceeded",
+   "line": {
+    "kind": "whole",
+    "modelName": "RTX",
+    "profileName": ""
+   },
+   "used": 3
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 100
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "quota_exceeded",
+      "id": "<nanoid 1 of \"attach past the quota of a line\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach past the quota of a line"
+ },
+ {
+  "body": {
+   "error": "<nanoid 1 of \"attach a part that no line counts\">"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 503,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "nvidia-471",
+        "vmid": 100
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "<nanoid 1 of \"attach a part that no line counts\">",
+      "id": "<nanoid 2 of \"attach a part that no line counts\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 503,
+  "step": "attach a part that no line counts"
+ },
+ {
+  "body": {
+   "data": {
+    "hostpci": "hostpci2",
+    "mapping": "gpu-pve1-06-00",
+    "mappingCreated": true,
+    "pending": false
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 100
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"attach within the quota\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "description": [
+      "ProxCenter GPU Navi 31"
+     ],
+     "id": [
+      "gpu-pve1-06-00"
+     ],
+     "map": [
+      "node=pve1,path=0000:06:00,id=1002:744c,iommugroup=5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d100"
+     ],
+     "hostpci2": [
+      "mapping=gpu-pve1-06-00"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/status/current",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "attach within the quota"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "attach as a visitor"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "device_not_found",
+      "id": "<nanoid 1 of \"attach without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "attach without the permission"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "device_not_found",
+      "id": "<nanoid 1 of \"attach with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "attach with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "not_found",
+      "id": "<nanoid 1 of \"attach as a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "attach as a tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: node.manage"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "Permission denied: node.manage",
+      "id": "<nanoid 1 of \"attach a card without a name and without the node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 403,
+  "step": "attach a card without a name and without the node"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.config.hardware"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "Permission denied: vm.config.hardware",
+      "id": "<nanoid 1 of \"attach without the hardware\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 403,
+  "step": "attach without the hardware"
+ },
+ {
+  "body": {
+   "data": {
+    "hostpci": "hostpci1",
+    "mapping": "gpu-pve1-06-00",
+    "mappingCreated": true,
+    "pending": true
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"attach with a grant on the node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "description": [
+      "ProxCenter GPU Navi 31"
+     ],
+     "id": [
+      "gpu-pve1-06-00"
+     ],
+     "map": [
+      "node=pve1,path=0000:06:00,id=1002:744c,iommugroup=5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d104"
+     ],
+     "hostpci1": [
+      "mapping=gpu-pve1-06-00,pcie=1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/104/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/status/current",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "attach with a grant on the node"
+ },
+ {
+  "body": {
+   "error": "mapping_failed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 502,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "mapping_failed",
+      "id": "<nanoid 1 of \"attach when Proxmox refuses the name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "description": [
+      "ProxCenter GPU Navi 31"
+     ],
+     "id": [
+      "gpu-pve1-06-00"
+     ],
+     "map": [
+      "node=pve1,path=0000:06:00,id=1002:744c,iommugroup=5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "attach when Proxmox refuses the name"
+ },
+ {
+  "body": {
+   "error": "pve_refused"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 502,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "pve_refused",
+      "id": "<nanoid 1 of \"attach when Proxmox refuses the guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "digest": [
+      "d104"
+     ],
+     "hostpci1": [
+      "mapping=rtx,pcie=1"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/qemu/104/config",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "attach when Proxmox refuses the guest"
+ },
+ {
+  "body": {
+   "error": "pve_refused"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 502,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "profile": "nvidia-471",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "pve_refused",
+      "id": "<nanoid 1 of \"attach a part when profiles cannot be read\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci/a100/mdev",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "attach a part when profiles cannot be read"
+ },
+ {
+  "body": {
+   "error": "pve_unreachable"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci/a100/mdev",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "profiles when they cannot be read"
+ },
+ {
+  "body": {
+   "error": "no_free_slot"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "no_free_slot",
+      "id": "<nanoid 1 of \"attach to a full guest\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/mapping/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/101/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/102/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/103/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/104/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/105/pending",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/hardware/pci",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/qemu/106/pending",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "attach to a full guest"
+ },
+ {
+  "body": {
+   "error": "device_not_found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "vms",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "action": "attach",
+        "deviceKey": "[redacted]",
+        "vmid": 104
+       },
+       "route": "/api/v1/gpu/actions"
+      },
+      "error_message": "device_not_found",
+      "id": "<nanoid 1 of \"attach while Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "gpu",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 404,
+  "step": "attach while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "pve_unreachable"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   }
+  ],
+  "ssh": [],
+  "status": 502,
+  "step": "guests while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "not_found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "attach without a database"
+ }
+]

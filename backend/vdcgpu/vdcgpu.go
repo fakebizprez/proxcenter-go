@@ -2,9 +2,7 @@
 // of which model a vDC may use, which of its guests could get one, and the
 // hours its guests had one.
 //
-// Attaching a card is still a route of Node. It holds a lock and a list of
-// guests being made that live in the memory of Node, together with the routes
-// that clone and restore guests.
+// Package gpu has the cards themselves, and gives them to guests.
 //
 // Intended differences from Node:
 //
@@ -12,7 +10,6 @@
 //   - Without the closed orchestrator nobody knows which virtual cards a card
 //     can split into, so none are offered and their profiles have no name.
 //   - The cards of a cluster are read each time. Node keeps them for a minute.
-//   - Guests that Node is still making do not count until Proxmox lists them.
 package vdcgpu
 
 import (
@@ -30,6 +27,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
@@ -338,12 +336,16 @@ func answerQuota(c *api.Call, p place) error {
 	if err != nil {
 		c.Log.Warn("cannot read the cards of a cluster", "connection", p.connection, "error", err)
 	} else {
-		cards, held := inventory(c, conn)
+		inv := gpu.Read(c.Context(), c.Kit, conn)
+		used, err := gpu.Used(c, inv, p.id, p.pool)
+		if err != nil {
+			return err
+		}
 		view.Readable = true
-		view.Offers, view.Capacity = offers(cards, held), capacities(cards)
+		view.Offers, view.Capacity = offers(inv), capacities(inv)
 		for i := range view.Entries {
 			e := &view.Entries[i]
-			e.Held = heldBy(*e, p.pool, held)
+			e.Held = used[e.ID]
 			e.Over = e.Held > e.Count
 		}
 	}

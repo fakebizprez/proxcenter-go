@@ -1,4 +1,4 @@
-package vdcgpu
+package gpu
 
 import (
 	"encoding/json"
@@ -22,8 +22,8 @@ func TenantMappings(c *api.Call, conn proxmox.Connection, raw json.RawMessage) (
 		c.Log.Warn("cannot read the cards of a cluster", "connection", conn.ID, "error", err)
 		return nil, nil
 	}
-	perNode, known := make([][]card, len(nodes)), make([]bool, len(nodes))
-	each(len(nodes), func(i int) {
+	perNode, known := make([][]Card, len(nodes)), make([]bool, len(nodes))
+	Each(len(nodes), func(i int) {
 		if nodes[i].Status != "online" || nodes[i].Node == "" {
 			return
 		}
@@ -32,21 +32,20 @@ func TenantMappings(c *api.Call, conn proxmox.Connection, raw json.RawMessage) (
 			c.Log.Warn("cannot read the cards of a node", "connection", conn.ID, "node", nodes[i].Node, "error", err)
 			return
 		}
-		perNode[i], known[i] = cardsOf(nodes[i].Node, entries), true
+		perNode[i], known[i] = cardsOf(conn.ID, nodes[i].Node, entries, nil), true
 	})
 	read := map[string]bool{}
 	for i, n := range nodes {
 		read[n.Node] = known[i]
 	}
-	return withoutCards(rows, parseMappings(raw), slices.Concat(perNode...), read), nil
+	return withoutCards(rows, Mappings(raw), slices.Concat(perNode...), read), nil
 }
 
-func withoutCards(rows []map[string]any, mappings map[string]mapping, cards []card, read map[string]bool) []map[string]any {
+func withoutCards(rows []map[string]any, mappings []Mapping, cards []Card, read map[string]bool) []map[string]any {
 	return slices.DeleteFunc(rows, func(row map[string]any) bool {
-		return slices.ContainsFunc(mappings[loose.Text(row["id"])].choices, func(c choice) bool {
-			return !read[c.node] || slices.ContainsFunc(c.functions, func(f function) bool {
-				return slices.ContainsFunc(cards, func(d card) bool { return d.node == c.node && !d.console && f.on(&d) })
-			})
+		return slices.ContainsFunc(mappings, func(m Mapping) bool {
+			return m.ID == loose.Text(row["id"]) && (slices.ContainsFunc(m.choices, func(c choice) bool { return !read[c.node] }) ||
+				slices.ContainsFunc(cards, func(d Card) bool { return d.IsGPU() && m.covers(&d) }))
 		})
 	})
 }

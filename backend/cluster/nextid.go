@@ -11,12 +11,12 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
-	"github.com/fakebizprez/proxcenter-go/backend/vdcgpu"
 )
 
 type vmid struct {
@@ -168,7 +168,7 @@ func mappings(c *api.Call) error {
 	}
 	var rows []tenant.Row
 	if kind == "pci" {
-		rows, err = vdcgpu.TenantMappings(c, conn, raw)
+		rows, err = gpu.TenantMappings(c, conn, raw)
 	} else {
 		err = json.Unmarshal(raw, &rows)
 	}
