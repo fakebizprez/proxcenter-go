@@ -42,6 +42,7 @@ func Register(k *api.Kit) {
 	k.Path(path+"/{id}", map[string]api.Route{"GET": {Do: get}, "PATCH": {Do: change, Audit: changes("connection")}, "DELETE": {Do: remove, Audit: changes("connection")}})
 	k.Path(path+"/{id}/usage", map[string]api.Route{"GET": {Do: usage}})
 	k.Path(path+"/{id}/owner", map[string]api.Route{"PUT": {Do: give, Audit: changes("owner")}})
+	k.Path(path+"/{id}/detect-ceph", map[string]api.Route{"POST": {Do: findCeph, Audit: changes("detect_ceph")}})
 	k.Path(path+"/{id}/tls", map[string]api.Route{"GET": {Do: certificate}, "POST": {Do: confirm, Audit: changes("connection")}})
 }
 

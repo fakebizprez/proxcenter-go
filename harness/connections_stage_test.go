@@ -194,3 +194,84 @@ const (
 	cnWindows  = `INSERT INTO sla_maintenance_windows (id, scope, connection_id, starts_at, ends_at, reason, created_by) VALUES
 		('w1', 'connection', '{{conn}}', '2090-02-01', '2090-02-02', 'Later', 'x'), ('w2', 'connection', '{{conn}}', '2020-01-01', '2090-01-01', 'Now', 'x'), ('w3', 'connection', '{{conn}}', '2020-01-01', '2020-01-02', 'Past', 'x')`
 )
+
+// cnOdd adds a server at {{odd}} that gives any status and body, which the
+// stand-in for Proxmox cannot. answers is "METHOD /path" to status and body, and
+// what is not named gets 404. It lists a node.
+func cnOdd(answers map[string]cnAnswer) func(testing.TB, *Side) {
+	return func(t testing.TB, s *Side) {
+		var (
+			mu    sync.Mutex
+			calls []string
+		)
+		server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			path := strings.TrimPrefix(r.URL.Path, "/api2/json")
+			mu.Lock()
+			calls = append(calls, encode(obj{"method": r.Method, "path": path, "query": r.URL.Query(), "authorization": r.Header.Get("Authorization"), "body": string(body)}))
+			mu.Unlock()
+			a, ok := answers[r.Method+" "+path+"?"+r.URL.RawQuery]
+			if !ok {
+				a, ok = answers[r.Method+" "+path]
+			}
+			switch {
+			case ok:
+			case path == "/version":
+				a = cnAnswer{200, `{"data": {"version": "8.0.4"}}`, ""}
+			case path == "/nodes":
+				a = cnAnswer{200, `{"data": [{"node": "pve1", "status": "online"}]}`, ""}
+			default:
+				a = cnAnswer{404, "Path '" + path + "' not found.", ""}
+			}
+			if a.kind == "" {
+				a.kind = "application/json;charset=UTF-8"
+			}
+			w.Header().Set("Content-Type", a.kind)
+			w.WriteHeader(a.status)
+			_, _ = io.WriteString(w, a.body)
+		}))
+		t.Cleanup(server.Close)
+		s.AddStandIn("odd", server.URL, func() []string {
+			mu.Lock()
+			defer mu.Unlock()
+			taken := calls
+			calls = nil
+			slices.Sort(taken)
+			return taken
+		})
+		s.mask.hide(strings.TrimPrefix(server.URL, "https://"), "<odd host>")
+	}
+}
+
+type cnAnswer struct {
+	status     int
+	body, kind string
+}
+
+// cnAddOdd adds the server of cnOdd as the connection {{oddly}}.
+func cnAddOdd(answers map[string]cnAnswer) Step {
+	return tnSend("add an odd cluster", "admin", "POST", cnConns, obj{"name": "odd", "baseUrl": "{{odd}}", "insecureTLS": true, "apiToken": PVEToken}, 201).tnSave("oddly", "data.id").tnBefore(cnOdd(answers))
+}
+
+// cnRefused are the callers who may not read a path of the cluster. The rights
+// of the last one are checked with those of a tenant that has none there.
+func cnRefused(what, method, path string, body any) []Step {
+	return []Step{
+		tnSend(what+" as a visitor", "", method, path, body, 401),
+		tnSend(what+" without the permission", "nobody", method, path, body, 403),
+		tnSend(what+" with a grant on another connection", "elsewhere", method, path, body, 403),
+	}
+}
+
+func cnJoin(parts ...any) []Step {
+	var out []Step
+	for _, p := range parts {
+		switch p := p.(type) {
+		case Step:
+			out = append(out, p)
+		case []Step:
+			out = append(out, p...)
+		}
+	}
+	return out
+}

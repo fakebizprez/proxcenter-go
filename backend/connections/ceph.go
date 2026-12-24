@@ -3,11 +3,17 @@ package connections
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
@@ -33,6 +39,42 @@ func detectCeph(ctx context.Context, pve *proxmox.Client, conn proxmox.Connectio
 		}
 	}
 	return false, len(order) > 0, true
+}
+
+// findCeph looks for Ceph on a connection again and keeps the answer. A cluster
+// that does not answer counts as one without Ceph, as in Node.
+func findCeph(c *api.Call) error {
+	id := c.Param("id")
+	if err := c.Can(manage, authz.Connection(id)); err != nil {
+		return err
+	}
+	if err := c.NotIaaS(); err != nil {
+		return err
+	}
+	r, err := managed(c, id)
+	if errors.Is(err, proxmox.ErrNotFound) {
+		return api.Refuse(http.StatusNotFound, "Connection not found")
+	}
+	if err != nil {
+		return err
+	}
+	if r.Type != "pve" {
+		return bad("Only PVE connections support Ceph")
+	}
+	token, err := c.Keys.Decrypt(r.Token)
+	if err != nil {
+		return err
+	}
+	has, _, _ := detectCeph(c.Context(), c.Proxmox, proxmox.Connection{BaseURL: r.BaseURL, Token: proxmox.Token(token), InsecureTLS: r.InsecureTLS, Trust: r.trust()})
+	if has != r.HasCeph {
+		if err := c.Tx(func(tx pgx.Tx) error {
+			_, err := update(c.Context(), tx, id, object{"hasCeph": has})
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return c.JSON(http.StatusOK, data{object{"hasCeph": has}})
 }
 
 // cephNodes lists the nodes to ask about Ceph, best first: those that run a
