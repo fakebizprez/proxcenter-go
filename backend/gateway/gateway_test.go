@@ -107,6 +107,29 @@ func TestOnlyRegisteredRoutesReachGo(t *testing.T) {
 	}
 }
 
+func TestAFixedPrefixGoesFirst(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "node") })
+	g.Prefer("/jobs/lists/")
+	for _, pattern := range []string{"/jobs/{id}/start", "/jobs/lists/{id}", "/jobs/{id}", "/jobs/lists", "GET /jobs/lists/{id}/start"} {
+		h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, pattern+" "+r.PathValue("id")) })
+		if strings.HasPrefix(pattern, "/") {
+			g.HandlePath(pattern, h)
+		} else {
+			g.Handle(pattern, h)
+		}
+	}
+	for target, want := range map[string]string{
+		"/jobs/lists/start": "/jobs/lists/{id} start", "/jobs/7/start": "/jobs/{id}/start 7", "/jobs/lists/7/start": "GET /jobs/lists/{id}/start 7",
+		"/jobs/lists": "/jobs/lists ", "/jobs/7": "/jobs/{id} 7", "/jobs/lists/7/stop": "node", "/jobs/lists/": "node",
+	} {
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest("GET", target, nil))
+		if w.Body.String() != want {
+			t.Errorf("%s: %q, want %q", target, w.Body, want)
+		}
+	}
+}
+
 func TestStreamsWithoutBuffering(t *testing.T) {
 	release := make(chan struct{})
 	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) {

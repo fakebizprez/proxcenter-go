@@ -1,0 +1,5720 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"scoped gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"scoped signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"scoped signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "scoped"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "scoped@example.test",
+      "enabled": true,
+      "id": "scoped",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "scoped",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "scoped@example.test",
+    "id": "scoped",
+    "name": "scoped",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "scoped reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "viewer",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "viewer",
+    "name": "viewer",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"mia gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"mia signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"mia signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "mia@example.test",
+      "enabled": true,
+      "id": "mia",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "mia",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "mia",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "mia@example.test",
+    "id": "mia",
+    "name": "mia",
+    "role": "viewer",
+    "tenantId": "mia"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "mia reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "accessProfile": "full_admin",
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "fingerprint": null,
+    "hasCeph": false,
+    "hypervShareName": null,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "licenseExcluded": false,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshKeyConfigured": false,
+    "sshPassConfigured": true,
+    "sshPort": "<ssh port>",
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "subType": null,
+    "tags": null,
+    "tenantId": "default",
+    "tlsCheckName": true,
+    "tlsConfirmedAt": null,
+    "tlsConfirmedBy": null,
+    "tlsTrustFingerprint": null,
+    "tlsTrustKind": null,
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "vmwareDatacenter": null,
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": "<ssh port>",
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ],
+    "removed": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": "<ssh port>",
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshKeyEnc": null,
+       "sshPassChanged": true,
+       "sshUser": "root"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"turn on SSH\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "turn on SSH"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "create as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"create without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create without the permission"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"create with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Connection not found",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"create of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "create of another tenant"
+ },
+ {
+  "body": {
+   "error": "Connection not found",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Connection not found",
+      "id": "<nanoid 1 of \"create as a tenant with a virtual datacenter\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "create as a tenant with a virtual datacenter"
+ },
+ {
+  "body": {
+   "error": "Permission denied: connection.view"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: connection.view",
+      "id": "<nanoid 1 of \"create with a grant on one node of the cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create with a grant on one node of the cluster"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve2"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"create on a node without a grant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create on a node without a grant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: connection.manage",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "copyVmk": "vmk0",
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: connection.manage",
+      "id": "<nanoid 1 of \"create through an adapter without the right to manage the source\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create through an adapter without the right to manage the source"
+ },
+ {
+  "body": {
+   "error": "Source hypervisor connection not found (must be vmware, xcpng, hyperv, or nutanix)",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Source hypervisor connection not found (must be vmware, xcpng, hyperv, or nutanix)",
+      "id": "<nanoid 1 of \"create between the connections of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "create between the connections of another tenant"
+ },
+ {
+  "body": {
+   "error": "Not enough space on local-lvm (pve2): 1.0 GB free, this batch needs 16.0 GB plus a 10% margin",
+   "problems": [
+    {
+     "availableBytes": 1073741824,
+     "message": "Not enough space on local-lvm (pve2): 1.0 GB free, this batch needs 16.0 GB plus a 10% margin",
+     "node": "pve2",
+     "requiredBytes": 17180917760,
+     "storage": "local-lvm"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "local-lvm",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve2"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Not enough space on local-lvm (pve2): 1.0 GB free, this batch needs 16.0 GB plus a 10% margin",
+      "id": "<nanoid 1 of \"create on too little room\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/storage/local-lvm/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "create on too little room",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "Cannot read free space on nope (pve1): PVE 501 /nodes/pve1/storage/nope/status: {\"data\":null}\n",
+   "problems": [
+    {
+     "availableBytes": 0,
+     "error": "PVE 501 /nodes/pve1/storage/nope/status: {\"data\":null}\n",
+     "message": "Cannot read free space on nope (pve1): PVE 501 /nodes/pve1/storage/nope/status: {\"data\":null}\n",
+     "node": "pve1",
+     "requiredBytes": 17180917760,
+     "storage": "nope"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "nope",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Cannot read free space on nope (pve1): PVE 501 /nodes/pve1/storage/nope/status: {\"data\":null}\n",
+      "id": "<nanoid 1 of \"create on a storage that is not there\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/nope/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 400,
+  "step": "create on a storage that is not there",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "pve1 cannot resolve the vCenter name localhost",
+   "problems": [
+    {
+     "address": "10.1.0.1",
+     "device": "vmk1",
+     "host": "esx1.lab",
+     "kind": "unreachable",
+     "message": "pve1 cannot resolve the vCenter name localhost",
+     "node": "pve1",
+     "ports": [],
+     "vcenter": {
+      "host": "localhost",
+      "open": false,
+      "resolved": false
+     },
+     "vms": [
+      "name of vm-1"
+     ]
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "named00001",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "pve1 cannot resolve the vCenter name localhost",
+      "id": "<nanoid 1 of \"create a warm batch on a node that does not reach the source\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "ssh_host_keys": {
+    "added": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh name>",
+      "id": "by name",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ],
+    "removed": [
+     {
+      "confirmed_at": "<time, 0 decimals, zone \"\">",
+      "confirmed_by": null,
+      "first_seen_at": "<time, 0 decimals, zone \"\">",
+      "host": "<ssh name>",
+      "id": "by name",
+      "key_data": "\\x0000000b7373682d656432353531390000002025071e997f5b31bd24b9a1340f0e4a2ac2c4746c803c6763fabb5aea57a13e31",
+      "key_type": "ssh-ed25519",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "pending_key_data": null,
+      "pending_seen_at": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/10.1.0.1/902' 2>/dev/null; then echo \"port-902=open\"; else echo \"port-902=closed\"; fi; if timeout 5 getent hosts 'localhost' >/dev/null; then echo \"vcenter-resolve=ok\"; else echo \"vcenter-resolve=fail\"; fi; if timeout 5 bash -c 'exec 3<>/dev/tcp/localhost/443' 2>/dev/null; then echo \"vcenter-443=open\"; else echo \"vcenter-443=closed\"; fi"
+  ],
+  "status": 400,
+  "step": "create a warm batch on a node that does not reach the source",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HostSystem</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.network.vnic</urn:pathSet><urn:pathSet>config.virtualNicManagerInfo.netConfig</urn:pathSet><urn:pathSet>configManager.virtualNicManager</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HostSystem\">host-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>runtime.host</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "pve1 is not ready for warm migration: Warm migration needs Proxmox VE 9: this node runs Debian 12 (Proxmox VE 8), and nbdkit-plugin-vddk is only packaged from Debian 13 on.",
+   "problems": [
+    {
+     "message": "pve1 is not ready for warm migration: Warm migration needs Proxmox VE 9: this node runs Debian 12 (Proxmox VE 8), and nbdkit-plugin-vddk is only packaged from Debian 13 on.",
+     "missing": [
+      "nbd-client",
+      "vddk-plugin",
+      "vddk-lib"
+     ],
+     "node": "pve1"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "pve1 is not ready for warm migration: Warm migration needs Proxmox VE 9: this node runs Debian 12 (Proxmox VE 8), and nbdkit-plugin-vddk is only packaged from Debian 13 on.",
+      "id": "<nanoid 1 of \"create a warm batch on a node that lacks the library\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\"",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/10.1.0.1/902' 2>/dev/null; then echo \"port-902=open\"; else echo \"port-902=closed\"; fi; if timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/443' 2>/dev/null; then echo \"vcenter-443=open\"; else echo \"vcenter-443=closed\"; fi"
+  ],
+  "status": 400,
+  "step": "create a warm batch on a node that lacks the library",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HostSystem</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.network.vnic</urn:pathSet><urn:pathSet>config.virtualNicManagerInfo.netConfig</urn:pathSet><urn:pathSet>configManager.virtualNicManager</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HostSystem\">host-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>runtime.host</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "pve1 is not ready for warm migration: missing nbdkit-nbd-plugin, nbdinfo, nbd-module; pve3 is not ready for warm migration: NBD preflight probe could not run on 127.0.0.1:1: connect ECONNREFUSED 127.0.0.1:1",
+   "problems": [
+    {
+     "message": "pve1 is not ready for warm migration: missing nbdkit-nbd-plugin, nbdinfo, nbd-module",
+     "missing": [
+      "nbdkit-nbd-plugin",
+      "nbdinfo",
+      "nbd-module"
+     ],
+     "node": "pve1"
+    },
+    {
+     "message": "pve3 is not ready for warm migration: NBD preflight probe could not run on 127.0.0.1:1: connect ECONNREFUSED 127.0.0.1:1",
+     "missing": [],
+     "node": "pve3"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "xensource1",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "u-1",
+          "sourceVmName": "name of u-1",
+          "targetNode": "pve1"
+         },
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "u-2",
+          "sourceVmName": "name of u-2",
+          "targetNode": "pve3"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "pve1 is not ready for warm migration: missing nbdkit-nbd-plugin, nbdinfo, nbd-module; pve3 is not ready for warm migration: NBD preflight probe could not run on 127.0.0.1:1: connect ECONNREFUSED 127.0.0.1:1",
+      "id": "<nanoid 1 of \"create a warm batch from a pool on a node that lacks the tools\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "command -v nbdkit >/dev/null 2>&1 && echo nbdkit=ok || echo nbdkit=missing; nbdkit nbd --version >/dev/null 2>&1 && echo nbdkit-nbd-plugin=ok || echo nbdkit-nbd-plugin=missing; command -v nbd-client >/dev/null 2>&1 && echo nbd-client=ok || echo nbd-client=missing; command -v nbdinfo >/dev/null 2>&1 && echo nbdinfo=ok || echo nbdinfo=missing; (modprobe nbd 2>/dev/null; test -e /dev/nbd0) && echo nbd-module=ok || echo nbd-module=missing"
+  ],
+  "status": 400,
+  "step": "create a warm batch from a pool on a node that lacks the tools"
+ },
+ {
+  "body": {
+   "error": "pve1 is not ready for warm migration: Warm migration cannot read a vSphere 5.5.0 source: the VDDK required on a Proxmox VE 9 node supports vSphere 6.5 and later (this node carries VDDK 8.x, supported from vSphere 6.7). The disk copy would fail with an I/O error after zero bytes. Use a cold migration for this VM: it reads over HTTPS and does not use the VDDK.",
+   "problems": [
+    {
+     "message": "pve1 is not ready for warm migration: Warm migration cannot read a vSphere 5.5.0 source: the VDDK required on a Proxmox VE 9 node supports vSphere 6.5 and later (this node carries VDDK 8.x, supported from vSphere 6.7). The disk copy would fail with an I/O error after zero bytes. Use a cold migration for this VM: it reads over HTTPS and does not use the VDDK.",
+     "missing": [],
+     "node": "pve1"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "v5source01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "pve1 is not ready for warm migration: Warm migration cannot read a vSphere 5.5.0 source: the VDDK required on a Proxmox VE 9 node supports vSphere 6.5 and later (this node carries VDDK 8.x, supported from vSphere 6.7). The disk copy would fail with an I/O error after zero bytes. Use a cold migration for this VM: it reads over HTTPS and does not use the VDDK.",
+      "id": "<nanoid 1 of \"create a warm batch from a host that is too old\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\"",
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/10.1.0.1/902' 2>/dev/null; then echo \"port-902=open\"; else echo \"port-902=closed\"; fi; if timeout 5 bash -c 'exec 3<>/dev/tcp/10.1.0.1/443' 2>/dev/null; then echo \"port-443=open\"; else echo \"port-443=closed\"; fi"
+  ],
+  "status": 400,
+  "step": "create a warm batch from a host that is too old",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">ha-sessionmgr</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/v5/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">ha-sessionmgr</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/v5/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">ha-property-collector</urn:_this><urn:specSet><urn:propSet><urn:type>HostSystem</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.network.vnic</urn:pathSet><urn:pathSet>config.virtualNicManagerInfo.netConfig</urn:pathSet><urn:pathSet>configManager.virtualNicManager</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HostSystem\">host-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/v5/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">ha-property-collector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>runtime.host</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/v5/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/v5/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/v5/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "A migration of this source VM is already in progress (job busy5, delta_sync). Wait for it to finish or cancel it before starting another.",
+   "jobId": "busy5",
+   "sourceVmId": "vm-7"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         },
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-7",
+          "sourceVmName": "name of vm-7",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "A migration of this source VM is already in progress (job busy5, delta_sync). Wait for it to finish or cancel it before starting another.",
+      "id": "<nanoid 1 of \"create a batch with a machine that moves already\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "create a batch with a machine that moves already"
+ },
+ {
+  "body": {
+   "error": "A migration of this source VM is already in progress (job busy6, queued). Wait for it to finish or cancel it before starting another.",
+   "jobId": "busy6",
+   "sourceVmId": "u-9"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "xensource1",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "u-9",
+          "sourceVmName": "name of u-9",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "A migration of this source VM is already in progress (job busy6, queued). Wait for it to finish or cancel it before starting another.",
+      "id": "<nanoid 1 of \"create a batch with a machine that waits already\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "create a batch with a machine that waits already"
+ },
+ {
+  "body": {
+   "data": {
+    "batchId": "<cuid 1 of \"create\">",
+    "jobIds": [
+     "<cuid 2 of \"create\">",
+     "<cuid 3 of \"create\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "concurrency": 5,
+        "convertDisksToQcow2": "yes",
+        "convertGuest": false,
+        "copyRateLimit": {
+         "mbps": 5
+        },
+        "cpuType": "custom-odd.1",
+        "diskOptions": {
+         "discard": false,
+         "iothread": null,
+         "ssd": true
+        },
+        "hardware": {
+         "cores": "4",
+         "efiPreEnrolledKeys": false,
+         "memoryMB": "",
+         "sockets": 1
+        },
+        "macPolicy": "regenerate",
+        "networkBridge": "vmbr0",
+        "networkMap": [
+         {
+          "bridge": "vmbr2",
+          "source": "VM Network",
+          "vlanTag": 9
+         },
+         {
+          "bridge": "vmbr3",
+          "source": "<b>"
+         }
+        ],
+        "nfcConcurrency": "3",
+        "nics": [
+         {
+          "bridge": " vmbr1 ",
+          "index": 1,
+          "macMode": "regenerate",
+          "model": "e1000",
+          "vlanTag": "7"
+         },
+         {
+          "bridge": "vnet0",
+          "index": "0",
+          "mac": "",
+          "macMode": "keep"
+         }
+        ],
+        "sourceConnectionId": "vcsource01",
+        "startAfterMigration": "true",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "tempStorage": "/mnt/pve/big",
+        "v2vRoot": " /dev/system/root ",
+        "vlanTag": "12",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1",
+          "vcenterCluster": "C",
+          "vcenterDatacenter": "DC 1",
+          "vcenterHost": "esx1.lab"
+         },
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-2",
+          "targetNode": "pve2"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"create\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 5,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "viewer",
+      "id": "<cuid 1 of \"create\">",
+      "source_connection_id": "vcsource01",
+      "status": "running",
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": "<cuid 1 of \"create\">",
+      "batch_order": 0,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": false,
+       "cpuType": "custom-odd.1",
+       "diskOptions": {
+        "discard": false,
+        "ssd": true
+       },
+       "hardware": {
+        "cores": 4,
+        "efiPreEnrolledKeys": false,
+        "sockets": 1
+       },
+       "macPolicy": "regenerate",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "networkMap": [
+        {
+         "bridge": "vmbr2",
+         "source": "VM Network",
+         "vlanTag": 9
+        },
+        {
+         "bridge": "vmbr3",
+         "source": "<b>"
+        }
+       ],
+       "nfcConcurrency": 3,
+       "nics": [
+        {
+         "bridge": "vnet0",
+         "index": 0
+        },
+        {
+         "bridge": "vmbr1",
+         "index": 1,
+         "macMode": "regenerate",
+         "model": "e1000",
+         "vlanTag": 7
+        }
+       ],
+       "sourceConnectionId": "vcsource01",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-1",
+       "sourceVmName": "name of vm-1",
+       "startAfterMigration": true,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "tempStorage": "/mnt/pve/big",
+       "transferMode": "auto",
+       "v2vRoot": "/dev/system/root",
+       "vcenterCluster": "C",
+       "vcenterDatacenter": "DC 1",
+       "vcenterHost": "esx1.lab",
+       "vlanTag": 12
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "viewer",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 2 of \"create\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vcsource01",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-1",
+      "source_vm_name": "name of vm-1",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "batch_id": "<cuid 1 of \"create\">",
+      "batch_order": 1,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": false,
+       "cpuType": "custom-odd.1",
+       "diskOptions": {
+        "discard": false,
+        "ssd": true
+       },
+       "hardware": {
+        "cores": 4,
+        "efiPreEnrolledKeys": false,
+        "sockets": 1
+       },
+       "macPolicy": "regenerate",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "networkMap": [
+        {
+         "bridge": "vmbr2",
+         "source": "VM Network",
+         "vlanTag": 9
+        },
+        {
+         "bridge": "vmbr3",
+         "source": "<b>"
+        }
+       ],
+       "nfcConcurrency": 3,
+       "nics": [
+        {
+         "bridge": "vnet0",
+         "index": 0
+        },
+        {
+         "bridge": "vmbr1",
+         "index": 1,
+         "macMode": "regenerate",
+         "model": "e1000",
+         "vlanTag": 7
+        }
+       ],
+       "sourceConnectionId": "vcsource01",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-2",
+       "startAfterMigration": true,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve2",
+       "targetStorage": "ceph",
+       "tempStorage": "/mnt/pve/big",
+       "transferMode": "auto",
+       "v2vRoot": "/dev/system/root",
+       "vlanTag": 12
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "viewer",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 3 of \"create\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vcsource01",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-2",
+      "source_vm_name": null,
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve2",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ceph/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-1</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-2</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "error": "A migration of this source VM is already in progress (job <cuid 2 of \"create\">, queued). Wait for it to finish or cancel it before starting another.",
+   "jobId": "<cuid 2 of \"create\">",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "A migration of this source VM is already in progress (job <cuid 2 of \"create\">, queued). Wait for it to finish or cancel it before starting another.",
+      "id": "<nanoid 1 of \"create the same once more\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "create the same once more"
+ },
+ {
+  "body": {
+   "error": "pve1 cannot reach vmk0 10.0.0.1 (host 127.0.0.1) on port 902",
+   "problems": [
+    {
+     "address": "10.0.0.1",
+     "device": "vmk0",
+     "host": "127.0.0.1",
+     "kind": "unreachable",
+     "message": "pve1 cannot reach vmk0 10.0.0.1 (host 127.0.0.1) on port 902",
+     "node": "pve1",
+     "ports": [
+      902
+     ],
+     "vms": [
+      "name of vm-4"
+     ]
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "copyVmk": "vmk0",
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "vcsource01",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-4",
+          "sourceVmName": "name of vm-4",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "pve1 cannot reach vmk0 10.0.0.1 (host 127.0.0.1) on port 902",
+      "id": "<nanoid 1 of \"create a warm batch through an adapter that the node does not reach\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "if timeout 5 bash -c 'exec 3<>/dev/tcp/10.0.0.1/902' 2>/dev/null; then echo \"port-902=open\"; else echo \"port-902=closed\"; fi; if timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/443' 2>/dev/null; then echo \"vcenter-443=open\"; else echo \"vcenter-443=closed\"; fi"
+  ],
+  "status": 400,
+  "step": "create a warm batch through an adapter that the node does not reach",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HostSystem</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.network.vnic</urn:pathSet><urn:pathSet>config.virtualNicManagerInfo.netConfig</urn:pathSet><urn:pathSet>configManager.virtualNicManager</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HostSystem\">ha-host</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>runtime.host</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-4</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "batchId": "<cuid 1 of \"create a warm batch\">",
+    "jobIds": [
+     "<cuid 2 of \"create a warm batch\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "copyRateLimit": {
+         "extra": 1,
+         "mbps": 40,
+         "schedule": {
+          "from": "08:00",
+          "offHoursMbps": 0,
+          "to": "18:30",
+          "tz": "Europe/Paris"
+         }
+        },
+        "copyVmk": "vmk1",
+        "cpuType": "EPYC-Rome",
+        "cutoverMode": "manual",
+        "downtimeBudgetSec": "90.5",
+        "migrationType": "warm",
+        "sourceConnectionId": "vcsource01",
+        "syncIntervalSec": "300",
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "targetVmid": "4000",
+        "transferMode": "v2v",
+        "vddkLibdir": "/opt/vddk",
+        "vms": [
+         {
+          "diskBytes": "x",
+          "sourceVmId": "vm-4",
+          "sourceVmName": "name of vm-4",
+          "targetNode": "pve1"
+         }
+        ],
+        "zeroRateLimitMBps": "250"
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"create a warm batch\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 1,
+      "copy_rate_limit": {
+       "mbps": 40,
+       "schedule": {
+        "from": "08:00",
+        "offHoursMbps": 0,
+        "to": "18:30",
+        "tz": "Europe/Paris"
+       }
+      },
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "id": "<cuid 1 of \"create a warm batch\">",
+      "source_connection_id": "vcsource01",
+      "status": "running",
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": "<cuid 1 of \"create a warm batch\">",
+      "batch_order": 0,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "copyVmk": "vmk1",
+       "cpuType": "EPYC-Rome",
+       "cutoverMode": "manual",
+       "downtimeBudgetSec": 90.5,
+       "migrationType": "warm",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "vcsource01",
+       "sourceType": "vcenter",
+       "sourceVmId": "vm-4",
+       "sourceVmName": "name of vm-4",
+       "startAfterMigration": false,
+       "syncIntervalSec": 300,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "targetVmid": 4000,
+       "transferMode": "v2v",
+       "vddkLibdir": "/opt/vddk",
+       "zeroRateLimitMBps": 250
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 2 of \"create a warm batch\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "vcsource01",
+      "source_host": "<vsphere>/vc",
+      "source_vm_id": "vm-4",
+      "source_vm_name": "name of vm-4",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [
+   "echo \"nbdkit=$(command -v nbdkit || echo MISSING)\"; echo \"nbd-client=$(command -v nbd-client || echo MISSING)\"; echo \"vddk-plugin=$(find /usr/lib /usr/lib64 -name 'nbdkit-vddk-plugin.so' 2>/dev/null | head -1)\"; echo \"vddk-lib=$(ls '/usr/lib/openvddk'/lib64/libvixDiskLib.so* 2>/dev/null | head -1)\"; echo \"vddk-real=$(readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so.8 2>/dev/null || readlink -f '/usr/lib/openvddk'/lib64/libvixDiskLib.so 2>/dev/null)\"; echo \"openvddk-sha=$(grep -qs OpenVDDK '/usr/lib/openvddk'/NOTICE && sha256sum '/usr/lib/openvddk'/lib/libvixDiskLib.so.8.0.3 2>/dev/null | cut -d' ' -f1)\"; echo \"debian-major=$(. /etc/os-release 2>/dev/null; echo \"$VERSION_ID\" | cut -d. -f1)\""
+  ],
+  "status": 200,
+  "step": "create a warm batch",
+  "vsphere": [
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Login><urn:_this type=\"SessionManager\">SessionManager</urn:_this><urn:userName>root</urn:userName><urn:password>se:cret</urn:password></urn:Login>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:Logout><urn:_this type=\"SessionManager\">SessionManager</urn:_this></urn:Logout>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>HostSystem</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.network.vnic</urn:pathSet><urn:pathSet>config.virtualNicManagerInfo.netConfig</urn:pathSet><urn:pathSet>configManager.virtualNicManager</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"HostSystem\">ha-host</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>name</urn:pathSet><urn:pathSet>config.guestFullName</urn:pathSet><urn:pathSet>config.guestId</urn:pathSet><urn:pathSet>config.hardware.numCPU</urn:pathSet><urn:pathSet>config.hardware.numCoresPerSocket</urn:pathSet><urn:pathSet>config.hardware.memoryMB</urn:pathSet><urn:pathSet>config.version</urn:pathSet><urn:pathSet>config.uuid</urn:pathSet><urn:pathSet>config.firmware</urn:pathSet><urn:pathSet>config.files.vmPathName</urn:pathSet><urn:pathSet>config.changeTrackingEnabled</urn:pathSet><urn:pathSet>config.hardware.device</urn:pathSet><urn:pathSet>runtime.powerState</urn:pathSet><urn:pathSet>storage.perDatastoreUsage</urn:pathSet><urn:pathSet>snapshot</urn:pathSet><urn:pathSet>guest.toolsStatus</urn:pathSet><urn:pathSet>guest.toolsRunningStatus</urn:pathSet><urn:pathSet>guest.toolsVersionStatus2</urn:pathSet><urn:pathSet>summary.guest.toolsStatus</urn:pathSet><urn:pathSet>summary.guest.toolsRunningStatus</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-4</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrievePropertiesEx><urn:_this type=\"PropertyCollector\">propertyCollector</urn:_this><urn:specSet><urn:propSet><urn:type>VirtualMachine</urn:type><urn:pathSet>runtime.host</urn:pathSet></urn:propSet><urn:objectSet><urn:obj type=\"VirtualMachine\">vm-4</urn:obj><urn:skip>false</urn:skip></urn:objectSet></urn:specSet><urn:options/></urn:RetrievePropertiesEx>",
+    "cookie": "vmware_soap_session=\"1\"",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   },
+   {
+    "action": "\"urn:vim25/8.0\"",
+    "body": "<urn:RetrieveServiceContent><urn:_this type=\"ServiceInstance\">ServiceInstance</urn:_this></urn:RetrieveServiceContent>",
+    "cookie": "",
+    "method": "POST",
+    "path": "/vc/sdk"
+   }
+  ]
+ },
+ {
+  "body": {
+   "data": {
+    "batchId": "<cuid 1 of \"create a warm batch from a pool\">",
+    "jobIds": [
+     "<cuid 2 of \"create a warm batch from a pool\">",
+     "<cuid 3 of \"create a warm batch from a pool\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "migrationType": "warm",
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "xensource1",
+        "syncIntervalSec": 60,
+        "targetConnectionId": "<cuid 1 of \"add a connection\">",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "u-1",
+          "sourceVmName": "name of u-1",
+          "targetNode": "pve1"
+         },
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "u-2",
+          "sourceVmName": "name of u-2",
+          "targetNode": "pve1"
+         }
+        ],
+        "zeroRateLimitMBps": 0
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"create a warm batch from a pool\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 1,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "id": "<cuid 1 of \"create a warm batch from a pool\">",
+      "source_connection_id": "xensource1",
+      "status": "running",
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": "<cuid 1 of \"create a warm batch from a pool\">",
+      "batch_order": 0,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "warm",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "xensource1",
+       "sourceType": "xcpng",
+       "sourceVmId": "u-1",
+       "sourceVmName": "name of u-1",
+       "startAfterMigration": false,
+       "syncIntervalSec": 60,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "transferMode": "auto",
+       "zeroRateLimitMBps": 0
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 2 of \"create a warm batch from a pool\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "xensource1",
+      "source_host": "<pool>",
+      "source_vm_id": "u-1",
+      "source_vm_name": "name of u-1",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "batch_id": "<cuid 1 of \"create a warm batch from a pool\">",
+      "batch_order": 1,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "warm",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "xensource1",
+       "sourceType": "xcpng",
+       "sourceVmId": "u-2",
+       "sourceVmName": "name of u-2",
+       "startAfterMigration": false,
+       "syncIntervalSec": 60,
+       "targetConnectionId": "<cuid 1 of \"add a connection\">",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "transferMode": "auto",
+       "zeroRateLimitMBps": 0
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 3 of \"create a warm batch from a pool\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "xensource1",
+      "source_host": "<pool>",
+      "source_vm_id": "u-2",
+      "source_vm_name": "name of u-2",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "default",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "pool": [
+   {
+    "authorization": "",
+    "call": "SR.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:sr1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VBD.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:vbd1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VBD.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:vbd2"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VDI.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:vdi1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VIF.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:vif1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VM.get_by_uuid",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "u-1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VM.get_by_uuid",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "u-2"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VM.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:1"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VM.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:2"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "VM_guest_metrics.get_record",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session",
+     "OpaqueRef:g2"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "session.login_with_password",
+    "method": "POST",
+    "params": [
+     "root",
+     "se:cret",
+     "2.0",
+     "proxcenter"
+    ],
+    "path": "/jsonrpc"
+   },
+   {
+    "authorization": "",
+    "call": "session.logout",
+    "method": "POST",
+    "params": [
+     "OpaqueRef:session"
+    ],
+    "path": "/jsonrpc"
+   }
+  ],
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ceph/status",
+    "query": {}
+   }
+  ],
+  "ssh": [
+   "command -v nbdkit >/dev/null 2>&1 && echo nbdkit=ok || echo nbdkit=missing; nbdkit nbd --version >/dev/null 2>&1 && echo nbdkit-nbd-plugin=ok || echo nbdkit-nbd-plugin=missing; command -v nbd-client >/dev/null 2>&1 && echo nbd-client=ok || echo nbd-client=missing; command -v nbdinfo >/dev/null 2>&1 && echo nbdinfo=ok || echo nbdinfo=missing; (modprobe nbd 2>/dev/null; test -e /dev/nbd0) && echo nbd-module=ok || echo nbd-module=missing"
+  ],
+  "status": 200,
+  "step": "create a warm batch from a pool"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.config.nic.vlan",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "vlanTag": 5,
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.config.nic.vlan",
+      "id": "<nanoid 1 of \"create with a VLAN as a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create with a VLAN as a tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.config.nic.vlan",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "networkMap": [
+         {
+          "bridge": "vmbr0",
+          "source": "a",
+          "vlanTag": 5
+         }
+        ],
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.config.nic.vlan",
+      "id": "<nanoid 1 of \"create with the VLAN of a network as a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create with the VLAN of a network as a tenant"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.config.nic.vlan",
+   "sourceVmId": "vm-1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "nics": [
+         {
+          "bridge": "vmbr0",
+          "index": 0,
+          "vlanTag": 5
+         }
+        ],
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "targetVmid": 500,
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": "Permission denied: vm.config.nic.vlan",
+      "id": "<nanoid 1 of \"create on a machine with the VLAN of a card as a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "create on a machine with the VLAN of a card as a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "batchId": "<cuid 1 of \"create as a tenant\">",
+    "jobIds": [
+     "<cuid 2 of \"create as a tenant\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-1",
+          "sourceVmName": "name of vm-1",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"create as a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 1,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "mia",
+      "id": "<cuid 1 of \"create as a tenant\">",
+      "source_connection_id": "miasource1",
+      "status": "running",
+      "target_connection_id": "miacluster",
+      "tenant_id": "mia",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": "<cuid 1 of \"create as a tenant\">",
+      "batch_order": 0,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "miasource1",
+       "sourceType": "vmware",
+       "sourceVmId": "vm-1",
+       "sourceVmName": "name of vm-1",
+       "startAfterMigration": false,
+       "targetConnectionId": "miacluster",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "transferMode": "auto"
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "mia",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 2 of \"create as a tenant\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "miasource1",
+      "source_host": "https://127.0.0.1:1",
+      "source_vm_id": "vm-1",
+      "source_vm_name": "name of vm-1",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "miacluster",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "mia",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ceph/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create as a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "batchId": "<cuid 1 of \"create with a VLAN as a tenant with the right\">",
+    "jobIds": [
+     "<cuid 2 of \"create with a VLAN as a tenant with the right\">"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "networkBridge": "vmbr0",
+        "sourceConnectionId": "miasource1",
+        "targetConnectionId": "miacluster",
+        "targetStorage": "ceph",
+        "vlanTag": 5,
+        "vms": [
+         {
+          "diskBytes": 5000000000,
+          "sourceVmId": "vm-2",
+          "sourceVmName": "name of vm-2",
+          "targetNode": "pve1"
+         }
+        ]
+       },
+       "route": "/api/v1/migrations/batches"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"create with a VLAN as a tenant with the right\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 1,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "mia",
+      "id": "<cuid 1 of \"create with a VLAN as a tenant with the right\">",
+      "source_connection_id": "miasource1",
+      "status": "running",
+      "target_connection_id": "miacluster",
+      "tenant_id": "mia",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "migration_jobs": {
+    "added": [
+     {
+      "batch_id": "<cuid 1 of \"create with a VLAN as a tenant with the right\">",
+      "batch_order": 0,
+      "bytes_transferred": null,
+      "cancel_removes_target": false,
+      "completed_at": null,
+      "config": {
+       "convertDisksToQcow2": false,
+       "convertGuest": true,
+       "cpuType": "x86-64-v2-AES",
+       "migrationType": "cold",
+       "networkBridge": "vmbr0",
+       "sourceConnectionId": "miasource1",
+       "sourceType": "vmware",
+       "sourceVmId": "vm-2",
+       "sourceVmName": "name of vm-2",
+       "startAfterMigration": false,
+       "targetConnectionId": "miacluster",
+       "targetNode": "pve1",
+       "targetStorage": "ceph",
+       "transferMode": "auto",
+       "vlanTag": 5
+      },
+      "copy_active_at": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "mia",
+      "current_disk": null,
+      "current_step": "queued",
+      "cutover_requested_at": null,
+      "error": null,
+      "force_poweroff_requested_at": null,
+      "hold_idle_at": null,
+      "id": "<cuid 2 of \"create with a VLAN as a tenant with the right\">",
+      "logs": null,
+      "owner_instance_id": null,
+      "progress": 0,
+      "projected_downtime_sec": null,
+      "root_choice": null,
+      "source_connection_id": "miasource1",
+      "source_host": "https://127.0.0.1:1",
+      "source_vm_id": "vm-2",
+      "source_vm_name": "name of vm-2",
+      "started_at": null,
+      "status": "queued",
+      "suggested_sync_interval_sec": null,
+      "sync_measure": null,
+      "target_connection_id": "miacluster",
+      "target_node": "pve1",
+      "target_storage": "ceph",
+      "target_vmid": null,
+      "tenant_id": "mia",
+      "test_request": null,
+      "test_state": null,
+      "test_stop_requested_at": null,
+      "total_bytes": null,
+      "total_disks": null,
+      "transfer_speed": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/storage/ceph/status",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "create with a VLAN as a tenant with the right"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "concurrency": 1,
+     "copyRateLimit": null,
+     "counts": {
+      "cancelled": 0,
+      "completed": 0,
+      "failed": 0,
+      "queued": 2,
+      "running": 0
+     },
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "<nanoid 1 of \"first administrator\">",
+     "id": "<cuid 1 of \"create a warm batch from a pool\">",
+     "sourceConnectionId": "xensource1",
+     "sourceType": "xcpng",
+     "status": "running",
+     "targetConnectionId": "<cuid 1 of \"add a connection\">",
+     "tenantId": "default",
+     "total": 2,
+     "updatedAt": "<time, 3 decimals, zone \"Z\">"
+    },
+    {
+     "concurrency": 1,
+     "copyRateLimit": {
+      "mbps": 40,
+      "schedule": {
+       "from": "08:00",
+       "offHoursMbps": 0,
+       "to": "18:30",
+       "tz": "Europe/Paris"
+      }
+     },
+     "counts": {
+      "cancelled": 0,
+      "completed": 0,
+      "failed": 0,
+      "queued": 1,
+      "running": 0
+     },
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "<nanoid 1 of \"first administrator\">",
+     "id": "<cuid 1 of \"create a warm batch\">",
+     "sourceConnectionId": "vcsource01",
+     "sourceType": "vcenter",
+     "status": "running",
+     "targetConnectionId": "<cuid 1 of \"add a connection\">",
+     "tenantId": "default",
+     "total": 1,
+     "updatedAt": "<time, 3 decimals, zone \"Z\">"
+    },
+    {
+     "concurrency": 5,
+     "copyRateLimit": null,
+     "counts": {
+      "cancelled": 0,
+      "completed": 0,
+      "failed": 0,
+      "queued": 2,
+      "running": 0
+     },
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "viewer",
+     "id": "<cuid 1 of \"create\">",
+     "sourceConnectionId": "vcsource01",
+     "sourceType": "vcenter",
+     "status": "running",
+     "targetConnectionId": "<cuid 1 of \"add a connection\">",
+     "tenantId": "default",
+     "total": 2,
+     "updatedAt": "<time, 3 decimals, zone \"Z\">"
+    },
+    {
+     "concurrency": 2,
+     "copyRateLimit": null,
+     "counts": {
+      "cancelled": 0,
+      "completed": 0,
+      "failed": 0,
+      "queued": 1,
+      "running": 0
+     },
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "<nanoid 1 of \"first administrator\">",
+     "id": "still",
+     "sourceConnectionId": "vcsource01",
+     "sourceType": "vcenter",
+     "status": "paused",
+     "targetConnectionId": "<cuid 1 of \"add a connection\">",
+     "tenantId": "default",
+     "total": 1,
+     "updatedAt": "<time, 3 decimals, zone \"Z\">"
+    },
+    {
+     "concurrency": 2,
+     "copyRateLimit": null,
+     "counts": {
+      "cancelled": 0,
+      "completed": 0,
+      "failed": 0,
+      "queued": 0,
+      "running": 0
+     },
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "<nanoid 1 of \"first administrator\">",
+     "id": "empty",
+     "sourceConnectionId": "vcsource01",
+     "sourceType": "vcenter",
+     "status": "paused",
+     "targetConnectionId": "<cuid 1 of \"add a connection\">",
+     "tenantId": "default",
+     "total": 0,
+     "updatedAt": "<time, 3 decimals, zone \"Z\">"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the new batches"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "resume as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: vm.migrate"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": "Permission denied: vm.migrate",
+      "id": "<nanoid 1 of \"resume without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "resume without the permission"
+ },
+ {
+  "body": {
+   "error": "Migration batch not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": "Migration batch not found",
+      "id": "<nanoid 1 of \"resume with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "resume with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Migration batch not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": "Migration batch not found",
+      "id": "<nanoid 1 of \"resume of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "mia",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "mia@example.test",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "resume of another tenant"
+ },
+ {
+  "body": {
+   "error": "Migration batch not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": "Migration batch not found",
+      "id": "<nanoid 1 of \"resume with a grant on one node of the cluster\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "scoped@example.test",
+      "user_id": "scoped"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "resume with a grant on one node of the cluster"
+ },
+ {
+  "body": {
+   "data": {
+    "status": "running"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"resume\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "viewer"
+     }
+    ]
+   },
+   "migration_batches": {
+    "added": [
+     {
+      "concurrency": 2,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "id": "still",
+      "source_connection_id": "vcsource01",
+      "status": "running",
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "concurrency": 2,
+      "copy_rate_limit": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "<nanoid 1 of \"first administrator\">",
+      "id": "still",
+      "source_connection_id": "vcsource01",
+      "status": "paused",
+      "target_connection_id": "<cuid 1 of \"add a connection\">",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "resume"
+ },
+ {
+  "body": {
+   "error": "Cannot resume a running batch"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "still"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/still/resume"
+      },
+      "error_message": "Cannot resume a running batch",
+      "id": "<nanoid 1 of \"resume once more\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "still",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "resume once more"
+ },
+ {
+  "body": {
+   "error": "Cannot resume a completed batch"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "over"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/over/resume"
+      },
+      "error_message": "Cannot resume a completed batch",
+      "id": "<nanoid 1 of \"resume a batch that is over\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "over",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "resume a batch that is over"
+ },
+ {
+  "body": {
+   "error": "Migration batch not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "enable",
+      "api_token_id": null,
+      "category": "migration",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "nope"
+       },
+       "query": {},
+       "route": "/api/v1/migrations/batches/nope/resume"
+      },
+      "error_message": "Migration batch not found",
+      "id": "<nanoid 1 of \"resume a batch that is gone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "batch",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "resume a batch that is gone"
+ },
+ {
+  "body": {
+   "data": {
+    "concurrency": 2,
+    "copyRateLimit": null,
+    "counts": {
+     "cancelled": 0,
+     "completed": 0,
+     "failed": 0,
+     "queued": 1,
+     "running": 0
+    },
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": "<nanoid 1 of \"first administrator\">",
+    "id": "still",
+    "jobs": [
+     {
+      "batchId": "still",
+      "batchOrder": 0,
+      "bytesTransferred": null,
+      "cancelRemovesTarget": false,
+      "completedAt": null,
+      "copyActiveAt": null,
+      "createdAt": "<time, 3 decimals, zone \"Z\">",
+      "createdBy": null,
+      "currentDisk": null,
+      "currentStep": "queued",
+      "cutoverMode": "auto",
+      "cutoverRequestedAt": null,
+      "error": null,
+      "forcePowerOffRequestedAt": null,
+      "holdIdleAt": null,
+      "id": "s1",
+      "logCount": 0,
+      "logOffset": 0,
+      "logs": [],
+      "ownerInstanceId": null,
+      "progress": 0,
+      "projectedDowntimeSec": null,
+      "rootChoice": null,
+      "sourceConnectionId": "vcsource01",
+      "sourceHost": null,
+      "sourceVmId": "vm-s1",
+      "sourceVmName": "name of s1",
+      "startedAt": null,
+      "status": "queued",
+      "suggestedSyncIntervalSec": null,
+      "syncMeasure": null,
+      "targetConnectionId": "<cuid 1 of \"add a connection\">",
+      "targetNode": "pve1",
+      "targetStorage": "local-lvm",
+      "targetVmid": null,
+      "tenantId": "default",
+      "testRequest": null,
+      "testState": null,
+      "testStopRequestedAt": null,
+      "totalBytes": null,
+      "totalDisks": null,
+      "transferSpeed": null,
+      "updatedAt": "<time, 3 decimals, zone \"Z\">"
+     }
+    ],
+    "sourceConnectionId": "vcsource01",
+    "status": "running",
+    "targetConnectionId": "<cuid 1 of \"add a connection\">",
+    "tenantId": "default",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the batch that was resumed"
+ }
+]
