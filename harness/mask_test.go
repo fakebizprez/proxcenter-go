@@ -49,3 +49,25 @@ func TestMask(t *testing.T) {
 		}
 	}
 }
+
+func TestMaskOpensPrefixedKeys(t *testing.T) {
+	keys, err := secret.NewKeyring("unit-secret", map[string][]byte{}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seal := func(plain string) string {
+		s, err := keys.Encrypt(plain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return "enc:" + s
+	}
+	m := testMasker()
+	m.keys = func() (*secret.Keyring, error) { return keys, nil }
+	if a, b := m.text(seal("one"), true), m.text(seal("one"), true); a != b {
+		t.Errorf("the same key: %v and %v", a, b)
+	}
+	if a, b := m.text(seal("one"), true), m.text(seal("two"), true); a == b {
+		t.Errorf("two keys look the same: %v", a)
+	}
+}
