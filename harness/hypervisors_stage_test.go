@@ -85,8 +85,8 @@ func hyTight(xml string) string {
 }
 
 // hyVSphere is a stand-in for ESXi and vCenter. The first part of the path says
-// which: /esxi, /vc, /old (a vCenter before 8.0 U2) or /deaf, which answers
-// nothing but errors.
+// which: /esxi, /v5 and /v6 (older hosts), /vc, /old (a vCenter before 8.0 U2)
+// or /deaf, which answers nothing but errors.
 type hyVSphere struct {
 	hyCalls
 	mu sync.Mutex
@@ -121,14 +121,15 @@ func (h *hyVSphere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "no <host>")
 		return
 	}
-	vcenter := kind != "esxi"
+	release, host := map[string]string{"esxi": "7.0.3", "v5": "5.5.0", "v6": "6.5.0"}[kind]
+	vcenter := !host
 	if method != "RetrieveServiceContent" && method != "Login" && r.Header.Get("Cookie") != `vmware_soap_session="1"` {
 		reply(500, hyFault("The session is not authenticated.", "NotAuthenticated"))
 		return
 	}
 	switch method {
 	case "RetrieveServiceContent":
-		about := `<about><fullName>VMware ESXi 7.0.3 build-1</fullName><version>7.0.3</version><apiType>HostAgent</apiType><apiVersion>7.0.3.0</apiVersion></about>`
+		about := `<about><fullName>VMware ESXi 7.0.3 build-1</fullName><version>` + release + `</version><apiType>HostAgent</apiType><apiVersion>7.0.3.0</apiVersion></about>`
 		if vcenter {
 			about = `<rootFolder type="Folder">group-d1</rootFolder><propertyCollector type="PropertyCollector">propertyCollector</propertyCollector><about><fullName>VMware vCenter Server 8.0.3 build-2</fullName><version>8.0.3</version><apiType>VirtualCenter</apiType></about><sessionManager type="SessionManager">SessionManager</sessionManager>`
 		}
@@ -144,7 +145,17 @@ func (h *hyVSphere) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Set-Cookie", `vmware_soap_session="1"; Path=/; HttpOnly; Secure;`)
 		reply(200, `<LoginResponse xmlns="urn:vim25"><returnval><key>52-1</key></returnval></LoginResponse>`)
-	case "Logout", "DestroyView":
+	case "ExportVm":
+		vm := hyMatch(`<urn:_this type="VirtualMachine">([^<]*)<`, body)
+		h.mu.Lock()
+		lease := h.props["HttpNfcLease"]["lease-"+vm]
+		h.mu.Unlock()
+		if lease == nil {
+			reply(500, hyFault("The attempted operation cannot be performed in the current state", "InvalidPowerState"))
+			return
+		}
+		reply(200, `<ExportVmResponse><returnval type="HttpNfcLease">lease-`+vm+`</returnval></ExportVmResponse>`)
+	case "Logout", "DestroyView", "HttpNfcLeaseAbort":
 		reply(200, "<"+method+"Response/>")
 	case "CreateContainerView":
 		reply(200, `<CreateContainerViewResponse><returnval type="ContainerView">session[1]view-1</returnval></CreateContainerViewResponse>`)
@@ -332,6 +343,9 @@ func hyXen(t testing.TB, s *Side) {
 			"OpaqueRef:1": obj{"uuid": "u-1", "name_label": "Ant", "power_state": "Running", "VCPUs_at_startup": "x", "memory_static_max": "0", "guest_metrics": "OpaqueRef:NULL", "other_config": obj{"base_template_name": "Windows Server 2019"}},
 			"OpaqueRef:0": obj{"uuid": "u-0", "name_label": "dom0", "is_control_domain": true}, "OpaqueRef:t": obj{"uuid": "u-t", "name_label": "tpl", "is_a_template": true}, "OpaqueRef:s": obj{"uuid": "u-s", "name_label": "snap", "is_a_snapshot": true},
 		},
+		"VBD":              {"OpaqueRef:vbd1": obj{"type": "Disk", "VDI": "OpaqueRef:vdi1", "userdevice": "0"}, "OpaqueRef:vbd2": obj{"type": "CD", "empty": true, "VDI": "OpaqueRef:NULL", "userdevice": "3"}},
+		"VDI":              {"OpaqueRef:vdi1": obj{"uuid": "vdi-1", "virtual_size": "10737418240", "SR": "OpaqueRef:sr1"}},
+		"SR":               {"OpaqueRef:sr1": obj{"uuid": "sr-1", "type": "ext"}},
 		"VM_guest_metrics": {"OpaqueRef:g2": obj{"os_version": obj{"name": "Debian 12", "distro": "debian"}, "networks": obj{"0/ipv4/0": "10.0.0.7"}}},
 	}
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -26,6 +26,11 @@
 //     again, so that none lands on a job that ended or changed meanwhile.
 //   - The jobs of a batch change together or not at all.
 //   - The interval of a source is only told to someone who may migrate from it.
+//   - Installing software on a node takes node.manage on it, leaves an audit
+//     row, and makes sure which machine answers. So does watching the download
+//     of the drivers take node.manage, because it removes a file.
+//   - The password of a proxy goes to a node as input, not in the command.
+//   - A check that names a source the tenant does not have says so.
 //   - No feature needs a license.
 package migrations
 
@@ -68,6 +73,14 @@ func Register(k *api.Kit) {
 	k.Path(at+"/{id}/test", map[string]api.Route{"GET": get(test), "POST": {Do: startTest, Audit: about("migration", "run")}, "DELETE": {Do: stopTest, Audit: about("migration", "update")}})
 
 	k.Path(at+"/batches", map[string]api.Route{"GET": get(batches), "POST": {InNode: true}})
+	check := func(do func(*api.Call) error, why string) map[string]api.Route {
+		return map[string]api.Route{"POST": {Do: do, NoAudit: why}}
+	}
+	k.Path(at+"/batches/space-check", check(checkSpace, "Migration preflight, read-only"))
+	k.Path(at+"/batches/copy-check", check(checkCopy, "Migration preflight, read-only"))
+	k.Path(at+"/batches/cold-source-check", check(checkSource, "Migration preflight, read-only: a test export lease aborted unread and a TCP probe from the nodes"))
+	k.Path(at+"/preflight", check(preflight, "Migration preflight, read-only but for the installations, which write their own rows"))
+	k.Path(at+"/warm-node-setup", map[string]api.Route{"POST": {Do: setUp, Audit: &audit.Route{Category: "migration", ResourceType: "warm_node_setup"}}})
 	k.Path(at+"/batches/{id}", map[string]api.Route{"GET": get(batch)})
 	k.Path(at+"/batches/{id}/pause", map[string]api.Route{"POST": {Do: pause, Audit: about("batch", "disable")}})
 	k.Path(at+"/batches/{id}/cancel-queued", map[string]api.Route{"POST": {Do: cancelQueued, Audit: about("batch", "cancel")}})

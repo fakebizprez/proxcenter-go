@@ -155,8 +155,7 @@ func speed(ctx context.Context, db authz.Querier, j withConfig, own *Limit, perH
 	return mine, nil
 }
 
-// caps reads the limit of a batch as it is stored, and that of the hosts of a
-// source.
+// batchLimit reads the limit of a batch as it is stored.
 func batchLimit(ctx context.Context, db authz.Querier, tenant, id string) (*Limit, error) {
 	var stored any
 	rows, err := db.Query(ctx, `SELECT copy_rate_limit FROM migration_batches WHERE id = $1 AND tenant_id = $2`, id, tenant)

@@ -132,11 +132,7 @@ func vmwareMachine(c *api.Call) error {
 	committed, uncommitted := number(first(`<committed>(\d+)</committed>`, usage)), number(first(`<uncommitted>(\d+)</uncommitted>`, usage))
 	disks, networks := []object{}, []object{}
 	for _, d := range devices(hardware, "Disk") {
-		size := number(first(`<capacityInBytes>(\d+)</capacityInBytes>`, d[1]))
-		if size == 0 {
-			size = number(first(`<capacityInKB>(\d+)</capacityInKB>`, d[1])) * 1024
-		}
-		disks = append(disks, object{"label": tag("label", d[1]), "capacityBytes": size, "fileName": tag("fileName", d[1]), "thinProvisioned": strings.Contains(d[1], "<thinProvisioned>true</thinProvisioned>"),
+		disks = append(disks, object{"label": tag("label", d[1]), "capacityBytes": capacity(d[1]), "fileName": tag("fileName", d[1]), "thinProvisioned": strings.Contains(d[1], "<thinProvisioned>true</thinProvisioned>"),
 			"diskMode": tag("diskMode", d[1]), "sharing": tag("sharing", d[1])})
 	}
 	for _, d := range devices(hardware, nicTypes) {
