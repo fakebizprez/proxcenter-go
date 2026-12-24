@@ -3,9 +3,11 @@ package harness
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func init() {
+	time.Local = time.UTC // the zone Node runs in here
 	for name, steps := range map[string][]Step{
 		"cluster-reads": clusterReads(), "cluster-pools": clusterPools(), "cluster-networks": clusterNetworks(),
 		"cluster-guests": clusterGuests(), "cluster-metrics": clusterMetrics(), "cluster-replication": clusterReplication(), "cluster-restore": clusterRestore(),
@@ -403,12 +405,14 @@ func clusterRestore() []Step {
 		tnGet("download with a refusal", "admin", odd+"/download?storage=broken&volume=x&filepath=/etc", 400),
 		tnGet("download with a plain failure", "admin", odd+"/download?storage=plain&volume=x&filepath=/etc", 500),
 		tnGet("preview a picture", "admin", odd+"/preview?"+vzdump+"&filepath=/a.png", 200),
-		tnGet("preview a large text", "admin", odd+"/preview?"+vzdump+"&filepath=/big.log", 200),
-		tnGet("preview a large picture", "admin", odd+"/preview?"+vzdump+"&filepath=/big.jpg", 413),
+		tnGet("preview a large text", "admin", odd+"/preview?"+vzdump+"&filepath=/big.log", 200).tnBut("body.data.content", cnPacket, "body.data.size", cnPacket),
+		tnGet("preview a large picture", "admin", odd+"/preview?"+vzdump+"&filepath=/big.jpg", 413).tnBut("body.size", cnPacket),
 		tnGet("preview what is not text", "admin", odd+"/preview?"+vzdump+"&filepath=/bin.txt", 400),
 		tnGet("preview a hidden file", "admin", odd+"/preview?"+vzdump+"&filepath=/root/.profile", 200),
 		tnGet("preview an unknown kind", "admin", odd+"/preview?"+vzdump+"&filepath=/a.exe", 400),
 		tnGet("preview a failure", "admin", odd+"/preview?storage=plain&volume=x&filepath=/a.txt", 500),
-		tnGet("list while Proxmox is down", "admin", list1+"?"+vzdump, 500).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("list while Proxmox is down", "admin", list1+"?"+vzdump, 500).tnBefore(breakPVE(Down)),
 	)
 }
+
+const cnPacket = "Node cuts a large file where a network packet ends, which differs from run to run."

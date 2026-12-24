@@ -1,6 +1,6 @@
 // Package clusters shows what is on a Proxmox VE connection: its firewall,
-// pools, networks, guests, storages and graphs, and changes its pools and
-// storages. Ported from legacy/frontend/src/app/api/v1/connections/[id].
+// pools, networks, guests, storages, graphs and the files in its backups, and changes
+// its pools and storages. Ported from legacy/frontend/src/app/api/v1/connections/[id].
 //
 // Intended differences from Node:
 //
@@ -13,6 +13,10 @@
 //     grants are all elsewhere is refused.
 //   - A storage is not removed when the list of nodes cannot be read, unless the
 //     caller insists. Node then takes it for unused.
+//   - A download from a backup is passed on as it comes. Node keeps the whole
+//     file in memory first.
+//   - The preview of a large file ends at the limit and names the whole size.
+//     Node ends it with the network packet that passes the limit.
 //   - A change to a storage or pool that has begun goes on when the caller
 //     leaves, with its undo steps and its audit row.
 package clusters
@@ -64,6 +68,9 @@ func Register(k *api.Kit) {
 	read("tag-access", tagAccess)
 	read("rrd", graph)
 	k.Path("/api/v1/connections/{id}/rrd/batch", map[string]api.Route{http.MethodPost: {Do: graphs, NoAudit: "Metrics query (POST for a large body)"}})
+	read("file-restore", listBackup)
+	read("file-restore/download", downloadBackup)
+	read("file-restore/preview", previewBackup)
 	read("replicable-vms", replicable)
 	read("replication-storages", replicationStorages)
 
