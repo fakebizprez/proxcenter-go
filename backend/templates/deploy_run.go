@@ -272,7 +272,7 @@ func (j *job) send(method, path string, form proxmox.Form) (json.RawMessage, err
 func (j *job) create(form proxmox.Form) error {
 	raw, err := j.Proxmox.PVE(j.Context(), j.conn, proxmox.Request{Method: http.MethodPost, Path: j.onNode("/qemu"), Body: form})
 	if err != nil {
-		if provision.Lost(err) {
+		if proxmox.MaybeDone(err) {
 			j.address = nil
 			j.hold.Settle(j.Kit, j.conn, j.Node, "", err)
 		}
@@ -290,7 +290,10 @@ func (j *job) create(form proxmox.Form) error {
 	switch {
 	case err == nil:
 	case errors.As(err, &ended):
-		j.giveBack()
+		// With warnings the guest is there, and has the address.
+		if !strings.HasPrefix(ended.Exit, "WARNINGS") {
+			j.giveBack()
+		}
 	default: // it goes on
 		j.hold.Settle(j.Kit, j.conn, j.Node, task, nil)
 	}

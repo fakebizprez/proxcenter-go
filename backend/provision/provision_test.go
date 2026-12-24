@@ -26,6 +26,7 @@ type stand struct {
 	answers map[string]string
 	changes []string
 	drop    bool // changes get no answer
+	proxy   int  // the status that a proxy answers changes with
 }
 
 func (s *stand) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -37,6 +38,11 @@ func (s *stand) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.changes = append(s.changes, r.Method+" "+path+" "+string(body))
 		if s.drop {
 			panic(http.ErrAbortHandler)
+		}
+		if s.proxy != 0 {
+			w.WriteHeader(s.proxy)
+			_, _ = io.WriteString(w, "<html>")
+			return
 		}
 	}
 	answer := s.answers[path]
@@ -197,28 +203,41 @@ func TestRestoreLimits(t *testing.T) {
 		}
 	})
 	t.Run("disks on the storage of someone else", func(t *testing.T) {
-		s := newStand(t)
-		s.answers["/nodes/a/vzdump/extractconfig"] = `"scsi0: other:vm-7-disk-0,size=1G\n"`
-		if err := restore(s.call(t, `{"vmid":9,"archive":"fast:backup/x"}`)); err == nil || s.created() != 0 {
-			t.Error(err)
+		for line, ok := range map[string]bool{
+			"scsi0: other:vm-7-disk-0,size=1G": false, "efidisk0: other:vm-7-disk-1,size=4M": false, "tpmstate0: other:vm-7-disk-2,size=4M": false,
+			"ide2: other:vm-7-cloudinit,media=cdrom": false, "ide2: other:iso/x.iso,media=cdrom": true, "unused0: other:vm-7-disk-3": true, "efidisk0: fast:vm-7-disk-1,size=4M": true,
+		} {
+			s := newStand(t)
+			s.answers["/nodes/a/vzdump/extractconfig"] = `"` + line + `\n"`
+			if err := restore(s.call(t, `{"vmid":9,"archive":"fast:backup/x"}`)); (err == nil) != ok || (s.created() == 1) != ok {
+				t.Errorf("%s: %v", line, err)
+			}
 		}
 	})
 }
 
 // An address stays with a guest that may have been made.
 func TestLostAnswer(t *testing.T) {
-	for name, want := range map[string]int{"refused": 0, "no answer": 1} {
+	for name, want := range map[string]int{"refused": 0, "no answer": 1, "a proxy without an answer": 1, "not from Proxmox": 1, "a proxy without a connection": 0} {
 		s := newStand(t)
 		s.drop, s.answers["POST"] = name == "no answer", ""
+		s.proxy = map[string]int{"a proxy without an answer": 596, "not from Proxmox": 200, "a proxy without a connection": 595}[name]
+		apitest.Exec(t, s.kit, `UPDATE vdc_quotas SET max_vms = 2`)
 		if err := create(s.call(t, `{"vmid":100,"net0":"virtio,bridge=net"}`)); err == nil {
 			t.Error(name, "but no error")
 		}
+		s.mu.Lock()
+		s.drop, s.proxy, s.answers["POST"] = false, 0, `"UPID:a:00000001:00000001:00000001:qmcreate:1:root@pam:"`
+		s.mu.Unlock()
 		var rows int
 		if err := s.kit.DB.QueryRow(t.Context(), `SELECT count(*) FROM vdc_ipam_allocations`).Scan(&rows); err != nil || rows != want {
 			t.Errorf("%s: %d addresses are taken (%v)", name, rows, err)
 		}
 		if s.created() != 1 {
 			t.Errorf("%s: asked %d times", name, s.created())
+		}
+		if err := create(s.call(t, `{"vmid":101}`)); (err == nil) != (want == 0) {
+			t.Errorf("%s: another guest: %v", name, err)
 		}
 	}
 }

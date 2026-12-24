@@ -152,15 +152,16 @@ func (mv *mover) followOn(c *api.Call, id string) error {
 	case end == copied:
 		return mv.finish(c, r, r.remove && left)
 	case end == failed:
-		if exit == "" {
-			exit = "unknown"
-		}
 		mv.fail(c, id, "The copy failed ("+exit+"); the VM stays in its source vDC")
+	case end == unclear:
+		mv.fail(c, id, unclearEnd)
 	default:
 		mv.fail(c, id, "The copy did not finish in time; check the migration task on the source cluster")
 	}
 	return nil
 }
+
+const unclearEnd = "It is not known how the copy ended; check the migration task on the source cluster"
 
 type warning struct {
 	Code    string `json:"code"`

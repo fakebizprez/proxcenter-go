@@ -133,7 +133,7 @@ func create(c *api.Call) error {
 	raw, err := post(c, conn, nodePath(node, "/"+kind), map[string]any(body))
 	hold.Settle(c.Kit, conn, node, taskOf(raw), err)
 	if err != nil {
-		if !Lost(err) {
+		if !proxmox.MaybeDone(err) {
 			giveBack(c, leases)
 		}
 		return err

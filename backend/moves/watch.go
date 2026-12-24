@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -37,6 +38,7 @@ const (
 	copied     outcome = iota // the guest is on the target
 	failed                    // it stays on the source
 	unfinished                // the end was not seen in time
+	unclear                   // it ended, and nothing tells how
 )
 
 const longest = 6 * time.Hour
@@ -74,24 +76,21 @@ func (j *journey) watch(c *api.Call) (end outcome, exit string, left bool, err e
 		}
 	}
 	exit = loose.Text(state["exitstatus"])
-	complete := exit == "OK"
-	if strings.Contains(exit, "migration problems") || strings.Contains(exit, "migration finished with problems") {
-		lines, err := list(c, j.from, path+"/log?limit=5000")
-		var answered *proxmox.StatusError
-		if err != nil && !errors.As(err, &answered) {
-			return 0, "", false, errors.Join(errUnclear, err)
+	switch end, err := j.ended(c, path, exit); {
+	case err != nil:
+		return 0, "", false, err
+	case end == unclear:
+		log.Warn("a copy ended and nothing tells how, nothing is changed", "task", j.task, "exit", exit)
+		if j.restore != nil {
+			log.Warn("high availability and replication stay off", "had", j.restore.Capture)
 		}
-		complete = slices.ContainsFunc(lines, func(l object) bool {
-			text := loose.Text(l["t"])
-			return strings.Contains(text, "migration status: completed") || strings.Contains(text, "migration completed")
-		})
-	}
-	if !complete {
+		return end, exit, false, nil
+	case end == failed:
 		log.Info("a copy to another cluster failed", "exit", exit)
 		if j.restore != nil && !j.restore.stay {
 			j.restore.putBack(c, j.from, log)
 		}
-		return failed, exit, false, nil
+		return end, exit, false, nil
 	}
 
 	config, err := proxmox.Get[object](c.Context(), c.Proxmox, j.from, at(j.node, j.kind, j.vmid)+"/config")
@@ -122,6 +121,45 @@ func (j *journey) watch(c *api.Call) (end outcome, exit string, left bool, err e
 		return copied, exit, true, nil
 	}
 	return copied, exit, !j.delete(c, config, log), nil
+}
+
+// ended reads how a copy ended from the exit of its task. After problems or
+// warnings only the log tells whether the guest arrived.
+func (j *journey) ended(c *api.Call, task, exit string) (outcome, error) {
+	warned := strings.HasPrefix(exit, "WARNINGS")
+	switch {
+	case exit == "OK":
+		return copied, nil
+	case exit == "", exit == "unexpected status", strings.HasPrefix(exit, "unable to read tail"):
+		return unclear, nil // Proxmox does not know it either
+	case !warned && !strings.Contains(exit, "migration problems") && !strings.Contains(exit, "migration finished with problems"):
+		return failed, nil
+	}
+	const page = 5000
+	for start := 0; ; start += page {
+		query := "/log?limit=" + strconv.Itoa(page)
+		if start > 0 {
+			query += "&start=" + strconv.Itoa(start)
+		}
+		lines, err := list(c, j.from, task+query)
+		var no *proxmox.StatusError
+		switch {
+		case errors.As(err, &no) && no.Status >= 400 && no.Status < http.StatusBadGateway: // asking again helps nothing
+			return unclear, nil
+		case err != nil:
+			return 0, errors.Join(errUnclear, err)
+		case slices.ContainsFunc(lines, func(l object) bool {
+			text := loose.Text(l["t"])
+			return strings.Contains(text, "migration status: completed") || strings.Contains(text, "migration completed")
+		}):
+			return copied, nil
+		case len(lines) >= page:
+		case warned:
+			return unclear, nil
+		default:
+			return failed, nil
+		}
+	}
 }
 
 // unlock removes the lock that a copy leaves on its source.
@@ -200,7 +238,7 @@ func (j *journey) delete(c *api.Call, source object, log interface{ Warn(string,
 		return true
 	}
 	log.Warn("cannot delete the source of a copy", "error", err)
-	if lost(err) { // it may have worked
+	if proxmox.MaybeDone(err) { // it may have worked
 		_, err = proxmox.Get[object](c.Context(), c.Proxmox, j.from, path+"/config")
 		return gone(err)
 	}

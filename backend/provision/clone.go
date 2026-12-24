@@ -411,7 +411,7 @@ func (g guest) syncAddresses(ctx context.Context, k *api.Kit, name string, confi
 // stay when the guest may have them after all.
 func (g guest) orRelease(ctx context.Context, k *api.Kit, err error) error {
 	vmid, bad := strconv.Atoi(g.vmid)
-	if err == nil || bad != nil || Lost(err) {
+	if err == nil || bad != nil || proxmox.MaybeDone(err) {
 		return err
 	}
 	if e := ipam.ReleaseGuest(ctx, k.DB, g.conn.ID, vmid); e != nil {

@@ -193,7 +193,7 @@ func change(c *api.Call) error {
 		hold.Settle(c.Kit, g.conn, g.node, "", err)
 	}
 	if err != nil {
-		if !running && !Lost(err) {
+		if !running && !proxmox.MaybeDone(err) {
 			undo()
 		}
 		if e.tags != nil && checksum.MatchString(err.Error()) {

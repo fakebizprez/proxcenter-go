@@ -87,6 +87,7 @@ type cluster struct {
 	mu   sync.Mutex
 	made int
 	drop bool
+	exit string // of the creation, which runs on without one
 	pool string
 }
 
@@ -103,7 +104,9 @@ func newCluster(t *testing.T, pool string) *cluster {
 		}[strings.TrimPrefix(r.URL.Path, "/api2/json")]
 		switch {
 		case strings.Contains(r.URL.Path, "/tasks/"):
-			answer = `{"status":"running"}`
+			if answer = `{"status":"running"}`; s.exit != "" {
+				answer = `{"status":"stopped","exitstatus":"` + s.exit + `"}`
+			}
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/qemu"):
 			s.mu.Lock()
 			s.made++
@@ -191,6 +194,31 @@ func TestDeployLostAnswer(t *testing.T) {
 	}
 	if err := s.deploy(t, 101); err == nil {
 		t.Error("the place of the guest is given away")
+	}
+}
+
+// A guest that was made with warnings is there and keeps its address.
+func TestDeployWarnings(t *testing.T) {
+	for exit, want := range map[string]int{"WARNINGS: 1": 1, "unable to create VM 100": 0} {
+		s := newCluster(t, "p4")
+		s.exit = exit
+		if err := s.deploy(t, 100); err != nil {
+			t.Fatal(err)
+		}
+		var status string
+		var addresses int
+		for range 200 {
+			if err := s.kit.DB.QueryRow(t.Context(), `SELECT status, (SELECT count(*) FROM vdc_ipam_allocations) FROM deployments`).Scan(&status, &addresses); err != nil {
+				t.Fatal(err)
+			}
+			if status == "failed" {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+		if status != "failed" || addresses != want {
+			t.Errorf("%s: status %s, %d addresses", exit, status, addresses)
+		}
 	}
 }
 

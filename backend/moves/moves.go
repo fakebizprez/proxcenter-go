@@ -17,7 +17,13 @@
 //   - When the end of a copy is not seen, Node puts high availability back on the
 //     source, which can start the guest there a second time. Go leaves it off.
 //   - When the log of a copy that ended with problems cannot be read, Node takes
-//     it as failed. Go looks again later.
+//     it as failed. Go looks again later. It reads all of a long log, where Node
+//     misses the end.
+//   - A copy that ended with warnings, or without Proxmox knowing how, is failed
+//     for Node, which puts high availability back. Go reads the log for warnings,
+//     and otherwise changes nothing and says that the end is not known.
+//   - An answer that a proxy gives instead of Proxmox, such as 596, is a lost
+//     answer. For Node the copy did not start.
 //   - A move that is taken up while it finishes looks whether the source is still
 //     there. Node takes it as gone.
 //   - A lost answer to the request for a copy is looked up in the task list for

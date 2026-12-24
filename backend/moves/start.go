@@ -195,7 +195,9 @@ func (mv *mover) launch(c *api.Call, p *plan, id string, stopFirst bool) error {
 		if !refused(err) && !neverSent(err) {
 			task, state = findCopy(c, conn, p.node, p.vmid, landing{p.landing, p.vmid}, since, 3, 2*time.Second)
 		}
-		if state == notStarted && !lost(err) {
+		// A copy can start long after its answer got lost, so not finding it at
+		// once proves nothing.
+		if state == notStarted && !proxmox.MaybeDone(err) {
 			return mv.notStarted(c, p, id, err)
 		}
 	}
@@ -215,13 +217,6 @@ func (mv *mover) launch(c *api.Call, p *plan, id string, stopFirst bool) error {
 		message = "Proxmox did not confirm the copy (" + err.Error() + "); the move is checked again and followed if it started."
 	}
 	return coded(http.StatusBadGateway, "MOVE_START_UNCONFIRMED", message)
-}
-
-// lost reports whether a request got no answer, and may have worked. A copy can
-// start long after that, so not finding it at once proves nothing.
-func lost(err error) bool {
-	var e *proxmox.ConnError
-	return errors.As(err, &e) && e.Sent
 }
 
 func neverSent(err error) bool {

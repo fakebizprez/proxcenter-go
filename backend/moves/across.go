@@ -227,7 +227,7 @@ func (mv *mover) across(c *api.Call) error {
 	c.R = c.R.WithContext(context.WithoutCancel(c.Context()))
 	since := time.Now().Add(-30 * time.Second)
 	data, err := c.Proxmox.PVE(c.Context(), from, proxmox.Request{Method: http.MethodPost, Path: at(x.node, x.kind, x.vmid) + "/remote_migrate", Body: form})
-	if lost(err) && x.kind == "qemu" {
+	if proxmox.MaybeDone(err) && x.kind == "qemu" {
 		if task, state := findCopy(c, from, x.node, x.vmid, x.landing, since, 3, 2*time.Second); state == started {
 			data, err = json.RawMessage(`"`+task+`"`), nil
 		}
@@ -362,6 +362,8 @@ func (mv *mover) accompany(c *api.Call, j *journey, move string) {
 		if err != nil {
 			c.Log.Error("cannot end a move", "move", move, "error", err)
 		}
+	case end == unclear:
+		mv.fail(c, move, unclearEnd)
 	default:
 		mv.fail(c, move, "The cross-cluster migration did not complete; the VM stays in its source vDC")
 	}

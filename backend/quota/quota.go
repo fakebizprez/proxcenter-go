@@ -18,7 +18,6 @@ package quota
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -156,11 +155,10 @@ func (h *Hold) Release() {
 func (h *Hold) Settle(k *api.Kit, conn proxmox.Connection, node, task string, err error) {
 	later := &Hold{h.ends}
 	h.ends = nil
-	var lost *proxmox.ConnError
 	switch {
 	case len(later.ends) == 0:
 		return
-	case errors.As(err, &lost) && lost.Sent: // it may have started
+	case proxmox.MaybeDone(err): // it may have started
 		time.AfterFunc(unsure, later.Release)
 		return
 	case err != nil || task == "":

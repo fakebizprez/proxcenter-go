@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -26,7 +27,7 @@ const (
 
 // clusters are two clusters. The guest 100 of tenant t is on node a of "one",
 // and node b of "two" can take it. An answer that starts with "!" is an error,
-// and "-" drops the connection.
+// and "-" drops the connection. One that starts with "#" is the status of a proxy.
 type clusters struct {
 	kit     *api.Kit
 	mu      sync.Mutex
@@ -78,10 +79,17 @@ func newClusters(t *testing.T) *clusters {
 		s.mu.Lock()
 		s.calls = append(s.calls, call)
 		answer, known := s.answers[call]
+		if start := r.URL.Query().Get("start"); start != "" && start != "0" {
+			answer, known = s.answers[call+"?start="+start]
+		}
 		s.mu.Unlock()
 		switch {
 		case answer == dropped:
 			panic(http.ErrAbortHandler)
+		case known && answer[0] == '#':
+			status, _ := strconv.Atoi(answer[1:])
+			w.WriteHeader(status)
+			return
 		case !known, answer[0] == '!':
 			w.WriteHeader(http.StatusInternalServerError)
 			fmt.Fprintf(w, `{"data":null,"message":%q}`, strings.TrimPrefix(answer, "!"))
@@ -138,6 +146,9 @@ func (s *clusters) journey(t *testing.T) (*journey, *api.Call) {
 	return &journey{from: from, to: to, kind: "qemu", task: copyTask, node: "a", vmid: "100", landing: landing{"b", "100"}, remove: true, every: time.Millisecond, mine: always}, c
 }
 
+// longLog is a full page of a log.
+var longLog = "[" + strings.Repeat(`{"t":"x"},`, 4999) + `{"t":"x"}]`
+
 // The source is deleted only when the target surely has the same guest.
 func TestSourceIsKept(t *testing.T) {
 	s := newClusters(t)
@@ -161,7 +172,11 @@ func TestSourceIsKept(t *testing.T) {
 		"someone else follows":          {change: func(j *journey) { j.mine = func(sure bool) bool { return !sure } }, left: true},
 		"a source that shall stay":      {change: func(j *journey) { j.remove = false }, left: true},
 		"a copy that failed":            {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"aborted"}`}, end: failed},
-		"an exit that is not known":     {answers: []string{task + "/status", `{"status":"stopped"}`}, end: failed},
+		"an exit that is not known":     {answers: []string{task + "/status", `{"status":"stopped"}`}, end: unclear},
+		"an exit that was not read":     {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"unexpected status"}`}, end: unclear},
+		"warnings with completion":      {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"WARNINGS: 2"}`, task + "/log", `[{"t":"migration status: completed"}]`}, deleted: true},
+		"warnings without completion":   {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"WARNINGS: 2"}`, task + "/log", `[{"t":"x"}]`}, end: unclear},
+		"problems late in a long log":   {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"migration problems"}`, task + "/log", longLog, task + "/log?start=5000", `[{"t":"migration status: completed"}]`}, deleted: true},
 		"problems without completion":   {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"migration problems"}`, task + "/log", `[{"t":"x"}]`}, end: failed},
 		"problems with completion":      {answers: []string{task + "/status", `{"status":"stopped","exitstatus":"migration problems"}`, task + "/log", `[{"t":"migration status: completed"}]`}, deleted: true},
 	} {
@@ -197,14 +212,46 @@ func TestLostDeletion(t *testing.T) {
 func TestUnclearEnd(t *testing.T) {
 	s := newClusters(t)
 	const task = "GET /one/nodes/a/tasks/" + copyTask
-	s.set(task+"/status", `{"status":"stopped","exitstatus":"migration problems"}`, task+"/log", dropped)
-	j, c := s.journey(t)
-	j.restore = restoreOf(object{"capture": object{"ha": object{"sid": "vm:100"}, "replication": []any{}, "snapshotsDeleted": []any{}}})
-	if _, _, _, err := j.watch(c); !errors.Is(err, errUnclear) {
-		t.Errorf("the end is taken as known: %v", err)
+	for name, test := range map[string]struct {
+		exit, log string
+		end       outcome
+		unclear   bool
+		changes   string
+	}{
+		"a log without an answer":     {"migration problems", dropped, 0, true, ""},
+		"a log that a proxy withheld": {"migration problems", "#596", 0, true, ""},
+		"a log that is refused":       {"migration problems", "#403", unclear, false, ""},
+		"warnings":                    {"WARNINGS: 1", `[{"t":"x"}]`, unclear, false, ""},
+		"no exit":                     {"", `[]`, unclear, false, ""},
+		"a copy that failed":          {"aborted", `[]`, failed, false, "POST /one/cluster/ha/resources"},
+	} {
+		s.set(task+"/status", `{"status":"stopped","exitstatus":"`+test.exit+`"}`, task+"/log", test.log, "POST /one/cluster/ha/resources", "null")
+		j, c := s.journey(t)
+		j.restore = restoreOf(object{"capture": object{"ha": object{"sid": "vm:100"}, "replication": []any{}, "snapshotsDeleted": []any{}}})
+		s.changes()
+		end, _, _, err := j.watch(c)
+		if errors.Is(err, errUnclear) != test.unclear || end != test.end {
+			t.Errorf("%s: %v, %v", name, end, err)
+		}
+		if calls := s.changes(); calls != test.changes {
+			t.Errorf("%s: changes:\n%s", name, calls)
+		}
 	}
-	if calls := s.changes(); calls != "" {
-		t.Errorf("changes:\n%s", calls)
+}
+
+// An answer of a proxy says nothing about a copy, so the move is looked up later.
+func TestProxyAnswer(t *testing.T) {
+	s := newClusters(t)
+	mv := newMover(s.kit)
+	s.set("POST /one/nodes/a/qemu/100/remote_migrate", "#596", "GET /one/nodes/a/tasks", "[]")
+	c := apitest.Call(t, s.kit, `{"targetVdcId":"v2","storageMap":{"fast":"slow"}}`, "id", "one", "type", "qemu", "node", "a", "vmid", "100")
+	var no *api.Refusal
+	if err := mv.move(c); !errors.As(err, &no) || !strings.Contains(fmt.Sprint(no.Body), "MOVE_START_UNCONFIRMED") {
+		t.Errorf("answered with %v", err)
+	}
+	var status string
+	if err := s.kit.DB.QueryRow(t.Context(), `SELECT status FROM vdc_moves`).Scan(&status); err != nil || status != "queued" {
+		t.Errorf("the move is %s, %v", status, err)
 	}
 }
 

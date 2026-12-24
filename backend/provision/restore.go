@@ -366,10 +366,8 @@ func (r *restoration) reserve(c *api.Call, hold *quota.Hold) (unlock func(), err
 		return none, err
 	}
 	if r.storage == "" {
-		for storage := range more.on {
-			if err := checkTarget(r.mine, storage, `Target storage "`+storage+`" is not authorised for this tenant.`); err != nil {
-				return none, err
-			}
+		if err := r.checkOrigins(saved); err != nil {
+			return none, err
 		}
 	}
 	more = more.onto(r.storage)
@@ -384,6 +382,28 @@ func (r *restoration) reserve(c *api.Call, hold *quota.Hold) (unlock func(), err
 		replaced = r.vmid
 	}
 	return r.admit(c, r.vdc, gpu.HostPCI(saved), replaced, hold)
+}
+
+// checkOrigins checks the storages the disks go back to when the request names
+// none. The small ones count for no limit but are written too, and Proxmox
+// makes a new drive for cloud-init.
+func (r *restoration) checkOrigins(saved object) error {
+	for _, key := range sorted(saved) {
+		if !isDisk(key, r.kind) || takenOff.MatchString(key) {
+			continue
+		}
+		d, problem := parseDrive(text(saved[key]))
+		switch {
+		case d.option("media") == "cdrom" && !strings.Contains(d.volume, "cloudinit"), problem == "" && d.storage == "":
+			continue // a disc is not in the backup
+		case problem != "":
+			return unverifiable
+		}
+		if err := checkTarget(r.mine, d.storage, `Target storage "`+d.storage+`" is not authorised for this tenant.`); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // form is what Proxmox gets. A restore is a creation with a backup.

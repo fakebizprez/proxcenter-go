@@ -19,8 +19,10 @@
 //   - A clone may only go to a node of the virtual datacenter.
 //   - A clone whose disks could not get the speed limits of their storage policy
 //     says so in its state. Node reports it as done.
-//   - When Proxmox gives no answer to a creation, the addresses of the guest stay
-//     reserved, because the guest may exist.
+//   - When Proxmox gives no answer to a creation, or a proxy answers instead, the
+//     addresses of the guest stay reserved, because the guest may exist.
+//   - A restore without a storage puts every disk back where it was, so each of
+//     those storages must be one the tenant may write. Node checks none.
 //   - A user who may create guests only in some pools or for some tags may use
 //     the pools where they hold that right. Node also accepts pools they may only
 //     look at.
@@ -274,13 +276,6 @@ func taskOf(raw json.RawMessage) string {
 	var id string
 	_ = json.Unmarshal(raw, &id)
 	return id
-}
-
-// Lost reports whether Proxmox may have done something although it gave no
-// answer.
-func Lost(err error) bool {
-	var e *proxmox.ConnError
-	return errors.As(err, &e) && e.Sent
 }
 
 func post(c *api.Call, conn proxmox.Connection, path string, body any) (json.RawMessage, error) {
