@@ -701,24 +701,47 @@ func (n node) reaches(ctx context.Context, all []hypervisors.Endpoint) (found []
 	if len(all) == 0 {
 		return nil, "", nil
 	}
-	line := ""
+	n.op = nodessh.OpMigrateCommon
+	line, within := probeDownloads(all)
+	result, err := n.run(ctx, line, within)
+	if err != nil {
+		return nil, "", err
+	}
+	found, failure = readDownloads(all, result)
+	return found, failure, nil
+}
+
+func probeDownloads(all []hypervisors.Endpoint) (line string, within time.Duration) {
 	for i, e := range all {
 		label := fmt.Sprint("ep-", i)
 		line = join(line, nameProbe(e.Host, label+"-resolve")+portProbe(e.Host, e.Port, label))
 	}
-	n.op = nodessh.OpMigrateCommon
-	result, err := n.run(ctx, line, time.Duration(probeTime*2*len(all)+10)*time.Second)
-	if err != nil {
-		return nil, "", err
-	}
-	if !endpointLine.MatchString(result.Output) {
-		return nil, said(result, "probe failed"), nil
+	return line, time.Duration(probeTime*2*len(all)+10) * time.Second
+}
+
+func readDownloads(all []hypervisors.Endpoint, r nodessh.Result) (found []endpointReach, failure string) {
+	if !endpointLine.MatchString(r.Output) {
+		return nil, said(r, "probe failed")
 	}
 	for i, e := range all {
 		label := fmt.Sprint("ep-", i)
-		found = append(found, endpointReach{e, !prints(result.Output, label+"-resolve=fail"), prints(result.Output, label+"=open")})
+		found = append(found, endpointReach{e, !prints(r.Output, label+"-resolve=fail"), prints(r.Output, label+"=open")})
 	}
-	return found, "", nil
+	return found, ""
+}
+
+// MayDownload tries from a node, with run, the addresses that disks are
+// downloaded from. closed says which it cannot reach, and failure why that
+// could not be found out.
+func MayDownload(node string, all []hypervisors.Endpoint, run func(line string, within time.Duration) nodessh.Result) (closed, failure string) {
+	if len(all) == 0 {
+		return "", ""
+	}
+	found, failure := readDownloads(all, run(probeDownloads(all)))
+	if down := downIn(found); len(down) > 0 {
+		closed = cannotDownload(node, down)
+	}
+	return closed, failure
 }
 
 func cannotDownload(node string, down []endpointReach) string {

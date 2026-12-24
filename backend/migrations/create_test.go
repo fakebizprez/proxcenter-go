@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -69,6 +70,14 @@ const (
 		VALUES ('other', 'default', 'source0001', 'b', 'target0001', 'pve1', 's', 'queued', now(), now())`
 )
 
+// idle runs nothing.
+type idle struct{}
+
+func (idle) Instance() string            { return "here" }
+func (idle) Start(*http.Request, string) {}
+func (idle) Cancelled(string)            {}
+func (idle) Pump(string)                 {}
+
 func batchBody(vms string) string {
 	return `{"sourceConnectionId": "source0001", "targetConnectionId": "target0001", "targetStorage": "s", "vms": [` + vms + `]}`
 }
@@ -79,7 +88,7 @@ func TestSameMachineAtOnce(t *testing.T) {
 	k := apitest.New(t)
 	apitest.Exec(t, k, twoEnds, `UPDATE "Connection" SET "apiTokenEnc" = '`+sealed(t, k)+`'`)
 	err := apitest.Behind(t, k, []string{`SELECT pg_advisory_xact_lock(hashtext('migration-create:source0001'))`, oneJob}, func() error {
-		return create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1"}, {"sourceVmId": "b", "targetNode": "pve1"}`)))
+		return routes{idle{}}.create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1"}, {"sourceVmId": "b", "targetNode": "pve1"}`)))
 	})
 	var refused *api.Refusal
 	if !errors.As(err, &refused) || refused.Status != 409 || fmt.Sprintf("%v %v", refused.Body.(object)["sourceVmId"], refused.Body.(object)["jobId"]) != "b other" {
@@ -106,13 +115,13 @@ func TestOddMachines(t *testing.T) {
 		`{"sourceVmId": "a", "targetNode": "pve1;id"}`: "Invalid targetNode", `{"sourceVmId": "a", "targetNode": "../a"}`: "Invalid targetNode", `{"sourceVmId": 5, "targetNode": "a"}`: "Invalid sourceVmId", `{"sourceVmId": "a", "targetNode": ["a"]}`: "Missing required fields",
 		`{"sourceVmId": "a", "targetNode": "a", "sourceVmName": 5}`: "sourceVmName must", `{"sourceVmId": "a", "targetNode": "a", "vcenterHost": "a\nb"}`: "vcenterHost must", `{"sourceVmId": "a", "targetNode": "a", "vcenterCluster": {}}`: "vcenterCluster must",
 	} {
-		err := create(apitest.Call(t, k, batchBody(vm)))
+		err := routes{idle{}}.create(apitest.Call(t, k, batchBody(vm)))
 		var refused *api.Refusal
 		if !errors.As(err, &refused) || refused.Status != 400 || !strings.HasPrefix(fmt.Sprint(refused.Body.(object)["error"]), want) {
 			t.Errorf("%s: %v", vm, err)
 		}
 	}
-	if err := create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1", "sourceVmName": null}`))); err != nil {
+	if err := (routes{idle{}}).create(apitest.Call(t, k, batchBody(`{"sourceVmId": "a", "targetNode": "pve1", "sourceVmName": null}`))); err != nil {
 		t.Errorf("a machine without a name: %v", err)
 	}
 }

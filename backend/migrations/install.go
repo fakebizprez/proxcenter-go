@@ -175,6 +175,18 @@ const (
 	driverSize = 700 << 20                        // about
 )
 
+// PluginCheck prints "yes" on a node whose libguestfs reads a Windows with
+// Compact OS.
+const PluginCheck = pluginCheck
+
+// InstallPlugin is the command that makes it so, with its input. hide takes the
+// password of a proxy out of what it prints.
+func InstallPlugin(c *api.Call, conn proxmox.Connection) (line, input string, hide func(string) string) {
+	p := readProxy(c, conn)
+	exports, input := p.exports()
+	return bash(exports + pluginScript), input, p.hide
+}
+
 func bash(script string) string { return "bash -c " + nodessh.Quote(script) }
 
 // change runs a script that changes the node. It goes on when the caller

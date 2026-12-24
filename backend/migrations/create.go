@@ -31,9 +31,9 @@ type newVM struct {
 	config object
 }
 
-// create makes a batch, or nothing when one of its machines is refused. The
-// jobs wait: the batch pump of Node starts them, within half a minute.
-func create(c *api.Call) error {
+// create makes a batch, or nothing when one of its machines is refused, and
+// starts its first jobs.
+func (r routes) create(c *api.Call) error {
 	if _, err := may(c); err != nil {
 		return err
 	}
@@ -80,8 +80,7 @@ func create(c *api.Call) error {
 
 	batch, jobs := ids.CUID(), []string{}
 	err = c.Tx(func(tx pgx.Tx) error {
-		// Two requests at the same moment must not both make a job of a machine.
-		if _, err := tx.Exec(c.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, "migration-create:"+w.source); err != nil {
+		if err := lockSource(c.Context(), tx, w.source); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(c.Context(), `INSERT INTO migration_batches (id, tenant_id, created_by, source_connection_id, target_connection_id, concurrency, copy_rate_limit, status, created_at, updated_at)
@@ -105,6 +104,7 @@ func create(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	r.Pump(batch)
 	return ok(c, object{"batchId": batch, "jobIds": jobs})
 }
 
@@ -249,15 +249,30 @@ func (w *wish) admit(c *api.Call, node string) error {
 			return err
 		}
 	}
-	// A tenant needs the right to choose a VLAN, as for a card it changes.
-	if !w.tagged || c.Caller.Tenant == authz.DefaultTenant {
+	// A tenant needs the right to choose a VLAN or an address, as for a card it
+	// changes.
+	if c.Caller.Tenant == authz.DefaultTenant {
 		return nil
 	}
-	on := authz.Connection(w.target)
-	if w.vmid != 0 {
-		on = authz.VM(w.target, node, "qemu", strconv.Itoa(w.vmid))
+	on := w.guest(node)
+	if w.macs != nil {
+		if err := c.Can("vm.config.nic.mac", on); err != nil {
+			return err
+		}
 	}
-	return c.Can("vm.config.nic.vlan", on)
+	if w.tagged {
+		return c.Can("vm.config.nic.vlan", on)
+	}
+	return nil
+}
+
+// guest is what a right on the cards of the new machine is checked on: the
+// machine when its number is chosen, or else the target.
+func (w *wish) guest(node string) authz.Resource {
+	if w.vmid != 0 {
+		return authz.VM(w.target, node, "qemu", strconv.Itoa(w.vmid))
+	}
+	return authz.Connection(w.target)
 }
 
 // endsOf reads the source, and makes sure that the target is a cluster.

@@ -2,23 +2,17 @@
 // platforms to Proxmox. Ported from legacy/frontend/src/lib/migration and the
 // routes below app/api/v1/migrations.
 //
-// Node still runs the migrations. A migration is a row of migration_jobs, and
-// this package reads that row and writes the decisions of the operator on it,
-// which the process that runs the job reads every two seconds:
+// A migration is a row of migration_jobs. The package engine runs it. This one
+// makes the row, reads it, and writes the decisions of the operator on it, which
+// the server that runs the job reads every two seconds:
 //
-//	queued     waits in a batch, and the batch pump of Node starts it
+//	queued     waits in a batch, and the batch pump of the engine starts it
 //	pending    claimed by a server, whose name is in owner_instance_id
 //	...        the steps of the run, which only that server writes
 //	completed, failed, cancelled   the end, which nothing changes any more
 //
 // A server that starts again fails the jobs it had running, and a job of
 // another server fails when its row was not touched for twelve hours.
-//
-// Three routes stay in Node, because they need the memory of the process that
-// runs the job. Starting and retrying a migration run it there. Cancelling must
-// reach that memory at once: the steps of a cold migration write their status
-// without a look at the row, so a cancellation that is only on the row can be
-// overwritten before it is read, and the migration would go on.
 //
 // Intended differences from Node:
 //
@@ -31,10 +25,10 @@
 //     of the drivers take node.manage, because it removes a file.
 //   - The password of a proxy goes to a node as input, not in the command.
 //   - A check that names a source the tenant does not have says so.
-//   - The first jobs of a new or resumed batch start within half a minute, when
-//     the batch pump of Node looks, and not at once.
-//   - Two batches made at the same moment never both take a machine.
-//   - A new batch is refused when its bridge, node, type, way of copying or a
+//   - Two requests at the same moment never both take a machine, whether they
+//     start one migration or a batch. Neither does a retry take a machine that
+//     another job is moving.
+//   - A migration is refused when its bridge, node, type, way of copying or a
 //     path or name is not in the form it must have. Node stores what it is sent.
 //   - No feature needs a license.
 package migrations
@@ -55,8 +49,9 @@ import (
 
 const permission = "vm.migrate"
 
-// Register adds the routes.
-func Register(k *api.Kit) {
+// Register adds the routes. by runs the jobs they make.
+func Register(k *api.Kit, by Runner) {
+	r := routes{by}
 	const at = "/api/v1/migrations"
 	about := func(kind, action string) *audit.Route {
 		return &audit.Route{Category: "migration", ResourceType: kind, ResourceParam: "id", Action: action}
@@ -64,12 +59,14 @@ func Register(k *api.Kit) {
 	get := func(do func(*api.Call) error) api.Route { return api.Route{Do: do} }
 
 	k.Prefer(at + "/batches/")
-	k.Path(at, map[string]api.Route{"GET": get(list), "POST": {InNode: true}})
+	k.Path(at, map[string]api.Route{"GET": get(list), "POST": {Do: r.start, Audit: &audit.Route{Category: "migration", ResourceType: "migration"}}})
 	k.Path(at+"/stats", map[string]api.Route{"GET": get(stats)})
 	k.Path(at+"/network-maps", map[string]api.Route{"GET": get(networks), "PUT": {Do: saveNetworks, Audit: &audit.Route{Category: "migration", ResourceType: "network_map"}}})
 	k.Path(at+"/sync-interval", map[string]api.Route{"GET": get(sourceInterval)})
 
 	k.Path(at+"/{id}", map[string]api.Route{"GET": get(read)})
+	k.Path(at+"/{id}/retry", map[string]api.Route{"POST": {Do: r.again, Audit: about("migration", "run")}})
+	k.Path(at+"/{id}/cancel", map[string]api.Route{"POST": {Do: r.cancel, Audit: about("migration", "cancel")}})
 	k.Path(at+"/{id}/cutover", map[string]api.Route{"POST": {Do: cutOver, Audit: about("migration", "run")}})
 	k.Path(at+"/{id}/force-poweroff", map[string]api.Route{"POST": {Do: powerOff, Audit: about("migration", "stop")}})
 	k.Path(at+"/{id}/root-choice", map[string]api.Route{"POST": {Do: chooseRoot, Audit: about("migration", "update")}})
@@ -77,7 +74,7 @@ func Register(k *api.Kit) {
 	k.Path(at+"/{id}/copy-rate", map[string]api.Route{"GET": get(rate), "PATCH": {Do: changeRate, Audit: about("migration", "update")}})
 	k.Path(at+"/{id}/test", map[string]api.Route{"GET": get(test), "POST": {Do: startTest, Audit: about("migration", "run")}, "DELETE": {Do: stopTest, Audit: about("migration", "update")}})
 
-	k.Path(at+"/batches", map[string]api.Route{"GET": get(batches), "POST": {Do: create, Audit: &audit.Route{Category: "migration", ResourceType: "batch"}}})
+	k.Path(at+"/batches", map[string]api.Route{"GET": get(batches), "POST": {Do: r.create, Audit: &audit.Route{Category: "migration", ResourceType: "batch"}}})
 	check := func(do func(*api.Call) error, why string) map[string]api.Route {
 		return map[string]api.Route{"POST": {Do: do, NoAudit: why}}
 	}
@@ -88,7 +85,7 @@ func Register(k *api.Kit) {
 	k.Path(at+"/warm-node-setup", map[string]api.Route{"POST": {Do: setUp, Audit: &audit.Route{Category: "migration", ResourceType: "warm_node_setup"}}})
 	k.Path(at+"/batches/{id}", map[string]api.Route{"GET": get(batch)})
 	k.Path(at+"/batches/{id}/pause", map[string]api.Route{"POST": {Do: pause, Audit: about("batch", "disable")}})
-	k.Path(at+"/batches/{id}/resume", map[string]api.Route{"POST": {Do: resume, Audit: about("batch", "enable")}})
+	k.Path(at+"/batches/{id}/resume", map[string]api.Route{"POST": {Do: r.resume, Audit: about("batch", "enable")}})
 	k.Path(at+"/batches/{id}/cancel-queued", map[string]api.Route{"POST": {Do: cancelQueued, Audit: about("batch", "cancel")}})
 	k.Path(at+"/batches/{id}/cutover", map[string]api.Route{"POST": {Do: cutBatchOver, Audit: about("batch", "run")}})
 	k.Path(at+"/batches/{id}/sync-interval", map[string]api.Route{"POST": {Do: changeBatchInterval, Audit: about("batch", "update")}})
