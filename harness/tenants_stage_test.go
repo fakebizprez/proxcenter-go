@@ -135,6 +135,7 @@ var tnAcmeVDC = []string{
 	`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('vn1', 'v-acme', 'pve1'), ('vn2', 'v-acme', 'pve2')`,
 	`INSERT INTO vdc_storages (id, vdc_id, storage_id) VALUES ('vs1', 'v-acme', 'local-lvm')`,
 	`INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.usageHistory', 'default', '{"enabled": false}') ON CONFLICT DO NOTHING`, // or Node counts its use during any step
+	tnHoldSampler,
 }
 
 // tnSecondConnection adds a connection with a fixed id, which is the same

@@ -31,7 +31,12 @@ var tnRichVDC = []string{
 
 // tnNoSampler turns off the job of Node that writes a usage sample every few
 // minutes, which would otherwise happen during any step.
-const tnNoSampler = `INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.usageHistory', 'default', '{"enabled": false}')`
+const tnNoSampler = `INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.usageHistory', 'default', '{"enabled": false}'); ` + tnHoldSampler
+
+// tnHoldSampler takes the lease of that job. The setting alone does not stop it:
+// it still deletes old samples, and starts again when a step damages the setting.
+const tnHoldSampler = `INSERT INTO scheduler_leases (name, holder, expires_at) VALUES ('vdc-usage-sampler', 'harness', '2100-01-01')
+	ON CONFLICT (name) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at`
 
 // tnStale makes every kept usage figure old, so that it is read again.
 var tnStale = tnSQL(`UPDATE vdc_usage_cache SET last_synced_at = now() - interval '1 day'`)
