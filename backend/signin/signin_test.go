@@ -20,12 +20,14 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
 
@@ -463,7 +465,11 @@ func testCall(t *testing.T) *api.Call {
 			t.Fatal(err)
 		}
 	}
-	k := &api.Kit{}
+	sessions, err := session.New(db, log, session.Config{Secret: "unit-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k := &api.Kit{Sessions: sessions}
 	k.DB, k.Log, k.Audit, k.Getenv = db, log, audit.New(db, log), none
 	r := httptest.NewRequest("POST", "/", nil)
 	return &api.Call{Kit: k, W: httptest.NewRecorder(), R: r.WithContext(t.Context())}
@@ -545,5 +551,63 @@ func TestCountFailureAtOnce(t *testing.T) {
 	var count int
 	if err := c.DB.QueryRow(t.Context(), `SELECT failed_count FROM login_throttles WHERE key = 'ann'`).Scan(&count); err != nil || count != 20 || locks != 1 {
 		t.Errorf("%d failures and %d locks: %v", count, locks, err)
+	}
+}
+
+// Someone who has the password must not get more tries at the code by sending
+// them all at once.
+func TestCodesAtOnce(t *testing.T) {
+	c := testCall(t)
+	if _, err := c.DB.Exec(t.Context(), `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('ann', 'ann@example.test', 'viewer', now(), now())`); err != nil {
+		t.Fatal(err)
+	}
+	var all sync.WaitGroup
+	var checks atomic.Int32
+	for range 30 {
+		all.Go(func() {
+			call := &api.Call{Kit: c.Kit, W: httptest.NewRecorder(), R: httptest.NewRequest("POST", "/", nil).WithContext(audit.Attach(c.R).Context())}
+			if _, err := throttle(call, "ann", "login", func() (bool, error) {
+				checks.Add(1)
+				time.Sleep(20 * time.Millisecond) // a recovery code takes longer
+				return false, nil
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if n := checks.Load(); n != maxCodes {
+		t.Errorf("%d codes were checked, want %d", n, maxCodes)
+	}
+}
+
+// Anyone can make the server hash a password, and each hash needs 19 MiB.
+func TestFewHashesAtOnce(t *testing.T) {
+	stored := HashPassword("x")
+	for range cap(hashing) {
+		hashing <- struct{}{}
+	}
+	done := make(chan bool, 1)
+	go func() { done <- CheckPassword("x", stored) }()
+	waited := false
+	select {
+	case <-done:
+	case <-time.After(300 * time.Millisecond):
+		waited = true
+	}
+	for range cap(hashing) {
+		<-hashing
+	}
+	if !waited || !<-done {
+		t.Error("the hash did not wait for its turn, or is wrong")
+	}
+}
+
+// The address of one user must never become that of another.
+func TestLowered(t *testing.T) {
+	for in, want := range map[string]string{"Ann@Example.TEST": "ann@example.test", "adm\u0130n@x": "admi\u0307n@x", "ÄÖ": "äö"} {
+		if got := lowered(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
 	}
 }

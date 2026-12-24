@@ -82,7 +82,7 @@ func withPassword(c *api.Call, typed, password, codeTyped string) (*person, erro
 	if typed == "" || password == "" {
 		return nil, refused("Email and password are required")
 	}
-	email := strings.TrimSpace(strings.ToLower(typed))
+	email := strings.TrimSpace(lowered(typed))
 	try, locked, err := begin(c, email, "credentials")
 	if err != nil {
 		return nil, err
@@ -256,7 +256,7 @@ func withIdentity(c *api.Call, o *connection, claims map[string]any) (*person, e
 		return nil, errDenied
 	}
 	sub, _ := claims["sub"].(string)
-	email := strings.TrimSpace(strings.ToLower(claimText(claims, o.ClaimEmail, "email")))
+	email := strings.TrimSpace(lowered(claimText(claims, o.ClaimEmail, "email")))
 	name := orElse(claimText(claims, o.ClaimName, "name"), email)
 	if sub == "" || email == "" {
 		return nil, errDenied

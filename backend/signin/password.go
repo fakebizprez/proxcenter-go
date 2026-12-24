@@ -24,6 +24,16 @@ const (
 	hashLength  = 32
 )
 
+// hashing lets four hashes run at a time, as in Node: each needs 19 MiB, and
+// anyone can ask for one.
+var hashing = make(chan struct{}, 4)
+
+func argon(password string, salt []byte, passes, memory uint32, threads uint8, length uint32) []byte {
+	hashing <- struct{}{}
+	defer func() { <-hashing }()
+	return argon2.IDKey([]byte(password), salt, passes, memory, threads, length)
+}
+
 type argonHash struct {
 	memory, passes, threads int
 	salt, tag               []byte
@@ -57,7 +67,7 @@ func parseHash(stored string) (h argonHash, ok bool) {
 func HashPassword(password string) string {
 	salt := make([]byte, 16)
 	_, _ = rand.Read(salt) // never fails
-	tag := argon2.IDKey([]byte(password), salt, hashPasses, hashMemory, hashThreads, hashLength)
+	tag := argon(password, salt, hashPasses, hashMemory, hashThreads, hashLength)
 	b64 := base64.RawStdEncoding.EncodeToString
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", hashMemory, hashPasses, hashThreads, b64(salt), b64(tag))
 }
@@ -72,7 +82,7 @@ func CheckPassword(password, stored string) bool {
 	if !ok {
 		return false
 	}
-	tag := argon2.IDKey([]byte(password), h.salt, uint32(h.passes), uint32(h.memory), uint8(h.threads), uint32(len(h.tag)))
+	tag := argon(password, h.salt, uint32(h.passes), uint32(h.memory), uint8(h.threads), uint32(len(h.tag)))
 	return subtle.ConstantTimeCompare(tag, h.tag) == 1
 }
 

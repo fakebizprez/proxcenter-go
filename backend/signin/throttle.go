@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -63,7 +65,7 @@ type attempt struct {
 // and then the try is in the audit log.
 func begin(c *api.Call, typed, provider string) (a attempt, locked bool, err error) {
 	ctx := c.Context()
-	a = attempt{c: c, account: strings.TrimSpace(strings.ToLower(typed)), provider: provider}
+	a = attempt{c: c, account: strings.TrimSpace(lowered(typed)), provider: provider}
 	if a.policy, err = readPolicy(ctx, c); err != nil {
 		return a, false, err
 	}
@@ -187,6 +189,16 @@ const (
 	codeWindow = 15 * time.Minute
 )
 
+// guessing makes the checks of one user wait for each other. At the same time,
+// they would all pass before the first failure counts.
+var guessing [64]sync.Mutex
+
+func turnOf(user string) *sync.Mutex {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(user)) // never fails
+	return &guessing[h.Sum32()%uint32(len(guessing))]
+}
+
 type outcome int
 
 const (
@@ -198,6 +210,9 @@ const (
 // throttle runs a check of a second factor, unless the user failed too often.
 // The use is "login" or "reauth".
 func throttle(c *api.Call, user, use string, check func() (bool, error)) (outcome, error) {
+	turn := turnOf(user)
+	turn.Lock()
+	defer turn.Unlock()
 	ctx := c.Context()
 	var locked bool
 	if err := c.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM login_throttles WHERE kind = 'totp' AND key = $1 AND locked_until > $2)`, user, now()).Scan(&locked); err != nil {

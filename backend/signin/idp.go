@@ -356,11 +356,18 @@ func (p *providers) endSession(c *api.Call, claims map[string]any) (string, erro
 		}
 		page += "/" + escape(slug)
 	}
-	params := []field{{"post_logout_redirect_uri", addressOf(c).origin + page}}
+	back, ok := parseHTTP(publicOrigin(c))
+	if !ok {
+		return "", errors.New("the public address of this server is not http or https")
+	}
+	params := []field{{"post_logout_redirect_uri", shownAddress(back) + page}}
 	sid, _ := claims["sid"].(string)
 	token, err := idTokenOf(ctx, c, sid, user)
 	if err != nil {
 		return "", err
+	}
+	if token == "" { // older versions kept it in the cookie
+		token, _ = claims["idToken"].(string)
 	}
 	if token != "" {
 		params = append(params, field{"id_token_hint", token})

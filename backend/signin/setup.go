@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 	"unicode/utf16"
@@ -109,7 +108,7 @@ func (s *setup) run(c *api.Call) error {
 		name = &text
 	}
 	hash, id, at := HashPassword(password), newID(21), now()
-	email = strings.ToLower(email)
+	email = lowered(email)
 	err = pgx.BeginTxFunc(ctx, c.DB, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
 		// Two setups at once: the lock makes the second one see the first user.
 		if _, err := tx.Exec(ctx, `LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE`); err != nil {

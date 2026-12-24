@@ -492,24 +492,27 @@ func (x *exchange) session() (reply, error) {
 	return reply{body: map[string]any{"user": user, "expires": time.Now().Add(x.Sessions.Absolute()).UTC().Format(jsTime)}}, nil
 }
 
+// signOut takes the cookie away even when the row of the session cannot be
+// ended. The row then times out.
 func (x *exchange) signOut() (reply, error) {
-	if len(x.sessionPieces()) == 0 {
-		return reply{target: x.target}, nil
-	}
 	x.dropSession()
+	done := reply{target: x.target}
 	claims, err := x.Sessions.Claims(x.R)
 	if err != nil {
-		return reply{target: x.target}, nil
+		return done, nil
 	}
 	id, _ := claims["id"].(string)
 	sid, _ := claims["sid"].(string)
 	email, _ := claims["email"].(string)
 	if id != "" && sid != "" {
 		if _, err := x.DB.Exec(x.Context(), `UPDATE sessions SET revoked_at = $3 WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`, sid, id, now()); err != nil {
-			return reply{}, err
+			x.Log.Error("cannot end a session at sign-out", "error", err)
 		}
 	}
-	return reply{target: x.target}, record(x.Call, audit.Entry{Action: "logout", Category: "auth", UserID: id, Email: email})
+	if err := record(x.Call, audit.Entry{Action: "logout", Category: "auth", UserID: id, Email: email}); err != nil {
+		x.Log.Error("cannot record a sign-out", "error", err)
+	}
+	return done, nil
 }
 
 func (x *exchange) failed(message string) reply {

@@ -92,10 +92,12 @@ func Register(k *api.Kit) {
 		"POST": {Do: first.run, Public: "makes the first user, with the setup token", Audit: own("auth", "setup")},
 	})
 
+	// These answer without the stored keys: an administrator signs in to recover
+	// them. What needs a secret, such as a second factor, fails until then.
 	nextAuth := map[string]api.Route{
-		"GET": {Do: identity.nextAuth, Public: "anyone may sign in"},
+		"GET": {Do: identity.nextAuth, Public: "anyone may sign in", NoKeys: true},
 		"POST": {
-			Do: identity.nextAuth, Public: "anyone may sign in", NoAudit: "writes its own rows for a sign-in, a failure and a sign-out",
+			Do: identity.nextAuth, Public: "anyone may sign in", NoKeys: true, NoAudit: "writes its own rows for a sign-in, a failure and a sign-out",
 			OtherSites: "an identity provider may send its answer as a form; the other actions check the form token",
 		},
 	}
@@ -175,6 +177,12 @@ func words(v any) string {
 func trimmed(v any) string {
 	s, _ := v.(string)
 	return strings.TrimSpace(s)
+}
+
+// lowered is a text in small letters as JavaScript has them. Go would turn the
+// Turkish capital I with a dot into a plain i, and so one address into another.
+func lowered(s string) string {
+	return strings.ToLower(strings.ReplaceAll(s, "\u0130", "i\u0307"))
 }
 
 // escape is encodeURIComponent.
