@@ -21,7 +21,7 @@ func init() {
 		"/apis/wgpolicyk8s.io/v1alpha2":      {{"policyreports", "PolicyReport", true}, {"clusterpolicyreports", "ClusterPolicyReport", false}},
 		"/apis/metrics.k8s.io/v1beta1":       {{"nodes", "NodeMetrics", false}, {"pods", "PodMetrics", true}},
 		"/apis/velero.io/v1":                 {{"backups", "Backup", true}, {"restores", "Restore", true}, {"schedules", "Schedule", true}, {"backupstoragelocations", "BackupStorageLocation", true}, {"deletebackuprequests", "DeleteBackupRequest", true}, {"podvolumebackups", "PodVolumeBackup", true}, {"serverstatusrequests", "ServerStatusRequest", true}, {"backuprepositories", "BackupRepository", true}, {"downloadrequests", "DownloadRequest", true}},
-		"/apis/cilium.io/v2":                 {{"ciliumloadbalancerippools", "CiliumLoadBalancerIPPool", false}, {"ciliumnetworkpolicies", "CiliumNetworkPolicy", true}, {"ciliumidentities", "CiliumIdentity", false}, {"ciliumendpoints", "CiliumEndpoint", true}},
+		"/apis/cilium.io/v2":                 {{"ciliumloadbalancerippools", "CiliumLoadBalancerIPPool", false}, {"ciliumnetworkpolicies", "CiliumNetworkPolicy", true}, {"ciliumclusterwidenetworkpolicies", "CiliumClusterwideNetworkPolicy", false}, {"ciliumidentities", "CiliumIdentity", false}, {"ciliumendpoints", "CiliumEndpoint", true}},
 		"/apis/metallb.io/v1beta1":           {{"ipaddresspools", "IPAddressPool", true}, {"l2advertisements", "L2Advertisement", true}},
 		"/apis/helm.cattle.io/v1":            {{"helmcharts", "HelmChart", true}},
 		"/apis/templates.gatekeeper.sh/v1":   {{"constrainttemplates", "ConstraintTemplate", false}},

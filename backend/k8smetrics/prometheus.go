@@ -15,7 +15,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -95,59 +94,24 @@ type prometheus struct {
 	memory   *memory
 }
 
-type entry[T any] struct {
-	value T
-	err   error
-	until time.Time
-}
-
-type cache[T any] map[string]entry[T]
-
 // memory keeps what was found and answered, so that the charts of a page do not
 // ask for the same again.
 type memory struct {
-	mu      sync.Mutex
-	sources cache[*prometheus]
-	answers cache[[]any]
+	sources k8sfind.Cache[found]
+	answers k8sfind.Cache[[]any]
 }
 
-func remember(k *api.Kit) *memory {
-	return api.Shared(k, func() *memory { return &memory{sources: cache[*prometheus]{}, answers: cache[[]any]{}} })
+type found struct {
+	*prometheus
+	err error
 }
 
-func keep[T any](m *memory, in cache[T], key string, value T, err error, age time.Duration) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	now := time.Now()
-	for k, e := range in {
-		if !now.Before(e.until) || len(in) > 2000 {
-			delete(in, k)
-		}
-	}
-	in[key] = entry[T]{value, err, now.Add(age)}
-}
-
-func kept[T any](m *memory, in cache[T], key string) (e entry[T], ok bool) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	e, ok = in[key]
-	return e, ok && time.Now().Before(e.until)
-}
+func remember(k *api.Kit) *memory { return api.Shared(k, func() *memory { return &memory{} }) }
 
 // forget drops what is known of a cluster.
 func (m *memory) forget(cluster string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for k := range m.sources {
-		if strings.HasPrefix(k, cluster+":") {
-			delete(m.sources, k)
-		}
-	}
-	for k := range m.answers {
-		if strings.HasPrefix(k, cluster+":") {
-			delete(m.answers, k)
-		}
-	}
+	m.sources.Forget(cluster)
+	m.answers.Forget(cluster)
 }
 
 // find returns the Prometheus of a cluster: the one that is set, or the first
@@ -162,8 +126,8 @@ func find(c *api.Call, cl *k8s.Cluster, s *setting) (*prometheus, error) {
 		return nil, err
 	}
 	key := fmt.Sprintf("%s:%d:%s:%s", cl.ID, cl.Version, raw, s.token)
-	if e, ok := kept(m, m.sources, key); ok {
-		return e.value, e.err
+	if known, ok := m.sources.Get(key); ok {
+		return known.prometheus, known.err
 	}
 	p, err := look(c, cl, s)
 	age := sourceAge
@@ -176,7 +140,7 @@ func find(c *api.Call, cl *k8s.Cluster, s *setting) (*prometheus, error) {
 			age = answerAge
 		}
 	}
-	keep(m, m.sources, key, p, err, age)
+	m.sources.Put(key, found{p, err}, age)
 	return p, err
 }
 
@@ -282,8 +246,8 @@ func outside(c *api.Call, s *setting) (func(context.Context, string, url.Values)
 // failure.
 func (p *prometheus) ask(ctx context.Context, path string, q url.Values) ([]any, error) {
 	key := p.id + ":" + path + "?" + q.Encode()
-	if e, ok := kept(p.memory, p.memory.answers, key); ok {
-		return e.value, nil
+	if known, ok := p.memory.answers.Get(key); ok {
+		return known, nil
 	}
 	v, err := p.get(ctx, path, q)
 	if err != nil {
@@ -293,7 +257,7 @@ func (p *prometheus) ask(ctx context.Context, path string, q url.Values) ([]any,
 	if !ok || k8s.Text(v, "status") != "success" {
 		return nil, badAnswer
 	}
-	keep(p.memory, p.memory.answers, key, result, nil, answerAge)
+	p.memory.answers.Put(key, result, answerAge)
 	return result, nil
 }
 
