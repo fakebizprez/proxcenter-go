@@ -2,9 +2,11 @@ package client
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -103,6 +105,44 @@ func TestCreate(t *testing.T) {
 	} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestJobs(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	all, missing, err := c.Jobs(ctx)
+	if err != nil || len(all) != 1 {
+		t.Fatalf("jobs %+v %v %v", all, missing, err)
+	}
+	j := all[0]
+	if j.Cluster != id || j.ClusterName != "lab" || !j.Enabled || j.Selects != "include" || strings.Join(j.Guests, ",") != "100" || j.Keep["last"] != "3" || j.Keep["hourly"] != "1" || j.Next != 1798160400 {
+		t.Errorf("job %+v", j)
+	}
+	if v, err := c.JobStorages(ctx, id); err != nil || strings.Join(v, ",") != "local" {
+		t.Errorf("storages %v %v", v, err)
+	}
+	pve.Calls()
+	for _, err := range []error{c.ChangeJob(ctx, j, map[string]any{"enabled": false}), c.RunJob(ctx, j), c.DeleteJob(ctx, j),
+		c.AddJob(ctx, id, map[string]any{"storage": "local", "schedule": "02:30", "selectionMode": "all", "excludedVmids": []string{"100"}, "enabled": true, "keepDaily": "7"})} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	for _, want := range []string{`"body":{"enabled":["0"]}`, `/nodes/pve1/vzdump`, `"method":"DELETE","path":"/api2/json/cluster/backup/nightly"`, `"exclude":["100"]`, `"prune-backups":["keep-daily=7"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestKeep(t *testing.T) {
+	for in, want := range map[string]Keep{`"keep-last=3,keep-daily=7"`: {"last": "3", "daily": "7"}, `{"keep-weekly":2}`: {"weekly": "2"}, `"keep-all=1"`: {"all": "1"}, `null`: nil} {
+		var got struct{ K Keep }
+		if err := json.Unmarshal([]byte(`{"K":`+in+`}`), &got); err != nil || !maps.Equal(got.K, want) {
+			t.Errorf("%s: %v %v", in, got.K, err)
 		}
 	}
 }
