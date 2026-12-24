@@ -113,7 +113,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The content list of a shared storage shows a tenant the volumes and VM numbers of others. | Closed in `backend/nodes`: a tenant sees the disks and backups of its own guests. |
 | The audit row of a download by URL holds the whole address, with any password in it. | Closed in `backend/nodes`. |
 | Metrics of several guests can be asked with a type or node that is not checked. | Closed by the rule on paths in `backend/proxmox`, as far as `..` goes. |
-| In a move between clusters without a copy, a write that timed out after it worked could leave the guest on both clusters, and a lost answer while taking it off the source undoes nothing. | Open. Settle this before the test on a real cluster. |
+| In a move between clusters without a copy, a write that timed out after it worked could leave the guest on both clusters, and a lost answer while taking it off the source undoes nothing. | Closed in `backend/guests/handover.go`: after every lost answer it finds out what happened. The guest goes back to the source only when the target is known not to have it. Otherwise a person gets the commands, in order. |
 | Through one node, Proxmox takes the disk service (OSD) of any node in or out, so a grant on one node reached them all. | Closed in `backend/ceph`. |
 | A cluster that did not answer counted as using no VNI when an EVPN zone was declared. | Closed in `backend/vdcnet`: it refuses. |
 | A tenant user could restore files into, or test, a guest outside their virtual datacenters. | Closed in `backend/filerestore`. |
