@@ -2950,16 +2950,6 @@
    "X-Content-Type-Options": "nosniff",
    "X-Frame-Options": "SAMEORIGIN"
   },
-  "kube reads": [
-   {
-    "method": "GET",
-    "path": "/api/v1/nodes"
-   },
-   {
-    "method": "GET",
-    "path": "/version"
-   }
-  ],
   "proxmox": [],
   "ssh": [],
   "status": 200,
@@ -4157,7 +4147,7 @@
       "context_name": "lab",
       "created_at": "<time, 0 decimals, zone \"\">",
       "created_by": null,
-      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_enc": "<sealed v2: <kube cert and key>>",
       "credential_type": "client_cert",
       "credential_updated_at": "<time, 0 decimals, zone \"\">",
       "credential_version": 2,
@@ -4337,7 +4327,7 @@
       "context_name": "lab",
       "created_at": "<time, 0 decimals, zone \"\">",
       "created_by": null,
-      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_enc": "<sealed v2: <kube cert and key>>",
       "credential_type": "client_cert",
       "credential_updated_at": "<time, 0 decimals, zone \"\">",
       "credential_version": 2,
@@ -4437,17 +4427,7 @@
   "proxmox": [],
   "ssh": [],
   "status": 503,
-  "step": "another cluster that cannot be read",
-  "two reads": [
-   {
-    "method": "GET",
-    "path": "/api/v1/nodes"
-   },
-   {
-    "method": "GET",
-    "path": "/version"
-   }
-  ]
+  "step": "another cluster that cannot be read"
  },
  {
   "body": {
@@ -4971,7 +4951,7 @@
       "context_name": "lab",
       "created_at": "<time, 0 decimals, zone \"\">",
       "created_by": null,
-      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTYxM1oXDTI2MTIyNTE5NTYxM1owEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATbHdVR0JUlLn/cbf2uUy1sdh40\nFhqoPAmaQUvWGC3cQdXkGMN5um8yepHMPmMumSaEsWN6Leq8j95txcD5pRIzo2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUb3njvPBmeEomZA0Zkygq+BI1r0IwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIhAP/fqMq8q0y+cIFpaqQ6MBbV\nV4/gCNoxLychychTEESMAiBHn56LXxZHIPT/OCZEJbv/rlx5irpmSA+QR5YI9/sm\nfg==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIHrCfZbHwOUFQaKx6qRwNDJgjJrIw3+haZssjuY/zNlFoAoGCCqGSM49\nAwEHoUQDQgAE2x3VUdCVJS5/3G39rlMtbHYeNBYaqDwJmkFL1hgt3EHV5BjDebpv\nMnqRzD5jLpkmhLFjei3qvI/ebcXA+aUSMw==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_enc": "<sealed v2: <kube cert and key>>",
       "credential_type": "client_cert",
       "credential_updated_at": "<time, 0 decimals, zone \"\">",
       "credential_version": 1,

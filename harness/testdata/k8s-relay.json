@@ -2199,7 +2199,7 @@
  },
  {
   "body": {
-   "error": "<nanoid 1 of \"the bindings are refused\">"
+   "error": "impersonate_forbidden"
   },
   "cookies": [],
   "database": {
@@ -2214,8 +2214,8 @@
         "enabled": true
        }
       },
-      "error_message": "<nanoid 1 of \"the bindings are refused\">",
-      "id": "<nanoid 2 of \"the bindings are refused\">",
+      "error_message": "impersonate_forbidden",
+      "id": "<nanoid 1 of \"the bindings are refused\">",
       "ip_address": "127.0.0.1",
       "resource_id": "<cuid 1 of \"import the cluster\">",
       "resource_name": "lab",
@@ -2350,40 +2350,6 @@
    "X-Content-Type-Options": "nosniff",
    "X-Frame-Options": "SAMEORIGIN"
   },
-  "kube reads": [
-   {
-    "body": {
-     "apiVersion": "authorization.k8s.io/v1",
-     "kind": "SelfSubjectAccessReview",
-     "spec": {
-      "resourceAttributes": {
-       "group": "",
-       "resource": "groups",
-       "verb": "impersonate"
-      }
-     }
-    },
-    "method": "POST",
-    "path": "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews",
-    "type": "application/json"
-   },
-   {
-    "body": {
-     "apiVersion": "authorization.k8s.io/v1",
-     "kind": "SelfSubjectAccessReview",
-     "spec": {
-      "resourceAttributes": {
-       "group": "",
-       "resource": "users",
-       "verb": "impersonate"
-      }
-     }
-    },
-    "method": "POST",
-    "path": "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews",
-    "type": "application/json"
-   }
-  ],
   "proxmox": [],
   "ssh": [],
   "status": 502,

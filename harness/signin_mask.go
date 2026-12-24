@@ -53,6 +53,9 @@ func (m *masker) random(s string, number bool) (string, bool) {
 
 // opened masks what was sealed.
 func (m *masker) opened(plain string, number bool) string {
+	if name := m.fixed[plain]; name != "" {
+		return name
+	}
 	if name, ok := m.random(plain, number); ok {
 		return name
 	}

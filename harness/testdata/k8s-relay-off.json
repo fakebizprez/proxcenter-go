@@ -1710,22 +1710,6 @@
    "X-Content-Type-Options": "nosniff",
    "X-Frame-Options": "SAMEORIGIN"
   },
-  "kube reads": [
-   {
-    "method": "GET",
-    "path": "/apis/rbac.authorization.k8s.io/v1/clusterrolebindings",
-    "query": {
-     "labelSelector": "proxcenter.io/kubectl-relay=true,app.kubernetes.io/managed-by=proxcenter"
-    }
-   },
-   {
-    "method": "GET",
-    "path": "/apis/rbac.authorization.k8s.io/v1/rolebindings",
-    "query": {
-     "labelSelector": "proxcenter.io/kubectl-relay=true,app.kubernetes.io/managed-by=proxcenter"
-    }
-   }
-  ],
   "proxmox": [],
   "ssh": [],
   "status": 200,

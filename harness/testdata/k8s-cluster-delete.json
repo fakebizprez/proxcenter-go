@@ -2926,12 +2926,6 @@
  },
  {
   "body": {
-   "leftovers": {
-    "commands": [],
-    "items": [
-     "volumes_unknown"
-    ]
-   },
    "ok": true
   },
   "cookies": [],
@@ -3273,6 +3267,12 @@
       "1"
      ]
     }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/storage/local-lvm/content/local-lvm%3Avm-9999-pvc-1",
+    "query": {}
    },
    {
     "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",

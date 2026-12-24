@@ -5460,12 +5460,6 @@
    "X-Content-Type-Options": "nosniff",
    "X-Frame-Options": "SAMEORIGIN"
   },
-  "kube": [
-   {
-    "method": "DELETE",
-    "path": "/api/v1/namespaces/proxcenter-users/serviceaccounts/pxc-e31ab643c44f7a0ec824"
-   }
-  ],
   "proxmox": [],
   "ssh": [],
   "status": 200,

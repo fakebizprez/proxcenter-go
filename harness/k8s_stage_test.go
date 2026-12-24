@@ -25,6 +25,9 @@ const (
 	kbRepeats = "Go asks the cluster once. Node's client asks once more."
 )
 
+// kbLost is where the answer of a route differs in which Node throws.
+var kbLost = []string{"body", tnHidden, "headers.Content-Type", tnHidden}
+
 var kbKubes sync.Map // *Kube by *Side
 
 func kbKube(s *Side) *Kube {
@@ -65,9 +68,10 @@ func kbStart(t testing.TB, s *Side, name string) *Kube {
 		k.Key, "<"+name+" key>", trim(k.Key), "<"+name+" key, trimmed>", b64(k.Key), "<"+name+" key in base64>", b64(trim(k.Key)), "<"+name+" key, trimmed, in base64>",
 		strings.TrimPrefix(k.URL, "https://"), "<"+name+" host>",
 	)
-	for _, code := range []string{"k8s_nodes_uncountable", "container_not_running"} {
+	for _, code := range []string{"k8s_nodes_uncountable", "container_not_running", "impersonate_forbidden"} {
 		s.mask.fixed[code] = code // as long as an id
 	}
+	s.mask.fixed[k.Cert+"\n"+k.Key] = "<" + name + " cert and key>"
 	s.variables[name+"config"] = kbInText(k.Kubeconfig(false))
 	s.variables[name+"config with a certificate"] = kbInText(k.Kubeconfig(true))
 	return k

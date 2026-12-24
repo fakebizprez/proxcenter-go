@@ -3517,7 +3517,7 @@
       "context_name": "lab",
       "created_at": "<time, 0 decimals, zone \"\">",
       "created_by": null,
-      "credential_enc": "<sealed v2: -----BEGIN CERTIFICATE-----\nMIIBfTCCASOgAwIBAgIBAzAKBggqhkjOPQQDAjASMRAwDgYDVQQDEwdoYXJuZXNz\nMB4XDTI2MTIyNDE4NTcwMFoXDTI2MTIyNTE5NTcwMFowEDEOMAwGA1UEAxMFYWRt\naW4wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASUJxnZXaYnXN0pIOI4U/mPVelB\nu0vJQjyOWl/MvmzWU3Gpc/Kv9C1IXS9niFgV546FfDDTv4PcCGY8of2jpvZ+o2ww\najAOBgNVHQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwIwHwYDVR0jBBgw\nFoAUKHCCkGcBrhKettp9qgC1B+FwSewwIgYDVR0RBBswGYIRa3ViZS5oYXJuZXNz\nLnRlc3SHBMCogAowCgYIKoZIzj0EAwIDSAAwRQIgWNJS78efDAp7iRe0aP22ms5j\n8MA1gzXq/R1t/+iz0ngCIQD9OtuTErcJ8aLtx7Uc6qkUH1HYDAacJ3i+nbHyS1oh\nkw==\n-----END CERTIFICATE-----\n\n-----BEGIN EC PRIVATE KEY-----\nMHcCAQEEIORSzWVSAfjnxyH4HR/R+isTPiXGpWAPYXeaR3dwCZauoAoGCCqGSM49\nAwEHoUQDQgAElCcZ2V2mJ1zdKSDiOFP5j1XpQbtLyUI8jlpfzL5s1lNxqXPyr/Qt\nSF0vZ4hYFeeOhXww07+D3AhmPKH9o6b2fg==\n-----END EC PRIVATE KEY-----\n>",
+      "credential_enc": "<sealed v2: <kube cert and key>>",
       "credential_type": "client_cert",
       "credential_updated_at": "<time, 0 decimals, zone \"\">",
       "credential_version": 1,

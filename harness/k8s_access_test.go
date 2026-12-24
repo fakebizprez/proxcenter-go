@@ -17,6 +17,11 @@ func kbCode(user string) func(testing.TB, *Side) {
 	return siBefore(protect(user), showCode(firstSecret, 0), query(`DELETE FROM login_throttles`))
 }
 
+const (
+	kbEnded    = "Node gets the number from the closed orchestrator, which is not there. Go ends the open calls itself and counts them."
+	kbIsolated = "Every answer of the relay in Go tells a browser not to keep it or to run anything in it."
+)
+
 func kbUserAccess() []Step {
 	const base = kbPath + "/{{cluster}}/user-access"
 	get := func(name, as string, status int) Step { return tnGet(name, as, base, status) }
@@ -61,17 +66,17 @@ func kbUserAccess() []Step {
 		ask("a wrong password", "member", obj{"password": "wrong", "totpCode": "{{code}}"}, 401).tnBefore(kbCode("member")),
 		ask("a wrong code", "member", obj{"password": password, "totpCode": "000000"}, 401).tnBefore(kbCode("member")),
 		tnRaw("no JSON to ask", "member", "POST", base, "{", 401),
-		ask("a member gets an access", "member", mine, 201).tnBefore(kbCode("member")),
+		ask("a member gets an access", "member", mine, 201).tnBefore(kbCode("member")).tnBut("kube reads", kbReads),
 		get("a member with an access", "member", 200),
-		ask("a second one takes its place", "member", mine, 201).tnBefore(kbCode("member")),
+		ask("a second one takes its place", "member", mine, 201).tnBefore(kbCode("member")).tnBut("kube reads", kbReads),
 		ask("the namespace is of someone else", "member", mine, 502).tnBefore(tnBoth(kbCode("member"), kbOn(func(k *Kube) {
 			k.Put("/api/v1/namespaces/proxcenter-users", obj{"metadata": obj{"labels": obj{}}})
-		}))),
+		}))).tnBut("kube reads", kbReads),
 		ask("the cluster refuses the account", "viewer", mine, 502).tnBefore(tnBoth(kbCode("viewer"), kbOn(func(k *Kube) {
 			k.Put("/api/v1/namespaces/proxcenter-users", obj{"metadata": obj{"labels": obj{"app.kubernetes.io/managed-by": "proxcenter"}}})
 			k.Refuse("POST "+accounts, KubeNo{403, "Forbidden", "no"})
-		}))),
-		ask("a viewer gets an access", "viewer", mine, 201).tnBefore(tnBoth(kbCode("viewer"), kbRefuse("POST "+accounts, 0))),
+		}))).tnBut("kube reads", kbReads),
+		ask("a viewer gets an access", "viewer", mine, 201).tnBefore(tnBoth(kbCode("viewer"), kbRefuse("POST "+accounts, 0))).tnBut("kube reads", kbReads),
 		get("an administrator sees them", "admin", 200).tnBut(
 			"kube", "Node takes the access that failed out of the cluster when someone looks. In Go a read changes nothing there, see docs/security-fixes.md, and the regular check does it.",
 			"kube reads", "Follows from the clean-up.", "database", "Follows from the clean-up.", "body.accesses", "Follows from the clean-up."),
@@ -88,19 +93,19 @@ func kbUserAccess() []Step {
 		limit("a user of another tenant", "admin", obj{"userId": "acme", "limit": "read"}, 404),
 		limit("reading only", "admin", obj{"userId": "viewer", "limit": "read"}, 200),
 		tnGet("the limits after one", "admin", base+"/limits", 200),
-		limit("nothing at all", "admin", obj{"userId": "viewer", "limit": "none"}, 200),
+		limit("nothing at all", "admin", obj{"userId": "viewer", "limit": "none"}, 200).tnBut("kube reads", kbReads),
 		ask("a limited user asks", "viewer", mine, 403).tnBefore(kbCode("viewer")),
 		limit("no limit", "admin", obj{"userId": "viewer", "limit": nil}, 200),
 
 		del("visitor takes back", "", "", 401),
 		del("nothing to take back", "viewer", "", 404),
-		ask("a member gets an access again", "member", mine, 201).tnBefore(kbCode("member")),
+		ask("a member gets an access again", "member", mine, 201).tnBefore(tnBoth(tnSQL(`DELETE FROM k8s_user_accesses WHERE user_id = 'member'`), kbCode("member"))).tnBut("kube reads", kbReads),
 		del("the access of someone else", "viewer", "?user=member", 403),
 		del("the cluster is down", "member", "", 200).tnBefore(kbOn(func(k *Kube) { k.Down(true) })),
-		del("an administrator takes it back", "admin", "?user=member", 200).tnBefore(kbOn(func(k *Kube) { k.Down(false) })),
-		ask("one more access", "member", mine, 201).tnBefore(kbCode("member")),
-		set("off takes them all back", "admin", obj{"enabled": false}, 200),
-		tnLost("the database is lost", "member", base).tnBut("body.error", tnHidden),
+		del("an administrator takes it back", "admin", "?user=member", 200).tnBefore(kbOn(func(k *Kube) { k.Down(false) })).tnBut("kube reads", kbReads),
+		ask("one more access", "member", mine, 201).tnBefore(kbCode("member")).tnBut("kube reads", kbReads),
+		set("off takes them all back", "admin", obj{"enabled": false}, 200).tnBut("kube reads", kbReads),
+		tnLost("the database is lost", "member", base).tnBut(kbLost...),
 	)
 }
 
@@ -169,18 +174,18 @@ func kbRelay() []Step {
 		del("no such session", "admin", "/sessions/x", 404),
 		tnGet("the session of the viewer", "admin", base+"/sessions", 200).tnSave("session", "sessions.0.id"),
 		del("a session of another cluster", "admin", "/sessions/s-far", 404).tnBefore(tnSQL(`INSERT INTO k8s_relay_tokens (id, tenant_id, cluster_id, user_id, user_email, token_hash, prefix, expires_at) VALUES ('s-far', 'default', 'c-far', 'viewer', 'v', 'h', 'p', '2100-01-01')`)),
-		del("end a session", "admin", "/sessions/{{session}}", 200),
+		del("end a session", "admin", "/sessions/{{session}}", 200).tnBut("body.callsEnded", kbEnded, "database.audit_logs.added.0.details.callsEnded", kbEnded),
 		del("it has ended", "admin", "/sessions/{{session}}", 409),
 
 		del("visitor takes back", "", "", 401),
 		del("nothing to take back", "viewer", "", 404),
 		del("the token of someone else", "viewer", "?user=member", 403),
-		del("a member takes back", "member", "", 200),
+		del("a member takes back", "member", "", 200).tnBut("body.callsEnded", kbEnded, "database.audit_logs.added.0.details.callsEnded", kbEnded),
 		ask("a member gets a token again", "member", mine, 201).tnBefore(kbCode("member")),
-		del("an administrator takes it back", "admin", "?user=member", 200),
+		del("an administrator takes it back", "admin", "?user=member", 200).tnBut("body.callsEnded", kbEnded, "database.audit_logs.added.0.details.callsEnded", kbEnded),
 		ask("one more token", "member", mine, 201).tnBefore(kbCode("member")),
-		set("off takes them back", "admin", obj{"enabled": false}, 200),
-		tnLost("the database is lost", "member", base).tnBut("body.error", tnHidden),
+		set("off takes them back", "admin", obj{"enabled": false}, 200).tnBut("kube reads", kbReads),
+		tnLost("the database is lost", "member", base).tnBut(kbLost...),
 	)
 }
 
@@ -199,7 +204,7 @@ func kbRelayOff() []Step {
 		tnSend("off while the other is on", "admin", "PATCH", set, obj{"enabled": false}, 200).tnBefore(tnSQL(`UPDATE kubernetes_clusters SET relay_enabled = true WHERE id = '{{two}}'`)),
 		tnSend("on again", "admin", "PATCH", set, obj{"enabled": true}, 200),
 		tnSend("off, and the cluster is down", "admin", "PATCH", set, obj{"enabled": false}, 200).tnBefore(tnBoth(tnSQL(`UPDATE kubernetes_clusters SET relay_enabled = false WHERE id = '{{two}}'`), kbOn(func(k *Kube) { k.Down(true) }))),
-		relay("the relay without HTTPS", "{{cluster}}/version", 403, nil),
+		relay("the relay without HTTPS", "{{cluster}}/version", 403, nil).tnBut("headers.Cache-Control", kbIsolated, "headers.Content-Security-Policy", kbIsolated, "headers.X-Content-Type-Options", kbIsolated),
 		relay("the relay of no cluster", "/version", 404, secure),
 		relay("not the API of Kubernetes", "{{cluster}}/metrics", 404, secure),
 		relay("a path that walks away", "{{cluster}}/api/%2e%2e/metrics", 404, secure),

@@ -95,7 +95,7 @@ var kubeKinds = map[string][]kubeKind{
 	"/apis/batch/v1":          {{"jobs", "Job", true}, {"cronjobs", "CronJob", true}},
 	"/apis/autoscaling/v2":    {{"horizontalpodautoscalers", "HorizontalPodAutoscaler", true}},
 	"/apis/policy/v1":         {{"poddisruptionbudgets", "PodDisruptionBudget", true}},
-	"/apis/storage.k8s.io/v1": {{"storageclasses", "StorageClass", false}},
+	"/apis/storage.k8s.io/v1": {{"storageclasses", "StorageClass", false}, {"csidrivers", "CSIDriver", false}},
 	"/apis/networking.k8s.io/v1": {
 		{"ingresses", "Ingress", true}, {"networkpolicies", "NetworkPolicy", true},
 	},
@@ -322,14 +322,14 @@ func (k *Kube) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(r.Body)
 	path := r.URL.Path
 	q := r.URL.Query()
-	k.note(r, raw)
 	k.mu.Lock()
 	down := k.down
 	no, refused := k.refusal(r.Method, path)
 	k.mu.Unlock()
 	if down {
-		panic(http.ErrAbortHandler)
+		panic(http.ErrAbortHandler) // a client may try again or not, so this is no call
 	}
+	k.note(r, raw)
 	if len(r.TLS.PeerCertificates) == 0 && r.Header.Get("Authorization") != "Bearer "+KubeToken {
 		no, refused = KubeNo{401, "Unauthorized", "Unauthorized"}, true
 	}

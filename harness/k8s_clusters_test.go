@@ -44,7 +44,7 @@ func kbClusters() []Step {
 		tnGet("a member sees the name and the state", "member", kbPath, 200),
 		tnGet("a token", "", kbPath, 200).tnBefore(tnTokens("reads: k8s:read", "else: vms:read")).tnWith("reads"),
 		tnGet("a token for other things", "", kbPath, 403).tnWith("else"),
-		tnLost("the database is lost", "admin", kbPath).tnBut("body.error", tnHidden),
+		tnLost("the database is lost", "admin", kbPath).tnBut(kbLost...),
 
 		validate("visitor validates", "", config("", yaml(good, "token: t"), "lab"), 401),
 		validate("no rights to validate", "viewer", config("", yaml(good, "token: t"), "lab"), 403),
@@ -75,12 +75,12 @@ func kbClusters() []Step {
 		add("a refused kubeconfig", "admin", config("x", yaml(good, "exec: {command: sh}"), "lab"), 400),
 		add("nodes that cannot be read", "admin", config("x", "{{kubeconfig}}", "lab"), 422).tnBut(
 			"status", kbFree, "body", kbFree, "database.audit_logs", kbFree, "database.kubernetes_clusters", kbFree, "kube reads", kbFree),
-		add("a loopback cluster", "admin", config("x", yaml(`server: "https://127.0.0.1:6443"`, "token: t"), "lab"), 503).tnBefore(kbRefuse("GET /api/v1/nodes", 0)),
+		add("a loopback cluster", "admin", config("x", yaml(`server: "https://127.0.0.1:6443"`, "token: t"), "lab"), 503).tnBefore(tnBoth(kbRefuse("GET /api/v1/nodes", 0), tnSQL(`DELETE FROM kubernetes_clusters WHERE name = 'x'`))),
 		add("a token the cluster does not take", "admin", config("x", yaml(`server: "{{kube}}", insecure-skip-tls-verify: true`, "token: wrong"), "lab", "allowInsecure", true), 422),
 		add("a connection that does not exist", "admin", config("x", "{{kubeconfig}}", "lab", "proxmoxConnectionId", "nope"), 400),
 		add("with a certificate, linked", "admin", config("two", "{{kubeconfig with a certificate}}", "lab", "proxmoxConnectionId", "{{conn}}", "distro", "k3s"), 201).tnSave("two", "id"),
 		add("without a check of the certificate", "admin", config("three", yaml(`server: "{{kube}}", insecure-skip-tls-verify: true, tls-server-name: kube.example.test`, "token: "+KubeToken), "lab", "allowInsecure", true, "distro", "talos"), 201),
-		add("a name that is taken", "admin", config("two", "{{kubeconfig}}", "lab"), 500).tnBut("body", tnHidden),
+		add("a name that is taken", "admin", config("two", "{{kubeconfig}}", "lab"), 500).tnBut(append(kbLost, "database.audit_logs.added.0.error_message", tnHidden)...),
 		add("another tenant adds", "acme", config("two", "{{kubeconfig}}", "lab"), 201),
 		add("another tenant links a connection it does not have", "acme", config("four", "{{kubeconfig}}", "lab", "proxmoxConnectionId", "{{conn}}"), 400),
 		tnGet("all of them", "admin", kbPath, 200),
@@ -165,7 +165,7 @@ func kbClusterChange() []Step {
 		kbImport("one with a certificate", "three", "three").kbChange(func(s *Step) { s.JSON.(obj)["kubeconfig"] = "{{kubeconfig with a certificate}}" }),
 		export("the kubeconfig with a certificate", "admin", "{{three}}", 200),
 		export("a cluster without a check of the certificate", "admin", "{{three}}", 200).tnBefore(tnSQL(`UPDATE kubernetes_clusters SET insecure_skip_tls_verify = true, tls_server_name = 'kube.example.test', context_name = NULL WHERE id = '{{three}}'`)),
-		tnLost("the database is lost", "admin", one).tnBut("body.error", tnHidden),
+		tnLost("the database is lost", "admin", one).tnBut(kbLost...),
 	)
 }
 
@@ -186,7 +186,7 @@ func kbClusterDelete() []Step {
 		del("another tenant may not delete", "acme", "{{cluster}}", 404),
 		del("a token that only reads", "", "{{cluster}}", 403).tnBefore(tnTokens("reads: k8s:read", "writes: k8s:write")).tnWith("reads"),
 		kbImport("a second cluster", "two", "two"),
-		del("a token deletes", "", "{{two}}", 200).tnWith("writes"),
+		del("a token deletes", "", "{{two}}", 200).tnWith("writes").tnBut("kube reads", kbReads),
 		kbImport("a third cluster", "three", "three"),
 		del("with everything that belongs to it", "admin", "{{three}}?destroyNodes=true", 200).tnBefore(tnSQL(
 			`UPDATE kubernetes_clusters SET relay_enabled = true WHERE id = '{{three}}'`,
@@ -195,9 +195,9 @@ func kbClusterDelete() []Step {
 			`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('gone1', 'viewer', 'kb_view', 'k8s_cluster', '{{three}}', 'default', now()), ('gone2', 'viewer', 'kb_view', 'k8s_project', 'p-three', 'default', now())`,
 			`INSERT INTO k8s_csi_identities (cluster_id, connection_id, pve_user, token_id, managed, storages, updated_at) VALUES ('{{three}}', '{{conn}}', 'pxc-csi-three@pve', 'pxc-csi-three@pve!csi', true, '{local-lvm}', now())`,
 			`INSERT INTO k8s_relay_tokens (id, tenant_id, cluster_id, user_id, user_email, token_hash, prefix, expires_at) VALUES ('rt1', 'default', '{{three}}', 'viewer', 'viewer@example.test', 'h1', 'pxck_1', '2100-01-01')`,
-		)),
+		)).tnBut("kube reads", kbReads),
 		kbImport("a fourth cluster", "four", "four"),
-		del("the bindings cannot be deleted", "admin", "{{four}}", 200).tnBefore(tnBoth(tnSQL(`UPDATE kubernetes_clusters SET relay_enabled = true WHERE id = '{{four}}'`), kbRefuse("GET /apis/rbac.authorization.k8s.io/v1/clusterrolebindings", 403))),
+		del("the bindings cannot be deleted", "admin", "{{four}}", 200).tnBefore(tnBoth(tnSQL(`UPDATE kubernetes_clusters SET relay_enabled = true WHERE id = '{{four}}'`), kbRefuse("GET /apis/rbac.authorization.k8s.io/v1/clusterrolebindings", 403))).tnBut("kube reads", kbReads),
 		del("the nodes are not those of the cluster", "admin", "{{cluster}}?destroyNodes=true", 409).tnBefore(tnBoth(kbRefuse("GET /apis/rbac.authorization.k8s.io/v1/clusterrolebindings", 0), tnSQL(
 			`UPDATE kubernetes_clusters SET source = 'deployed', proxmox_connection_id = '{{conn}}' WHERE id = '{{cluster}}'`, node("cluster", "n1", "100"), node("cluster", "n2", "999")))),
 		del("without the right to destroy guests", "far", "{{cluster}}?destroyNodes=true", 403).tnBefore(tnSQL(`UPDATE rbac_user_roles SET scope_target = '{{cluster}}' WHERE user_id = 'far'`)),
@@ -205,7 +205,7 @@ func kbClusterDelete() []Step {
 			tnSQL(`INSERT INTO k8s_infra_bricks (cluster_id, brick, status, id, updated_by, updated_at) VALUES ('{{cluster}}', 'csi', 'installed', 'b1', 'x', now())`,
 				`INSERT INTO k8s_csi_identities (cluster_id, connection_id, pve_user, token_id, managed, storages, updated_at) VALUES ('{{cluster}}', '{{conn}}', 'pxc-csi-lab@pve', 'pxc-csi-lab@pve!csi', true, '{local-lvm}', now())`)(t, s)
 			kbNodeVMs(s)
-		}),
+		}).tnBut("kube reads", kbReads),
 		del("it is gone", "admin", "{{cluster}}", 404),
 	)
 }
