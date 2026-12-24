@@ -169,6 +169,9 @@ func TestSelection(t *testing.T) {
 		{loose.Object{"selectionMode": "include", "vmids": []any{" 1", 2.0, ""}}, row{"all": 1.0}, []string{"1", "2"}, true},
 		{loose.Object{"selectionMode": "include", "vmids": []any{"1,2"}}, nil, []string{"1,2"}, true},
 		{loose.Object{"vmids": "1"}, row{"vmid": "3, 4"}, []string{"3", "4"}, true},
+		{loose.Object{"selectionMode": "include", "vmids": 1.0}, row{"vmid": "9"}, nil, true}, // a number is never sent
+		{loose.Object{"vmids": 1.0}, nil, nil, true},
+		{loose.Object{}, row{"vmid": 1.0}, []string{"1"}, true}, // Proxmox may list one guest so
 		{loose.Object{}, row{"all": "1"}, nil, false},
 		{loose.Object{}, row{"pool": "p"}, nil, false},
 		{loose.Object{}, nil, nil, true},

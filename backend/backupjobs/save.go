@@ -97,6 +97,9 @@ func checkNamespace(c *api.Call, conn proxmox.Connection, storage string, wanted
 // all guests or a pool. A body that says nothing about it leaves the job as it is.
 func selection(body loose.Object, stored row) (vmids []string, named bool) {
 	raw := body["vmids"]
+	if _, isNumber := raw.(float64); isNumber {
+		raw = nil // it is not sent, so the job would keep the guests it has
+	}
 	switch body["selectionMode"] {
 	case "all", "pool":
 		return nil, false

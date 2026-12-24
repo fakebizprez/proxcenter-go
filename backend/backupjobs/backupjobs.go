@@ -10,8 +10,6 @@
 //
 //   - A storage, node or pool is checked in the form it is sent. Node checks
 //     only a text, so a list with one name in it passes unchecked.
-//   - The backup quota is that of the virtual datacenter whose pool the job
-//     backs up. Node takes any of the tenant on the cluster.
 //   - Whether a job is missing is read from what Proxmox answers, not from the
 //     address of the request.
 //   - The history is read each time. Node keeps it for up to 30 seconds. What
