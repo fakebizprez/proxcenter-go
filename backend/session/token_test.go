@@ -94,3 +94,54 @@ func FuzzOpen(f *testing.F) {
 		}
 	})
 }
+
+func testSessions(t *testing.T) *Sessions {
+	t.Helper()
+	s, err := New(nil, nil, Config{Secret: "unit-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestUnseal(t *testing.T) {
+	s, all := testSessions(t), tokens(t)
+	const state = "next-auth.state"
+	c, err := s.Unseal(state, all["state"])
+	if err != nil || c["value"] != "abc" || c["provider"] != "oidc" {
+		t.Fatalf("a state NextAuth made: %v, %v", c, err)
+	}
+	// A cookie made for one thing must not work as another.
+	for purpose, token := range map[string]string{"": all["state"], state: all["good"], "next-auth.pkce.code_verifier": all["state"]} {
+		if _, err := s.Unseal(purpose, token); err == nil {
+			t.Errorf("a token of another purpose opened as %q", purpose)
+		}
+	}
+}
+
+func TestSeal(t *testing.T) {
+	s := testSessions(t)
+	for _, purpose := range []string{"", "next-auth.state"} {
+		claims := map[string]any{"id": "u1", "big": json.Number("9007199254740993"), "text": "<é>", "exp": 1, "nbf": time.Now().Add(time.Hour).Unix()}
+		token, err := s.Seal(purpose, claims, time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := s.Unseal(purpose, token)
+		if err != nil || c["id"] != "u1" || c["text"] != "<é>" || c["big"] != json.Number("9007199254740993") || c["nbf"] != nil || c["jti"] == "" {
+			t.Errorf("purpose %q: %v, %v", purpose, c, err)
+		}
+		if claims["exp"] != 1 {
+			t.Error("the claims of the caller changed")
+		}
+		again, _ := s.Seal(purpose, claims, time.Hour)
+		if again == token {
+			t.Error("the same token twice")
+		}
+		s.now = func() time.Time { return time.Now().Add(time.Hour + 16*time.Second) }
+		if _, err := s.Unseal(purpose, token); err == nil {
+			t.Error("opened after it expired")
+		}
+		s.now = time.Now
+	}
+}

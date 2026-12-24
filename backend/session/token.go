@@ -4,10 +4,13 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hkdf"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"sort"
 	"strconv"
@@ -30,13 +33,77 @@ var errToken = errors.New("invalid session token")
 
 const clockTolerance = 15 * time.Second
 
-func tokenKey(secret string) ([]byte, error) {
-	return hkdf.Key(sha256.New, []byte(secret), nil, "NextAuth.js Generated Encryption Key", 32)
+func tokenKey(secret string) ([]byte, error) { return purposeKey(secret, "") }
+
+// purposeKey derives the key of one kind of token. NextAuth calls the purpose a
+// salt. It is empty for a session, and the name of the cookie for the others.
+func purposeKey(secret, purpose string) ([]byte, error) {
+	info := "NextAuth.js Generated Encryption Key"
+	if purpose != "" {
+		info += " (" + purpose + ")"
+	}
+	return hkdf.Key(sha256.New, []byte(secret), []byte(purpose), info, 32)
 }
 
-// open decrypts a session token: a compact JWE with a direct AES-256-GCM key,
-// as NextAuth 4 makes it.
+// tokenHeader is {"alg":"dir","enc":"A256GCM"}.
+const tokenHeader = "eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIn0"
+
+// seal makes a token that open and NextAuth 4 read. It replaces the times and
+// the id of the claims.
+func seal(key []byte, content map[string]any, now time.Time, life time.Duration) (string, error) {
+	c := maps.Clone(content)
+	if c == nil {
+		c = map[string]any{}
+	}
+	delete(c, "nbf")
+	c["iat"], c["exp"], c["jti"] = now.Unix(), now.Add(life).Unix(), newUUID()
+	clear, err := json.Marshal(c)
+	if err != nil {
+		return "", err
+	}
+	gcm, err := newGCM(key)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	_, _ = rand.Read(nonce) // never fails
+	sealed := gcm.Seal(nil, nonce, clear, []byte(tokenHeader))
+	text, tag := sealed[:len(sealed)-gcm.Overhead()], sealed[len(sealed)-gcm.Overhead():]
+	b64 := base64.RawURLEncoding.EncodeToString
+	return tokenHeader + ".." + b64(nonce) + "." + b64(text) + "." + b64(tag), nil
+}
+
+func newGCM(key []byte) (cipher.AEAD, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(block)
+}
+
+func newUUID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:]) // never fails
+	b[6], b[8] = b[6]&0x0f|0x40, b[8]&0x3f|0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+
+// open decrypts a session token.
 func open(key []byte, token string, now time.Time) (*claims, error) {
+	clear, err := decrypt(key, token, now)
+	if err != nil {
+		return nil, err
+	}
+	var c claims
+	if json.Unmarshal(clear, &c) != nil {
+		return nil, errToken
+	}
+	return &c, nil
+}
+
+// decrypt returns the claims of a token that is in force: a compact JWE with a
+// direct AES-256-GCM key, as NextAuth 4 makes it.
+func decrypt(key []byte, token string, now time.Time) ([]byte, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 5 || parts[1] != "" {
 		return nil, errToken
@@ -57,11 +124,7 @@ func open(key []byte, token string, now time.Time) (*claims, error) {
 	if json.Unmarshal(raw[0], &header) != nil || header.Alg != "dir" || header.Enc != "A256GCM" || header.Zip != "" || header.Crit != nil {
 		return nil, errToken
 	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		return nil, err
-	}
-	gcm, err := cipher.NewGCM(block)
+	gcm, err := newGCM(key)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +143,7 @@ func open(key []byte, token string, now time.Time) (*claims, error) {
 	if c.Expires == nil || *c.Expires <= seconds-clockTolerance.Seconds() || c.NotBefore != nil && *c.NotBefore > seconds+clockTolerance.Seconds() {
 		return nil, errToken
 	}
-	return &c, nil
+	return clear, nil
 }
 
 // cookieValue reads the session cookie, which NextAuth splits into name.0,
