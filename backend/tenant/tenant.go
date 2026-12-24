@@ -63,15 +63,28 @@ func refuse(status int, message string) *Refusal { return &Refusal{Status: statu
 
 // Store reads and writes tenants.
 type Store struct {
-	db *pgxpool.Pool
+	db database
 
 	mu        sync.Mutex
 	suggested map[string]map[int]time.Time // tenant, VM id, until when
 }
 
+// database is a pool, or a transaction, which then holds others inside it.
+type database interface {
+	querier
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Begin(ctx context.Context) (pgx.Tx, error)
+}
+
 // New returns a store.
 func New(db *pgxpool.Pool) *Store {
 	return &Store{db: db, suggested: map[string]map[int]time.Time{}}
+}
+
+// In returns the store for use inside a transaction, so that its changes and
+// those of the caller happen together. It forgets which VM ids were suggested.
+func (s *Store) In(tx pgx.Tx) *Store {
+	return &Store{db: tx, suggested: map[string]map[int]time.Time{}}
 }
 
 // Tenant is one tenant, in the form the API shows.

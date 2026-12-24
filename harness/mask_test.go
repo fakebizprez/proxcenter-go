@@ -54,6 +54,8 @@ func TestMask(t *testing.T) {
 		"spread roles of others":    {`"tenant_role_acme_mia_ab_1Xy"`, `"tenant_role_acme_tom_zz-1Xy"`, false},
 		"built-in roles":            {`"role_tenant_admin"`, `"role_k8s_operator"`, false},
 		"built-in role against id":  {`"role_k8s_operator"`, `"role_Ab3dEf-hIj_l"`, false},
+		"network name of an id":     {`["6f1c1a52-3a0e-4d5b-9a51-0b8f6d1c2e3f","vba36ef1"]`, `["0a7e8c11-94c2-4f0e-8b3d-7c5f2a9e1d40","v7597e6d"]`, true},
+		"network name of no id":     {`"v1234567"`, `"v1234568"`, false},
 		"key order":                 {`{"a":1,"b":2}`, `{"b":2,"a":1}`, true},
 	} {
 		if l, r := mask(tt.left), mask(tt.right); (l == r) != tt.same {

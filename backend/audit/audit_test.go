@@ -89,6 +89,17 @@ func TestWrap(t *testing.T) {
 		}
 	})
 
+	t.Run("a request with its own row", func(t *testing.T) {
+		serve(func(w http.ResponseWriter, r *http.Request) {
+			SetActor(r.Context(), Actor{TokenID: "t", Tenant: "own-row"})
+			HasRow(r.Context())
+			w.WriteHeader(http.StatusForbidden)
+		}, post(`{}`))
+		if page, err := l.List(t.Context(), Filter{Tenant: "own-row"}); err != nil || len(page.Data) != 0 {
+			t.Errorf("%+v, %v", page.Data, err)
+		}
+	})
+
 	t.Run("an actor set before", func(t *testing.T) {
 		r := Attach(post(`{}`))
 		SetActor(r.Context(), Actor{UserID: "u1", Email: "u1@x.io", Tenant: "t1"})
