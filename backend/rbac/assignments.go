@@ -49,6 +49,11 @@ const assignmentSQL = `SELECT a.id, u.id, u.email, u.name, r.id, r.name, r.color
 	FROM rbac_user_roles a JOIN users u ON u.id = a.user_id JOIN rbac_roles r ON r.id = a.role_id
 	LEFT JOIN tenants t ON t.id = a.tenant_id LEFT JOIN users g ON g.id = a.granted_by `
 
+// protectedHolder tells whether the user of an assignment has one of the
+// protected roles, which are the argument $4.
+const protectedHolder = `EXISTS (SELECT 1 FROM rbac_user_roles p WHERE p.user_id = a.user_id AND p.role_id = ANY($4)
+	AND (p.expires_at IS NULL OR p.expires_at > now() AT TIME ZONE 'UTC'))`
+
 func assignments(ctx context.Context, db DB, where string, args ...any) ([]assignment, error) {
 	rows, err := db.Query(ctx, assignmentSQL+where, args...)
 	if err != nil {
@@ -95,9 +100,8 @@ func listAssignments(c *api.Call) error {
 		// The provider sees every tenant. Nobody but a super admin sees protected
 		// roles, or anything about who holds one.
 		if found, err = assignments(c.Context(), c.DB, `WHERE ($1 = 'default' OR a.tenant_id = $1) AND ($2 = '' OR a.user_id = $2) AND ($3 = '' OR a.role_id = $3)
-			AND ($4 OR a.role_id <> ALL($5) AND NOT EXISTS (SELECT 1 FROM rbac_user_roles p WHERE p.user_id = a.user_id AND p.role_id = ANY($5)
-				AND (p.expires_at IS NULL OR p.expires_at > now() AT TIME ZONE 'UTC')))
-			ORDER BY a.granted_at DESC`, tenant, user, role, super, authz.ProtectedRoles); err != nil {
+			AND ($5 OR a.role_id <> ALL($4) AND NOT `+protectedHolder+`)
+			ORDER BY a.granted_at DESC`, tenant, user, role, authz.ProtectedRoles, super); err != nil {
 			return err
 		}
 	}
@@ -323,6 +327,11 @@ func at(t *web.Time) *time.Time {
 	return &t.Time
 }
 
+// laterEnd reports whether a grant lasts longer than before.
+func laterEnd(before, after *web.Time) bool {
+	return before != nil && (after == nil || after.After(before.Time))
+}
+
 var errBadDate = api.Refuse(http.StatusInternalServerError, "expires_at is not a date")
 
 func readBody(c *api.Call) (map[string]any, error) {
@@ -392,13 +401,18 @@ func assign(c *api.Call) error {
 		if err := holdsAll(c, tx, r.permissions, authz.RoleScopes(g.Scope, r.defaults)); err != nil {
 			return err
 		}
+		// Locked by a statement of its own: the next one then sees what a request
+		// that came first has added.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, g.User); err != nil {
+			return fmt.Errorf("lock a user: %w", err)
+		}
 		var email string
 		var member, exists bool
 		err = tx.QueryRow(ctx, `SELECT email,
 				EXISTS (SELECT 1 FROM user_tenants WHERE user_id = u.id AND tenant_id = $2)
 				OR EXISTS (SELECT 1 FROM rbac_user_roles WHERE user_id = u.id AND role_id = $3 AND (expires_at IS NULL OR expires_at > now() AT TIME ZONE 'UTC')),
 				EXISTS (SELECT 1 FROM rbac_user_roles WHERE user_id = u.id AND role_id = $4 AND scope_type = $5 AND scope_target IS NOT DISTINCT FROM $6 AND tenant_id = $2)
-			FROM users u WHERE id = $1 FOR UPDATE`, g.User, g.Tenant, authz.SuperAdminRole, g.Role, g.Scope.Type, optional(g.Scope.Target)).Scan(&email, &member, &exists)
+			FROM users u WHERE id = $1`, g.User, g.Tenant, authz.SuperAdminRole, g.Role, g.Scope.Type, optional(g.Scope.Target)).Scan(&email, &member, &exists)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
 			return errNoUser
@@ -593,8 +607,7 @@ func applyChange(c *api.Call, tx pgx.Tx, a *assignment, body map[string]any) err
 	if !setRole && !setType && !setTarget && !setExpiry {
 		return api.Refuse(http.StatusBadRequest, "No fields to update")
 	}
-	later := old.Expires != nil && (a.Expires == nil || a.Expires.After(old.Expires.Time))
-	if role != a.Role || !includes(from, to) || later {
+	if role != a.Role || !includes(from, to) || laterEnd(old.Expires, a.Expires) {
 		r, err := loadRole(ctx, tx, role)
 		if err != nil {
 			return err

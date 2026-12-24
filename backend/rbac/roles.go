@@ -158,7 +158,9 @@ func readRole(c *api.Call) error {
 	if len(found) == 0 {
 		return errNoRole
 	}
-	held, err := assignments(c.Context(), c.DB, `WHERE a.role_id = $1 AND a.tenant_id = $2 ORDER BY a.granted_at DESC`, id, tenant)
+	// As in the list of assignments, a protected user is not among the holders.
+	held, err := assignments(c.Context(), c.DB, `WHERE a.role_id = $1 AND a.tenant_id = $2 AND ($3 OR NOT `+protectedHolder+`) ORDER BY a.granted_at DESC`,
+		id, tenant, super, authz.ProtectedRoles)
 	if err != nil {
 		return err
 	}

@@ -310,6 +310,7 @@ func changeDesk(c *api.Call) error {
 		if err != nil {
 			return err
 		}
+		old := d
 		all, setAll := body["all_tenants"]
 		list, setTenants := body["tenant_ids"]
 		if setAll || setTenants {
@@ -333,8 +334,10 @@ func changeDesk(c *api.Call) error {
 				return badRequest("Invalid expires_at")
 			}
 		}
-		if err := mayWiden(c, tx, d, tenants); err != nil {
-			return err
+		if setAll || setTenants || laterEnd(old.Expires, d.Expires) {
+			if err := mayWiden(c, tx, old, d, tenants); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE rbac_service_desk_assignments SET all_tenants = $2, tenant_ids = $3, expires_at = $4 WHERE id = $1`, d.ID, d.AllTenants, d.Tenants, at(d.Expires)); err != nil {
 			return fmt.Errorf("change a service desk assignment: %w", err)
@@ -357,20 +360,24 @@ func changeDesk(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": changed.show()})
 }
 
-// mayWiden refuses more tenants than before to a caller who could not give the
-// role: narrowing and ending an assignment are always allowed.
-func mayWiden(c *api.Call, tx pgx.Tx, d deskAssignment, tenants []string) error {
+// mayWiden refuses more tenants or a later end than before to a caller who
+// could not give the role: narrowing and ending an assignment are always
+// allowed. The tenants are compared without the end, or an assignment that has
+// ended could be widened first and prolonged afterwards.
+func mayWiden(c *api.Call, tx pgx.Tx, old, d deskAssignment, tenants []string) error {
+	later := laterEnd(old.Expires, d.Expires)
+	d.Expires = nil
 	wider := slices.ContainsFunc(d.reach(tenants, time.Now().UTC()), func(t string) bool {
-		return !slices.ContainsFunc(d.Reached, func(n named) bool { return n.ID == t })
+		return !slices.ContainsFunc(old.Reached, func(n named) bool { return n.ID == t })
 	})
-	if !wider {
+	if !wider && !later {
 		return nil
 	}
 	super, err := Super(c)
 	if err != nil {
 		return err
 	}
-	if !super && d.networkIdentity() {
+	if wider && !super && d.networkIdentity() {
 		return api.Refuse(http.StatusForbidden, "Only a super admin may widen a NIC identity grant")
 	}
 	r, err := loadRole(c.Context(), tx, d.Role)
