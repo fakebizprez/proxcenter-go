@@ -201,14 +201,23 @@ func hours(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	used = slices.DeleteFunc(used, func(r usageRow) bool {
-		node := ""
-		if parts := strings.Split(r.device, ":"); len(parts) > 1 {
-			node = parts[1]
+	return c.JSON(http.StatusOK, data{sum(month, visible(g, p, used))})
+}
+
+// visible keeps the hours of the guests the user may see. As in Node, a guest
+// that moved is judged by the node of its first row.
+func visible(g authz.Grants, p place, rows []usageRow) []usageRow {
+	may := map[int]bool{}
+	return slices.DeleteFunc(rows, func(r usageRow) bool {
+		if _, known := may[r.vmid]; !known {
+			node := ""
+			if parts := strings.Split(r.device, ":"); len(parts) > 1 {
+				node = parts[1]
+			}
+			may[r.vmid] = tenant.CanGuest(g, "vm.view", p.connection, node, tenant.Row{"type": "qemu", "vmid": strconv.Itoa(r.vmid), "pool": p.pool})
 		}
-		return !tenant.CanGuest(g, "vm.view", p.connection, node, tenant.Row{"type": "qemu", "vmid": strconv.Itoa(r.vmid), "pool": p.pool})
+		return !may[r.vmid]
 	})
-	return c.JSON(http.StatusOK, data{sum(month, used)})
 }
 
 // sum adds up the hours per guest and card, and per card. The rows are in the

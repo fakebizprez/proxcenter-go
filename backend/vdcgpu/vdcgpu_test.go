@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 )
 
 func TestMonth(t *testing.T) {
@@ -89,5 +91,18 @@ func TestAfterStart(t *testing.T) {
 	got := afterStart([]map[string]any{{"key": "a", "value": 1.0, "pending": 2.0}, {"key": "b", "value": 1.0, "delete": 1.0}, {"key": "hostpci0", "value": "x", "delete": "1"}, {"key": "hostpci1", "delete": 1.0}, {"value": 1.0}})
 	if !reflect.DeepEqual(got, map[string]any{"a": 2.0, "hostpci0": "x"}) {
 		t.Error(got)
+	}
+}
+
+// A guest that moved between nodes is shown whole or not at all.
+func TestVisible(t *testing.T) {
+	var g authz.Grants
+	g.Add(authz.Scope{Type: "node", Target: "c1:pve2"}, "vm.view")
+	got := visible(g, place{connection: "c1", pool: "apps"}, []usageRow{
+		{vmid: 1, device: "c1:pve2:0000:01:00"}, {vmid: 2, device: "c1:pve1:0000:01:00"},
+		{vmid: 1, device: "c1:pve1:0000:01:00"}, {vmid: 2, device: "c1:pve2:0000:01:00"}, {vmid: 3, device: "odd"},
+	})
+	if len(got) != 2 || got[0].vmid != 1 || got[1].vmid != 1 {
+		t.Errorf("%+v", got)
 	}
 }
