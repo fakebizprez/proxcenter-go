@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -65,6 +66,7 @@ type Side struct {
 	rates     map[string]rate
 	tablesSQL string
 	standIns  []standIn
+	restart   func(testing.TB)
 }
 
 // standIn is one more server a side talks to, such as an identity provider.
@@ -214,17 +216,21 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		}
 		s.URL = "http://" + l.Addr().String()
 		s.configure()
-		handler, err := front("http://"+nodeAddress, s)
-		if err != nil {
-			t.Fatal(err)
+		var current atomic.Pointer[http.Handler]
+		s.restart = func(t testing.TB) {
+			s.stopBackground()
+			handler, err := front("http://"+nodeAddress, s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			current.Store(&handler)
 		}
-		server := &http.Server{Handler: handler}
+		s.restart(t)
+		server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*current.Load()).ServeHTTP(w, r) })}
 		go func() { _ = server.Serve(l) }()
 		t.Cleanup(func() {
 			_ = server.Close()
-			for _, stop := range s.stop {
-				stop()
-			}
+			s.stopBackground()
 		})
 	} else {
 		s.configure() // not twice: the front already reads the settings
@@ -232,20 +238,32 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
 
-	cmd := exec.Command("node", "start.js")
-	cmd.Dir, cmd.Stdout, cmd.Stderr = app(l.original), s.log, s.log
-	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
-	for name, value := range s.settings {
-		cmd.Env = append(cmd.Env, name+"="+value)
+	var exited chan struct{}
+	var kill func()
+	start := func(t testing.TB) {
+		cmd := exec.Command("node", "start.js")
+		cmd.Dir, cmd.Stdout, cmd.Stderr = app(l.original), s.log, s.log
+		cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
+		for name, value := range s.settings {
+			cmd.Env = append(cmd.Env, name+"="+value)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan struct{})
+		go func() { _ = cmd.Wait(); close(done) }()
+		exited, kill = done, func() { _ = cmd.Process.Kill(); <-done }
 	}
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
+	start(t)
+	if front == nil {
+		s.restart = func(t testing.TB) {
+			kill()
+			start(t)
+			s.awaitHealth(t, exited)
+		}
 	}
-	exited := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(exited) }()
 	t.Cleanup(func() {
-		_ = cmd.Process.Kill()
-		<-exited
+		kill()
 		if t.Failed() {
 			t.Logf("log of %s:\n%s", name, s.log.String())
 		}
@@ -268,24 +286,47 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		"127.0.0.1:"+sshPort, s.SSH.HostKey.Type(), s.SSH.HostKey.Marshal()); err != nil {
 		t.Fatal(err)
 	}
+	s.awaitHealth(t, exited)
+	return s
+}
+
+// awaitHealth waits until the side answers. exited is closed when its process
+// ends.
+func (s *Side) awaitHealth(t testing.TB, exited <-chan struct{}) {
+	t.Helper()
 	deadline := time.Now().Add(30 * time.Second)
 	for {
 		res, err := http.Get(s.URL + "/api/health")
 		if err == nil {
 			_ = res.Body.Close()
 			if res.StatusCode == http.StatusOK && s.ready() {
-				return s
+				return
 			}
 		}
 		select {
 		case <-exited:
-			t.Fatalf("%s stopped while starting", name)
+			t.Fatalf("%s stopped while starting", s.Name)
 		case <-time.After(50 * time.Millisecond):
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("%s did not start (%v)", name, err)
+			t.Fatalf("%s did not start (%v)", s.Name, err)
 		}
 	}
+}
+
+// Restart stops the server without a warning, as a crash does, and starts it
+// again. On a side with a front that is the front. The rest of such a side goes
+// on.
+func (s *Side) Restart(t testing.TB) {
+	t.Helper()
+	s.restart(t)
+}
+
+func (s *Side) stopBackground() {
+	for _, stop := range s.stop {
+		stop()
+	}
+	s.stop = nil
 }
 
 // ready waits for the first certificate, which Node makes in the background as
@@ -445,6 +486,9 @@ func (s *Side) Run(t testing.TB, step Step) obj {
 	seen := s.send(t, step)
 	if step.NoDatabase {
 		s.BreakDatabase(t, false)
+	}
+	if step.Wait != nil {
+		step.Wait(t, s)
 	}
 	after, err := s.settled()
 	if err != nil {
