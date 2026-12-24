@@ -4,14 +4,11 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
 	"syscall"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
@@ -49,31 +46,20 @@ func run(log *slog.Logger) error {
 	defer wait()
 	defer stopWork()
 
-	front := &http.Server{
-		Addr:              env("PROXCENTER_LISTEN", "127.0.0.1:3000"),
-		Handler:           handler,
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       2 * time.Minute,
-		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
+	defer handler.Close()
+
+	failed, err := handler.Open()
+	if err != nil {
+		return err
 	}
-	failed := make(chan error, 1)
-	go func() { failed <- front.ListenAndServe() }()
-	log.Info("listening", "address", front.Addr, "node", node)
+	log.Info("listening", "node", node)
 
 	select {
 	case err := <-failed:
 		return err
 	case <-ctx.Done():
+		return nil
 	}
-	// Consoles and live streams never end by themselves, so stop waiting.
-	shutdown, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	if err := front.Shutdown(shutdown); errors.Is(err, context.DeadlineExceeded) {
-		return front.Close()
-	} else if err != nil {
-		return err
-	}
-	return nil
 }
 
 func env(name, fallback string) string {
