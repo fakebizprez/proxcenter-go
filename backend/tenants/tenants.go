@@ -20,6 +20,7 @@ import (
 
 // Register adds the routes.
 func Register(k *api.Kit) {
+	registerIdentity(k)
 	const path = "/api/v1/tenants"
 	added := &audit.Route{Category: "admin", ResourceType: "tenant"}
 	one := &audit.Route{Category: "admin", ResourceType: "tenant", ResourceParam: "id"}
