@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 
@@ -106,6 +107,40 @@ func TestCreate(t *testing.T) {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}
+	}
+}
+
+func TestNode(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	if v, warning, err := c.Updates(ctx, id, "pve1"); err != nil || warning != "" || len(v) != 1 || v[0].Name != "pve-manager" || v[0].New != "9.1.4" {
+		t.Errorf("updates %+v %q %v", v, warning, err)
+	}
+	if v, err := c.Cards(ctx, id, "pve1"); err != nil || len(v) != 2 || v[0].Up() {
+		t.Errorf("cards %+v %v", v, err)
+	}
+	if v, err := c.DisksOf(ctx, id, "pve1"); err != nil || len(v) != 1 || v[0].Left() != "97 %" || v[0].Health != "PASSED" {
+		t.Errorf("disks %+v %v", v, err)
+	}
+	if on, err := c.Resting(ctx, id, "pve1"); err != nil || on {
+		t.Errorf("maintenance %v %v", on, err)
+	}
+	pve.Calls()
+	if v, err := c.Log(ctx, id, "pve1", "pveproxy", time.Hour); err != nil || strings.Join(v, ",") != "second line,first line" {
+		t.Errorf("log %q %v", v, err)
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "reboot"); err != nil {
+		t.Error(err)
+	}
+	calls := strings.Join(pve.Calls(), "\n")
+	// The clock of the node says 21:00.
+	for _, want := range []string{`"since":["2025-12-17 20:00:00"]`, `"service":["pveproxy"]`, `"command":["reboot"]`} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+	if err := c.PowerNode(ctx, id, "pve1", "halt"); err == nil {
+		t.Error("an unknown command was accepted")
 	}
 }
 

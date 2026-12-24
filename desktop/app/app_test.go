@@ -361,6 +361,25 @@ func TestApp(t *testing.T) {
 		_, _, _ = conn.Read(ctx)
 	}
 	w.click("pve1")
+	w.click("Details")
+	w.until("pve-manager", true)
+	w.picture("node")
+	w.click("Disks")
+	w.until("97 %", true)
+	w.click("Log")
+	w.until("second line", true)
+	w.click("Restart")
+	w.fill("Type its name to go on", "pve")
+	w.click("Restart it") // too early
+	w.until("They stop with it", true)
+	w.picture("restart")
+	w.click("Cancel")
+	w.until("They stop with it", false)
+	if sent := pve.Calls(); slices.ContainsFunc(sent, func(c string) bool { return strings.Contains(c, "reboot") }) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("Back")
+	w.click("pve1")
 	w.click("Shell")
 	var shell io.ReadWriteCloser
 	for end := time.Now().Add(20 * time.Second); shell == nil && time.Now().Before(end); w.Frame() {

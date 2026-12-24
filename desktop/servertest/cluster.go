@@ -99,6 +99,12 @@ func NewCluster(t testing.TB) *Cluster {
 		"GET " + vm + "/firewall/options":           map[string]any{"digest": "opt"},
 		"PUT " + vm + "/firewall/options":           nil,
 		"GET " + vm + "/firewall/rules":             []any{},
+		"GET /nodes/pve1/apt/update":                []any{map[string]any{"Package": "pve-manager", "Title": "Proxmox VE", "OldVersion": "9.1.2", "Version": "9.1.4"}},
+		"POST /nodes/pve1/apt/update":               task,
+		"GET /nodes/pve1/disks/list":                []any{map[string]any{"devpath": "/dev/nvme0n1", "model": "Fast 1", "size": 1 << 40, "health": "PASSED", "wearout": 97, "type": "nvme", "used": "ZFS"}},
+		"GET /nodes/pve1/time":                      map[string]any{"timezone": "Europe/Vienna", "localtime": 1766005200, "time": 1766001600},
+		"GET /nodes/pve1/syslog":                    []any{map[string]any{"n": 1, "t": "first line"}, map[string]any{"n": 2, "t": "second line"}},
+		"POST /nodes/pve1/status":                   nil,
 		"GET /storage":                              []any{map[string]any{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup,images,rootdir"}},
 	} {
 		c.Answer(call, answer)

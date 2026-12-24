@@ -334,20 +334,39 @@ type host struct {
 func (h host) key() [2]string { return [2]string{h.cluster, h.Name} }
 
 func (a *App) nodes() {
-	a.head("Nodes", nil)
-	shown := ui.NewMemoFunc(func() (out []host) {
-		if inv := a.inventory.Get(); inv != nil {
-			for _, c := range inv.Clusters {
-				for _, n := range c.Nodes {
-					out = append(out, host{n, c.ID, c.Name})
-				}
-			}
+	opened := ui.NewSignal([2]string{}) // the node whose details show
+	ui.DynamicOn(opened.Get, func(key [2]string) {
+		if h := pick(hostsOf(a.inventory.Peek()), host.key, key); h != nil {
+			a.node(*h, func() { opened.Set([2]string{}) })
+			return
 		}
-		return out
-	}, nil)
+		a.nodeList(func(h host) { opened.Set(h.key()) })
+	})
+}
+
+func hostsOf(inv *client.Inventory) (out []host) {
+	if inv == nil {
+		return nil
+	}
+	for _, c := range inv.Clusters {
+		for _, n := range c.Nodes {
+			out = append(out, host{n, c.ID, c.Name})
+		}
+	}
+	return out
+}
+
+func (a *App) nodeList(open func(host)) {
+	a.head("Nodes", nil)
+	shown := ui.NewMemoFunc(func() []host { return hostsOf(a.inventory.Get()) }, nil)
 	chosen := ui.NewSignal([2]string{})
 	current := ui.NewMemoFunc(func() *host { return pick(shown.Get(), host.key, chosen.Get()) }, nil)
 	ui.Row().Style(bar).Children(func() {
+		ui.Button("Details").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if h := current.Peek(); h != nil {
+				open(*h)
+			}
+		})
 		ui.Button("Shell").Disabled(func() bool { h := current.Get(); return h == nil || h.Status != "online" }).OnClick(func() {
 			if h := current.Peek(); h != nil {
 				a.openShell(*h)
@@ -357,7 +376,7 @@ func (a *App) nodes() {
 	columns := []ui.TableColumn{{Title: "Node", MinWidth: 140}, {Title: "Cluster", Width: 140}, {Title: "Status", Width: 90}, {Title: "CPU", Width: 80, Align: s.End}, {Title: "Memory", Width: 160, Align: s.End}, {Title: "Guests", Width: 80, Align: s.End}, {Title: "Up", Width: 90, Align: s.End}}
 	ui.Table(shown, host.key, columns, func(h host, col int) {
 		ui.Text([...]string{h.Name, h.clusterName, h.Status, percent(h.CPU, h.Status), size(h.Memory) + " of " + size(h.MaxMemory), itoa(len(h.Guests)), since(h.Uptime)}[col]).Style(single)
-	}).Select(chosen).RowLabel(func(h host) string { return h.Name }).Label("Nodes").Style(s.Grow(1))
+	}).Select(chosen).OnActivate(open).RowLabel(func(h host) string { return h.Name }).Label("Nodes").Style(s.Grow(1))
 }
 
 func (a *App) backups() {
