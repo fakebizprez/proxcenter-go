@@ -18,8 +18,6 @@ go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
 
-Some Node files stay although Go serves their routes, because `lib/ai/actions/dispatch.ts` imports them: guest power, migration and snapshots, backup job guests, and node maintenance. Delete them when the AI routes move.
-
 To port a route:
 
 1. Write its scenario in a new `harness/<area>_test.go` and add it to `scenarios` in `init`.
@@ -54,6 +52,14 @@ Go packages so far:
 - `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards and their billing, addresses of guests, and the lease Node uses for background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
+- `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser
+- `backend/vdcadmin`, `backend/providerconns`, `backend/storagepolicy`: the provider's side of virtual datacenters, their Backup Server bindings, and limits on disks
+- `backend/configbackup`: export and restore of the configuration. A new table with configuration must be added to `tables.go`
+- `backend/compliance`: hardening checks of clusters and nodes, risks, frameworks, reports, policies, profiles and lockouts. `backend/kube`: a Kubernetes client that connects to no address of this machine. `backend/printer`: a page as PDF
+- `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes
+- `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
+- `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
+- `backend/migrations`: lists, checks, batches and the operator's decisions. Node still runs the migrations and starts the jobs of a batch. The package comment lists the states of a job and who changes them
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
@@ -62,7 +68,7 @@ Go packages so far:
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
-Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors` and `migrations` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. To test against another Node build, set `PROXCENTER_LEGACY` to its folder.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 

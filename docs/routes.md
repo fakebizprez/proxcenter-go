@@ -11,6 +11,19 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `/api/auth/[...nextauth]`: GET, POST
 - `/api/health`: GET
 - `/api/health/live`: GET
+- `admin/config-backup/export`: POST
+- `admin/config-backup/import`: POST
+- `admin/config-backup/inspect`: POST
+- `admin/connections`: GET
+- `admin/connections/{id}/available-resources`: GET
+- `admin/connections/{id}/green-config`: GET, PUT
+- `admin/connections/{id}/node-addresses`: GET
+- `admin/connections/{id}/nodes/{node}/green-config`: PUT, DELETE
+- `admin/connections/{id}/provider-bridges`: GET
+- `admin/connections/{id}/storage-policies`: GET, POST
+- `admin/connections/{id}/storage-policies/{policyId}`: PUT, DELETE
+- `admin/connections/{id}/storage-policies/{policyId}/apply`: POST
+- `admin/connections/{id}/storage-policies/{policyId}/disks`: GET
 - `admin/datacenters`: GET, POST
 - `admin/datacenters/{id}`: GET, PUT, DELETE
 - `admin/datacenters/{id}/assignments`: GET, PUT
@@ -20,6 +33,8 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `admin/evpn-zones/{id}`: GET, PUT, DELETE
 - `admin/evpn-zones/{id}/members`: POST, PUT, DELETE
 - `admin/green-assignments`: GET
+- `admin/pbs-connections/{id}/datastores`: GET
+- `admin/pbs-connections/{id}/fingerprint`: POST
 - `admin/sessions`: GET, DELETE
 - `admin/sessions/{sid}`: DELETE
 - `admin/showback`: GET
@@ -35,6 +50,28 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `admin/users/{id}/2fa/require`: POST
 - `admin/users/{id}/sessions`: DELETE
 - `admin/vdc-usage-history/deleted`: GET
+- `admin/vdcs`: GET, POST
+- `admin/vdcs/{id}`: GET, PUT, DELETE
+- `admin/vdcs/{id}/pbs-bindings`: GET, POST
+- `admin/vdcs/{id}/pbs-bindings/{bindingId}`: DELETE
+- `admin/vdcs/{id}/pbs-bindings/{bindingId}/retry-pve-storage`: POST
+- `admin/vdcs/{id}/shared-bridges`: GET, PUT
+- `admin/vdcs/{id}/transport/provision`: GET, POST
+- `admin/vdcs/{id}/usage`: GET
+- `admin/vdcs/{id}/usage/history`: GET
+- `admin/vdcs/{id}/zone`: GET, POST
+- `ai/actions/execute`: POST
+- `ai/chat`: POST
+- `ai/chat/stream`: POST
+- `ai/models`: POST
+- `ai/status`: GET
+- `ai/test`: POST
+- `alert-rules`: GET, POST
+- `alert-rules/{id}`: GET, PUT, PATCH, DELETE
+- `alerts`: GET, POST, PATCH, DELETE
+- `alerts/batch`: DELETE
+- `alerts/silence`: GET, POST, DELETE
+- `alerts/sync`: POST
 - `app/status`: GET
 - `audit`: GET
 - `audit/retention`: GET
@@ -58,6 +95,22 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `backups/coverage`: GET
 - `broadcasts/active`: GET
 - `clusters`: GET
+- `compliance/frameworks`: GET
+- `compliance/frameworks/{frameworkId}/report`: GET
+- `compliance/hardening/{connectionId}`: GET
+- `compliance/hardening/{connectionId}/acceptances`: GET, POST, DELETE
+- `compliance/kubernetes`: GET
+- `compliance/kubernetes/{clusterId}`: GET
+- `compliance/kubernetes/{clusterId}/acceptances`: GET, POST, DELETE
+- `compliance/kubernetes/{clusterId}/frameworks`: GET
+- `compliance/login-lockouts`: GET, DELETE
+- `compliance/policies`: GET, PUT
+- `compliance/profiles`: GET, POST
+- `compliance/profiles/{profileId}`: GET, PUT, DELETE
+- `compliance/profiles/{profileId}/activate`: POST
+- `compliance/report-jobs`: POST
+- `compliance/report-jobs/{jobId}`: GET
+- `compliance/report-jobs/{jobId}/download`: GET
 - `connections`: GET, POST
 - `connections/{id}`: GET, PATCH, DELETE
 - `connections/{id}/backup-jobs`: GET, POST
@@ -218,6 +271,31 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `events`: GET
 - `events/archive`: GET
 - `favorites`: GET, POST, DELETE
+- `firewall`: GET
+- `firewall/aliases/{connectionId}`: GET, POST
+- `firewall/aliases/{connectionId}/{name}`: PUT, DELETE
+- `firewall/cluster/{connectionId}`: GET, POST, PUT
+- `firewall/cluster/{connectionId}/rules`: POST
+- `firewall/cluster/{connectionId}/rules/{pos}`: PUT, DELETE
+- `firewall/coverage/{connectionId}`: GET
+- `firewall/group-usage/{connectionId}`: GET
+- `firewall/groups/{connectionId}`: GET, POST
+- `firewall/groups/{connectionId}/{groupName}`: DELETE
+- `firewall/groups/{connectionId}/{groupName}/rules`: POST
+- `firewall/groups/{connectionId}/{groupName}/rules/{pos}`: PUT, DELETE
+- `firewall/ipsets/{connectionId}`: GET, POST
+- `firewall/ipsets/{connectionId}/{ipsetName}`: PUT, DELETE
+- `firewall/ipsets/{connectionId}/{ipsetName}/entries`: POST
+- `firewall/ipsets/{connectionId}/{ipsetName}/entries/{cidr}`: DELETE
+- `firewall/logs/{connectionId}`: GET
+- `firewall/nodes/{connectionId}/{node}`: GET, POST, PUT
+- `firewall/nodes/{connectionId}/{node}/rules`: POST
+- `firewall/nodes/{connectionId}/{node}/rules/{pos}`: PUT, DELETE
+- `firewall/publish/{connectionId}`: POST
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}`: GET, POST, PUT
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/log`: GET
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/nic-firewall`: PUT
+- `firewall/vms/{connectionId}/{node}/{vmType}/{vmid}/rules/{pos}`: PUT, DELETE
 - `gpu`: GET
 - `gpu/actions`: POST
 - `gpu/actions/candidates`: GET
@@ -238,10 +316,42 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `hosts`: GET
 - `hosts/tags`: PATCH
 - `hosts/{id}`: PATCH, DELETE
+- `hyperv/{id}/status`: GET
+- `hyperv/{id}/vms`: GET
+- `hyperv/{id}/vms/{vmid}`: GET
 - `inventory`: GET
 - `inventory/events`: GET
 - `inventory/poll`: POST
 - `inventory/stream`: GET
+- `migrations`: GET
+- `migrations/batches`: GET, POST
+- `migrations/batches/cold-source-check`: POST
+- `migrations/batches/copy-check`: POST
+- `migrations/batches/space-check`: POST
+- `migrations/batches/{id}`: GET
+- `migrations/batches/{id}/cancel-queued`: POST
+- `migrations/batches/{id}/copy-rate`: GET, POST
+- `migrations/batches/{id}/cutover`: POST
+- `migrations/batches/{id}/pause`: POST
+- `migrations/batches/{id}/resume`: POST
+- `migrations/batches/{id}/sync-interval`: POST
+- `migrations/network-maps`: GET, PUT
+- `migrations/preflight`: POST
+- `migrations/stats`: GET
+- `migrations/sync-interval`: GET
+- `migrations/warm-node-setup`: POST
+- `migrations/{id}`: GET
+- `migrations/{id}/copy-rate`: GET, PATCH
+- `migrations/{id}/cutover`: POST
+- `migrations/{id}/force-poweroff`: POST
+- `migrations/{id}/root-choice`: POST
+- `migrations/{id}/sync-interval`: GET, PATCH
+- `migrations/{id}/test`: GET, POST, DELETE
+- `nutanix/{id}/status`: GET
+- `nutanix/{id}/vms`: GET
+- `nutanix/{id}/vms/{vmid}`: GET
+- `orchestrator/jobs`: GET
+- `orchestrator/sflow/agents`: GET, POST
 - `pbs-storages`: GET
 - `pbs/{id}/access/acl`: GET
 - `pbs/{id}/access/roles`: GET
@@ -312,6 +422,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `resources/optimization-plan`: GET
 - `resources/overview`: GET
 - `resources/report`: GET
+- `secure-notes/key`: GET, POST, PUT, DELETE
 - `service-accounts`: GET, POST
 - `service-accounts/{id}`: GET, PATCH, DELETE
 - `service-accounts/{id}/tokens`: GET, POST
@@ -351,6 +462,10 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `sla/maintenance-windows/{id}`: PUT, DELETE
 - `sla/policies`: POST
 - `sla/policies/{id}`: PUT, DELETE
+- `ssh/host-keys`: GET
+- `ssh/host-keys/confirm`: POST
+- `ssh/host-keys/{host}`: DELETE
+- `ssh/sudo-rules`: GET
 - `storage`: GET
 - `system/status`: GET
 - `system/status/history`: GET
@@ -402,6 +517,14 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `vms`: GET
 - `vms/ips`: POST
 - `vms/networks`: POST
+- `vmware/{id}/status`: GET
+- `vmware/{id}/vms`: GET
+- `vmware/{id}/vms/networks`: POST
+- `vmware/{id}/vms/{vmid}`: GET
+- `vmware/{id}/vms/{vmid}/copy-interfaces`: GET
+- `xcpng/{id}/status`: GET
+- `xcpng/{id}/vms`: GET
+- `xcpng/{id}/vms/{vmid}`: GET
 
 ## How each phase was chosen
 
