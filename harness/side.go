@@ -666,31 +666,48 @@ func (b *lockedBuffer) String() string {
 
 // rate follows one of the request limits of an API token.
 type rate struct {
-	ends    time.Time // of the current minute
-	left    int
-	earlier int // requests counted in the minutes before
+	ends    time.Time   // of the last minute whose count is known
+	used    int         // requests counted in it
+	silent  []time.Time // the end of the minute of each refusal since
+	earlier int         // requests counted in the minutes before
 }
 
 // steadyRate rewrites how many requests a token has left, as if the scenario
 // had run within one minute. The servers start counting again on the minute,
-// whichever step that falls on.
+// whichever step that falls on. A refusal (403) counts too, but does not say
+// what is left.
 func (s *Side) steadyRate(req *http.Request, res *http.Response, headers obj) {
+	auth := req.Header.Get("Authorization")
+	if !strings.HasPrefix(auth, "Bearer pxc_") {
+		return
+	}
+	key := auth + " writes"
+	if req.Method == http.MethodGet || req.Method == http.MethodHead {
+		key = auth + " reads"
+	}
+	if s.rates == nil {
+		s.rates = map[string]rate{}
+	}
+	r := s.rates[key]
+	defer func() { s.rates[key] = r }()
 	left, err := strconv.Atoi(res.Header.Get("Ratelimit-Remaining"))
 	reset, err2 := strconv.Atoi(res.Header.Get("Ratelimit-Reset"))
 	limit, err3 := strconv.Atoi(res.Header.Get("Ratelimit-Limit"))
 	if err != nil || err2 != nil || err3 != nil {
+		if res.StatusCode == http.StatusForbidden {
+			r.silent = append(r.silent, time.Now().Truncate(time.Minute).Add(time.Minute))
+		}
 		return
 	}
-	key := req.Header.Get("Authorization") + " " + strconv.Itoa(limit)
-	r, known := s.rates[key]
 	ends := time.Now().Add(time.Duration(reset) * time.Second).Round(time.Minute)
-	if known && ends.After(r.ends) {
-		r.earlier += limit - r.left
+	if ends.After(r.ends) {
+		r.earlier += r.used
+		for _, end := range r.silent {
+			if end.Before(ends) {
+				r.earlier++
+			}
+		}
 	}
-	r.ends, r.left = ends, left
-	if s.rates == nil {
-		s.rates = map[string]rate{}
-	}
-	s.rates[key] = r
+	r.ends, r.used, r.silent = ends, limit-left, nil
 	headers["Ratelimit-Remaining"] = strconv.Itoa(left - r.earlier)
 }

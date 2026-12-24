@@ -53,7 +53,7 @@ vi.mock('@/lib/audit', async () => {
   return { audit: (...a: unknown[]) => { markAuditExplicit(); return m.audit(...a) } }
 })
 
-import { DELETE, GET, PUT } from './route'
+import { GET } from './route'
 
 const CREATED = new Date('2026-10-01T00:00:00Z')
 const forbidden = () => NextResponse.json({ error: 'Permission denied' }, { status: 403 })
@@ -162,93 +162,5 @@ describe('GET /sla/policies/{id}', () => {
   it('403 without sla_monitoring', async () => {
     m.hasFeature.mockResolvedValue(false)
     expect((await call(GET)).status).toBe(403)
-  })
-})
-
-describe('PUT /sla/policies/{id}', () => {
-  const put = (body: unknown, id = 'p1') => call(PUT, { method: 'PUT', body: body as any, params: { id } })
-
-  it('replaces the policy in the tenant', async () => {
-    const res = await put(BODY)
-    expect(res.status).toBe(200)
-    expect(m.db.slaPolicy.updateMany).toHaveBeenCalledWith({ where: { id: 'p1' }, data: {
-      name: 'Prod', target: 99.99, guests: [{ connectionId: 'c1', vmid: 100 }], tags: [], pools: [], enabled: false,
-    } })
-    expect(m.db.slaPolicy.findFirst).toHaveBeenCalledWith({ where: { name: 'Prod', NOT: { id: 'p1' } }, select: { id: true } })
-  })
-
-  it('refuses a name taken by another policy', async () => {
-    m.db.slaPolicy.findFirst.mockImplementation(async ({ where }: any) => (where.name ? { id: 'p2' } : ROW))
-    const res = await put(BODY)
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: 'name_taken' })
-    expect(m.db.slaPolicy.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('keeps a guest it held on a connection no longer measured, and refuses a new one there', async () => {
-    m.orchestrator.mockResolvedValue({ retention_days: 400, connection_ids: [] })
-    m.db.slaPolicy.findFirst.mockImplementation(async ({ where }: any) =>
-      (where.id === 'p1' && !where.name ? { ...ROW, guests: [{ connectionId: 'c1', vmid: 100 }] } : null))
-
-    expect((await put(BODY)).status).toBe(200)
-    expect(m.orchestrator).not.toHaveBeenCalled()
-
-    const res = await put({ ...BODY, guests: [{ connectionId: 'c1', vmid: 100 }, { connectionId: 'c1', vmid: 101 }] })
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'connection_not_measured' })
-    expect(m.orchestrator).toHaveBeenCalledWith('/availability/settings')
-  })
-
-  it('rejects guests on a connection the tenant does not own', async () => {
-    asMsp()
-    const res = await put({ ...BODY, guests: [{ connectionId: 'c2', vmid: 200 }] })
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'guest_out_of_scope' })
-    expect(m.db.slaPolicy.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('a vDC tenant gets a 404, before any write', async () => {
-    asIaas()
-    expect((await put(BODY)).status).toBe(404)
-    expect(m.db.slaPolicy.updateMany).not.toHaveBeenCalled()
-  })
-
-  it('refuses a target out of bounds, 404 for a missing policy', async () => {
-    expect(await (await put({ ...BODY, target: 100 })).json()).toEqual({ error: 'invalid_target' })
-    expect((await put(BODY, 'p9')).status).toBe(404)
-  })
-
-  it('403 without alerts.manage', async () => {
-    m.checkPermission.mockImplementation(async (p: string) => (p === 'alerts.manage' ? forbidden() : null))
-    expect((await put(BODY)).status).toBe(403)
-    expect(m.db.slaPolicy.updateMany).not.toHaveBeenCalled()
-  })
-})
-
-describe('DELETE /sla/policies/{id}', () => {
-  const del = (id = 'p1') => call(DELETE, { method: 'DELETE', params: { id } })
-
-  it('deletes the policy and its policy windows in one transaction', async () => {
-    const res = await del()
-    expect(res.status).toBe(200)
-    expect(m.db.$transaction).toHaveBeenCalledTimes(1)
-    expect(m.db.slaMaintenanceWindow.deleteMany).toHaveBeenCalledWith({ where: { scope: 'policy', policyId: 'p1' } })
-    expect(m.db.slaPolicy.deleteMany).toHaveBeenCalledWith({ where: { id: 'p1' } })
-    expect(m.tenantPrismaFor).toHaveBeenCalledWith('default')
-    expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'delete', resourceType: 'sla_policy', resourceId: 'p1' }))
-  })
-
-  it('404 when nothing of the tenant was deleted', async () => {
-    m.db.slaPolicy.deleteMany.mockResolvedValue({ count: 0 })
-    expect((await del('p9')).status).toBe(404)
-  })
-
-  it('403 without sla_monitoring or alerts.manage', async () => {
-    m.hasFeature.mockResolvedValue(false)
-    expect((await del()).status).toBe(403)
-    m.hasFeature.mockResolvedValue(true)
-    m.checkPermission.mockImplementation(async (p: string) => (p === 'alerts.manage' ? forbidden() : null))
-    expect((await del()).status).toBe(403)
-    expect(m.db.$transaction).not.toHaveBeenCalled()
   })
 })

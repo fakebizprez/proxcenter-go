@@ -4,7 +4,6 @@
 // Every other mutating route must be wrapped; routeCoverage.test.ts enforces it.
 // Keys are route directories relative to src/app/api.
 export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
-  'v1/connections/[id]/nodes/[node]/ceph/osd/[osdid]/ok-to-stop': 'Read-only precheck (ceph osd ok-to-stop), changes nothing',
   'internal/console/consume': 'One-time console ticket redeemed by the WebSocket proxy; opening the console is audited',
   'internal/console-sessions/check': 'The WebSocket proxy asks whether the open consoles may stay open; changes nothing, and a console closed for its rights is audited inside under its opener',
   'internal/k8s-exec/closed': 'The WebSocket proxy reports the end of a pod terminal; the route itself writes the closing audit row under the opener',
@@ -28,13 +27,10 @@ export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
   'v1/connections/[id]/log-collection/preflight': 'Log forwarder preflight of each node, read-only',
   'v1/connections/[id]/log-collection/check': 'Compares the log forwarder of each node with what was installed, changes nothing on the nodes',
   'v1/cve/[connectionId]': 'Triggers a read-only package vulnerability scan',
-  'v1/dashboard/layout': 'Per-user dashboard layout, no infrastructure or security effect',
-  'v1/guest-file-restore/probe': 'Lists the content of a backup, read-only',
   'v1/ha/validate': 'Validates a ProxCenter HA configuration, read-only',
   'v1/incidents/for-outages': 'Lookup of the incidents matching a list of outages (POST for a large body), read-only',
   'v1/pbs/[id]/update/preflight': 'Backup server update preflight, read-only',
   'v1/settings/tls/acme/dns-test': 'Reads the DNS zones with the stored DNS-01 credentials, writes nothing',
-  'v1/inventory/poll': 'Asks for an immediate inventory refresh after a UI action',
   'v1/migrations/batches/cold-source-check': 'Migration preflight, read-only: a test export lease aborted unread and a TCP probe from the nodes',
   'v1/migrations/batches/copy-check': 'Migration preflight, read-only',
   'v1/migrations/batches/space-check': 'Migration preflight, read-only',

@@ -1,7 +1,7 @@
 // Package pgtest gives a test its own PostgreSQL database with the schema the
 // Node server creates. The tests of one process share a private server in a
 // temporary folder, or use the one named by PROXCENTER_TEST_DATABASE_URL. macOS
-// allows only 32 PostgreSQL servers at once.
+// allows only 32 PostgreSQL servers at once, so processes wait for a free slot.
 package pgtest
 
 import (
@@ -20,6 +20,7 @@ import (
 	"sync/atomic"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -208,6 +209,27 @@ func start(t testing.TB) string {
 	return fmt.Sprintf("postgresql://postgres@127.0.0.1:%d/postgres?sslmode=disable", port)
 }
 
+const slots = 20
+
+// slot waits until fewer than slots servers run on this machine. The slot is
+// free again when every copy of the file is closed.
+func slot(t testing.TB) *os.File {
+	t.Helper()
+	for {
+		for i := range slots {
+			f, err := os.OpenFile(filepath.Join(os.TempDir(), fmt.Sprintf("pxcpg-slot-%d", i)), os.O_CREATE|os.O_RDWR, 0o600)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) == nil {
+				return f
+			}
+			_ = f.Close()
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 // held keeps the pipes of the watchers open until this process ends.
 var held []io.Closer
 
@@ -217,6 +239,9 @@ var held []io.Closer
 func stopWithProcess(t testing.TB, pgCtl, data, dir string) {
 	t.Helper()
 	cmd := exec.Command("/bin/sh", "-c", `read -r _; "$1" -D "$2" -m immediate -w stop; rm -rf "$3"`, "sh", pgCtl, data, dir)
+	free := slot(t)
+	defer free.Close()
+	cmd.ExtraFiles = []*os.File{free}                     // so that the slot is taken until the server is gone
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // Ctrl-C is not for the watcher
 	pipe, err := cmd.StdinPipe()
 	if err != nil {

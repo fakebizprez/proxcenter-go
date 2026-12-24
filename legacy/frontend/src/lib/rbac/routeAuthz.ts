@@ -45,7 +45,6 @@ export const ROUTES_WITHOUT_PERMISSION_CHECK: Readonly<Record<string, string>> =
   'internal/k8s-exec/closed': 'Internal: ws-proxy reports the end of a pod terminal; authenticated by APP_SECRET, compared in constant time',
   'internal/k8s-exec/consume': 'Internal: ws-proxy trades a pod terminal session id; authenticated by APP_SECRET, compared in constant time',
   'internal/k8s-relay/authorize': 'Internal: start.js trades a kubectl relay token for a signed identity; authenticated by APP_SECRET, compared in constant time; the user rights are read inside',
-  'v1/dashboard/layout': OWN_PREFERENCES,
   'v1/license/partner-logo': `${EVERY_USER} the partner logo of the License tab`,
   'v1/orchestrator/health': `${EVERY_USER} the orchestrator state shown by the interface`,
   'v1/k8s/clusters/[id]/helm/releases/[namespace]/[name]/upgrade': 'Delegated: handleReleaseWrite (lib/k8s/helm/releaseWrite.ts) calls requireHelmCluster(id, K8S_MANAGE) before reading the body and audits a denial; checking in the route too would skip that audit row',

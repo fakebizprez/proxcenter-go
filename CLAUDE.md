@@ -8,12 +8,12 @@ This repository is a planned rewrite of ProxCenter, a Proxmox datacenter managem
 
 ### Go commands
 
-There is one Go module, at the root. The tests start their own temporary PostgreSQL 16. The harness runs two builds of the Node app. `harness/setup-legacy.sh` builds what is left in `legacy/`: run it again after any change there. `harness/setup-reference.sh` builds the original app with every route in `.reference/`, once. Recordings come only from that one.
+There is one Go module, at the root. The tests start their own temporary PostgreSQL 16, one per test process. The harness runs two builds of the Node app. `harness/setup-legacy.sh` builds what is left in `legacy/`: run it again after any change there. `harness/setup-reference.sh` builds the original app with every route in `.reference/`, once. Recordings come only from that one.
 
 ```bash
 go build ./backend/cmd/proxcenter
 go vet ./...
-go test -race ./...                              # everything, about 2 minutes
+go test -race ./...                              # everything, about 5 minutes
 go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
@@ -46,7 +46,14 @@ Go packages so far:
 - `backend/connections`: connections, their checks, certificate trust, owner and SSH test. `backend/clusters`: pools, firewall, storages, networks and metrics of a connection
 - `backend/cluster`, `backend/ha`, `backend/backupjobs`: cluster settings, high availability and backup jobs
 - `backend/nodes`: everything of one node except Ceph, restore and the terminal
+- `backend/ceph`, `backend/sdn`: Ceph of a cluster and its nodes, and zones, networks and subnets. Shared EVPN zones are in `backend/vdcnet`
 - `backend/guests`: lists, power, snapshots, notes, deletion and migration of guests
+- `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
+- `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
+- `backend/quota`: limits of a virtual datacenter and the room held for work in progress. That lives in memory, so only one Go server may run until it is in PostgreSQL
+- `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards and their billing, addresses of guests, and the lease Node uses for background jobs
+- `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
+- `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
 - `backend/api/apitest`: unit tests of handlers on a real database
@@ -55,7 +62,7 @@ Go packages so far:
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
-Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 
@@ -83,6 +90,7 @@ Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `gol
 - Port behavior faithfully, oddities included. Write down why any difference is intended. The exception is the security gaps in `docs/security-fixes.md`, which Go must fix.
 - Record Node's behavior in the harness before porting a route. Switch the route to Go and delete the Node version in the same change.
 - Never weaken, skip or delete a comparison test. Harness changes are reviewed separately.
+- After a failed change, ask `proxmox.MaybeDone` before undoing or giving anything back: Proxmox may have done it.
 - Never send the same change to Node and Go against one cluster, because a VM action could run twice.
 - Prisma owns the database schema until Node no longer touches the database.
 - Go and Node must each be able to read the secrets and sessions the other writes.

@@ -20,15 +20,11 @@ import { prisma } from '@/lib/db/prisma'
 import { getTrustedProxies } from '@/lib/net/clientIp'
 import { sealLegacyPbsTokenSecrets } from '@/lib/db/vdcPbsBindings'
 import { startBatchPump } from '@/lib/migration/batch-scheduler'
-import { startVdcMoveReconciler } from '@/lib/vdc/move/runner'
 import { resolveInstanceId, sweepOrphanedMigrationJobs } from '@/lib/migration/orphan-sweep'
 import { cleanupOrphanedWarmSources } from '@/lib/migration/warm/orphan-cleanup'
 import { startPortMapRefresher, startSFlowReconciler } from '@/lib/sflow/reconciler'
 import { startOrchestratorAuditRelay } from '@/lib/syslog/orchestratorRelay'
-import { startCatalogRefresher } from '@/lib/templates/catalogRefresher'
-import { isCatalogAutoUpdateEnabled } from '@/lib/templates/catalogStore'
 import { startVdcUsageSampler } from '@/lib/vdc/usageHistory/sampler'
-import { startGpuUsageSampler } from '@/lib/gpu/billing/sampler'
 import { loadKeyring, startKeyringHeartbeat } from '@/lib/crypto/keyring/keyring'
 import { startKeyMigration } from '@/lib/crypto/keyring/migrationScheduler'
 import { startTlsListener } from '@/lib/tls/bootstrap'
@@ -180,14 +176,6 @@ export async function registerNode(): Promise<void> {
   }
 
   try {
-    // GPU chargeback (#672): GPU-hours per VM and owner, Enterprise
-    // (gpu_management) only. A database lease lets one replica count.
-    startGpuUsageSampler()
-  } catch (err) {
-    console.error('[startup] GPU usage sampler failed to start (non-fatal):', err)
-  }
-
-  try {
     // Bulk migrations (roadmap#53): starts the queued jobs of every running
     // batch, so a batch carries on after this restart and without the
     // browser that launched it. Every replica starts it; a database lease
@@ -197,28 +185,6 @@ export async function registerNode(): Promise<void> {
     // Boot must never depend on this: the batches stay queued and the next
     // job end, resume or boot pumps them.
     console.error('[startup] migration batch pump failed to start (non-fatal):', err)
-  }
-
-  try {
-    // Moves between vDCs (#1335): resumes the moves whose follower died
-    // (restart, lost replica) so the guest still joins its target vDC. Every
-    // replica starts it; a database lease lets exactly one reconcile.
-    startVdcMoveReconciler()
-  } catch (err) {
-    // Boot must never depend on this: the moves stay in the database and the
-    // next boot resumes them.
-    console.error('[startup] vDC move reconciler failed to start (non-fatal):', err)
-  }
-
-  try {
-    // The built-in cloud image catalog is also published as JSON in the
-    // public repo. One fetch a day keeps new distribution releases showing
-    // up without a ProxCenter release. TEMPLATE_CATALOG_AUTO_UPDATE=false
-    // (air-gapped sites) leaves only the manual button on the catalog tab.
-    if (isCatalogAutoUpdateEnabled()) startCatalogRefresher()
-  } catch (err) {
-    // Boot must never depend on this: the embedded catalog keeps serving.
-    console.error('[startup] catalog refresher failed to start (non-fatal):', err)
   }
 
   try {

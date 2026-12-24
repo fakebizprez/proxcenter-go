@@ -168,6 +168,9 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 		case route.Own != "" && (route.Public != "" || route.Token != "") || route.Own == "" && route.Enrolling:
 			panic(fmt.Sprintf("api: %s %s mixes who may call it", method, path))
 		}
+		if entries := apitoken.Entries(method, path); route.Token == "" && len(entries) > 0 || route.Token != "" && !slices.Contains(entries, route.Token) {
+			panic(fmt.Sprintf("api: %s %s has the token entry %q, but the allowlist has %q", method, path, route.Token, entries))
+		}
 		otherSites[method] = route.OtherSites != ""
 		public = public || route.Public != ""
 		allowed = append(allowed, method)

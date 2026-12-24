@@ -1,29 +1,22 @@
 // GET  /api/v1/sla/policies?period=30d&page=1   one page of the tenant's policies, each with its summary
 // GET  /api/v1/sla/policies?fields=names        every policy as { id, name, enabled }, no summary, no orchestrator call
-// POST /api/v1/sla/policies                     create a policy
 //
-// sla_monitoring on both; the write also needs alerts.manage. A ticked guest
-// or a pool outside the caller's perimeter is refused with a code, never a
-// name.
+// Creating a policy is in Go. This read stays until Phase 3, because it shows
+// figures of the orchestrator.
 
 import { NextResponse } from 'next/server'
 
-import { withAudit } from '@/lib/audit/withAudit'
-import { requireSlaManage, requireSlaRead } from '@/lib/availability/guard'
+import { requireSlaRead } from '@/lib/availability/guard'
 import { availabilityErrorResponse, codeResponse, getMeasuredConnections, upstreamStatus } from '@/lib/availability/orchestrator'
 import { parsePeriod, periodBounds } from '@/lib/availability/period'
 import {
   evaluatePolicy,
-  guestsOnUnmeasured,
-  isUniqueViolation,
   PAGE_SIZE,
-  policyData,
-  policyInScope,
   policyView,
 } from '@/lib/availability/policies'
 import { getDefaultTarget } from '@/lib/availability/settings'
 import type { QueryResponse } from '@/lib/availability/types'
-import { parsePage, parsePolicyBody } from '@/lib/availability/validate'
+import { parsePage } from '@/lib/availability/validate'
 import { getTenantPrisma } from '@/lib/tenant'
 
 export const runtime = 'nodejs'
@@ -95,40 +88,3 @@ export async function GET(request: Request) {
     return availabilityErrorResponse(e, 'list policies')
   }
 }
-
-async function handlePost(request: Request) {
-  try {
-    const access = await requireSlaManage()
-    if (access.denied) return access.denied
-
-    let body: unknown
-    try {
-      body = await request.json()
-    } catch {
-      return codeResponse('invalid_body', 400)
-    }
-    const parsed = parsePolicyBody(body)
-    if (parsed.ok === false) return codeResponse(parsed.error, 400)
-    const input = parsed.value
-
-    if (!(await policyInScope(access.scope, access.connectionIds, input))) return codeResponse('guest_out_of_scope', 400)
-    if (await guestsOnUnmeasured(input.guests)) return codeResponse('connection_not_measured', 400)
-
-    const db = getTenantPrisma(access.tenantId)
-    if (await db.slaPolicy.findFirst({ where: { name: input.name }, select: { id: true } })) {
-      return codeResponse('name_taken', 409)
-    }
-
-    try {
-      const row = await db.slaPolicy.create({ data: { ...policyData(input), createdBy: access.userEmail } })
-      return NextResponse.json({ policy: policyView(row) }, { status: 201 })
-    } catch (e) {
-      if (isUniqueViolation(e)) return codeResponse('name_taken', 409)
-      throw e
-    }
-  } catch (e) {
-    return availabilityErrorResponse(e, 'create policy')
-  }
-}
-
-export const POST = withAudit({ category: 'alerts', resourceType: 'sla_policy', resourceNameBodyField: 'name' }, handlePost)

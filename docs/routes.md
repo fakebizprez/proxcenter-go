@@ -14,6 +14,11 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `admin/datacenters`: GET, POST
 - `admin/datacenters/{id}`: GET, PUT, DELETE
 - `admin/datacenters/{id}/assignments`: GET, PUT
+- `admin/evpn-zones`: GET, POST
+- `admin/evpn-zones/collisions`: GET, POST
+- `admin/evpn-zones/discover`: GET
+- `admin/evpn-zones/{id}`: GET, PUT, DELETE
+- `admin/evpn-zones/{id}/members`: POST, PUT, DELETE
 - `admin/green-assignments`: GET
 - `admin/sessions`: GET, DELETE
 - `admin/sessions/{sid}`: DELETE
@@ -50,7 +55,9 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `auth/sessions/[sid]`: DELETE
 - `auth/setup`: GET, POST
 - `auth/switch-tenant`: POST
+- `backups/coverage`: GET
 - `broadcasts/active`: GET
+- `clusters`: GET
 - `connections`: GET, POST
 - `connections/{id}`: GET, PATCH, DELETE
 - `connections/{id}/backup-jobs`: GET, POST
@@ -58,6 +65,17 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/backup-jobs/runs/{node}/{upid}`: GET
 - `connections/{id}/backup-jobs/{jobId}`: GET, POST, PUT, DELETE
 - `connections/{id}/backup-jobs/{jobId}/guests`: POST
+- `connections/{id}/ceph`: GET
+- `connections/{id}/ceph/crush`: GET
+- `connections/{id}/ceph/exporter`: GET
+- `connections/{id}/ceph/flags`: GET, PUT, DELETE
+- `connections/{id}/ceph/init`: POST
+- `connections/{id}/ceph/live`: GET
+- `connections/{id}/ceph/log`: GET
+- `connections/{id}/ceph/pools`: POST
+- `connections/{id}/ceph/pools/{pool}`: PUT, DELETE
+- `connections/{id}/ceph/preflight`: GET
+- `connections/{id}/ceph/status`: GET
 - `connections/{id}/check`: POST
 - `connections/{id}/cluster`: GET
 - `connections/{id}/cluster/config`: GET, POST
@@ -82,7 +100,12 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/firewall/options`: GET
 - `connections/{id}/firewall/rules`: GET
 - `connections/{id}/guests/trends`: POST
+- `connections/{id}/guests/{type}/{node}`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}`: DELETE
+- `connections/{id}/guests/{type}/{node}/{vmid}/clone`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/config`: GET, PUT
+- `connections/{id}/guests/{type}/{node}/{vmid}/disk/move`: POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/disk/resize`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/disk/snapshot-refs`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/green`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/guest`: GET
@@ -90,6 +113,8 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/guests/{type}/{node}/{vmid}/migrate/pending-check`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/migrate/snapshot-check`: GET
 - `connections/{id}/guests/{type}/{node}/{vmid}/migrate/storage-check`: GET
+- `connections/{id}/guests/{type}/{node}/{vmid}/move-vdc`: GET, POST
+- `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/check`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/handover`: POST
 - `connections/{id}/guests/{type}/{node}/{vmid}/remote-migrate/prepare`: GET, POST
@@ -113,6 +138,16 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/nodes/{node}/apt`: GET, POST
 - `connections/{id}/nodes/{node}/apt/repositories`: GET
 - `connections/{id}/nodes/{node}/apt/upgrade`: POST
+- `connections/{id}/nodes/{node}/ceph`: GET
+- `connections/{id}/nodes/{node}/ceph/create`: POST
+- `connections/{id}/nodes/{node}/ceph/disks`: GET
+- `connections/{id}/nodes/{node}/ceph/exporter`: GET
+- `connections/{id}/nodes/{node}/ceph/install`: GET, POST
+- `connections/{id}/nodes/{node}/ceph/noout`: GET, POST, DELETE
+- `connections/{id}/nodes/{node}/ceph/osd`: POST
+- `connections/{id}/nodes/{node}/ceph/osd/{osdid}`: POST, DELETE
+- `connections/{id}/nodes/{node}/ceph/osd/{osdid}/ok-to-stop`: POST
+- `connections/{id}/nodes/{node}/ceph/service`: POST
 - `connections/{id}/nodes/{node}/check-sshfs`: GET
 - `connections/{id}/nodes/{node}/cpu-models`: GET
 - `connections/{id}/nodes/{node}/disks`: GET
@@ -128,6 +163,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/nodes/{node}/replication/{jobId}`: GET, POST, DELETE
 - `connections/{id}/nodes/{node}/replication/{jobId}/schedule_now`: POST
 - `connections/{id}/nodes/{node}/report`: GET
+- `connections/{id}/nodes/{node}/restore`: POST
 - `connections/{id}/nodes/{node}/san-luns`: GET
 - `connections/{id}/nodes/{node}/sensors`: GET
 - `connections/{id}/nodes/{node}/status`: GET, POST
@@ -153,6 +189,21 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/resources`: GET
 - `connections/{id}/rrd`: GET
 - `connections/{id}/rrd/batch`: POST
+- `connections/{id}/sdn/apply`: POST
+- `connections/{id}/sdn/controllers`: GET
+- `connections/{id}/sdn/dns`: GET
+- `connections/{id}/sdn/fabrics`: GET
+- `connections/{id}/sdn/ipams`: GET
+- `connections/{id}/sdn/ipams/{ipam}/status`: GET
+- `connections/{id}/sdn/status`: GET
+- `connections/{id}/sdn/vnets`: GET, POST
+- `connections/{id}/sdn/vnets/{vnet}`: PUT, DELETE
+- `connections/{id}/sdn/vnets/{vnet}/firewall/rules`: GET
+- `connections/{id}/sdn/vnets/{vnet}/subnets`: GET, POST
+- `connections/{id}/sdn/vnets/{vnet}/subnets/{subnet}`: PUT, DELETE
+- `connections/{id}/sdn/zone-options`: GET
+- `connections/{id}/sdn/zones`: GET, POST
+- `connections/{id}/sdn/zones/{zone}`: PUT, DELETE
 - `connections/{id}/snapshots`: GET
 - `connections/{id}/storage`: GET, POST
 - `connections/{id}/storage/{storage}`: GET, PUT, DELETE
@@ -162,13 +213,93 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/usage`: GET
 - `connections/{id}/vdc-placement`: GET
 - `connections/{id}/version`: GET
+- `dashboard`: GET
+- `dashboard/layout`: GET, POST, PUT, PATCH, DELETE
+- `events`: GET
+- `events/archive`: GET
 - `favorites`: GET, POST, DELETE
+- `gpu`: GET
+- `gpu/actions`: POST
+- `gpu/actions/candidates`: GET
+- `gpu/actions/profiles`: GET
+- `gpu/billing`: GET
+- `gpu/billing/export`: GET
+- `gpu/billing/settings`: GET, PUT
+- `guest-file-restore/jobs`: GET, POST
+- `guest-file-restore/jobs/{id}`: GET
+- `guest-file-restore/jobs/{id}/cancel`: POST
+- `guest-file-restore/probe`: POST
 - `guests/{vmid}/backups`: GET
 - `guests/{vmid}/features`: GET
 - `guests/{vmid}/notes`: GET, PUT
 - `guests/{vmid}/snapshots`: GET, POST, DELETE
 - `guests/{vmid}/snapshots/{snapname}`: POST, PUT
 - `guests/{vmid}/tasks`: GET
+- `hosts`: GET
+- `hosts/tags`: PATCH
+- `hosts/{id}`: PATCH, DELETE
+- `inventory`: GET
+- `inventory/events`: GET
+- `inventory/poll`: POST
+- `inventory/stream`: GET
+- `pbs-storages`: GET
+- `pbs/{id}/access/acl`: GET
+- `pbs/{id}/access/roles`: GET
+- `pbs/{id}/access/users`: GET
+- `pbs/{id}/backups`: GET
+- `pbs/{id}/backups/trends`: GET
+- `pbs/{id}/backups/{backupId}`: DELETE
+- `pbs/{id}/backups/{backupId}/content`: GET
+- `pbs/{id}/backups/{backupId}/download`: GET
+- `pbs/{id}/backups/{backupId}/verify`: POST
+- `pbs/{id}/certificates`: GET
+- `pbs/{id}/datastores`: GET
+- `pbs/{id}/datastores/{store}/rrd`: GET
+- `pbs/{id}/disks`: GET
+- `pbs/{id}/disks/directory`: GET
+- `pbs/{id}/disks/zfs`: GET
+- `pbs/{id}/info`: GET
+- `pbs/{id}/jobs`: GET
+- `pbs/{id}/jobs/gc/{jobId}/run`: POST
+- `pbs/{id}/jobs/prune`: POST
+- `pbs/{id}/jobs/prune/{jobId}`: PUT, DELETE
+- `pbs/{id}/jobs/sync`: POST
+- `pbs/{id}/jobs/sync/{jobId}`: PUT, DELETE
+- `pbs/{id}/jobs/sync/{jobId}/run`: POST
+- `pbs/{id}/jobs/tape`: POST
+- `pbs/{id}/jobs/tape/{jobId}`: PUT, DELETE
+- `pbs/{id}/jobs/tape/{jobId}/run`: POST
+- `pbs/{id}/jobs/verify`: POST
+- `pbs/{id}/jobs/verify/{jobId}`: PUT, DELETE
+- `pbs/{id}/jobs/verify/{jobId}/run`: POST
+- `pbs/{id}/notes`: GET, PUT
+- `pbs/{id}/notifications/endpoints`: GET
+- `pbs/{id}/notifications/matchers`: GET
+- `pbs/{id}/notifications/targets`: GET
+- `pbs/{id}/pve-storages`: GET
+- `pbs/{id}/remotes`: GET
+- `pbs/{id}/repositories`: GET, POST
+- `pbs/{id}/rrd`: GET
+- `pbs/{id}/s3-endpoints`: GET
+- `pbs/{id}/services`: GET
+- `pbs/{id}/services/{service}/{action}`: POST
+- `pbs/{id}/status`: GET
+- `pbs/{id}/subscription`: GET
+- `pbs/{id}/syslog`: GET
+- `pbs/{id}/tape/changers`: GET
+- `pbs/{id}/tape/drives`: GET
+- `pbs/{id}/tape/jobs`: GET
+- `pbs/{id}/tape/media`: GET
+- `pbs/{id}/tape/media-pools`: GET
+- `pbs/{id}/tasks`: GET
+- `pbs/{id}/tasks/{upid}/log`: GET
+- `pbs/{id}/traffic-control`: GET
+- `pbs/{id}/updates`: GET
+- `pbs/{id}/updates/changelog`: GET
+- `pbs/{id}/updates/refresh`: POST
+- `public/backups`: GET
+- `public/health`: GET
+- `public/metrics`: GET
 - `rbac/assignments`: GET, POST
 - `rbac/assignments/{id}`: GET, PATCH, DELETE
 - `rbac/effective`: GET
@@ -177,6 +308,10 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `rbac/roles/{id}`: GET, PATCH, DELETE
 - `rbac/service-desk-assignments`: GET, POST
 - `rbac/service-desk-assignments/{id}`: PATCH, DELETE
+- `resources/forecast-insights`: GET
+- `resources/optimization-plan`: GET
+- `resources/overview`: GET
+- `resources/report`: GET
 - `service-accounts`: GET, POST
 - `service-accounts/{id}`: GET, PATCH, DELETE
 - `service-accounts/{id}/tokens`: GET, POST
@@ -212,8 +347,32 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `settings/tls/certificates`: GET
 - `settings/vdc-moves`: GET, PUT
 - `settings/vdc-usage-history`: GET, PUT
+- `sla/maintenance-windows`: GET, POST
+- `sla/maintenance-windows/{id}`: PUT, DELETE
+- `sla/policies`: POST
+- `sla/policies/{id}`: PUT, DELETE
+- `storage`: GET
 - `system/status`: GET
 - `system/status/history`: GET
+- `tags`: GET
+- `tags/entities`: GET
+- `tasks/running`: GET
+- `tasks/shared`: GET
+- `tasks/shared/{id}`: GET
+- `tasks/{connectionId}/{node}/{upid}`: GET, DELETE
+- `templates/blueprints`: GET, POST
+- `templates/blueprints/{id}`: GET, PUT, DELETE
+- `templates/catalog`: GET
+- `templates/catalog/refresh`: POST
+- `templates/catalog/settings`: PUT
+- `templates/check-image`: GET
+- `templates/custom-images`: GET, POST
+- `templates/custom-images/{id}`: GET, PUT, DELETE
+- `templates/deploy`: POST
+- `templates/deployments`: GET
+- `templates/deployments/{id}`: GET, DELETE
+- `templates/hardware-hints`: GET
+- `templates/network-options`: GET
 - `tenant/identity`: GET, PUT
 - `tenant/identity/test`: POST
 - `tenants`: GET, POST
@@ -229,6 +388,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `vdcs/{id}/datacenters`: GET
 - `vdcs/{id}/evpn-networks`: GET
 - `vdcs/{id}/evpn-networks/{networkId}`: PUT
+- `vdcs/{id}/gpu`: GET, POST
 - `vdcs/{id}/gpu/candidates`: GET
 - `vdcs/{id}/gpu/hours`: GET
 - `vdcs/{id}/gpu/quota`: GET, PUT

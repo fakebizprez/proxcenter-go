@@ -59,9 +59,6 @@ vi.mock('@/lib/audit', () => ({ audit: (...a: any[]) => h.audit(...a) }))
 
 import { GET as VDCS_LIST } from '@/app/api/v1/admin/vdcs/route'
 import { GET as VDC_GET } from '@/app/api/v1/admin/vdcs/[id]/route'
-import { GET as ZONES_LIST } from '@/app/api/v1/admin/evpn-zones/route'
-import { GET as ZONE_GET } from '@/app/api/v1/admin/evpn-zones/[id]/route'
-import { GET as MOVES_LIST } from '@/app/api/v1/vdc/moves/route'
 
 const token = (connectionIds: string[] | null, scopes = ['vdcs:read']) => ({
   kind: 'token', tokenId: 'tok-1', tenantId: 'default', creatorUserId: 'u1', connectionIds, scopes,
@@ -128,30 +125,5 @@ describe('vDCs through a vdcs:read token restricted to c1', () => {
     expect(res.status).toBe(403)
     expect(await res.json()).toEqual({ error: 'Token creator no longer holds this right', scope: 'vdcs:read' })
     expect(h.listVdcs).not.toHaveBeenCalled()
-  })
-})
-
-describe('EVPN zones through a vdcs:read token restricted to c1', () => {
-  it('lists the zones it fully covers', async () => {
-    expect(await ids(await ZONES_LIST(tokenRequest('evpn-zones-list', '/api/v1/admin/evpn-zones'), {} as any))).toEqual(['z1'])
-    expect(h.checkPermission).toHaveBeenCalledWith('admin.settings.view')
-  })
-
-  it('answers 404 for a zone reaching c2 without asking any cluster for its state', async () => {
-    const res = await ZONE_GET(tokenRequest('evpn-zone-get', '/api/v1/admin/evpn-zones/z2'), { params: Promise.resolve({ id: 'z2' }) })
-    expect(res.status).toBe(404)
-    expect(h.zoneStatus).not.toHaveBeenCalled()
-    const own = await ZONE_GET(tokenRequest('evpn-zone-get', '/api/v1/admin/evpn-zones/z1'), { params: Promise.resolve({ id: 'z1' }) })
-    expect(own.status).toBe(200)
-    expect(h.zoneStatus).toHaveBeenCalledWith('z1')
-  })
-})
-
-describe('moves between vDCs through a vms:read token restricted to c1', () => {
-  it('lists the moves whose both ends are inside the perimeter, with no creator check for vms:read', async () => {
-    h.getPrincipal.mockResolvedValue({ ok: true, principal: token(['c1'], ['vms:read']) })
-    expect(await ids(await MOVES_LIST(tokenRequest('vdc-moves-list', '/api/v1/vdc/moves'), {} as any))).toEqual(['m1'])
-    expect(h.checkPermission).toHaveBeenCalledWith('vm.view')
-    expect(h.creator).not.toHaveBeenCalled()
   })
 })

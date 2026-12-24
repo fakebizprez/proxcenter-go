@@ -1,6 +1,20 @@
 package server
 
-import "testing"
+import (
+	"log/slog"
+	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
+)
+
+// Every area registers its routes here. A route whose token entry does not
+// match the allowlist panics.
+func TestEveryRouteRegisters(t *testing.T) {
+	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_DATA_DIR": t.TempDir()}
+	if _, err := New(Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestCheckEnvironment(t *testing.T) {
 	for name, tt := range map[string]struct {

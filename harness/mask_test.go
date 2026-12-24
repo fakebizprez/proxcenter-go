@@ -88,24 +88,28 @@ func TestMaskOpensPrefixedKeys(t *testing.T) {
 
 func TestSteadyRate(t *testing.T) {
 	s := &Side{}
-	seen := func(left, reset int) any {
+	answer := func(status, left, reset int) any {
 		req := httptest.NewRequest("GET", "/", nil)
+		req.Header.Set("Authorization", "Bearer pxc_x")
 		h := http.Header{}
-		h.Set("Ratelimit-Limit", "60")
-		h.Set("Ratelimit-Remaining", strconv.Itoa(left))
-		h.Set("Ratelimit-Reset", strconv.Itoa(reset))
+		if status == 200 {
+			h.Set("Ratelimit-Limit", "60")
+			h.Set("Ratelimit-Remaining", strconv.Itoa(left))
+			h.Set("Ratelimit-Reset", strconv.Itoa(reset))
+		}
 		out := obj{}
-		s.steadyRate(req, &http.Response{Header: h}, out)
+		s.steadyRate(req, &http.Response{StatusCode: status, Header: h}, out)
 		return out["Ratelimit-Remaining"]
 	}
-	// The third answer is in the next minute, where the server counts afresh.
+	// From the fourth answer on, the server counts in the next minute. The
+	// refusal before it was counted without saying so.
 	toMinute := int(time.Until(time.Now().Truncate(time.Minute).Add(time.Minute)).Seconds()) + 1
 	for i, test := range []struct {
-		left, reset int
-		want        string
-	}{{59, toMinute, "59"}, {58, toMinute, "58"}, {59, toMinute + 60, "57"}, {58, toMinute + 60, "56"}, {58, toMinute + 60, "56"}} {
-		if got := seen(test.left, test.reset); got != test.want {
-			t.Errorf("answer %d: got %v, want %s", i, got, test.want)
+		status, left, reset int
+		want                any
+	}{{200, 59, toMinute, "59"}, {200, 58, toMinute, "58"}, {403, 0, 0, nil}, {200, 59, toMinute + 60, "56"}, {200, 58, toMinute + 60, "55"}, {200, 58, toMinute + 60, "55"}} {
+		if got := answer(test.status, test.left, test.reset); got != test.want {
+			t.Errorf("answer %d: got %v, want %v", i, got, test.want)
 		}
 	}
 }

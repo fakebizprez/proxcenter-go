@@ -51,7 +51,7 @@ vi.mock('@/lib/audit', async () => {
   return { audit: (...a: unknown[]) => { markAuditExplicit(); return m.audit(...a) } }
 })
 
-import { GET, POST } from './route'
+import { GET } from './route'
 
 const CREATED = new Date('2026-10-01T00:00:00Z')
 const row = (id: string, name: string) => ({
@@ -195,95 +195,5 @@ describe('GET /sla/policies?fields=names', () => {
     const res = await callRoute(GET as any, { searchParams: { fields: 'all' } })
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ error: 'invalid_fields' })
-  })
-})
-
-describe('POST /sla/policies', () => {
-  const post = (body: unknown) => callRoute(POST as any, { body: body as any })
-
-  it('creates the policy in the tenant, with its author, and audits it', async () => {
-    const res = await post(BODY)
-    expect(res.status).toBe(201)
-    expect(m.db.slaPolicy.create).toHaveBeenCalledWith({ data: {
-      name: 'Prod web', target: 99.95, guests: [{ connectionId: 'c1', vmid: 100 }], tags: ['web'], pools: [], enabled: true, createdBy: 'ops@lab',
-    } })
-    expect((await res.json()).policy).toMatchObject({ name: 'Prod web', target: 99.95 })
-    expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ category: 'alerts', action: 'create', resourceType: 'sla_policy', status: 'success' }))
-  })
-
-  it('refuses a guest of a connection the registry does not measure, before writing', async () => {
-    measured = ['c2']
-    const res = await post(BODY)
-    expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'connection_not_measured' })
-    expect(m.db.slaPolicy.create).not.toHaveBeenCalled()
-
-    // A policy by tag only asks nothing of the orchestrator.
-    m.orchestrator.mockClear()
-    expect((await post({ ...BODY, guests: [] })).status).toBe(201)
-    expect(m.orchestrator).not.toHaveBeenCalled()
-  })
-
-  it('rejects guests on a connection the tenant does not own', async () => {
-    asMsp()
-    const res = await post({ ...BODY, guests: [{ connectionId: 'c2', vmid: 300 }] })
-    expect(res.status).toBe(400)
-    const body = await res.json()
-    expect(body).toEqual({ error: 'guest_out_of_scope' })
-    expect(JSON.stringify(body)).not.toMatch(/c2|300/)
-    expect(m.db.slaPolicy.create).not.toHaveBeenCalled()
-  })
-
-  it('accepts any guest or pool of a connection the tenant owns', async () => {
-    asMsp()
-    expect((await post(BODY)).status).toBe(201)
-    expect((await post({ ...BODY, name: 'Other pool', guests: [{ connectionId: 'c1', vmid: 200 }], pools: ['other-tenant'] })).status).toBe(201)
-  })
-
-  it('a vDC tenant gets a 404, before any write', async () => {
-    asIaas()
-    const res = await post(BODY)
-    expect(res.status).toBe(404)
-    expect(await res.json()).toEqual({ error: 'not_found' })
-    expect(m.db.slaPolicy.create).not.toHaveBeenCalled()
-  })
-
-  it('refuses a duplicate name, also when two writes race', async () => {
-    m.db.slaPolicy.findFirst.mockResolvedValue({ id: 'p1' })
-    let res = await post(BODY)
-    expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: 'name_taken' })
-    expect(m.db.slaPolicy.findFirst).toHaveBeenCalledWith({ where: { name: 'Prod web' }, select: { id: true } })
-    m.db.slaPolicy.findFirst.mockResolvedValue(null)
-    m.db.slaPolicy.create.mockRejectedValue(Object.assign(new Error('Unique constraint'), { code: 'P2002' }))
-    res = await post(BODY)
-    expect(res.status).toBe(409)
-  })
-
-  it('refuses a target out of bounds, an empty or long name', async () => {
-    for (const target of [89.9, 100, 99.9999]) {
-      const res = await post({ ...BODY, target })
-      expect(res.status).toBe(400)
-      expect(await res.json()).toEqual({ error: 'invalid_target' })
-    }
-    expect(await (await post({ ...BODY, name: ' ' })).json()).toEqual({ error: 'invalid_name' })
-    expect(await (await post({ ...BODY, name: 'x'.repeat(121) })).json()).toEqual({ error: 'invalid_name' })
-    expect(await (await callRoute(POST as any, { body: '{not json', headers: { 'content-type': 'application/json' } })).json()).toEqual({ error: 'invalid_body' })
-  })
-
-  it('403 without sla_monitoring', async () => {
-    m.hasFeature.mockResolvedValue(false)
-    const res = await post(BODY)
-    expect(res.status).toBe(403)
-    expect(await res.json()).toEqual({ error: 'feature_required', feature: 'sla_monitoring' })
-    expect(m.db.slaPolicy.create).not.toHaveBeenCalled()
-  })
-
-  it('403 without alerts.manage', async () => {
-    m.checkPermission.mockImplementation(async (p: string) => (p === 'alerts.manage' ? forbidden() : null))
-    const res = await post(BODY)
-    expect(res.status).toBe(403)
-    expect(m.checkPermission).toHaveBeenCalledWith('alerts.manage')
-    expect(m.db.slaPolicy.create).not.toHaveBeenCalled()
   })
 })

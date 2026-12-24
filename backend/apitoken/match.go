@@ -147,3 +147,25 @@ func allowed(path string) string {
 	}
 	return strings.Join(methods, ", ")
 }
+
+// Entries returns the ids of the allowlist entries for one method of a path.
+// The names of path parameters do not matter.
+func Entries(method, path string) []string {
+	var ids []string
+	for i := range allowlist {
+		if e := &allowlist[i]; e.method == method && unnamed(e.pattern) == unnamed(path) {
+			ids = append(ids, e.id)
+		}
+	}
+	return ids
+}
+
+func unnamed(path string) string {
+	parts := strings.Split(path, "/")
+	for i, part := range parts {
+		if strings.HasPrefix(part, "{") {
+			parts[i] = "{}"
+		}
+	}
+	return strings.Join(parts, "/")
+}

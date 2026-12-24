@@ -14,6 +14,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -706,15 +707,15 @@ func TestPathsCannotClimb(t *testing.T) {
 }
 
 func TestStreamsCannotClimb(t *testing.T) {
-	asked := false
+	var asked atomic.Bool
 	at := listen(t, func(c net.Conn) {
-		asked = true
+		asked.Store(true)
 		_ = readRequest(c)
 		_, _ = io.WriteString(c, "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n")
 	})
 	c := newClient()
 	for path, refused := range map[string]bool{"/nodes/a/storage/../file-restore/list": true, "/nodes/%2e%2E/storage/x": true, "/nodes/a/storage/x..y/list": false} {
-		asked = false
+		asked.Store(false)
 		r, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+at+path, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -723,8 +724,8 @@ func TestStreamsCannotClimb(t *testing.T) {
 		if err == nil {
 			_ = res.Body.Close()
 		}
-		if (err == errClimbs) != refused || asked == refused {
-			t.Errorf("%s: %v, server asked %t", path, err, asked)
+		if (err == errClimbs) != refused || asked.Load() == refused {
+			t.Errorf("%s: %v, server asked %t", path, err, asked.Load())
 		}
 	}
 }

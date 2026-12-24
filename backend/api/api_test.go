@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -144,21 +145,27 @@ func TestPermissions(t *testing.T) {
 func TestPathRefusesUnfinishedRoutes(t *testing.T) {
 	do := func(*Call) error { return nil }
 	for name, methods := range map[string]map[string]Route{
-		"nothing to do":       {"GET": {}},
-		"no word about audit": {"POST": {Do: do}},
-		"audited and not":     {"POST": {Do: do, Audit: &audit.Route{Category: "x"}, NoAudit: "why"}},
-		"public with tokens":  {"GET": {Do: do, Public: "why", Token: "x"}},
-		"own and public":      {"GET": {Do: do, Public: "why", Own: "Unauthorized"}},
-		"own with tokens":     {"GET": {Do: do, Token: "x", Own: "Unauthorized"}},
-		"enrolling, not own":  {"GET": {Do: do, Enrolling: true}},
+		"nothing to do":         {"GET": {}},
+		"no word about audit":   {"POST": {Do: do}},
+		"audited and not":       {"POST": {Do: do, Audit: &audit.Route{Category: "x"}, NoAudit: "why"}},
+		"unknown token entry":   {"GET": {Do: do, Token: "x"}},
+		"forgotten token entry": {"GET": {Do: do}},
+		"public with tokens":    {"GET": {Do: do, Public: "why", Token: "x"}},
+		"own and public":        {"GET": {Do: do, Public: "why", Own: "Unauthorized"}},
+		"own with tokens":       {"GET": {Do: do, Token: "x", Own: "Unauthorized"}},
+		"enrolling, not own":    {"GET": {Do: do, Enrolling: true}},
 	} {
 		func() {
 			defer func() {
-				if recover() == nil {
-					t.Errorf("%s: accepted", name)
+				if why, _ := recover().(string); !strings.HasPrefix(why, "api: ") {
+					t.Errorf("%s: not refused: %q", name, why)
 				}
 			}()
-			(&Kit{}).Path("/x", methods)
+			path := "/x"
+			if name == "forgotten token entry" {
+				path = "/api/v1/vms"
+			}
+			(&Kit{}).Path(path, methods)
 		}()
 	}
 }
