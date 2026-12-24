@@ -190,3 +190,20 @@ func nodeOf(host string, nodes []string) string {
 	}
 	return match
 }
+
+// Order puts online nodes in the order to ask them about Ceph. first is asked
+// when none is online, and versions is what Proxmox says at
+// /cluster/ceph/metadata?scope=versions.
+func Order(online []string, first string, versions any) []string {
+	return orderOf(online, first, rec(rec(versions)["node"]))
+}
+
+// Ask reads from the nodes in turn until one has a monitor. None is true when no
+// node has one.
+func Ask[T any](order []string, read func(node string) (T, error)) (node string, value T, none bool, err error) {
+	node, value, _, err = firstAble(order, read)
+	return node, value, err != nil && noMonitor.MatchString(err.Error()), err
+}
+
+// NoMonitor reports whether a node refused because it has no monitor.
+func NoMonitor(err error) bool { return err != nil && noMonitor.MatchString(err.Error()) }
