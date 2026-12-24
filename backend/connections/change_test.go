@@ -72,6 +72,26 @@ func TestANewAddressNeedsThePasswordAgain(t *testing.T) {
 	}
 }
 
+func TestAnUncheckedCertificateNeedsThePasswordAgain(t *testing.T) {
+	k := apitest.New(t)
+	addStored(t, k, "esxi", "vmware", "root:pw")
+	apitest.Exec(t, k, `UPDATE "Connection" SET "insecureTLS" = false`)
+	for _, step := range []struct {
+		body string
+		want int
+	}{
+		{`{"insecureTLS": true}`, http.StatusBadRequest},
+		{`{"insecureTLS": true, "vmwareUser": "root"}`, http.StatusBadRequest},
+		{`{"insecureTLS": false}`, 0},
+		{`{"insecureTLS": true, "vmwarePassword": "pw"}`, 0},
+		{`{"insecureTLS": true}`, 0}, // it is off already
+	} {
+		if err := change(apitest.Call(t, k, step.body, "id", "esxi")); statusOf(err) != step.want || step.want == 0 && err != nil {
+			t.Errorf("%s: %v", step.body, err)
+		}
+	}
+}
+
 func TestASecretNeverMeetsAnAddressOfAnotherChange(t *testing.T) {
 	k := apitest.New(t)
 	read := addStored(t, k, "esxi", "vmware", "root:pw")
