@@ -72,6 +72,7 @@ var native = []page{
 	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
 	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
 	{in: provider, id: "costs", title: "Costs", view: (*App).costs},
+	{in: provider, id: "compliance", title: "Compliance", view: (*App).compliance},
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
 	{in: setup, id: "users", title: "Users", view: (*App).users},
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
@@ -84,7 +85,7 @@ var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Microsegmentation", address: "/automation/network"},
-	{title: "Own images and blueprints", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
+	{title: "Own images and blueprints", address: "/automation/templates"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 

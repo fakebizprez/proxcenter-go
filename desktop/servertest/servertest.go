@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +17,8 @@ import (
 
 // SetupToken lets a test make the first user.
 const SetupToken = "setup-token"
+
+const appSecret = "unit-secret"
 
 // Start starts a new server behind HTTPS, with a certificate nobody vouches
 // for and without users.
@@ -30,13 +33,18 @@ func Start(t testing.TB) *httptest.Server {
 func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
-	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String()}
+	env := map[string]string{"APP_SECRET": appSecret, "NEXTAUTH_SECRET": appSecret, "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String()}
 	log := slog.New(slog.NewTextHandler(t.Output(), nil))
 	db := pgtest.New(t)
 	if err := seed.Run(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	s, err := server.New(server.Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string { return env[k] }}, db, log)
+	s, err := server.New(server.Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string {
+		if k == "PROXCENTER_REPORTING_URL" { // a test sets it to have PDF files
+			return os.Getenv(k)
+		}
+		return env[k]
+	}}, db, log)
 	if err != nil {
 		t.Fatal(err)
 	}

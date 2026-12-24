@@ -153,7 +153,7 @@ func (a *App) pricing(open *ui.Signal[bool], done func()) {
 			fields := func(r client.Rates) (row func(), read func() (client.Rates, bool), clear func()) {
 				cpu, memory, disk, guest := ui.NewSignal(shownPrice(r.CPU)), ui.NewSignal(shownPrice(r.Memory)), ui.NewSignal(shownPrice(r.Storage)), ui.NewSignal(shownPrice(r.Guest))
 				return func() {
-						beside(entry("Processor, an hour", cpu), entry("GB memory, an hour", memory), entry("GB storage, a month", disk), entry("Guest, an hour", guest))
+						beside(entry("Processor hour", cpu), entry("GB memory hour", memory), entry("GB storage month", disk), entry("Guest hour", guest))
 					}, func() (out client.Rates, ok bool) {
 						ok = true
 						for from, to := range map[*ui.Signal[string]]**float64{cpu: &out.CPU, memory: &out.Memory, disk: &out.Storage, guest: &out.Guest} {
