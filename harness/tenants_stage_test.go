@@ -144,3 +144,9 @@ const tnSecondConnection = `WITH c AS (INSERT INTO "Connection" (id, name, type,
 	INSERT INTO provider_connections (connection_id) SELECT id FROM c`
 
 func (s Step) tnSave(name, path string) Step { s.Save = map[string]string{name: path}; return s }
+
+// tnNetworkName is the name Proxmox gets for a network, made from a text.
+func tnNetworkName(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
+	return "v" + hex.EncodeToString(sum[:])[:7]
+}

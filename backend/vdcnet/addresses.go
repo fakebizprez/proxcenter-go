@@ -1,0 +1,252 @@
+package vdcnet
+
+import (
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"strings"
+	"sync"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
+)
+
+type allocation struct {
+	ID        string   `json:"id"`
+	IP        string   `json:"ip"`
+	MAC       string   `json:"mac"`
+	VMID      *int     `json:"vmid"`
+	Hostname  *string  `json:"hostname"`
+	CreatedAt web.Time `json:"createdAt"`
+	VM        *guest   `json:"vm"`
+
+	number int
+}
+
+type guest struct {
+	Name   string `json:"name"`
+	Node   string `json:"node"`
+	Status string `json:"status"`
+	Type   string `json:"type"`
+}
+
+var errNoVNet = api.Refuse(http.StatusNotFound, "VNet not found")
+
+// allocations finds a network with a subnet, and the addresses it handed out.
+func (w networks) allocations(at place, ref string) (*vnet, []allocation, error) {
+	n, err := w.find(at.vdc, ref)
+	if err != nil {
+		return nil, nil, err
+	}
+	if n == nil || n.Subnet == nil {
+		return nil, nil, errNoVNet
+	}
+	if n.pool == nil {
+		n.pool = &n.Subnet.ID
+	}
+	rows, err := w.DB.Query(w.ctx, `SELECT id, ip, mac, vmid, hostname, created_at, ip_int FROM vdc_ipam_allocations WHERE subnet_id = $1 ORDER BY ip_int`, *n.pool)
+	if err != nil {
+		return nil, nil, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (a allocation, err error) {
+		return a, row.Scan(&a.ID, &a.IP, &a.MAC, &a.VMID, &a.Hostname, &a.CreatedAt, &a.number)
+	})
+	return n, list, err
+}
+
+func addresses(c *api.Call) error {
+	p, err := may(c, "sdn.vnet.view", c.Param("id"), "VNet not found")
+	if err != nil {
+		return err
+	}
+	w := reads(c)
+	n, list, err := w.allocations(p, c.Param("vnet"))
+	if err != nil {
+		return err
+	}
+	guests, err := w.guests(p.connection)
+	if err != nil {
+		c.Log.Warn("cannot read the guests of a cluster", "connection", p.connection, "error", err)
+	}
+	for i, a := range list {
+		if a.VMID != nil {
+			list[i].VM = guests[*a.VMID]
+		}
+	}
+	s := n.Subnet
+	return c.JSON(http.StatusOK, data{struct {
+		Connection  string       `json:"connectionId"`
+		Subnet      string       `json:"subnetId"`
+		CIDR        string       `json:"cidr"`
+		Gateway     string       `json:"gateway"`
+		Usable      int          `json:"usable"`
+		Used        int          `json:"used"`
+		Allocations []allocation `json:"allocations"`
+	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list}})
+}
+
+func (w networks) guests(connection string) (map[int]*guest, error) {
+	pve, err := w.cluster(connection)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := get[[]struct{ VMID, Name, Node, Status, Type any }](pve, "/cluster/resources?type=vm")
+	out := map[int]*guest{}
+	for _, r := range rows {
+		or := func(v any, other string) string {
+			if v == nil {
+				return other
+			}
+			return loose.Text(v)
+		}
+		if id, ok := loose.Whole(r.VMID); ok {
+			out[id] = &guest{or(r.Name, fmt.Sprintf("vm-%d", id)), or(r.Node, ""), or(r.Status, "unknown"), or(r.Type, "qemu")}
+		}
+	}
+	return out, err
+}
+
+// nextFree suggests an address for a new guest. It reserves nothing: that
+// happens when the guest is made.
+func nextFree(c *api.Call) error {
+	p, err := may(c, "sdn.vnet.view", c.Param("id"), "VNet not found")
+	if err != nil {
+		return err
+	}
+	if target := c.R.URL.Query().Get("targetVdcId"); target != "" {
+		if err := vdc.CheckTarget(c, target); err != nil {
+			return err
+		}
+		if target != p.vdc {
+			return errNoVNet
+		}
+	}
+	w := reads(c)
+	n, list, err := w.allocations(p, c.Param("vnet"))
+	if err != nil {
+		return err
+	}
+	s, ok := parseSubnet(n.Subnet.CIDR)
+	if !ok {
+		return api.Refuse(http.StatusInternalServerError, "Invalid CIDR")
+	}
+	taken := map[int]bool{}
+	for _, a := range list {
+		taken[a.number] = true
+	}
+	if err := w.configured(p, n.PVEName, taken); err != nil {
+		c.Log.Warn("cannot read the addresses guests were given in Proxmox", "vdc", p.vdc, "error", err)
+	}
+	if gateway, ok := ipNumber(n.Subnet.Gateway); ok {
+		taken[gateway] = true
+	}
+	for ip := s.first; ip <= s.last; ip++ {
+		if !taken[ip] {
+			return c.JSON(http.StatusOK, data{struct {
+				IP          string   `json:"ip"`
+				CIDR        string   `json:"cidr"`
+				Prefix      int      `json:"prefix"`
+				Gateway     string   `json:"gateway"`
+				NameServers []string `json:"dnsServers"`
+				MAC         string   `json:"suggestedMac"`
+			}{ipText(ip), n.Subnet.CIDR, s.prefix, n.Subnet.Gateway, n.Subnet.NameServers, randomMAC()}})
+		}
+	}
+	return api.Refuse(http.StatusConflict, "Subnet is full")
+}
+
+// randomMAC returns an address in the range of Proxmox.
+func randomMAC() string {
+	b := make([]byte, 3)
+	_, _ = rand.Read(b) // never fails
+	return fmt.Sprintf("BC:24:11:%02X:%02X:%02X", b[0], b[1], b[2])
+}
+
+// configured adds the addresses that the guests of a vDC have on a network
+// according to Proxmox: a guest made there is not in our list.
+func (w networks) configured(at place, name string, taken map[int]bool) error {
+	var pool string
+	if err := w.DB.QueryRow(w.ctx, `SELECT pve_pool_name FROM vdcs WHERE id = $1`, at.vdc).Scan(&pool); err != nil {
+		return err
+	}
+	pve, err := w.cluster(at.connection)
+	if err != nil {
+		return err
+	}
+	found, err := get[*struct {
+		Members []struct{ Type, Node, VMID any }
+	}](pve, "/pools/"+proxmox.Escape(pool))
+	if err != nil || found == nil {
+		return err
+	}
+	var (
+		work   sync.WaitGroup
+		mu     sync.Mutex
+		slots  = make(chan struct{}, 10)
+		failed error
+	)
+	for _, m := range found.Members {
+		vmid, isNumber := loose.Whole(m.VMID)
+		node, isNode := m.Node.(string)
+		if m.Type != "qemu" || !isNumber || !isNode {
+			continue
+		}
+		slots <- struct{}{}
+		work.Go(func() {
+			defer func() { <-slots }()
+			config, err := get[map[string]any](pve, fmt.Sprintf("/nodes/%s/qemu/%d/config", proxmox.Escape(node), vmid))
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				failed = errors.Join(failed, err)
+			}
+			for _, ip := range addressesOn(config, name) {
+				taken[ip] = true
+			}
+		})
+	}
+	work.Wait()
+	return failed
+}
+
+var cardKey = regexp.MustCompile(`^net(\d+)$`)
+
+// addressesOn returns the fixed addresses cloud-init gives a guest on a network.
+func addressesOn(config map[string]any, name string) []int {
+	var out []int
+	for key, v := range config {
+		m := cardKey.FindStringSubmatch(key)
+		if m == nil || option(loose.Text(v), "bridge", true) != name {
+			continue
+		}
+		ip, _, _ := strings.Cut(option(loose.Text(config["ipconfig"+m[1]]), "ip", false), "/")
+		if n, ok := ipNumber(ip); ok {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// option returns a value of a list such as "virtio=...,bridge=vmbr0". When a
+// name comes twice, the last or the first value counts.
+func option(list, name string, last bool) string {
+	found := ""
+	for _, part := range strings.Split(list, ",") {
+		key, value, ok := strings.Cut(part, "=")
+		if !ok || strings.TrimSpace(key) != name {
+			continue
+		}
+		found = strings.TrimSpace(value)
+		if !last {
+			break
+		}
+	}
+	return found
+}

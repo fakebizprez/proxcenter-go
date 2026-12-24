@@ -1,0 +1,4568 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": null,
+    "sshConfigured": false,
+    "sshEnabled": false,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": null,
+      "sshEnabled": false,
+      "sshKeyEnc": null,
+      "sshPassEnc": null,
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "127.0.0.1",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshEnabled": false,
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"nobody gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"nobody signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"nobody signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "nobody"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "nobody@example.test",
+      "enabled": true,
+      "id": "nobody",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "nobody",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "nobody@example.test",
+    "id": "nobody",
+    "name": "nobody",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "nobody reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme@example.test",
+      "enabled": true,
+      "id": "acme",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme@example.test",
+    "id": "acme",
+    "name": "acme",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"acme-else gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme-else gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"acme-else signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme-else@example.test",
+      "user_id": "acme-else"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"acme-else signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "acme-else"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme-else@example.test",
+      "enabled": true,
+      "id": "acme-else",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme-else",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "acme-else@example.test",
+      "enabled": true,
+      "id": "acme-else",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "acme-else",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme-else signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "acme-else@example.test",
+    "id": "acme-else",
+    "name": "acme-else",
+    "role": "viewer",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "acme-else reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"other gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"other signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "other@example.test",
+      "user_id": "other"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"other signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "other"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "other@example.test",
+    "id": "other",
+    "name": "other",
+    "role": "viewer",
+    "tenantId": "globex"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "available": false,
+    "networks": [],
+    "vdcs": []
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no shared zone"
+ },
+ {
+  "body": {
+   "error": "Tenant network: this vDC is not attached to a shared zone."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "wide",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "Tenant network: this vDC is not attached to a shared zone.",
+      "id": "<nanoid 1 of \"add without a shared zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a shared zone"
+ },
+ {
+  "body": {
+   "data": {
+    "available": true,
+    "networks": [
+     {
+      "id": "tn1",
+      "name": "shared",
+      "vdcIds": [
+       "v-acme"
+      ]
+     }
+    ],
+    "vdcs": [
+     {
+      "id": "v-acme",
+      "name": "Acme lab"
+     },
+     {
+      "id": "v-near",
+      "name": "Near"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a shared zone"
+ },
+ {
+  "body": {
+   "data": {
+    "bridge": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": "acme",
+    "description": "All",
+    "displayName": "wide",
+    "firewall": true,
+    "id": "<uuid 1 of \"add a network\">",
+    "pveName": "vbf25cb6",
+    "subnet": null,
+    "tag": 7003,
+    "tenantNetwork": {
+     "id": "<uuid 2 of \"add a network\">",
+     "name": "wide",
+     "shared": true
+    },
+    "type": "vxlan",
+    "vdcId": "v-acme",
+    "zoneName": "evz"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "description": "All",
+        "displayName": "wide",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 3 of \"add a network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 4 of \"add a network\">",
+      "tenant_network_id": "<uuid 2 of \"add a network\">",
+      "vdc_id": "v-acme",
+      "vnet_id": "<uuid 1 of \"add a network\">"
+     },
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 5 of \"add a network\">",
+      "tenant_network_id": "<uuid 2 of \"add a network\">",
+      "vdc_id": "v-near",
+      "vnet_id": "<uuid 6 of \"add a network\">"
+     }
+    ]
+   },
+   "tenant_networks": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "acme",
+      "description": "All",
+      "evpn_zone_id": "ez",
+      "id": "<uuid 2 of \"add a network\">",
+      "mtu": 1400,
+      "name": "wide",
+      "pve_name": "<network name of <uuid 2 of \"add a network\">>",
+      "tenant_id": "acme",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vni": 7003
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "added": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "acme",
+      "description": "All",
+      "display_name": "wide",
+      "firewall": true,
+      "id": "<uuid 1 of \"add a network\">",
+      "pve_name": "<network name of <uuid 2 of \"add a network\">>",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7003,
+      "zone_name": "evz"
+     },
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "acme",
+      "description": "All",
+      "display_name": "wide",
+      "firewall": true,
+      "id": "<uuid 6 of \"add a network\">",
+      "pve_name": "<network name of <uuid 2 of \"add a network\">>",
+      "type": "vxlan",
+      "vdc_id": "v-near",
+      "vxlan_tag": 7003,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "wide"
+     ],
+     "tag": [
+      "7003"
+     ],
+     "type": [
+      "vnet"
+     ],
+     "vnet": [
+      "<network name of <uuid 2 of \"add a network\">>"
+     ],
+     "zone": [
+      "evz"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "wide"
+     ],
+     "tag": [
+      "7003"
+     ],
+     "type": [
+      "vnet"
+     ],
+     "vnet": [
+      "<network name of <uuid 2 of \"add a network\">>"
+     ],
+     "zone": [
+      "evz"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "enable": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/<network name of <uuid 2 of \"add a network\">>/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "enable": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/<network name of <uuid 2 of \"add a network\">>/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a network"
+ },
+ {
+  "body": {
+   "data": {
+    "bridge": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": "acme",
+    "description": null,
+    "displayName": "local",
+    "firewall": true,
+    "id": "<uuid 1 of \"add a network with a subnet\">",
+    "pveName": "vd48e683",
+    "subnet": {
+     "cidr": "10.7.0.0/24",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "dnsServers": [
+      "1.1.1.1"
+     ],
+     "gateway": "10.7.0.1",
+     "id": "<uuid 2 of \"add a network with a subnet\">",
+     "ipamEnabled": true,
+     "vnetId": "<uuid 1 of \"add a network with a subnet\">"
+    },
+    "tag": 7004,
+    "tenantNetwork": {
+     "id": "<uuid 3 of \"add a network with a subnet\">",
+     "name": "local",
+     "shared": true
+    },
+    "type": "vxlan",
+    "vdcId": "v-acme",
+    "zoneName": "evz"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 201,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "local",
+        "subnet": {
+         "cidr": "10.7.0.0/24",
+         "dnsServers": "1.1.1.1",
+         "gateway": "10.7.0.1"
+        },
+        "type": "evpn",
+        "vdcIds": [
+         5
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a network with a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 5 of \"add a network with a subnet\">",
+      "tenant_network_id": "<uuid 3 of \"add a network with a subnet\">",
+      "vdc_id": "v-acme",
+      "vnet_id": "<uuid 1 of \"add a network with a subnet\">"
+     }
+    ]
+   },
+   "tenant_networks": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "acme",
+      "description": null,
+      "evpn_zone_id": "ez",
+      "id": "<uuid 3 of \"add a network with a subnet\">",
+      "mtu": 1400,
+      "name": "local",
+      "pve_name": "<network name of <uuid 3 of \"add a network with a subnet\">>",
+      "tenant_id": "acme",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vni": 7004
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "added": [
+     {
+      "cidr": "10.7.0.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "1.1.1.1",
+      "gateway": "10.7.0.1",
+      "id": "<uuid 2 of \"add a network with a subnet\">",
+      "ipam_enabled": true,
+      "tenant_network_id": "<uuid 3 of \"add a network with a subnet\">",
+      "vnet_id": null
+     },
+     {
+      "cidr": "10.7.0.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "1.1.1.1",
+      "gateway": "10.7.0.1",
+      "id": "<uuid 6 of \"add a network with a subnet\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 1 of \"add a network with a subnet\">"
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "added": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "acme",
+      "description": null,
+      "display_name": "local",
+      "firewall": true,
+      "id": "<uuid 1 of \"add a network with a subnet\">",
+      "pve_name": "<network name of <uuid 3 of \"add a network with a subnet\">>",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7004,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "local"
+     ],
+     "tag": [
+      "7004"
+     ],
+     "type": [
+      "vnet"
+     ],
+     "vnet": [
+      "<network name of <uuid 3 of \"add a network with a subnet\">>"
+     ],
+     "zone": [
+      "evz"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "enable": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/<network name of <uuid 3 of \"add a network with a subnet\">>/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a network with a subnet"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "bridge": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "acme",
+     "description": null,
+     "displayName": "local",
+     "firewall": true,
+     "id": "<uuid 1 of \"add a network with a subnet\">",
+     "ipamUsage": {
+      "usable": 253,
+      "used": 0
+     },
+     "pveName": "<network name of <uuid 3 of \"add a network with a subnet\">>",
+     "subnet": {
+      "cidr": "10.7.0.0/24",
+      "createdAt": "<time, 3 decimals, zone \"Z\">",
+      "dnsServers": [
+       "1.1.1.1"
+      ],
+      "gateway": "10.7.0.1",
+      "id": "<uuid 2 of \"add a network with a subnet\">",
+      "ipamEnabled": true,
+      "vnetId": "<uuid 1 of \"add a network with a subnet\">"
+     },
+     "tag": 7004,
+     "tenantNetwork": {
+      "id": "<uuid 3 of \"add a network with a subnet\">",
+      "name": "local",
+      "shared": true
+     },
+     "type": "vxlan",
+     "vdcId": "v-acme",
+     "zoneName": "evz"
+    },
+    {
+     "bridge": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": null,
+     "description": null,
+     "displayName": "shared",
+     "firewall": true,
+     "id": "n1",
+     "ipamUsage": {
+      "usable": 253,
+      "used": 0
+     },
+     "pveName": "aa000001",
+     "subnet": {
+      "cidr": "10.0.3.0/24",
+      "createdAt": "<time, 3 decimals, zone \"Z\">",
+      "dnsServers": [],
+      "gateway": "10.0.3.1",
+      "id": "sn2",
+      "ipamEnabled": true,
+      "vnetId": "n1"
+     },
+     "tag": 7001,
+     "tenantNetwork": {
+      "id": "tn1",
+      "name": "shared",
+      "shared": true
+     },
+     "type": "vxlan",
+     "vdcId": "v-acme",
+     "zoneName": "evz"
+    },
+    {
+     "bridge": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdBy": "acme",
+     "description": "All",
+     "displayName": "wide",
+     "firewall": true,
+     "id": "<uuid 1 of \"add a network\">",
+     "ipamUsage": {
+      "usable": 0,
+      "used": 0
+     },
+     "pveName": "<network name of <uuid 2 of \"add a network\">>",
+     "subnet": null,
+     "tag": 7003,
+     "tenantNetwork": {
+      "id": "<uuid 2 of \"add a network\">",
+      "name": "wide",
+      "shared": true
+     },
+     "type": "vxlan",
+     "vdcId": "v-acme",
+     "zoneName": "evz"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list"
+ },
+ {
+  "body": {
+   "data": {
+    "available": true,
+    "networks": [
+     {
+      "id": "<uuid 3 of \"add a network with a subnet\">",
+      "name": "local",
+      "vdcIds": [
+       "v-acme"
+      ]
+     },
+     {
+      "id": "tn1",
+      "name": "shared",
+      "vdcIds": [
+       "v-acme"
+      ]
+     },
+     {
+      "id": "<uuid 2 of \"add a network\">",
+      "name": "wide",
+      "vdcIds": [
+       "v-acme",
+       "v-near"
+      ]
+     }
+    ],
+    "vdcs": [
+     {
+      "id": "v-acme",
+      "name": "Acme lab"
+     },
+     {
+      "id": "v-near",
+      "name": "Near"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "shared networks"
+ },
+ {
+  "body": {
+   "data": {
+    "available": false,
+    "networks": [],
+    "vdcs": []
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "shared networks of an unknown vDC"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "shared networks as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: sdn.vnet.view"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "shared networks without the permission"
+ },
+ {
+  "body": {
+   "error": "vDC not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "shared networks as another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "available": true,
+    "networks": [
+     {
+      "id": "<uuid 3 of \"add a network with a subnet\">",
+      "name": "local",
+      "vdcIds": [
+       "v-acme"
+      ]
+     },
+     {
+      "id": "tn1",
+      "name": "shared",
+      "vdcIds": [
+       "v-acme"
+      ]
+     },
+     {
+      "id": "<uuid 2 of \"add a network\">",
+      "name": "wide",
+      "vdcIds": [
+       "v-acme",
+       "v-near"
+      ]
+     }
+    ],
+    "vdcs": [
+     {
+      "id": "v-acme",
+      "name": "Acme lab"
+     },
+     {
+      "id": "v-near",
+      "name": "Near"
+     }
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "shared networks with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "vni applies to VXLAN networks only; the shared zone allocates the VNI."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn",
+        "vni": 7003
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "vni applies to VXLAN networks only; the shared zone allocates the VNI.",
+      "id": "<nanoid 1 of \"add with a VNI\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a VNI"
+ },
+ {
+  "body": {
+   "error": "Tenant network: invalid name \"Not good\" (1-20 chars, lowercase letters / digits / dashes, must start with a letter)."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "Not good",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "Tenant network: invalid name \"Not good\" (1-20 chars, lowercase letters / digits / dashes, must start with a letter).",
+      "id": "<nanoid 1 of \"add with a wrong name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a wrong name"
+ },
+ {
+  "body": {
+   "error": "VNet \"shared\" already exists for this tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "shared",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "VNet \"shared\" already exists for this tenant",
+      "id": "<nanoid 1 of \"add a name in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "add a name in use"
+ },
+ {
+  "body": {
+   "error": "Tenant network: invalid CIDR \"x\", expected IPv4 form like 10.42.0.0/24."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "subnet": {
+         "cidr": "x",
+         "gateway": "y"
+        },
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "Tenant network: invalid CIDR \"x\", expected IPv4 form like 10.42.0.0/24.",
+      "id": "<nanoid 1 of \"add with a wrong subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a wrong subnet"
+ },
+ {
+  "body": {
+   "error": "Tenant network: a selected vDC is not attached to the shared zone."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn",
+        "vdcIds": [
+         "v-alone"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "Tenant network: a selected vDC is not attached to the shared zone.",
+      "id": "<nanoid 1 of \"add to a vDC outside the zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add to a vDC outside the zone"
+ },
+ {
+  "body": {
+   "error": "vDC not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn",
+        "vdcIds": [
+         "v-other"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "vDC not found",
+      "id": "<nanoid 1 of \"add to a vDC of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "add to a vDC of another tenant"
+ },
+ {
+  "body": {
+   "error": "Quota exceeded on vDC \"Near\": max_vnets=1, current=1"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "Quota exceeded on vDC \"Near\": max_vnets=1, current=1",
+      "id": "<nanoid 1 of \"add over the quota\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "add over the quota"
+ },
+ {
+  "body": {
+   "error": "No free VNI left in the shared zone. Ask your provider to extend it."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn",
+        "vdcIds": []
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "No free VNI left in the shared zone. Ask your provider to extend it.",
+      "id": "<nanoid 1 of \"add with no free VNI\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "add with no free VNI"
+ },
+ {
+  "body": {
+   "error": "A selected vDC gets its gateway, DHCP and NAT from the platform: define the subnet (CIDR and gateway) of the network."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "odd",
+        "type": "evpn"
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "A selected vDC gets its gateway, DHCP and NAT from the platform: define the subnet (CIDR and gateway) of the network.",
+      "id": "<nanoid 1 of \"the platform needs a subnet\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "the platform needs a subnet"
+ },
+ {
+  "body": {
+   "data": {
+    "vdcIds": [
+     "v-acme",
+     "v-near"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near",
+         "v-acme",
+         5,
+         "v-near"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"carry on two vDCs\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 2 of \"carry on two vDCs\">",
+      "tenant_network_id": "tn1",
+      "vdc_id": "v-near",
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "added": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": null,
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"carry on two vDCs\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "added": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "display_name": "shared",
+      "firewall": true,
+      "id": "<uuid 3 of \"carry on two vDCs\">",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-near",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "shared"
+     ],
+     "tag": [
+      "7001"
+     ],
+     "type": [
+      "vnet"
+     ],
+     "vnet": [
+      "aa000001"
+     ],
+     "zone": [
+      "evz"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "enable": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "carry on two vDCs"
+ },
+ {
+  "body": {
+   "data": {
+    "bridge": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "createdBy": null,
+    "description": "Here",
+    "displayName": "shared",
+    "firewall": true,
+    "id": "n1",
+    "pveName": "aa000001",
+    "subnet": {
+     "cidr": "10.0.3.0/24",
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "dnsServers": [
+      "9.9.9.9"
+     ],
+     "gateway": "10.0.3.1",
+     "id": "sn2",
+     "ipamEnabled": true,
+     "vnetId": "n1"
+    },
+    "tag": 7001,
+    "tenantNetwork": {
+     "id": "tn1",
+     "name": "shared",
+     "shared": true
+    },
+    "type": "vxlan",
+    "vdcId": "v-acme",
+    "zoneName": "evz"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "vnet": "shared"
+       },
+       "query": {},
+       "request": {
+        "description": "Here",
+        "subnet": {
+         "dnsServers": "9.9.9.9"
+        }
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets/shared"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change the name servers of a shared network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "shared",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "added": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"carry on two vDCs\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     },
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "sn1",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "n1"
+     },
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "sn2",
+      "ipam_enabled": true,
+      "tenant_network_id": "tn1",
+      "vnet_id": null
+     }
+    ],
+    "removed": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": null,
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"carry on two vDCs\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     },
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": null,
+      "gateway": "10.0.3.1",
+      "id": "sn1",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "n1"
+     },
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": null,
+      "gateway": "10.0.3.1",
+      "id": "sn2",
+      "ipam_enabled": true,
+      "tenant_network_id": "tn1",
+      "vnet_id": null
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "added": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": "Here",
+      "display_name": "shared",
+      "firewall": true,
+      "id": "n1",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ],
+    "removed": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": null,
+      "display_name": "shared",
+      "firewall": true,
+      "id": "n1",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change the name servers of a shared network"
+ },
+ {
+  "body": {
+   "data": {
+    "vdcIds": [
+     "v-near"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"carry on one vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "tm1",
+      "tenant_network_id": "tn1",
+      "vdc_id": "v-acme",
+      "vnet_id": "n1"
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "removed": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "sn1",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "n1"
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "removed": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": null,
+      "description": "Here",
+      "display_name": "shared",
+      "firewall": true,
+      "id": "n1",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/10.1.0.0%2F24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/zacme-10.0.0.0-24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/lxc/200/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "carry on one vDC"
+ },
+ {
+  "body": {
+   "error": "Tenant network: a network must stay on at least one vDC. Delete it instead."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": []
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "Tenant network: a network must stay on at least one vDC. Delete it instead.",
+      "id": "<nanoid 1 of \"carry on no vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "carry on no vDC"
+ },
+ {
+  "body": {
+   "error": "Tenant network: a selected vDC is not attached to the shared zone."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near",
+         "v-alone"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "Tenant network: a selected vDC is not attached to the shared zone.",
+      "id": "<nanoid 1 of \"carry on a vDC outside the zone\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "carry on a vDC outside the zone"
+ },
+ {
+  "body": {
+   "error": "vDC not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near",
+         "v-other"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "vDC not found",
+      "id": "<nanoid 1 of \"carry on a vDC of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "carry on a vDC of another tenant"
+ },
+ {
+  "body": {
+   "error": "Network not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "nope"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/nope"
+      },
+      "error_message": "Network not found",
+      "id": "<nanoid 1 of \"carry an unknown network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "carry an unknown network"
+ },
+ {
+  "body": {
+   "error": "vdcIds must be an array"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 400,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": "v-near"
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "vdcIds must be an array",
+      "id": "<nanoid 1 of \"carry without a list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "carry without a list"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "carry as a visitor"
+ },
+ {
+  "body": {
+   "error": "Permission denied: sdn.vnet.edit"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": []
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "Permission denied: sdn.vnet.edit",
+      "id": "<nanoid 1 of \"carry without the permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "nobody@example.test",
+      "user_id": "nobody"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "carry without the permission"
+ },
+ {
+  "body": {
+   "error": "vDC not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 404,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": []
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "vDC not found",
+      "id": "<nanoid 1 of \"carry as another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "globex",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "other@example.test",
+      "user_id": "other"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "carry as another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "vdcIds": [
+     "v-near"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-near"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"carry with a grant on another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme-else@example.test",
+      "user_id": "acme-else"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "carry with a grant on another connection"
+ },
+ {
+  "body": {
+   "error": "Tenant network: 1 guest NIC(s) still use \"shared\" on vDC \"Near\". Detach them first."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 409,
+       "method": "PUT",
+       "params": {
+        "id": "v-acme",
+        "networkId": "tn1"
+       },
+       "query": {},
+       "request": {
+        "vdcIds": [
+         "v-acme"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/evpn-networks/tn1"
+      },
+      "error_message": "Tenant network: 1 guest NIC(s) still use \"shared\" on vDC \"Near\". Detach them first.",
+      "id": "<nanoid 1 of \"the guests of a vDC still use the network\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "tn1",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 2 of \"the guests of a vDC still use the network\">",
+      "tenant_network_id": "tn1",
+      "vdc_id": "v-acme",
+      "vnet_id": "<uuid 3 of \"the guests of a vDC still use the network\">"
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "added": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"the guests of a vDC still use the network\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"the guests of a vDC still use the network\">"
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "added": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "display_name": "shared",
+      "firewall": true,
+      "id": "<uuid 3 of \"the guests of a vDC still use the network\">",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "alias": [
+      "shared"
+     ],
+     "tag": [
+      "7001"
+     ],
+     "type": [
+      "vnet"
+     ],
+     "vnet": [
+      "aa000001"
+     ],
+     "zone": [
+      "evz"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "enable": [
+      "1"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/firewall/options",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/lxc/200/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "the guests of a vDC still use the network"
+ },
+ {
+  "body": {
+   "attachmentCount": 1,
+   "error": "VNet in use by 1 NIC(s)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 409,
+       "method": "DELETE",
+       "params": {
+        "id": "v-near",
+        "vnet": "shared"
+       },
+       "query": {},
+       "route": "/api/v1/vdcs/v-near/vnets/shared"
+      },
+      "error_message": "VNet in use by 1 NIC(s)",
+      "id": "<nanoid 1 of \"delete a shared network in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "shared",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/lxc/200/config",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 409,
+  "step": "delete a shared network in use"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "v-acme",
+        "vnet": "shared"
+       },
+       "query": {},
+       "route": "/api/v1/vdcs/v-acme/vnets/shared"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a shared network from one vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "shared",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 2 of \"the guests of a vDC still use the network\">",
+      "tenant_network_id": "tn1",
+      "vdc_id": "v-acme",
+      "vnet_id": "<uuid 3 of \"the guests of a vDC still use the network\">"
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "removed": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"the guests of a vDC still use the network\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"the guests of a vDC still use the network\">"
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "removed": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "display_name": "shared",
+      "firewall": true,
+      "id": "<uuid 3 of \"the guests of a vDC still use the network\">",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-acme",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/10.1.0.0%2F24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/zacme-10.0.0.0-24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/lxc/200/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a shared network from one vDC"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "v-near",
+        "vnet": "shared"
+       },
+       "query": {},
+       "route": "/api/v1/vdcs/v-near/vnets/shared"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a shared network from its last vDC\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "shared",
+      "resource_name": null,
+      "resource_type": "vnet",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   },
+   "tenant_network_members": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 2 of \"carry on two vDCs\">",
+      "tenant_network_id": "tn1",
+      "vdc_id": "v-near",
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     }
+    ]
+   },
+   "tenant_networks": {
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "evpn_zone_id": "ez",
+      "id": "tn1",
+      "mtu": null,
+      "name": "shared",
+      "pve_name": "aa000001",
+      "tenant_id": "acme",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "vni": 7001
+     }
+    ]
+   },
+   "vdc_subnets": {
+    "removed": [
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "<uuid 4 of \"carry on two vDCs\">",
+      "ipam_enabled": true,
+      "tenant_network_id": null,
+      "vnet_id": "<uuid 3 of \"carry on two vDCs\">"
+     },
+     {
+      "cidr": "10.0.3.0/24",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "dns_servers": "9.9.9.9",
+      "gateway": "10.0.3.1",
+      "id": "sn2",
+      "ipam_enabled": true,
+      "tenant_network_id": "tn1",
+      "vnet_id": null
+     }
+    ]
+   },
+   "vdc_vnets": {
+    "removed": [
+     {
+      "bridge": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by": "someone",
+      "description": null,
+      "display_name": "shared",
+      "firewall": true,
+      "id": "<uuid 3 of \"carry on two vDCs\">",
+      "pve_name": "aa000001",
+      "type": "vxlan",
+      "vdc_id": "v-near",
+      "vxlan_tag": 7001,
+      "zone_name": "evz"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/10.1.0.0%2F24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets/zacme-10.0.0.0-24",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/resources",
+    "query": {
+     "type": [
+      "vm"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets/aa000001/subnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/qemu/100/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/tasks/UPID%3Apve1%3A00001234%3A00ABCDEF%3A65000000%3Areloadnetworkall%3A%3Aroot%40pam!proxcenter%3A/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/lxc/200/config",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/cluster/sdn",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a shared network from its last vDC"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "sdn",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "v-acme"
+       },
+       "query": {},
+       "request": {
+        "displayName": "late",
+        "subnet": {
+         "cidr": "10.7.0.0/24",
+         "dnsServers": "1.1.1.1",
+         "gateway": "10.7.0.1"
+        },
+        "type": "evpn",
+        "vdcIds": [
+         "v-near"
+        ]
+       },
+       "route": "/api/v1/vdcs/v-acme/vnets"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "v-acme",
+      "resource_name": null,
+      "resource_type": "vdc",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "acme@example.test",
+      "user_id": "acme"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/vnets",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/sdn/zones",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "shared networks without a database"
+ }
+]

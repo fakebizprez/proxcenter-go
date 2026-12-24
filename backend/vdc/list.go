@@ -104,7 +104,7 @@ var theVNet = `json_build_object('id', n.id, 'vdcId', n.vdc_id, 'pveName', n.pve
 	'createdBy', n.created_by, 'createdAt', ` + isoTime("n.created_at") + `)`
 
 var detailsSQL = `SELECT v.id, v.tenant_id, t.name, v.connection_id, v.name, v.slug, v.description, v.pve_pool_name, v.sdn_zone_name, v.evpn_zone_id, v.primary_storage,
-	v.cpu_model_mode, v.cpu_allowed_models, v.cpu_default_model, v.cpu_advanced_settings, v.allow_blank_vms, ` + transportColumns + `, v.edge_model, v.enabled IS NOT FALSE,
+	v.cpu_model_mode, v.cpu_allowed_models, v.cpu_default_model, v.cpu_advanced_settings, v.allow_blank_vms, ` + TransportColumns + `, v.edge_model, v.enabled IS NOT FALSE,
 	v.created_by, v.created_at, v.updated_at,
 	ARRAY(SELECT node_name FROM vdc_nodes WHERE vdc_id = v.id), ARRAY(SELECT storage_id FROM vdc_storages WHERE vdc_id = v.id),
 	(SELECT json_build_object('maxVcpus', max_vcpus, 'maxRamMb', max_ram_mb, 'maxStorageMb', max_storage_mb, 'maxVms', max_vms, 'maxSnapshots', max_snapshots, 'maxBackups', max_backups, 'maxVnets', max_vnets) FROM vdc_quotas WHERE vdc_id = v.id),
@@ -137,12 +137,12 @@ func List(ctx context.Context, db authz.Querier, where string, args ...any) ([]D
 		)
 		p := &d.ComputePolicy
 		err := row.Scan(append(append([]any{&d.ID, &d.TenantID, &d.TenantName, &d.Connection, &d.Name, &d.Slug, &d.Description, &d.Pool, &d.Zone, &d.EVPNZone, &d.PrimaryStorage,
-			&p.Mode, &p.Allowed, &p.Default, &p.Advanced, &d.BlankVMs}, t.fields()...), &d.EdgeModel, &d.Enabled, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &d.Nodes, &d.Storages,
+			&p.Mode, &p.Allowed, &p.Default, &p.Advanced, &d.BlankVMs}, t.Fields()...), &d.EdgeModel, &d.Enabled, &d.CreatedBy, &d.CreatedAt, &d.UpdatedAt, &d.Nodes, &d.Storages,
 			&d.Quota, &d.Usage, &d.SharedBridges, &d.VNets, &d.VLANPools, &d.StoragePolicies, &d.PBSBindings, &d.ISOLibraries, &d.CatalogGrants, &d.counted)...)
 		if err != nil {
 			return d, err
 		}
-		d.ComputePolicy, d.Transport = p.clean(), t.clean()
+		d.ComputePolicy, d.Transport = p.clean(), t.Clean()
 		if first := d.PrimaryStorage; first != nil && *first != "" {
 			d.Storages = append([]string{*first}, slices.DeleteFunc(d.Storages, func(s string) bool { return s == *first })...)
 		}
@@ -191,7 +191,7 @@ func list(c *api.Call) error {
 
 func reader(c *api.Call) (func() ([]Details, error), error) {
 	if id := c.R.URL.Query().Get("targetVdcId"); id != "" {
-		if err := checkTarget(c, id); err != nil {
+		if err := CheckTarget(c, id); err != nil {
 			return nil, err
 		}
 		return func() ([]Details, error) { return List(c.Context(), c.DB, `v.id = $1`, id) }, nil
@@ -218,9 +218,9 @@ func reader(c *api.Call) (func() ([]Details, error), error) {
 	}, nil
 }
 
-// checkTarget lets a provider administrator look at the vDC of a tenant as that
+// CheckTarget lets a provider administrator look at the vDC of a tenant as that
 // tenant does, to deploy into it.
-func checkTarget(c *api.Call, id string) error {
+func CheckTarget(c *api.Call, id string) error {
 	if c.Caller.Kind != principal.Session || c.Caller.Tenant != authz.DefaultTenant {
 		return api.Refuse(http.StatusForbidden, "Only a provider administrator can target a tenant vDC.")
 	}

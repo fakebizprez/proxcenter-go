@@ -22,20 +22,22 @@ type Transport struct {
 	NodeAddresses map[string]string `json:"nodeAddresses"`
 }
 
-const transportColumns = `v.vxlan_transport_mode, v.transport_sharing, v.vni_range_start, v.vni_range_end, v.vxlan_peers, v.vxlan_mtu, v.transport_vlan_id, v.transport_device, v.transport_cidr,
+// TransportColumns are the columns of a transport in vdcs v.
+const TransportColumns = `v.vxlan_transport_mode, v.transport_sharing, v.vni_range_start, v.vni_range_end, v.vxlan_peers, v.vxlan_mtu, v.transport_vlan_id, v.transport_device, v.transport_cidr,
 	CASE WHEN jsonb_typeof(v.transport_node_addresses) = 'object' THEN (SELECT jsonb_object_agg(key, coalesce(value, '')) FROM jsonb_each_text(v.transport_node_addresses)) END`
 
-// fields is where the values of transportColumns go.
-func (t *Transport) fields() []any {
+// Fields is where the values of TransportColumns go.
+func (t *Transport) Fields() []any {
 	return []any{&t.Mode, &t.Sharing, &t.VNIStart, &t.VNIEnd, &t.Peers, &t.MTU, &t.VLAN, &t.Device, &t.CIDR, &t.NodeAddresses}
 }
 
-const maxVNI = 1<<24 - 1
+// MaxVNI is the highest number a VXLAN network can have.
+const MaxVNI = 1<<24 - 1
 
-// clean returns a transport that Node would accept. Rows are checked when they
+// Clean returns a transport that Node would accept. Rows are checked when they
 // are written, so one that fails here was edited by hand. It counts as the
 // plain cluster transport, and its vDC still shows up.
-func (t Transport) clean() Transport {
+func (t Transport) Clean() Transport {
 	if !slices.Contains([]string{"cluster", "peers", "transport"}, t.Mode) {
 		t.Mode = "cluster"
 	}
@@ -57,7 +59,7 @@ func within(n *int, low, high int) bool { return n == nil || *n >= low && *n <= 
 
 func (t Transport) normal() (Transport, bool) {
 	out := Transport{Mode: t.Mode, Sharing: t.Sharing, MTU: t.MTU, Peers: []string{}, NodeAddresses: map[string]string{}}
-	if !within(t.VNIStart, 1, maxVNI) || !within(t.VNIEnd, 1, maxVNI) || (t.VNIStart == nil) != (t.VNIEnd == nil) || t.VNIStart != nil && *t.VNIStart > *t.VNIEnd {
+	if !within(t.VNIStart, 1, MaxVNI) || !within(t.VNIEnd, 1, MaxVNI) || (t.VNIStart == nil) != (t.VNIEnd == nil) || t.VNIStart != nil && *t.VNIStart > *t.VNIEnd {
 		return out, false
 	}
 	if t.Sharing == "shared" {

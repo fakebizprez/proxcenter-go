@@ -56,7 +56,7 @@ func TestCleanTransport(t *testing.T) {
 		if err := json.Unmarshal([]byte(tc.in), &in); err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := json.Marshal(in.clean()); string(got) != tc.want {
+		if got, _ := json.Marshal(in.Clean()); string(got) != tc.want {
 			t.Errorf("%s:\ngot  %s\nwant %s", name, got, tc.want)
 		}
 	}
