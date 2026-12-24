@@ -24,6 +24,7 @@ func init() {
 		"/apis/cilium.io/v2":                 {{"ciliumloadbalancerippools", "CiliumLoadBalancerIPPool", false}, {"ciliumnetworkpolicies", "CiliumNetworkPolicy", true}, {"ciliumclusterwidenetworkpolicies", "CiliumClusterwideNetworkPolicy", false}, {"ciliumidentities", "CiliumIdentity", false}, {"ciliumendpoints", "CiliumEndpoint", true}},
 		"/apis/metallb.io/v1beta1":           {{"ipaddresspools", "IPAddressPool", true}, {"l2advertisements", "L2Advertisement", true}},
 		"/apis/helm.cattle.io/v1":            {{"helmcharts", "HelmChart", true}},
+		"/apis/k3s.cattle.io/v1":             {{"etcdsnapshotfiles", "ETCDSnapshotFile", false}},
 		"/apis/templates.gatekeeper.sh/v1":   {{"constrainttemplates", "ConstraintTemplate", false}},
 	} {
 		kubeKinds[group], kubeLate[group] = kinds, true

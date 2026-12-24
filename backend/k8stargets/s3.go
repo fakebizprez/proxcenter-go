@@ -6,15 +6,18 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 )
 
@@ -41,11 +44,54 @@ func isService(endpoint string) bool {
 }
 
 // Check reads one key of the bucket and returns "" when that works, or else why
-// not. It follows no redirect.
+// not.
 func (t *Target) Check(ctx context.Context, guard k8s.Guard) string {
-	query := "list-type=2&max-keys=1"
-	if t.Folder != "" {
-		query += "&prefix=" + escape(t.Folder+"/")
+	prefix := t.Folder
+	if prefix != "" {
+		prefix += "/"
+	}
+	_, code := t.list(ctx, guard, prefix, 1)
+	return code
+}
+
+// Object is a file in a bucket.
+type Object struct {
+	Key      string `xml:"Key"`
+	Size     int64  `xml:"Size"`
+	Modified string `xml:"LastModified"`
+}
+
+// Objects lists the first 1000 files whose key starts with a prefix, or says why
+// it cannot, with a code of Check. A tenant may not name a service beside
+// ProxCenter.
+func (t *Target) Objects(c *api.Call, prefix string) ([]Object, string, error) {
+	guard, err := k8s.TenantGuard(c)
+	if err != nil {
+		return nil, "", err
+	}
+	if c.Caller.Tenant != "default" && isService(t.Endpoint) {
+		return nil, blocked, nil
+	}
+	body, code := t.list(c.Context(), guard, prefix, 1000)
+	if code != "" {
+		return nil, code, context.Cause(c.Context())
+	}
+	var answer struct {
+		Contents []Object `xml:"Contents"`
+	}
+	if xml.Unmarshal(body, &answer) != nil {
+		return nil, badAnswer, nil
+	}
+	return answer.Contents, "", nil
+}
+
+const largest = 2 << 20 // bytes of an answer; 1000 keys are about 300 KiB
+
+// list asks for files of the bucket. It follows no redirect.
+func (t *Target) list(ctx context.Context, guard k8s.Guard, prefix string, most int) ([]byte, string) {
+	query := "list-type=2&max-keys=" + strconv.Itoa(most)
+	if prefix != "" {
+		query += "&prefix=" + escape(prefix)
 	}
 	scheme := "https://"
 	if t.Insecure {
@@ -53,7 +99,7 @@ func (t *Target) Check(ctx context.Context, guard k8s.Guard) string {
 	}
 	q, err := http.NewRequestWithContext(ctx, http.MethodGet, scheme+t.Endpoint+"/"+t.Bucket+"?"+query, nil)
 	if err != nil {
-		return unreachable
+		return nil, unreachable
 	}
 	q.Header.Set("User-Agent", "ProxCenter")
 	t.sign(q, time.Now())
@@ -63,6 +109,28 @@ func (t *Target) Check(ctx context.Context, guard k8s.Guard) string {
 	defer transport.CloseIdleConnections()
 	client := http.Client{Transport: transport, Timeout: patience, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	res, err := client.Do(q)
+	if err != nil {
+		return nil, reason(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, largest+1))
+	switch s := res.StatusCode; {
+	case s == http.StatusUnauthorized, s == http.StatusForbidden:
+		return nil, noAccess
+	case s == http.StatusNotFound:
+		return nil, noBucket
+	case s == http.StatusMovedPermanently, s == http.StatusBadRequest:
+		return nil, wrongRegion
+	case s < 200 || s > 299 || len(body) > largest:
+		return nil, badAnswer
+	case err != nil:
+		return nil, reason(err)
+	}
+	return body, ""
+}
+
+// reason says why a call failed.
+func reason(err error) string {
 	var slow net.Error
 	var untrusted *tls.CertificateVerificationError
 	switch {
@@ -72,22 +140,8 @@ func (t *Target) Check(ctx context.Context, guard k8s.Guard) string {
 		return badTLS
 	case errors.As(err, &slow) && slow.Timeout():
 		return late
-	case err != nil:
-		return unreachable
 	}
-	_, _ = io.CopyN(io.Discard, res.Body, 64<<10)
-	_ = res.Body.Close()
-	switch s := res.StatusCode; {
-	case s >= 200 && s < 300:
-		return ""
-	case s == http.StatusUnauthorized, s == http.StatusForbidden:
-		return noAccess
-	case s == http.StatusNotFound:
-		return noBucket
-	case s == http.StatusMovedPermanently, s == http.StatusBadRequest:
-		return wrongRegion
-	}
-	return badAnswer
+	return unreachable
 }
 
 // escape encodes a text the way a signature needs it: everything but letters,
