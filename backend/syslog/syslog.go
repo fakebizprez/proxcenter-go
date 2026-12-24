@@ -270,12 +270,20 @@ func (f *forwarder) get(c *api.Call) error {
 	if err := settings.ProviderSuperAdmin(c); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if err := f.load(c.Context(), c.DB); err != nil {
+	out, err := f.reload(c.Context())
+	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, f.answer())
+	return c.JSON(http.StatusOK, out)
+}
+
+func (f *forwarder) reload(ctx context.Context) (answer, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.load(ctx, f.db); err != nil {
+		return answer{}, err
+	}
+	return f.answer(), nil
 }
 
 // read reads a body of a form into v.
@@ -308,11 +316,24 @@ func (f *forwarder) put(c *api.Call) error {
 		}
 		seen[d.ID] = true
 	}
+	out, err := f.save(c, after)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, out)
+}
+
+// save stores the destinations. The lock ends before the answer is sent, so
+// that a slow reader does not hold up the rows.
+func (f *forwarder) save(c *api.Call, after config) (answer, error) {
 	// The row about the change goes to the new destinations: it waits for this
 	// lock.
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	err := c.Tx(func(tx pgx.Tx) error {
+		if err := settings.Lock(c.Context(), tx, settingKey, "default"); err != nil {
+			return err
+		}
 		saved, _, err := settings.Get(c.Context(), tx, settingKey, "default")
 		if err != nil {
 			return err
@@ -325,7 +346,7 @@ func (f *forwarder) put(c *api.Call) error {
 		return err
 	})
 	if err != nil {
-		return err
+		return answer{}, err
 	}
 	f.config, f.loaded = after, time.Now()
 	for id, s := range f.senders {
@@ -334,7 +355,7 @@ func (f *forwarder) put(c *api.Call) error {
 			delete(f.senders, id)
 		}
 	}
-	return c.JSON(http.StatusOK, f.answer())
+	return f.answer(), nil
 }
 
 // summarize is what the audit log keeps: everything but the certificates.

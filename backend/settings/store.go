@@ -46,6 +46,16 @@ func Get(ctx context.Context, db Querier, key, tenant string) (value any, owner 
 	return value, owner, nil
 }
 
+// Lock makes other changes of a setting wait until the transaction ends. A
+// change that builds on the stored value needs it: a row lock is not enough
+// while there is no row.
+func Lock(ctx context.Context, tx pgx.Tx, key, tenant string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "setting:"+tenant+":"+key); err != nil {
+		return fmt.Errorf("lock the setting %s: %w", key, err)
+	}
+	return nil
+}
+
 // Set stores a setting of a tenant.
 func Set(ctx context.Context, db Querier, key, tenant string, value any) error {
 	raw, err := json.Marshal(value)

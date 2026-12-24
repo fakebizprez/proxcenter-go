@@ -149,6 +149,9 @@ func (p page) put(c *api.Call) error {
 		return Invalid("Invalid settings", issues)
 	}
 	err = c.Tx(func(tx pgx.Tx) error {
+		if err := Lock(c.Context(), tx, p.key, authz.DefaultTenant); err != nil {
+			return err
+		}
 		before, err := p.load(c, tx)
 		if err != nil {
 			return err

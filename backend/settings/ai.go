@@ -105,7 +105,19 @@ func putAssistant(c *api.Call) error {
 	if !ok {
 		return api.Refuse(http.StatusBadRequest, "Invalid settings payload")
 	}
-	err = c.Tx(func(tx pgx.Tx) error {
+	if err := saveAssistant(c, fields); err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, success{true})
+}
+
+func saveAssistant(c *api.Call, fields map[string]any) error {
+	return c.Tx(func(tx pgx.Tx) error {
+		// Without the lock, a save that keeps the key could bring back one that
+		// was replaced a moment ago.
+		if err := Lock(c.Context(), tx, "ai", c.Caller.Tenant); err != nil {
+			return err
+		}
 		_, own, err := assistant(c.Context(), tx, c.Caller.Tenant)
 		if err != nil {
 			return err
@@ -115,10 +127,6 @@ func putAssistant(c *api.Call) error {
 		}
 		return Set(c.Context(), tx, "ai", c.Caller.Tenant, fields)
 	})
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, success{true})
 }
 
 // mergeKeys seals the keys that were sent. One that was left out or sent as
