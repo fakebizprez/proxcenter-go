@@ -124,6 +124,9 @@ func deleteSnapshot(c *api.Call) error {
 	if name == "" {
 		return api.Refuse(http.StatusBadRequest, "Snapshot name is required")
 	}
+	if name == "." || name == ".." { // in a path, ".." is the guest itself
+		return api.Refuse(http.StatusBadRequest, "Invalid snapshot name")
+	}
 	conn, err := g.openKeyed(c)
 	if err != nil {
 		return err
