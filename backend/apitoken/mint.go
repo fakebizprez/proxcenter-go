@@ -371,6 +371,11 @@ func (t *Tokens) List(ctx context.Context, tenant string) ([]Token, error) {
 	return t.list(ctx, ` WHERE $1 = '' OR t.tenant_id = $1 ORDER BY t.created_at DESC`, tenant)
 }
 
+// ListOf returns the tokens of a service account, newest first.
+func (t *Tokens) ListOf(ctx context.Context, serviceAccount string) ([]Token, error) {
+	return t.list(ctx, ` WHERE t.service_account_id = $1 ORDER BY t.created_at DESC`, serviceAccount)
+}
+
 // The tokens a user made that still work. Those of a service account act for
 // the account and stay when the person goes.
 const madeBySQL = ` t.created_by_user_id = $1 AND t.service_account_id IS NULL AND t.revoked_at IS NULL
