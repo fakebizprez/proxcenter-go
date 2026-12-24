@@ -113,8 +113,18 @@ func superAdminOnly(c *api.Call, message string) error {
 	return nil
 }
 
-func saveSSO(c *api.Call) error {
+// mayChooseProvider refuses who may not say where the provider's own users sign
+// in. Whoever controls that place can sign in as any of them, so it takes a
+// super admin. Node lets everyone with admin.settings do it.
+func mayChooseProvider(c *api.Call) error {
 	if err := c.ProviderAdmin(manageSettings); err != nil {
+		return err
+	}
+	return superAdminOnly(c, "Only a super admin can change how users of the provider sign in")
+}
+
+func saveSSO(c *api.Call) error {
+	if err := mayChooseProvider(c); err != nil {
 		return err
 	}
 	ctx := c.Context()
@@ -135,11 +145,6 @@ func saveSSO(c *api.Call) error {
 		return api.Refuse(http.StatusBadRequest, needsMapping)
 	}
 	start := f.text("default_role", "viewer")
-	if p := protectedIn(append([]string{start}, rolesOf(mapping)...)...); p != nil {
-		if err := superAdminOnly(c, "Only a super admin can set "+strings.Join(p, ", ")+" as the SSO default role or a group mapping target"); err != nil {
-			return err
-		}
-	}
 	if err := checkMapping(ctx, c, append([]grant{{Tenant: home, Role: start}}, mapping...)); err != nil {
 		return err
 	}

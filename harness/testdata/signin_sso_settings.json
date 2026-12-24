@@ -375,8 +375,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -424,8 +424,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -475,8 +475,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -527,8 +527,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -578,8 +578,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -629,8 +629,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -680,8 +680,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -728,8 +728,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -888,8 +888,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1096,8 +1096,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1232,8 +1232,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1368,8 +1368,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1566,6 +1566,142 @@
   "ssh": [],
   "status": 405,
   "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": true,
+       "client_id": "cid",
+       "enabled": true,
+       "issuer_url": "<idp>/",
+       "proxyPasswordChanged": true,
+       "proxy_url": "http://proxy.example:3128",
+       "require_group": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save as an administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": true,
+      "force_sso_redirect": true,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": "<sealed v2: p%w>",
+      "proxy_url": "http://proxy.example:3128",
+      "proxy_username": "u",
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": false,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": "https://idp.example/a",
+      "auto_provision": true,
+      "claim_email": "mail",
+      "claim_groups": "teams",
+      "claim_name": "cn",
+      "client_id": "cid",
+      "client_secret_enc": "<sealed v2: s3cret>",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "cumulative",
+      "group_role_mapping": [
+       {
+        "group": "ops",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": true,
+      "issuer_url": "<idp>/",
+      "provider_name": "Corp",
+      "proxy_bypass": ".corp",
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": false,
+      "scopes": "openid email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": "https://idp.example/t",
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": "https://idp.example/u"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save as an administrator"
  },
  {
   "body": {
@@ -1969,7 +2105,7 @@
   "body": {
    "error": "invalid onRequestStart method",
    "error_code": "other",
-   "error_host": "127.0.0.1:64777",
+   "error_host": "127.0.0.1:61095",
    "error_status": null,
    "proxy": "http://127.0.0.1:4",
    "proxy_source": "settings",

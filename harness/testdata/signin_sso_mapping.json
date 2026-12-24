@@ -30,8 +30,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -383,8 +383,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -443,8 +443,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -503,8 +503,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -563,8 +563,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -612,8 +612,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -758,8 +758,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -807,8 +807,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -953,8 +953,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1013,8 +1013,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1062,8 +1062,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1208,8 +1208,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1268,8 +1268,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1328,8 +1328,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1377,8 +1377,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1523,8 +1523,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    }
@@ -1572,8 +1572,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -1902,8 +1902,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -2037,8 +2037,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -2172,8 +2172,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -2423,8 +2423,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },
@@ -2569,8 +2569,8 @@
       "tenant_id": "default",
       "timestamp": "<time, 0 decimals, zone \"\">",
       "user_agent": "Go-http-client/1.1",
-      "user_email": "admin@example.test",
-      "user_id": "admin"
+      "user_email": "root@example.test",
+      "user_id": "root"
      }
     ]
    },

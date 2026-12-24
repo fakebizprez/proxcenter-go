@@ -71,7 +71,7 @@ func readLDAP(c *api.Call) error {
 }
 
 func saveLDAP(c *api.Call) error {
-	if err := c.ProviderAdmin(manageSettings); err != nil {
+	if err := mayChooseProvider(c); err != nil {
 		return err
 	}
 	f, err := readForm(c)
@@ -93,11 +93,6 @@ func saveLDAP(c *api.Call) error {
 	mapping := []grant{{Tenant: home, Role: start}}
 	for _, r := range rows {
 		mapping = append(mapping, grant{Tenant: home, Role: r.Role})
-	}
-	if p := protectedIn(rolesOf(mapping)...); p != nil {
-		if err := superAdminOnly(c, "Only a super admin can set "+strings.Join(p, ", ")+" as the LDAP default role or a group mapping target"); err != nil {
-			return err
-		}
 	}
 	if err := checkMapping(c.Context(), c, mapping); err != nil {
 		return err

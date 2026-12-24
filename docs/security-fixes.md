@@ -95,7 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A free address is suggested although the configuration of a guest cannot be read, so it may be in use. | Closed in `backend/vdcnet`. |
 | An SSH command that a signal ended counts as a success. | Closed in `backend/nodessh`: it has failed. |
 | The output of an SSH command is kept in memory without a limit. | Closed in `backend/nodessh`: above 64 MiB the command is stopped and fails, unless the caller reads the output as it arrives. |
-| Someone with `admin.settings` in the provider tenant can point single sign-on at an identity provider of their own, and sign in there as any existing user, a super admin too. | Open. |
+| Someone with `admin.settings` in the provider tenant can point single sign-on at an identity provider of their own, and sign in there as any existing user, a super admin too. | Closed in `backend/signin`: single sign-on and LDAP of the provider are changed by a super admin only. |
 | A name such as `..` in a request could reach another Proxmox address. Deleting a snapshot with that name deleted the guest, with only `vm.snapshot`. | Closed for every route in `backend/gateway` and `backend/proxmox`: such a path is refused. |
 | A virtual datacenter tenant could write backups to a foreign storage by sending the storage or node as something other than text. | Closed in `backend/backupjobs`. |
 | The headers of metric servers and webhooks, which can hold tokens, were written to the audit log, and reading them left no audit row. | Closed in `backend/cluster`. |
