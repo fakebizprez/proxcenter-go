@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -92,5 +93,35 @@ func TestSnapshotQuotaHoldsForRequestsThatArriveTogether(t *testing.T) {
 	cl.broken.Store(true)
 	if got := ask("unread"); got != http.StatusServiceUnavailable {
 		t.Errorf("status %d while the snapshots cannot be read, want 503", got)
+	}
+}
+
+// A task may end between the reads of the count. Its snapshot must be found in
+// one of them.
+func TestASnapshotThatComesDuringTheCountCounts(t *testing.T) {
+	k := apitest.New(t)
+	var taken atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		answer := func(v any) { _ = json.NewEncoder(w).Encode(map[string]any{"data": v}) }
+		switch path := r.URL.Path; {
+		case strings.Contains(path, "/pools/"):
+			answer(map[string]any{"members": []map[string]any{{"type": "qemu", "vmid": 100, "node": "pve1"}}})
+		case strings.HasSuffix(path, "/snapshot"):
+			list := []map[string]any{{"name": "current"}}
+			if taken.Swap(true) { // it is taken right after the first read
+				list = append(list, map[string]any{"name": "new"})
+			}
+			answer(list)
+		default:
+			answer(map[string]any{"status": map[bool]string{true: "stopped", false: "running"}[taken.Load()]})
+		}
+	}))
+	defer server.Close()
+	conn := proxmox.Connection{ID: "c1", BaseURL: server.URL, Token: "root@pam!t=s"}
+	p := &pool{asked: []asked{{guest{"c1", "qemu", "pve1", "100"}, "new", "UPID:x", time.Now()}}}
+	for range 2 {
+		if used, err := p.count(t.Context(), k.Proxmox, conn, "c1", "apps"); used != 1 || err != nil {
+			t.Errorf("%d snapshots, %v, want 1", used, err)
+		}
 	}
 }

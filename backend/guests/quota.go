@@ -160,6 +160,12 @@ func (p *pool) count(ctx context.Context, client *proxmox.Client, conn proxmox.C
 			guests = append(guests, guest{connection, kind, loose.Text(m["node"]), loose.Text(m["vmid"])})
 		}
 	}
+	// This comes before the lists: a task that ends later still counts, and the
+	// lists show what the others left.
+	over := map[asked]bool{}
+	for _, a := range p.asked {
+		over[a] = ended(ctx, client, conn, a)
+	}
 	lists, err := all(guests, func(g guest) ([]object, error) {
 		return proxmox.Get[[]object](ctx, client, conn, g.path("/snapshot"))
 	})
@@ -176,7 +182,7 @@ func (p *pool) count(ctx context.Context, client *proxmox.Client, conn proxmox.C
 		}
 	}
 	p.asked = slices.DeleteFunc(p.asked, func(a asked) bool {
-		return listed[a.guest.kind+a.guest.vmid+":"+a.name] || ended(ctx, client, conn, a)
+		return listed[a.guest.kind+a.guest.vmid+":"+a.name] || over[a]
 	})
 	return used + len(p.asked), nil
 }
