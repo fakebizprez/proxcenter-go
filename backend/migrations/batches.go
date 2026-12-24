@@ -217,6 +217,21 @@ func pause(c *api.Call) error {
 	return ok(c, object{"status": "paused"})
 }
 
+// resume lets a paused batch go on. The batch pump of Node starts the next jobs,
+// within half a minute.
+func resume(c *api.Call) error {
+	err := changeBatch(c, func(tx pgx.Tx, b Batch) error {
+		if b.Status != "paused" {
+			return api.Refuse(http.StatusConflict, "Cannot resume a "+b.Status+" batch")
+		}
+		return setStatus(c, tx, b, "running")
+	})
+	if err != nil {
+		return err
+	}
+	return ok(c, object{"status": "running"})
+}
+
 // cancelQueued ends a batch: the jobs that wait are cancelled, and those that run
 // go on.
 func cancelQueued(c *api.Call) error {

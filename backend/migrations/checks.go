@@ -532,7 +532,7 @@ type copyPlan struct {
 }
 
 // placement is what planCopies decides on. With auto, a machine goes to the
-// node with the fewest of those that reach it, and otherwise to the first node.
+// node with the fewest of those that reach it, and otherwise to its own node.
 type placement struct {
 	VMs     []batchVM
 	Sources []*copySource
@@ -558,7 +558,7 @@ func planCopies(p placement) copyPlan {
 	for i, vm := range p.VMs {
 		from := p.Sources[i]
 		if from == nil {
-			node := p.Nodes[0]
+			node := vm.Node
 			if p.Auto {
 				node = least(p.Nodes)
 			}
@@ -568,7 +568,7 @@ func planCopies(p placement) copyPlan {
 			continue
 		}
 		if !p.Auto {
-			key := probePair{p.Nodes[0], from.copyPath}
+			key := probePair{vm.Node, from.copyPath}
 			plan.Assignment[vm.ID] = &key.node
 			r := p.Reach[key]
 			if r.OK {
@@ -648,19 +648,31 @@ func checkCopy(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	sources, err := copySources(c, source, device, vms)
+	for i := range vms {
+		vms[i].Node = nodes[0]
+	}
+	plan, err := placeCopies(c, conn, source, device, vms, nodes, o["auto"] == true)
 	if err != nil {
 		return err
 	}
-	auto := o["auto"] == true
-	candidates := nodes
-	if !auto {
-		candidates = nodes[:1]
+	return ok(c, plan)
+}
+
+// placeCopies tries which nodes reach the adapters that machines are copied
+// through.
+func placeCopies(c *api.Call, conn proxmox.Connection, source, device string, vms []batchVM, nodes []string, auto bool) (copyPlan, error) {
+	sources, err := copySources(c, source, device, vms)
+	if err != nil {
+		return copyPlan{}, err
 	}
 	var pairs []probePair
-	for _, s := range sources {
+	for i, s := range sources {
 		if s == nil {
 			continue
+		}
+		candidates := nodes
+		if !auto {
+			candidates = []string{vms[i].Node}
 		}
 		for _, node := range candidates {
 			if p := (probePair{node, s.copyPath}); !slices.Contains(pairs, p) {
@@ -670,9 +682,9 @@ func checkCopy(c *api.Call) error {
 	}
 	found, err := probePairs(c, conn, pairs)
 	if err != nil {
-		return err
+		return copyPlan{}, err
 	}
-	return ok(c, planCopies(placement{vms, sources, nodes, auto, found}))
+	return planCopies(placement{vms, sources, nodes, auto, found}), nil
 }
 
 // endpointReach is an address that disks are downloaded from, seen from a node.

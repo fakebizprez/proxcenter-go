@@ -32,6 +32,9 @@ func TestPlanCopies(t *testing.T) {
 		{"a named node is told once for all machines", placement{[]batchVM{name("1"), name("2")}, []*copySource{from(a), from(a)}, []string{"x", "y"}, false, map[probePair]reach{{"x", a}: {Ports: map[string]bool{"902": false, "443": false}}}}, "1=x 2=x", []string{"x cannot reach vmk0 10.0.0.1 (host esx) on port 443 and 902"}, 0},
 		{"a node that was not asked does not count as reaching it", placement{[]batchVM{name("1")}, []*copySource{from(a)}, []string{"x"}, true, nil}, "1=-", []string{"No target node can reach the copy network of 1: vmk0 10.0.0.1 (host esx)"}, 0},
 	} {
+		for i := range test.p.VMs {
+			test.p.VMs[i].Node = test.p.Nodes[0]
+		}
 		plan := planCopies(test.p)
 		var assigned, problems []string
 		for _, vm := range test.p.VMs {

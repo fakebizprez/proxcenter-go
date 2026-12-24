@@ -31,6 +31,11 @@
 //     of the drivers take node.manage, because it removes a file.
 //   - The password of a proxy goes to a node as input, not in the command.
 //   - A check that names a source the tenant does not have says so.
+//   - The first jobs of a new or resumed batch start within half a minute, when
+//     the batch pump of Node looks, and not at once.
+//   - Two batches made at the same moment never both take a machine.
+//   - A new batch is refused when its bridge, node, type, way of copying or a
+//     path or name is not in the form it must have. Node stores what it is sent.
 //   - No feature needs a license.
 package migrations
 
@@ -72,7 +77,7 @@ func Register(k *api.Kit) {
 	k.Path(at+"/{id}/copy-rate", map[string]api.Route{"GET": get(rate), "PATCH": {Do: changeRate, Audit: about("migration", "update")}})
 	k.Path(at+"/{id}/test", map[string]api.Route{"GET": get(test), "POST": {Do: startTest, Audit: about("migration", "run")}, "DELETE": {Do: stopTest, Audit: about("migration", "update")}})
 
-	k.Path(at+"/batches", map[string]api.Route{"GET": get(batches), "POST": {InNode: true}})
+	k.Path(at+"/batches", map[string]api.Route{"GET": get(batches), "POST": {Do: create, Audit: &audit.Route{Category: "migration", ResourceType: "batch"}}})
 	check := func(do func(*api.Call) error, why string) map[string]api.Route {
 		return map[string]api.Route{"POST": {Do: do, NoAudit: why}}
 	}
@@ -83,6 +88,7 @@ func Register(k *api.Kit) {
 	k.Path(at+"/warm-node-setup", map[string]api.Route{"POST": {Do: setUp, Audit: &audit.Route{Category: "migration", ResourceType: "warm_node_setup"}}})
 	k.Path(at+"/batches/{id}", map[string]api.Route{"GET": get(batch)})
 	k.Path(at+"/batches/{id}/pause", map[string]api.Route{"POST": {Do: pause, Audit: about("batch", "disable")}})
+	k.Path(at+"/batches/{id}/resume", map[string]api.Route{"POST": {Do: resume, Audit: about("batch", "enable")}})
 	k.Path(at+"/batches/{id}/cancel-queued", map[string]api.Route{"POST": {Do: cancelQueued, Audit: about("batch", "cancel")}})
 	k.Path(at+"/batches/{id}/cutover", map[string]api.Route{"POST": {Do: cutBatchOver, Audit: about("batch", "run")}})
 	k.Path(at+"/batches/{id}/sync-interval", map[string]api.Route{"POST": {Do: changeBatchInterval, Audit: about("batch", "update")}})
