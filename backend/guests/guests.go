@@ -5,7 +5,8 @@
 //
 // Creation, clone, configuration, disk changes, consoles, moves between
 // virtual datacenters and moves between clusters stay in Node. They share
-// quota reservations, locks and sessions that live only in its memory.
+// quota reservations, locks and sessions that live only in its memory. Of the
+// moves between clusters, Go has the checks and the preparation.
 //
 // Intended differences from Node:
 //
@@ -17,6 +18,8 @@
 //   - The list of guests reads each configuration at most every 15 minutes. Go
 //     does not see that Node changed a disk or an option until then, or until
 //     the list is asked for with refresh=1.
+//   - Before a move to another cluster, Node also warns about replication jobs of
+//     the closed orchestrator. Go does what Node does without one.
 //   - The backups of a guest need backup.view on that guest, or everywhere.
 package guests
 
@@ -81,6 +84,14 @@ func Register(k *api.Kit) {
 	k.Path(onePath+"/screenshot", map[string]api.Route{"GET": {Do: screen.show}})
 	k.Path("/api/v1/connections/{id}/guests/trends", map[string]api.Route{
 		"POST": {Do: trends, NoAudit: "reads metrics, with a POST for a large body"},
+	})
+	var remote remotes
+	k.Path(onePath+"/remote-migrate/check", map[string]api.Route{
+		"POST": {Do: remote.check, Token: "vm-remote-migrate-check", NoAudit: "checks a migration to another cluster and changes nothing"},
+	})
+	k.Path(onePath+"/remote-migrate/prepare", map[string]api.Route{
+		"GET":  {Do: holds, Token: "vm-remote-migrate-prepare-get"},
+		"POST": {Do: remote.clear, Token: "vm-remote-migrate-prepare", Audit: logged("")},
 	})
 	k.Path(onePath+"/disk/snapshot-refs", map[string]api.Route{"GET": {Do: diskReferences}})
 

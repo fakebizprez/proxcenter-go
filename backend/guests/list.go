@@ -106,13 +106,17 @@ func bytesText(n float64) string {
 	}
 	units := []string{"B", "KiB", "MiB", "GiB", "TiB", "PiB"}
 	power := min(max(int(math.Log(n)/math.Log(1024)), 0), len(units)-1)
-	value := n / math.Pow(1024, float64(power))
-	// A half goes up, as in JavaScript. FormatFloat rounds it to even.
-	if x := value * 100; x-math.Floor(x) == 0.5 && math.FMA(value, 100, -x) == 0 {
-		value = math.Ceil(x) / 100
-	}
-	text := strconv.FormatFloat(value, 'f', 2, 64)
+	text := twoDecimals(n / math.Pow(1024, float64(power)))
 	return strings.TrimRight(strings.TrimRight(text, "0"), ".") + " " + units[power]
+}
+
+// twoDecimals writes a number as toFixed(2) does. A half goes up, while
+// FormatFloat rounds it to even.
+func twoDecimals(n float64) string {
+	if x := n * 100; x-math.Floor(x) == 0.5 && math.FMA(n, 100, -x) == 0 {
+		n = math.Ceil(x) / 100
+	}
+	return strconv.FormatFloat(n, 'f', 2, 64)
 }
 
 func uptime(seconds float64) string {

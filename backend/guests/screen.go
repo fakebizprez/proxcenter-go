@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -146,7 +147,8 @@ func (s *screens) show(c *api.Call) error {
 // allowedOr tells a refusal from a check that failed.
 func allowedOr(err error) (bool, error) {
 	var refused *api.Refusal
-	if errors.As(err, &refused) {
+	var token *apitoken.Refusal
+	if errors.As(err, &refused) || errors.As(err, &token) && token.Status == http.StatusForbidden {
 		return false, nil
 	}
 	return err == nil, err
