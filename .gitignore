@@ -48,3 +48,6 @@ __debug_bin*
 
 # The original Node app, built by harness/setup-reference.sh
 /.reference/
+
+# Builds of the desktop app
+/desktop/build/

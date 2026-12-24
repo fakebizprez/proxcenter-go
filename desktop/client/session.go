@@ -117,6 +117,9 @@ func (c *Client) SignOut(ctx context.Context) error {
 	return c.form(ctx, "/api/auth/signout", url.Values{})
 }
 
+// Cookie is a cookie of the sign-in.
+type Cookie = http.Cookie
+
 // Cookies returns the cookies of the sign-in, for a web view or to keep them.
 // Whoever has them is signed in as the user.
 func (c *Client) Cookies() []*http.Cookie { return c.jar.Cookies(c.base) }
