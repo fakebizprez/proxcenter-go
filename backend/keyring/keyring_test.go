@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/secret"
@@ -506,5 +507,153 @@ func TestStuckLock(t *testing.T) {
 	}
 	if k.Err() != nil {
 		t.Errorf("the keys are unavailable: %v", k.Err())
+	}
+}
+
+func done[T any](context.Context, pgx.Tx, T) error { return nil }
+
+func created(context.Context, pgx.Tx) error { return nil }
+
+func TestRotate(t *testing.T) {
+	i := newInstall(t)
+	i.addKeys()
+	k := i.process()
+	failed := errors.New("no audit row")
+	if _, err := k.Rotate(t.Context(), "u", func(context.Context, pgx.Tx, string) error { return failed }); !errors.Is(err, failed) || i.count("encryption_keys") != 2 {
+		t.Errorf("without an audit row: %v", err)
+	}
+	kid, err := k.Rotate(t.Context(), "u", done[string])
+	if err != nil || i.count(`encryption_keys WHERE purpose = 'dek' AND state = 'pending' AND created_by = 'u' AND kid = '`+kid+`'`) != 1 {
+		t.Fatalf("%s: %v", kid, err)
+	}
+	if _, err := k.Rotate(t.Context(), "u", done[string]); !errors.Is(err, ErrRotating) {
+		t.Errorf("a second one: %v", err)
+	}
+}
+
+func TestRecover(t *testing.T) {
+	i := newInstall(t)
+	i.addKeys()
+	k := i.process()
+	i.refresh(k)
+	if _, err := k.Recover(t.Context(), strings.Repeat("A", 154), "", done[Recovery]); !errors.Is(err, ErrBadRecoveryKey) {
+		t.Errorf("without a recovery key: %v", err)
+	}
+	old, err := k.CreateRecoveryKey(t.Context(), "u", false, created)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.CreateRecoveryKey(t.Context(), "u", false, created); !errors.Is(err, ErrRecoveryKeyExists) {
+		t.Errorf("a second one: %v", err)
+	}
+	key, err := k.CreateRecoveryKey(t.Context(), "u", true, created)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The keys are lost, and a new process starts.
+	i.exec(`UPDATE encryption_keys SET wrapped = $1 WHERE purpose IN ('dek', 'pepper')`, unopenable)
+	k = i.process()
+	if k.Refresh(t.Context()) == nil {
+		t.Fatal("the keys are not lost")
+	}
+	for _, wrong := range []string{"", old, key[:len(key)-6], strings.Replace(key, key[:4], "AAAA", 1)} {
+		if _, err := k.Recover(t.Context(), wrong, "", done[Recovery]); !errors.Is(err, ErrBadRecoveryKey) {
+			t.Errorf("a wrong key: %v", err)
+		}
+	}
+	got, err := k.Recover(t.Context(), " "+strings.ToLower(strings.ReplaceAll(key, "-", " ")), "", done[Recovery])
+	if err != nil || got != (Recovery{Moved: 2, To: i.AppsecretKekRef}) || k.Err() != nil {
+		t.Fatalf("%+v, %v, %v", got, err, k.Err())
+	}
+	i.opens(k, i.V2Ciphertext)
+}
+
+// Node's private half opens Node's copy here, and the test for escrow shows the
+// other direction.
+func TestRecoveryKeyOfNode(t *testing.T) {
+	v := load(t)
+	private, err := hex.DecodeString(v.RecoveryPrivateHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	private, err = parseRecoveryKey(showRecoveryKey(private))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clear, err := openEscrow(private, v.Escrowed); err != nil || string(clear) != "escrowed by node" {
+		t.Errorf("got %q, %v", clear, err)
+	}
+	for _, sealed := range []string{"", "a.b.c", v.Escrowed[1:], v.Escrowed[:len(v.Escrowed)-8]} {
+		if _, err := openEscrow(private, sealed); err == nil {
+			t.Errorf("opened %.10q", sealed)
+		}
+	}
+}
+
+func TestSetKEK(t *testing.T) {
+	i := newInstall(t)
+	i.addKeys()
+	k := i.process()
+	vault, _, _ := fakeVault(t)
+	input := func(more ...string) map[string]any {
+		out := map[string]any{"PROXCENTER_KEK_VAULT_SECRET_ID": "secret-1", "PROXCENTER_KEK_VAULT_SECRET_ID_FILE": "/etc/passwd"}
+		for name, value := range vault {
+			if name != "PROXCENTER_KEK_VAULT_SECRET_ID_FILE" {
+				out[name] = value
+			}
+		}
+		for n := 0; n < len(more); n += 2 {
+			out[more[n]] = more[n+1]
+		}
+		return out
+	}
+	set := func(kind string, input map[string]any) (Change, error) {
+		return k.SetKEK(t.Context(), kind, input, "u", done[Change])
+	}
+	if _, err := set("vault", input()); !errors.Is(err, ErrNoRecoveryKey) {
+		t.Errorf("without a recovery key: %v", err)
+	}
+	if _, err := k.CreateRecoveryKey(t.Context(), "u", false, created); err != nil {
+		t.Fatal(err)
+	}
+	const ref = "vault:transit/pxc-kek"
+	if got, err := set("vault", input()); err != nil || got != (Change{i.AppsecretKekRef, ref, "settings"}) {
+		t.Fatalf("%+v, %v", got, err)
+	}
+	if _, err := set(Configured, nil); !errors.Is(err, ErrChanging) {
+		t.Errorf("while the keys move: %v", err)
+	}
+
+	// Node has moved the keys.
+	for _, row := range []struct{ kid, clear string }{{i.Kid, string(k.held[i.Kid].clear)}, {"pepper", i.AppSecret}} {
+		wrapped, err := k.kek.current.wrap(t.Context(), []byte(row.clear))
+		if err != nil {
+			t.Fatal(err)
+		}
+		i.exec(`UPDATE encryption_keys SET wrapped = $2, kek_ref = $3 WHERE kid = $1`, row.kid, wrapped, ref)
+	}
+	// The credential may stay out, and then the stored one is used.
+	if got, err := set("vault", input("PROXCENTER_KEK_VAULT_SECRET_ID", "", "PROXCENTER_KEK_VAULT_NAMESPACE", "a")); err != nil || got.To != ref {
+		t.Errorf("the same service: %+v, %v", got, err)
+	}
+	s, err := k.Status(t.Context())
+	if err != nil || s.Form == nil || s.Form.Fields["PROXCENTER_KEK_VAULT_NAMESPACE"] != "a" || !slices.Equal(s.Form.Secrets, []string{"PROXCENTER_KEK_VAULT_SECRET_ID"}) || s.Change != nil {
+		t.Errorf("%+v, %v", s, err)
+	}
+	if raw, _ := json.Marshal(s); strings.Contains(string(raw), "secret-1") {
+		t.Error("the state has the credential")
+	}
+	if got, err := set(Configured, nil); err != nil || got != (Change{ref, i.AppsecretKekRef, "config"}) {
+		t.Errorf("back to the configuration: %+v, %v", got, err)
+	}
+	// The keys are still under Vault, and this process can use both.
+	i.refresh(k)
+	i.opens(k, i.V2Ciphertext)
+	if !slices.Equal(k.kek.refs(), []string{i.AppsecretKekRef, ref}) {
+		t.Errorf("can use %v", k.kek.refs())
+	}
+	if s, err = k.Status(t.Context()); err != nil || s.Change == nil || s.Change.Pending != 2 {
+		t.Errorf("%+v, %v", s, err)
 	}
 }

@@ -195,6 +195,8 @@ func (k *Kit) handler(route Route) http.Handler {
 		h = attach(logged(do))
 	} else {
 		rules := session.Rules{Own: route.Own != "", Enrolling: route.Enrolling}
+		// The cookie is read outside the audit, as Node does it in front of
+		// every route.
 		signed := k.Sessions.Gate(rules, logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			u, err := k.Sessions.Find(r, rules)
 			if route.Own != "" && session.IsSignedOut(err) {
@@ -211,10 +213,16 @@ func (k *Kit) handler(route Route) http.Handler {
 			})))
 		})))
 		if route.Token != "" {
+			// The guard writes a row for each change by a token, also for one it
+			// refuses, so Wrap must not add a second.
+			written := logged(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				audit.HasRow(r.Context())
+				do.ServeHTTP(w, r)
+			}))
 			token := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				p, _ := principal.From(r.Context())
 				audit.SetActor(r.Context(), audit.Actor{TokenID: p.TokenID, Tenant: p.Tenant})
-				logged(do).ServeHTTP(w, r)
+				written.ServeHTTP(w, r)
 			})
 			signed = k.Tokens.Guard(route.Token, token, signed)
 		}

@@ -60,6 +60,15 @@ func attach(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), scopeKey{}, s))
 }
 
+// HasRow tells Wrap that the request leaves a row of its own, so that Wrap
+// writes none. A change made with an API token does: the guard of the token
+// writes it.
+func HasRow(ctx context.Context) {
+	if s := scopeOf(ctx); s != nil {
+		s.explicit.Store(true)
+	}
+}
+
 // SetActor names who sent the request of ctx, once the session or the API
 // token is checked. Rows written before have no actor and the default tenant.
 // It does nothing on a context that did not go through Attach or Wrap.

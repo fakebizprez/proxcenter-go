@@ -31,6 +31,10 @@ const DefaultTenant = "default"
 // SuperAdminRole grants everything in every tenant.
 const SuperAdminRole = "role_super_admin"
 
+// ProtectedRoles are the roles that only a super admin may give, take away or
+// see, and whose holders only a super admin may change.
+var ProtectedRoles = []string{SuperAdminRole, "role_provider_admin"}
+
 // Kind is what a permission check is about.
 type Kind string
 
@@ -214,6 +218,10 @@ func (s Scope) covers(r Resource) bool {
 
 func within(id, parent string) bool { return id == parent || strings.HasPrefix(id, parent+":") }
 
+// MayCarry reports whether a grant on this type of scope gives a permission at
+// all.
+func MayCarry(scopeType, permission string) bool { return scopeMayCarry(scopeType, permission) }
+
 func scopeMayCarry(scopeType, permission string) bool {
 	k8sScope := scopeType == ScopeK8sCluster || scopeType == ScopeK8sProject
 	return scopeType == ScopeGlobal || strings.HasPrefix(permission, "k8s.") == k8sScope
@@ -244,6 +252,13 @@ type role struct {
 	audience   *string
 	publishAll bool
 	published  bool // to the tenant being resolved
+}
+
+// RoleCounts reports whether an assignment of a role counts in a tenant. owner
+// is the tenant of the role, and published says whether the role is published
+// to this tenant.
+func RoleCounts(system bool, owner, audience *string, publishAll, published bool, tenant string) bool {
+	return role{system, owner, audience, publishAll, published}.availableIn(tenant)
 }
 
 func (r role) availableIn(tenant string) bool {

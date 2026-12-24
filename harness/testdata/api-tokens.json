@@ -1,0 +1,4161 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"alma gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alma gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"alma signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"alma signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "alma"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "alma@example.test",
+      "enabled": true,
+      "id": "alma",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Alma",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "alma@example.test",
+      "enabled": true,
+      "id": "alma",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Alma",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alma signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "alma@example.test",
+    "id": "alma",
+    "name": "Alma",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "alma reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"otto gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "otto gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"otto signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "otto@example.test",
+      "user_id": "otto"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"otto signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "otto"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "otto@example.test",
+      "enabled": true,
+      "id": "otto",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Otto",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "otto@example.test",
+      "enabled": true,
+      "id": "otto",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Otto",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "otto signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "otto@example.test",
+    "id": "otto",
+    "name": "Otto",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "otto reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"pier gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "pier gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"pier signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "pier@example.test",
+      "user_id": "pier"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"pier signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "pier"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "pier@example.test",
+      "enabled": true,
+      "id": "pier",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Pier",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "pier@example.test",
+      "enabled": true,
+      "id": "pier",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Pier",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "pier signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "pier@example.test",
+    "id": "pier",
+    "name": "Pier",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "pier reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"vera gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"vera signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vera@example.test",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"vera signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vera@example.test",
+      "enabled": true,
+      "id": "vera",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vera",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vera@example.test",
+      "enabled": true,
+      "id": "vera",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vera",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "vera@example.test",
+    "id": "vera",
+    "name": "Vera",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vera reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"tom gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"tom signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"tom signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "tom@example.test",
+    "id": "tom",
+    "name": "Tom",
+    "role": "user",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"vic gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vic gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"vic signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"vic signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "vic"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vic@example.test",
+      "enabled": true,
+      "id": "vic",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vic",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "vapor",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "vic@example.test",
+      "enabled": true,
+      "id": "vic",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Vic",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "vapor",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vic signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "vic@example.test",
+    "id": "vic",
+    "name": "Vic",
+    "role": "user",
+    "tenantId": "vapor"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "vic reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor lists"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "reader lists"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a grant on one connection lists"
+ },
+ {
+  "body": {
+   "error": "The provider manages this tenant's service accounts and API tokens"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a tenant that is closed lists"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token halone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "halone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Hal"
+     },
+     "serviceAccountId": "hal",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_halone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token deadaa",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "deadaa",
+     "rateLimitPerMin": 600,
+     "revokedAt": "<time, 3 decimals, zone \"Z\">",
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_deadaa_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "vic@example.test",
+     "createdByUserId": "vic",
+     "description": null,
+     "expiresAt": null,
+     "id": "token vapora",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "vapora",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Vapor"
+     },
+     "tenantId": "vapor",
+     "tokenPrefix": "pxc_vapora_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "admin@example.test",
+     "createdByUserId": "<nanoid 1 of \"first administrator\">",
+     "description": null,
+     "expiresAt": null,
+     "id": "token powera",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "powera",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read",
+      "vms:power"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_powera_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "admin@example.test",
+     "createdByUserId": "<nanoid 1 of \"first administrator\">",
+     "description": null,
+     "expiresAt": null,
+     "id": "token firsta",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "firsta",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_firsta_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "vic@example.test",
+     "createdByUserId": "vic",
+     "description": null,
+     "expiresAt": null,
+     "id": "token vapora",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "vapora",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Vapor"
+     },
+     "tenantId": "vapor",
+     "tokenPrefix": "pxc_vapora_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "list in a tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "list with a token"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "list without a database"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor adds"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "Permission denied: admin.apitokens",
+      "id": "<nanoid 1 of \"reader adds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "otto@example.test",
+      "user_id": "otto"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "reader adds"
+ },
+ {
+  "body": {
+   "error": "The provider manages this tenant's service accounts and API tokens"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "The provider manages this tenant's service accounts and API tokens",
+      "id": "<nanoid 1 of \"a tenant that is closed adds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a tenant that is closed adds"
+ },
+ {
+  "body": {
+   "error": "name is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "scopes": [
+         "vms:read"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "name is required",
+      "id": "<nanoid 1 of \"add without a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a name"
+ },
+ {
+  "body": {
+   "error": "scopes must be a non-empty array of known scope ids"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read",
+         "nope"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "scopes must be a non-empty array of known scope ids",
+      "id": "<nanoid 1 of \"add an unknown scope\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add an unknown scope"
+ },
+ {
+  "body": {
+   "error": "Target tenant is disabled or missing"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ],
+        "tenantId": "off"
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "Target tenant is disabled or missing",
+      "id": "<nanoid 1 of \"add for a disabled tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for a disabled tenant"
+ },
+ {
+  "body": {
+   "error": "Tenant not accessible"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ],
+        "tenantId": "vapor"
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "Tenant not accessible",
+      "id": "<nanoid 1 of \"add for a tenant one is not in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add for a tenant one is not in"
+ },
+ {
+  "body": {
+   "error": "Tenant not accessible"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ],
+        "tenantId": "default"
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "Tenant not accessible",
+      "id": "<nanoid 1 of \"a tenant adds for the provider\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "a tenant adds for the provider"
+ },
+ {
+  "body": {
+   "error": "tenants:read only works on a provider token",
+   "scope": "tenants:read"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "tenants:read"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "tenants:read only works on a provider token",
+      "id": "<nanoid 1 of \"add a scope of the provider in a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add a scope of the provider in a tenant"
+ },
+ {
+  "body": {
+   "error": "connectionIds must belong to the target tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "connectionIds": [
+         "c1"
+        ],
+        "name": "New",
+        "scopes": [
+         "vms:read"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "connectionIds must belong to the target tenant",
+      "id": "<nanoid 1 of \"add for a connection of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for a connection of another tenant"
+ },
+ {
+  "body": {
+   "error": "You cannot grant a scope you do not hold",
+   "scope": "vms:power"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:power"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "You cannot grant a scope you do not hold",
+      "id": "<nanoid 1 of \"add a scope one does not hold\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a scope one does not hold"
+ },
+ {
+  "body": {
+   "error": "You cannot grant a scope you do not hold",
+   "scope": "vms:snapshot"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "scopes": [
+         "vms:snapshot"
+        ]
+       },
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "You cannot grant a scope you do not hold",
+      "id": "<nanoid 1 of \"add a scope one holds elsewhere\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add a scope one holds elsewhere"
+ },
+ {
+  "body": {
+   "error": "Invalid JSON body"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "route": "/api/v1/settings/api-tokens"
+      },
+      "error_message": "Invalid JSON body",
+      "id": "<nanoid 1 of \"add with no JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with no JSON"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"add\">",
+    "token": {
+     "connectionIds": [
+      "c1"
+     ],
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": "<time, 3 decimals, zone \"Z\">",
+     "id": "<nanoid 2 of \"add\">",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "First",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read",
+      "vms:snapshot"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "<start of <api token 1 of \"add\">>",
+     "writeRateLimitPerMin": 5
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": [
+       "c1"
+      ],
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 2 of \"add\">",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "First",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read",
+       "vms:snapshot"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"add\">",
+      "token_prefix": "<start of <api token 1 of \"add\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 5
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "connectionIds": [
+        "c1"
+       ],
+       "expiresAt": "<time, 0 decimals, zone \"Z\">",
+       "scopes": [
+        "vms:read",
+        "vms:snapshot"
+       ],
+       "tenantId": "default",
+       "writeRateLimitPerMin": 5
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<nanoid 2 of \"add\">",
+      "resource_name": "First",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "use it"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"super admin adds in a tenant\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "admin@example.test",
+     "createdByUserId": "<nanoid 1 of \"first administrator\">",
+     "description": null,
+     "expiresAt": null,
+     "id": "<nanoid 2 of \"super admin adds in a tenant\">",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "Second",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:power"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Vapor"
+     },
+     "tenantId": "vapor",
+     "tokenPrefix": "<start of <api token 1 of \"super admin adds in a tenant\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "<nanoid 2 of \"super admin adds in a tenant\">",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "Second",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:power"
+      ],
+      "service_account_id": null,
+      "tenant_id": "vapor",
+      "token_hash": "<hash 3 of \"super admin adds in a tenant\">",
+      "token_prefix": "<start of <api token 1 of \"super admin adds in a tenant\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "connectionIds": null,
+       "expiresAt": null,
+       "scopes": [
+        "vms:power"
+       ],
+       "tenantId": "vapor",
+       "writeRateLimitPerMin": 60
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"super admin adds in a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<nanoid 2 of \"super admin adds in a tenant\">",
+      "resource_name": "Second",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "super admin adds in a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"add in the own tenant\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "vic@example.test",
+     "createdByUserId": "vic",
+     "description": null,
+     "expiresAt": null,
+     "id": "<nanoid 2 of \"add in the own tenant\">",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "Third",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Vapor"
+     },
+     "tenantId": "vapor",
+     "tokenPrefix": "<start of <api token 1 of \"add in the own tenant\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "vic@example.test",
+      "created_by_user_id": "vic",
+      "description": null,
+      "expires_at": null,
+      "id": "<nanoid 2 of \"add in the own tenant\">",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "Third",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "vapor",
+      "token_hash": "<hash 3 of \"add in the own tenant\">",
+      "token_prefix": "<start of <api token 1 of \"add in the own tenant\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "connectionIds": null,
+       "expiresAt": null,
+       "scopes": [
+        "vms:read"
+       ],
+       "tenantId": "vapor",
+       "writeRateLimitPerMin": 60
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add in the own tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<nanoid 2 of \"add in the own tenant\">",
+      "resource_name": "Third",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add in the own tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor asks what may be granted"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "reader asks what may be granted"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "backups:read",
+     "automation:read",
+     "alerts:read",
+     "identity:read",
+     "identity:write",
+     "identity:accounts",
+     "identity:tokens",
+     "identity:idp"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what may be granted"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "backups:read",
+     "automation:read",
+     "alerts:read",
+     "identity:read",
+     "vms:snapshot"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what may be granted on a connection"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "automation:read",
+     "alerts:read",
+     "identity:read",
+     "identity:write",
+     "identity:accounts",
+     "identity:tokens",
+     "identity:idp"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what may be granted to an account"
+ },
+ {
+  "body": {
+   "error": "Service account not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "what may be granted to an unknown account"
+ },
+ {
+  "body": {
+   "error": "Tenant not accessible"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "what may be granted in a tenant one is not in"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "backups:read",
+     "automation:read",
+     "alerts:read",
+     "reports:read",
+     "tenants:read",
+     "vdcs:read",
+     "ipam:read",
+     "rbac:read",
+     "users:read",
+     "identity:read",
+     "k8s:read",
+     "vms:power",
+     "vms:write",
+     "vms:snapshot",
+     "vms:migrate",
+     "vms:delete",
+     "vms:nic",
+     "backups:write",
+     "backups:restore",
+     "backups:delete",
+     "storage:write",
+     "ha:write",
+     "pools:write",
+     "network:write",
+     "firewall:write",
+     "vdcs:write",
+     "tenants:write",
+     "users:write",
+     "rbac:write",
+     "identity:write",
+     "k8s:write",
+     "k8s:provision",
+     "storage:upload",
+     "storage:config",
+     "storage:delete",
+     "vdcs:manage",
+     "vdcs:evpn",
+     "vdcs:policies",
+     "vdcs:delete",
+     "tenants:manage",
+     "tenants:members",
+     "tenants:delete",
+     "users:create",
+     "users:update",
+     "users:delete",
+     "rbac:assign",
+     "rbac:revoke",
+     "identity:accounts",
+     "identity:tokens",
+     "identity:idp"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what super admin may grant"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "backups:read",
+     "automation:read",
+     "alerts:read",
+     "reports:read",
+     "vdcs:read",
+     "ipam:read",
+     "rbac:read",
+     "users:read",
+     "identity:read",
+     "k8s:read",
+     "vms:power",
+     "vms:write",
+     "vms:snapshot",
+     "vms:migrate",
+     "vms:delete",
+     "vms:nic",
+     "backups:write",
+     "backups:restore",
+     "backups:delete",
+     "storage:write",
+     "ha:write",
+     "pools:write",
+     "network:write",
+     "firewall:write",
+     "users:write",
+     "rbac:write",
+     "identity:write",
+     "k8s:write",
+     "k8s:provision",
+     "storage:upload",
+     "storage:config",
+     "storage:delete",
+     "users:create",
+     "users:update",
+     "users:delete",
+     "rbac:assign",
+     "rbac:revoke",
+     "identity:accounts",
+     "identity:tokens",
+     "identity:idp"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what super admin may grant in a tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "grantable": [
+     "vms:read",
+     "nodes:read",
+     "storage:read",
+     "backups:read",
+     "automation:read",
+     "alerts:read",
+     "reports:read",
+     "vdcs:read",
+     "ipam:read",
+     "rbac:read",
+     "users:read",
+     "identity:read",
+     "vms:power",
+     "vms:write",
+     "vms:snapshot",
+     "vms:migrate",
+     "vms:delete",
+     "backups:write",
+     "backups:restore",
+     "backups:delete",
+     "users:write",
+     "rbac:write",
+     "identity:write",
+     "storage:upload",
+     "storage:delete",
+     "users:create",
+     "users:update",
+     "users:delete",
+     "rbac:assign",
+     "rbac:revoke",
+     "identity:accounts",
+     "identity:tokens",
+     "identity:idp"
+    ]
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "what may be granted in the own tenant"
+ },
+ {
+  "body": {
+   "error": "Service account not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "what may be granted to an account of another tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor rotates"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "token firsta"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20firsta/rotate"
+      },
+      "error_message": "Permission denied: admin.apitokens",
+      "id": "<nanoid 1 of \"reader rotates\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "otto@example.test",
+      "user_id": "otto"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "reader rotates"
+ },
+ {
+  "body": {
+   "error": "API token not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "token nope"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20nope/rotate"
+      },
+      "error_message": "API token not found",
+      "id": "<nanoid 1 of \"rotate an unknown one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token nope",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "rotate an unknown one"
+ },
+ {
+  "body": {
+   "error": "API token not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 404,
+       "method": "POST",
+       "params": {
+        "id": "token firsta"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20firsta/rotate"
+      },
+      "error_message": "API token not found",
+      "id": "<nanoid 1 of \"rotate one of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "rotate one of another tenant"
+ },
+ {
+  "body": {
+   "error": "A revoked token cannot be rotated: delete it and create a new one"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 409,
+       "method": "POST",
+       "params": {
+        "id": "token deadaa"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20deadaa/rotate"
+      },
+      "error_message": "A revoked token cannot be rotated: delete it and create a new one",
+      "id": "<nanoid 1 of \"rotate a revoked one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token deadaa",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "rotate a revoked one"
+ },
+ {
+  "body": {
+   "error": "Tenant not accessible"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "token vapora"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20vapora/rotate"
+      },
+      "error_message": "Tenant not accessible",
+      "id": "<nanoid 1 of \"rotate in a tenant one is not in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token vapora",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "rotate in a tenant one is not in"
+ },
+ {
+  "body": {
+   "error": "You cannot rotate a token carrying a scope you do not hold",
+   "scope": "vms:power"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "token powera"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20powera/rotate"
+      },
+      "error_message": "You cannot rotate a token carrying a scope you do not hold",
+      "id": "<nanoid 1 of \"rotate a scope one does not hold\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token powera",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "rotate a scope one does not hold"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"rotate\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token firsta",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "firsta",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "<start of <api token 1 of \"rotate\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": null,
+      "id": "token firsta",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "firsta",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"rotate\">",
+      "token_prefix": "<start of <api token 1 of \"rotate\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "token firsta",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "firsta",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 2 of \"rotate\">",
+      "token_prefix": "pxc_firsta_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.rotate",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "previousPrefix": "pxc_firsta_h",
+       "tokenPrefix": "<start of <api token 1 of \"rotate\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"rotate\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": "firsta",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rotate"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"rotate in the own tenant\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "vic@example.test",
+     "createdByUserId": "vic",
+     "description": null,
+     "expiresAt": null,
+     "id": "token vapora",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "vapora",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Vapor"
+     },
+     "tenantId": "vapor",
+     "tokenPrefix": "<start of <api token 1 of \"rotate in the own tenant\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "vic@example.test",
+      "created_by_user_id": "vic",
+      "description": null,
+      "expires_at": null,
+      "id": "token vapora",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "vapora",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "vapor",
+      "token_hash": "<hash 3 of \"rotate in the own tenant\">",
+      "token_prefix": "<start of <api token 1 of \"rotate in the own tenant\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "vic@example.test",
+      "created_by_user_id": "vic",
+      "description": null,
+      "expires_at": null,
+      "id": "token vapora",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "vapora",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "vapor",
+      "token_hash": "<hash 2 of \"rotate in the own tenant\">",
+      "token_prefix": "pxc_vapora_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.rotate",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "previousPrefix": "pxc_vapora_h",
+       "tokenPrefix": "<start of <api token 1 of \"rotate in the own tenant\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"rotate in the own tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token vapora",
+      "resource_name": "vapora",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rotate in the own tenant"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor deletes"
+ },
+ {
+  "body": {
+   "error": "Permission denied: admin.apitokens"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "token firsta"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20firsta"
+      },
+      "error_message": "Permission denied: admin.apitokens",
+      "id": "<nanoid 1 of \"reader deletes\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "otto@example.test",
+      "user_id": "otto"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "reader deletes"
+ },
+ {
+  "body": {
+   "error": "API token not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "token firsta"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20firsta"
+      },
+      "error_message": "API token not found",
+      "id": "<nanoid 1 of \"delete one of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "vapor",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "vic@example.test",
+      "user_id": "vic"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete one of another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token firsta"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": null,
+      "id": "token firsta",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "firsta",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"rotate\">",
+      "token_prefix": "<start of <api token 1 of \"rotate\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "<start of <api token 1 of \"rotate\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": "firsta",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete"
+ },
+ {
+  "body": {
+   "error": "API token not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "token firsta"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20firsta"
+      },
+      "error_message": "API token not found",
+      "id": "<nanoid 1 of \"delete again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token firsta",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete again"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token vapora"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "vic@example.test",
+      "created_by_user_id": "vic",
+      "description": null,
+      "expires_at": null,
+      "id": "token vapora",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "vapora",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "vapor",
+      "token_hash": "<hash 3 of \"rotate in the own tenant\">",
+      "token_prefix": "<start of <api token 1 of \"rotate in the own tenant\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "<start of <api token 1 of \"rotate in the own tenant\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the provider deletes one of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token vapora",
+      "resource_name": "vapora",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the provider deletes one of a tenant"
+ }
+]

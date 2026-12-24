@@ -61,7 +61,12 @@ func (s *Store) Members(ctx context.Context, tenantID string) ([]Member, error) 
 // one. The tenant becomes the user's default when asked, and also when the user
 // has no default or only the provider's, unless they are a super admin.
 func (s *Store) AddMember(ctx context.Context, userID, tenantID string, makeDefault bool) error {
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return AddMemberTx(ctx, tx, userID, tenantID, makeDefault) })
+}
+
+// AddMemberTx is AddMember as part of a larger change.
+func AddMemberTx(ctx context.Context, tx pgx.Tx, userID, tenantID string, makeDefault bool) error {
+	err := func() error {
 		at := now()
 		if !makeDefault {
 			err := tx.QueryRow(ctx, `SELECT NOT `+superAdmin+` AND NOT EXISTS (
@@ -79,7 +84,7 @@ func (s *Store) AddMember(ctx context.Context, userID, tenantID string, makeDefa
 		_, err := tx.Exec(ctx, `INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (user_id, tenant_id) DO UPDATE SET is_default = user_tenants.is_default OR excluded.is_default`, userID, tenantID, makeDefault, at)
 		return err
-	})
+	}()
 	if err != nil {
 		return fmt.Errorf("add a user to a tenant: %w", err)
 	}
@@ -90,7 +95,12 @@ func (s *Store) AddMember(ctx context.Context, userID, tenantID string, makeDefa
 // held there. It refuses to remove a super admin, or a user's last membership.
 // When the tenant was the default, the oldest other membership takes over.
 func (s *Store) RemoveMember(ctx context.Context, userID, tenantID string) error {
-	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error { return RemoveMemberTx(ctx, tx, userID, tenantID) })
+}
+
+// RemoveMemberTx is RemoveMember as part of a larger change.
+func RemoveMemberTx(ctx context.Context, tx pgx.Tx, userID, tenantID string) error {
+	err := func() error {
 		// Locking all of them keeps two removals from taking the last one.
 		rows, err := tx.Query(ctx, `SELECT tenant_id, is_default FROM user_tenants WHERE user_id = $1 ORDER BY joined_at, tenant_id FOR UPDATE`, userID)
 		if err != nil {
@@ -137,7 +147,7 @@ func (s *Store) RemoveMember(ctx context.Context, userID, tenantID string) error
 		}
 		_, err = tx.Exec(ctx, `DELETE FROM rbac_user_permissions WHERE user_id = $1 AND tenant_id = $2`, userID, tenantID)
 		return err
-	})
+	}()
 	var refused *Refusal
 	if err != nil && !errors.As(err, &refused) {
 		return fmt.Errorf("remove a user from a tenant: %w", err)

@@ -1,0 +1,3918 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"ralf gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"ralf signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"ralf signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "ralf"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ralf@example.test",
+      "enabled": true,
+      "id": "ralf",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Ralf",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "ralf@example.test",
+      "enabled": true,
+      "id": "ralf",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Ralf",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "ralf@example.test",
+    "id": "ralf",
+    "name": "Ralf",
+    "role": "user",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "ralf reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"tom gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"tom signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"tom signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "tom"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "tom@example.test",
+      "enabled": true,
+      "id": "tom",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Tom",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "user",
+      "service_account": false,
+      "tenant_id": "acme",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "tom@example.test",
+    "id": "tom",
+    "name": "Tom",
+    "role": "user",
+    "tenantId": "acme"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "tom reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor adds a role"
+ },
+ {
+  "body": {
+   "error": "Admin rights required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Admin rights required",
+      "id": "<nanoid 1 of \"administrator of roles adds a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "administrator of roles adds a role"
+ },
+ {
+  "body": {
+   "error": "Admin rights required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Admin rights required",
+      "id": "<nanoid 1 of \"tenant administrator adds a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tom@example.test",
+      "user_id": "tom"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "tenant administrator adds a role"
+ },
+ {
+  "body": {
+   "error": "Role name is required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "  "
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Role name is required",
+      "id": "<nanoid 1 of \"add without a name\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a name"
+ },
+ {
+  "body": {
+   "error": "default_scopes must be an array"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "default_scopes": "all",
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "default_scopes must be an array",
+      "id": "<nanoid 1 of \"add with default scopes that are no list\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with default scopes that are no list"
+ },
+ {
+  "body": {
+   "error": "Invalid default_scope scopeType: global"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "default_scopes": [
+         {
+          "scopeType": "global"
+         }
+        ],
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Invalid default_scope scopeType: global",
+      "id": "<nanoid 1 of \"add with a default scope of an unknown type\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a default scope of an unknown type"
+ },
+ {
+  "body": {
+   "error": "scopeTarget is required for each default_scope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "default_scopes": [
+         {
+          "scope_type": "vm"
+         }
+        ],
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "scopeTarget is required for each default_scope",
+      "id": "<nanoid 1 of \"add with a default scope without a target\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with a default scope without a target"
+ },
+ {
+  "body": {
+   "error": "Unknown role audience: all"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "audience": "all",
+        "name": "New"
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Unknown role audience: all",
+      "id": "<nanoid 1 of \"add for an unknown audience\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for an unknown audience"
+ },
+ {
+  "body": {
+   "error": "Only service desk and tenant roles can be published to tenants"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "published_tenants": [
+         "acme"
+        ]
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Only service desk and tenant roles can be published to tenants",
+      "id": "<nanoid 1 of \"add with tenants but no audience\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with tenants but no audience"
+ },
+ {
+  "body": {
+   "error": "A published role cannot be published to the provider tenant"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "audience": "tenant",
+        "name": "New",
+        "published_tenants": [
+         "default"
+        ]
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "A published role cannot be published to the provider tenant",
+      "id": "<nanoid 1 of \"add for the provider tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for the provider tenant"
+ },
+ {
+  "body": {
+   "error": "Unknown tenant: nope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "audience": "tenant",
+        "name": "New",
+        "published_tenants": [
+         "acme",
+         "nope"
+        ]
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "Unknown tenant: nope",
+      "id": "<nanoid 1 of \"add for an unknown tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add for an unknown tenant"
+ },
+ {
+  "body": {
+   "error": "A role with this name already exists"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": " Legacy "
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "A role with this name already exists",
+      "id": "<nanoid 1 of \"add a name in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add a name in use"
+ },
+ {
+  "body": {
+   "code": "PERMISSION_CEILING",
+   "error": "These permissions cannot be given to a role published to tenants: automation.view, node.manage",
+   "permissions": [
+    "automation.view",
+    "node.manage"
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_ceiling_refused",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "tenant",
+       "permissions": [
+        "automation.view",
+        "node.manage"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add above the ceiling\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "New",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add above the ceiling"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacRolePermission.createMany()` invocation:\n\n\nForeign key constraint violated on the constraint: `rbac_role_permissions_permission_id_fkey`"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "name": "New",
+        "permissions": [
+         "nope"
+        ]
+       },
+       "route": "/api/v1/rbac/roles"
+      },
+      "error_message": "\nInvalid `prisma.rbacRolePermission.createMany()` invocation:\n\n\nForeign key constraint violated on the constraint: `rbac_role_permissions_permission_id_fkey`",
+      "id": "<nanoid 1 of \"add with an unknown permission\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with an unknown permission"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": null,
+    "color": "#fff",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": [
+     {
+      "scopeTarget": "web",
+      "scopeType": "tag"
+     }
+    ],
+    "description": "Text",
+    "id": "role_<nanoid 12 1 of \"add\">",
+    "is_system": false,
+    "name": "New",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     },
+     {
+      "category": "vm",
+      "description": "Start a VM",
+      "id": "vm.start",
+      "is_dangerous": false,
+      "name": "vm.start"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "user_count": 0,
+    "widget_overrides": {
+     "hidden": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_created",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "permissions": 3
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_<nanoid 12 1 of \"add\">",
+      "resource_name": "New",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_permissions": {
+    "added": [
+     {
+      "permission_id": "vm.start",
+      "role_id": "role_<nanoid 12 1 of \"add\">"
+     },
+     {
+      "permission_id": "vm.view",
+      "role_id": "role_<nanoid 12 1 of \"add\">"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": null,
+      "color": "#fff",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": [
+       {
+        "scopeTarget": "web",
+        "scopeType": "tag"
+       }
+      ],
+      "description": "Text",
+      "id": "role_<nanoid 12 1 of \"add\">",
+      "is_system": false,
+      "name": "New",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "a",
+        "b"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": null,
+    "color": "#6366f1",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "role_<nanoid 12 1 of \"add with the least\">",
+    "is_system": false,
+    "name": "Least",
+    "permissions": [],
+    "publish_all": false,
+    "published_tenants": [],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "user_count": 0,
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_created",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "permissions": 0
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add with the least\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_<nanoid 12 1 of \"add with the least\">",
+      "resource_name": "Least",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": null,
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "role_<nanoid 12 1 of \"add with the least\">",
+      "is_system": false,
+      "name": "Least",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add with the least"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": "service_desk",
+    "color": "#6366f1",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "role_<nanoid 12 1 of \"add for tenants\">",
+    "is_system": false,
+    "name": "Published",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [
+     "acme",
+     "vapor"
+    ],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "user_count": 0,
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_created",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "service_desk",
+       "permissions": 1,
+       "publish_all": false,
+       "published_tenants": [
+        "acme",
+        "vapor"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add for tenants\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_<nanoid 12 1 of \"add for tenants\">",
+      "resource_name": "Published",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_permissions": {
+    "added": [
+     {
+      "permission_id": "vm.view",
+      "role_id": "role_<nanoid 12 1 of \"add for tenants\">"
+     }
+    ]
+   },
+   "rbac_role_publications": {
+    "added": [
+     {
+      "role_id": "role_<nanoid 12 1 of \"add for tenants\">",
+      "tenant_id": "acme"
+     },
+     {
+      "role_id": "role_<nanoid 12 1 of \"add for tenants\">",
+      "tenant_id": "vapor"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": "service_desk",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "role_<nanoid 12 1 of \"add for tenants\">",
+      "is_system": false,
+      "name": "Published",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 201,
+  "step": "add for tenants"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor changes a role"
+ },
+ {
+  "body": {
+   "error": "Admin rights required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "PATCH",
+       "params": {
+        "id": "r-legacy"
+       },
+       "query": {},
+       "request": {
+        "name": "X"
+       },
+       "route": "/api/v1/rbac/roles/r-legacy"
+      },
+      "error_message": "Admin rights required",
+      "id": "<nanoid 1 of \"administrator of roles changes a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "administrator of roles changes a role"
+ },
+ {
+  "body": {
+   "error": "Role not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "PATCH",
+       "params": {
+        "id": "nope"
+       },
+       "query": {},
+       "request": {
+        "name": "X"
+       },
+       "route": "/api/v1/rbac/roles/nope"
+      },
+      "error_message": "Role not found",
+      "id": "<nanoid 1 of \"change an unknown role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "change an unknown role"
+ },
+ {
+  "body": {
+   "error": "Role not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "PATCH",
+       "params": {
+        "id": "r-acme"
+       },
+       "query": {},
+       "request": {
+        "name": "X"
+       },
+       "route": "/api/v1/rbac/roles/r-acme"
+      },
+      "error_message": "Role not found",
+      "id": "<nanoid 1 of \"change a role of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-acme",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "change a role of another tenant"
+ },
+ {
+  "body": {
+   "error": "Cannot modify a system role"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "role_viewer"
+       },
+       "query": {},
+       "request": {
+        "name": "X"
+       },
+       "route": "/api/v1/rbac/roles/role_viewer"
+      },
+      "error_message": "Cannot modify a system role",
+      "id": "<nanoid 1 of \"change a system role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_viewer",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change a system role"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": null,
+    "color": "#3b82f6",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": "Read-only access to all resources",
+    "id": "role_viewer",
+    "is_system": true,
+    "name": "Viewer",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     },
+     {
+      "category": "node",
+      "description": "View cluster nodes",
+      "id": "node.view",
+      "is_dangerous": false,
+      "name": "node.view"
+     },
+     {
+      "category": "connection",
+      "description": "View PVE/PBS connections",
+      "id": "connection.view",
+      "is_dangerous": false,
+      "name": "connection.view"
+     },
+     {
+      "category": "storage",
+      "description": "View storages",
+      "id": "storage.view",
+      "is_dangerous": false,
+      "name": "storage.view"
+     },
+     {
+      "category": "storage",
+      "description": "Browse storage content",
+      "id": "storage.content",
+      "is_dangerous": false,
+      "name": "storage.content"
+     },
+     {
+      "category": "backup",
+      "description": "View backups",
+      "id": "backup.view",
+      "is_dangerous": false,
+      "name": "backup.view"
+     },
+     {
+      "category": "operations",
+      "description": "View events and logs",
+      "id": "events.view",
+      "is_dangerous": false,
+      "name": "events.view"
+     },
+     {
+      "category": "operations",
+      "description": "View alerts",
+      "id": "alerts.view",
+      "is_dangerous": false,
+      "name": "alerts.view"
+     },
+     {
+      "category": "automation",
+      "description": "View automation and DRS settings",
+      "id": "automation.view",
+      "is_dangerous": false,
+      "name": "automation.view"
+     },
+     {
+      "category": "operations",
+      "description": "View reports",
+      "id": "reports.view",
+      "is_dangerous": false,
+      "name": "reports.view"
+     },
+     {
+      "category": "operations",
+      "description": "View task center",
+      "id": "tasks.view",
+      "is_dangerous": false,
+      "name": "tasks.view"
+     },
+     {
+      "category": "k8s",
+      "description": "View Kubernetes clusters",
+      "id": "k8s.view",
+      "is_dangerous": false,
+      "name": "k8s.view"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [],
+    "tenant_id": null,
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": {
+     "hidden": [
+      "w"
+     ]
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "widget_overrides"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"hide widgets of a system role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_viewer",
+      "resource_name": "Viewer",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": null,
+      "color": "#3b82f6",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": "Read-only access to all resources",
+      "id": "role_viewer",
+      "is_system": true,
+      "name": "Viewer",
+      "publish_all": false,
+      "tenant_id": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w"
+       ]
+      }
+     }
+    ],
+    "removed": [
+     {
+      "audience": null,
+      "color": "#3b82f6",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": "Read-only access to all resources",
+      "id": "role_viewer",
+      "is_system": true,
+      "name": "Viewer",
+      "publish_all": false,
+      "tenant_id": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "hide widgets of a system role"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": null,
+    "color": "#3b82f6",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": "Read-only access to all resources",
+    "id": "role_viewer",
+    "is_system": true,
+    "name": "Viewer",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     },
+     {
+      "category": "node",
+      "description": "View cluster nodes",
+      "id": "node.view",
+      "is_dangerous": false,
+      "name": "node.view"
+     },
+     {
+      "category": "connection",
+      "description": "View PVE/PBS connections",
+      "id": "connection.view",
+      "is_dangerous": false,
+      "name": "connection.view"
+     },
+     {
+      "category": "storage",
+      "description": "View storages",
+      "id": "storage.view",
+      "is_dangerous": false,
+      "name": "storage.view"
+     },
+     {
+      "category": "storage",
+      "description": "Browse storage content",
+      "id": "storage.content",
+      "is_dangerous": false,
+      "name": "storage.content"
+     },
+     {
+      "category": "backup",
+      "description": "View backups",
+      "id": "backup.view",
+      "is_dangerous": false,
+      "name": "backup.view"
+     },
+     {
+      "category": "operations",
+      "description": "View events and logs",
+      "id": "events.view",
+      "is_dangerous": false,
+      "name": "events.view"
+     },
+     {
+      "category": "operations",
+      "description": "View alerts",
+      "id": "alerts.view",
+      "is_dangerous": false,
+      "name": "alerts.view"
+     },
+     {
+      "category": "automation",
+      "description": "View automation and DRS settings",
+      "id": "automation.view",
+      "is_dangerous": false,
+      "name": "automation.view"
+     },
+     {
+      "category": "operations",
+      "description": "View reports",
+      "id": "reports.view",
+      "is_dangerous": false,
+      "name": "reports.view"
+     },
+     {
+      "category": "operations",
+      "description": "View task center",
+      "id": "tasks.view",
+      "is_dangerous": false,
+      "name": "tasks.view"
+     },
+     {
+      "category": "k8s",
+      "description": "View Kubernetes clusters",
+      "id": "k8s.view",
+      "is_dangerous": false,
+      "name": "k8s.view"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [],
+    "tenant_id": null,
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "widget_overrides"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"show them again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_viewer",
+      "resource_name": "Viewer",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": null,
+      "color": "#3b82f6",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": "Read-only access to all resources",
+      "id": "role_viewer",
+      "is_system": true,
+      "name": "Viewer",
+      "publish_all": false,
+      "tenant_id": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ],
+    "removed": [
+     {
+      "audience": null,
+      "color": "#3b82f6",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": "Read-only access to all resources",
+      "id": "role_viewer",
+      "is_system": true,
+      "name": "Viewer",
+      "publish_all": false,
+      "tenant_id": null,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "show them again"
+ },
+ {
+  "body": {
+   "error": "Only a custom role of the provider tenant can be published"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "role_viewer"
+       },
+       "query": {},
+       "request": {
+        "audience": "tenant"
+       },
+       "route": "/api/v1/rbac/roles/role_viewer"
+      },
+      "error_message": "Only a custom role of the provider tenant can be published",
+      "id": "<nanoid 1 of \"publish a system role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_viewer",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "publish a system role"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": null,
+    "color": "#000",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "r-legacy",
+    "is_system": false,
+    "name": "Legacy 2",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "Stop a VM",
+      "id": "vm.stop",
+      "is_dangerous": false,
+      "name": "vm.stop"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": {
+     "hidden": [
+      "w1"
+     ]
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "color",
+        "default_scopes",
+        "description",
+        "name",
+        "permissions"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": "Legacy 2",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_permissions": {
+    "added": [
+     {
+      "permission_id": "vm.stop",
+      "role_id": "r-legacy"
+     }
+    ],
+    "removed": [
+     {
+      "permission_id": "vm.view",
+      "role_id": "r-legacy"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": null,
+      "color": "#000",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-legacy",
+      "is_system": false,
+      "name": "Legacy 2",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w1"
+       ]
+      }
+     }
+    ],
+    "removed": [
+     {
+      "audience": null,
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": [
+       {
+        "scopeTarget": "c1",
+        "scopeType": "connection"
+       }
+      ],
+      "description": "Old",
+      "id": "r-legacy",
+      "is_system": false,
+      "name": "Legacy",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w1"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "change a role"
+ },
+ {
+  "body": {
+   "error": "A role with this name already exists"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "r-legacy"
+       },
+       "query": {},
+       "request": {
+        "name": "Start"
+       },
+       "route": "/api/v1/rbac/roles/r-legacy"
+      },
+      "error_message": "A role with this name already exists",
+      "id": "<nanoid 1 of \"change to a name in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change to a name in use"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": "tenant",
+    "color": "#000",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "r-legacy",
+    "is_system": false,
+    "name": "Legacy 2",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "Stop a VM",
+      "id": "vm.stop",
+      "is_dangerous": false,
+      "name": "vm.stop"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [
+     "acme"
+    ],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": {
+     "hidden": [
+      "w1"
+     ]
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_publication_changed",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "tenant",
+       "publish_all": false,
+       "revoked": [],
+       "service_desk_added": [],
+       "service_desk_removed": [],
+       "tenants_added": [
+        "acme"
+       ],
+       "tenants_removed": []
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"publish a legacy role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": "Legacy 2",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "audience",
+        "published_tenants"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"publish a legacy role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": "Legacy 2",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_publications": {
+    "added": [
+     {
+      "role_id": "r-legacy",
+      "tenant_id": "acme"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": "tenant",
+      "color": "#000",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-legacy",
+      "is_system": false,
+      "name": "Legacy 2",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w1"
+       ]
+      }
+     }
+    ],
+    "removed": [
+     {
+      "audience": null,
+      "color": "#000",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-legacy",
+      "is_system": false,
+      "name": "Legacy 2",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": {
+       "hidden": [
+        "w1"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "publish a legacy role"
+ },
+ {
+  "body": {
+   "error": "A catalogue role cannot go back to a single-tenant role"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "r-legacy"
+       },
+       "query": {},
+       "request": {
+        "audience": null
+       },
+       "route": "/api/v1/rbac/roles/r-legacy"
+      },
+      "error_message": "A catalogue role cannot go back to a single-tenant role",
+      "id": "<nanoid 1 of \"take it back\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "take it back"
+ },
+ {
+  "body": {
+   "code": "REVOKE_CONFIRMATION_REQUIRED",
+   "error": "Changing the publication revokes assignments in these tenants",
+   "revoked": [
+    {
+     "count": 1,
+     "tenant_id": "acme",
+     "tenant_name": "Acme"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 409,
+       "method": "PATCH",
+       "params": {
+        "id": "r-tenant"
+       },
+       "query": {},
+       "request": {
+        "published_tenants": [
+         "vapor"
+        ]
+       },
+       "route": "/api/v1/rbac/roles/r-tenant"
+      },
+      "error_message": "Changing the publication revokes assignments in these tenants",
+      "id": "<nanoid 1 of \"take a tenant away\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-tenant",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "take a tenant away"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": "tenant",
+    "color": "#6366f1",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "r-tenant",
+    "is_system": false,
+    "name": "Offered",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [
+     "vapor"
+    ],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_publication_changed",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "tenant",
+       "publish_all": false,
+       "revoked": [
+        {
+         "count": 1,
+         "tenant_id": "acme"
+        }
+       ],
+       "service_desk_added": [],
+       "service_desk_removed": [],
+       "tenants_added": [
+        "vapor"
+       ],
+       "tenants_removed": [
+        "acme"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"take a tenant away and confirm\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-tenant",
+      "resource_name": "Offered",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "confirm_revoke",
+        "published_tenants"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"take a tenant away and confirm\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-tenant",
+      "resource_name": "Offered",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_publications": {
+    "added": [
+     {
+      "role_id": "r-tenant",
+      "tenant_id": "vapor"
+     }
+    ],
+    "removed": [
+     {
+      "role_id": "r-tenant",
+      "tenant_id": "acme"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": "tenant",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-tenant",
+      "is_system": false,
+      "name": "Offered",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ],
+    "removed": [
+     {
+      "audience": "tenant",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-tenant",
+      "is_system": false,
+      "name": "Offered",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "as-acme",
+      "role_id": "r-tenant",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "acme",
+      "user_id": "mia"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "take a tenant away and confirm"
+ },
+ {
+  "body": {
+   "code": "PERMISSION_CEILING",
+   "error": "These permissions cannot be given to a role published to tenants: node.manage",
+   "permissions": [
+    "node.manage"
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_ceiling_refused",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "tenant",
+       "permissions": [
+        "node.manage"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"above the ceiling\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": "Offered",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "above the ceiling"
+ },
+ {
+  "body": {
+   "error": "This role has 1 service desk assignment(s). Remove them first."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "PATCH",
+       "params": {
+        "id": "r-desk"
+       },
+       "query": {},
+       "request": {
+        "audience": "tenant"
+       },
+       "route": "/api/v1/rbac/roles/r-desk"
+      },
+      "error_message": "This role has 1 service desk assignment(s). Remove them first.",
+      "id": "<nanoid 1 of \"change the audience of a service desk role in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "change the audience of a service desk role in use"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": "service_desk",
+    "color": "#6366f1",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "r-desk",
+    "is_system": false,
+    "name": "Desk",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     }
+    ],
+    "publish_all": false,
+    "published_tenants": [
+     "acme"
+    ],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_publication_changed",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "service_desk",
+       "publish_all": false,
+       "revoked": [
+        {
+         "count": 1,
+         "tenant_id": "vapor"
+        }
+       ],
+       "service_desk_added": [],
+       "service_desk_removed": [
+        "vapor"
+       ],
+       "tenants_added": [],
+       "tenants_removed": [
+        "vapor"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"take a tenant from the service desk\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": "Desk",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "confirm_revoke",
+        "published_tenants"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"take a tenant from the service desk\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": "Desk",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_publications": {
+    "removed": [
+     {
+      "role_id": "r-desk",
+      "tenant_id": "vapor"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": "service_desk",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-desk",
+      "is_system": false,
+      "name": "Desk",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ],
+    "removed": [
+     {
+      "audience": "service_desk",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-desk",
+      "is_system": false,
+      "name": "Desk",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "removed": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "sd_sda1_vapor",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "user_tenants": {
+    "removed": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "take a tenant from the service desk"
+ },
+ {
+  "body": {
+   "data": {
+    "audience": "service_desk",
+    "color": "#6366f1",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "default_scopes": null,
+    "description": null,
+    "id": "r-desk",
+    "is_system": false,
+    "name": "Desk",
+    "permissions": [
+     {
+      "category": "vm",
+      "description": "View VMs and their details",
+      "id": "vm.view",
+      "is_dangerous": false,
+      "name": "vm.view"
+     }
+    ],
+    "publish_all": true,
+    "published_tenants": [],
+    "tenant_id": "default",
+    "updated_at": "<time, 3 decimals, zone \"Z\">",
+    "widget_overrides": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_publication_changed",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "audience": "service_desk",
+       "publish_all": true,
+       "revoked": [],
+       "service_desk_added": [
+        "vapor"
+       ],
+       "service_desk_removed": [],
+       "tenants_added": [],
+       "tenants_removed": [
+        "acme"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"publish the service desk everywhere\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": "Desk",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     },
+     {
+      "action": "rbac_role_updated",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "changes": [
+        "publish_all"
+       ]
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"publish the service desk everywhere\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": "Desk",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_publications": {
+    "removed": [
+     {
+      "role_id": "r-desk",
+      "tenant_id": "acme"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "added": [
+     {
+      "audience": "service_desk",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-desk",
+      "is_system": false,
+      "name": "Desk",
+      "publish_all": true,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ],
+    "removed": [
+     {
+      "audience": "service_desk",
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-desk",
+      "is_system": false,
+      "name": "Desk",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "sd_sda1_vapor",
+      "role_id": "r-desk",
+      "scope_target": null,
+      "scope_type": "inherit",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": false,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "vapor",
+      "user_id": "vera"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "publish the service desk everywhere"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor deletes a role"
+ },
+ {
+  "body": {
+   "error": "Admin rights required"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 403,
+       "method": "DELETE",
+       "params": {
+        "id": "r-start"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/r-start"
+      },
+      "error_message": "Admin rights required",
+      "id": "<nanoid 1 of \"administrator of roles deletes a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-start",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "ralf@example.test",
+      "user_id": "ralf"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "administrator of roles deletes a role"
+ },
+ {
+  "body": {
+   "error": "Cannot delete a system role"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "role_viewer"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/role_viewer"
+      },
+      "error_message": "Cannot delete a system role",
+      "id": "<nanoid 1 of \"delete a system role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "role_viewer",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a system role"
+ },
+ {
+  "body": {
+   "error": "This role is assigned to 1 user(s). Remove the assignments first."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "r-legacy"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/r-legacy"
+      },
+      "error_message": "This role is assigned to 1 user(s). Remove the assignments first.",
+      "id": "<nanoid 1 of \"delete a role in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-legacy",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a role in use"
+ },
+ {
+  "body": {
+   "error": "This role is assigned to 3 user(s). Remove the assignments first."
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 400,
+       "method": "DELETE",
+       "params": {
+        "id": "r-desk"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/r-desk"
+      },
+      "error_message": "This role is assigned to 3 user(s). Remove the assignments first.",
+      "id": "<nanoid 1 of \"delete a role of the service desk in use\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-desk",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "delete a role of the service desk in use"
+ },
+ {
+  "body": {
+   "error": "Role not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "r-acme"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/r-acme"
+      },
+      "error_message": "Role not found",
+      "id": "<nanoid 1 of \"delete a role of another tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-acme",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete a role of another tenant"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "rbac_role_deleted",
+      "api_token_id": null,
+      "category": "security",
+      "details": null,
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete a role\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-start",
+      "resource_name": "Start",
+      "resource_type": "rbac_role",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_role_permissions": {
+    "removed": [
+     {
+      "permission_id": "vm.start",
+      "role_id": "r-start"
+     }
+    ]
+   },
+   "rbac_roles": {
+    "removed": [
+     {
+      "audience": null,
+      "color": "#6366f1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_scopes": null,
+      "description": null,
+      "id": "r-start",
+      "is_system": false,
+      "name": "Start",
+      "publish_all": false,
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "widget_overrides": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete a role"
+ },
+ {
+  "body": {
+   "error": "Role not found"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "security",
+      "details": {
+       "httpStatus": 404,
+       "method": "DELETE",
+       "params": {
+        "id": "r-start"
+       },
+       "query": {},
+       "route": "/api/v1/rbac/roles/r-start"
+      },
+      "error_message": "Role not found",
+      "id": "<nanoid 1 of \"delete it again\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "r-start",
+      "resource_name": null,
+      "resource_type": "role",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "delete it again"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.rbacUserRole.findFirst()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "delete without a database"
+ }
+]

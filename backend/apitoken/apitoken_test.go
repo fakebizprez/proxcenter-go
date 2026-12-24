@@ -821,15 +821,17 @@ func TestMintable(t *testing.T) {
 		want        []string
 	}{
 		{"ann", some("c1"), []string{"vms:delete", "users:read"}}, // a connection never gives an administration right
-		{"ann", some("c1", "c2"), []string{"vms:write", "vms:delete", "users:read"}},
-		{"ann", some(), []string{"vms:write", "vms:delete", "users:read"}},
-		{"ann", all, []string{"vms:write", "vms:delete", "users:read"}},
+		{"ann", some("c1", "c2"), ask},
+		{"ann", some(), ask},
+		{"ann", all, ask},
 		{"root", all, nil},
-		{"", all, []string{"vms:write", "vms:delete", "users:read"}},
 	} {
-		if got, err := f.tokens.Ungrantable(ctx, tt.user, "t1", ask, tt.connections); err != nil || !slices.Equal(got, tt.want) {
+		if got, err := f.tokens.NotHeld(ctx, tt.user, "t1", ask, tt.connections); err != nil || !slices.Equal(got, tt.want) {
 			t.Errorf("%s over %+v cannot grant %v, %v", tt.user, tt.connections, got, err)
 		}
+	}
+	if _, err := f.tokens.NotHeld(ctx, "", "t1", ask, all); err == nil {
+		t.Error("nobody holds scopes")
 	}
 	if got, err := f.tokens.NotHeld(ctx, "bob", "t1", []string{"vms:read", "nope"}, all); err != nil || len(got) != 2 {
 		t.Errorf("got %v, %v", got, err)
@@ -940,11 +942,11 @@ func TestMadeBy(t *testing.T) {
 	if got := ids(f.tokens.ListMadeBy(ctx, "ann", "t1")); !slices.Equal(got, []string{one}) {
 		t.Errorf("got %v", got)
 	}
-	removed, err := f.tokens.DeleteMadeBy(ctx, "ann", "t1")
+	removed, err := deleteMadeBy(f, "ann", "t1")
 	if err != nil || len(removed) != 1 || removed[0].ID != one || removed[0].Name != "test" || len(removed[0].Prefix) != 12 {
 		t.Errorf("%+v, %v", removed, err)
 	}
-	if removed, err := f.tokens.DeleteMadeBy(ctx, "ann", ""); err != nil || len(removed) != 1 || removed[0].ID != two {
+	if removed, err := deleteMadeBy(f, "ann", ""); err != nil || len(removed) != 1 || removed[0].ID != two {
 		t.Errorf("%+v, %v", removed, err)
 	}
 	if left := ids(f.tokens.List(ctx, "")); len(left) != 4 || !slices.Contains(left, bobs) {
@@ -971,4 +973,12 @@ func FuzzMembers(f *testing.F) {
 		}
 		t.Errorf("a handler reads %v from %q unseen", used.Name, s)
 	})
+}
+
+func deleteMadeBy(f *fixture, user, tenant string) (removed []Removed, err error) {
+	err = pgx.BeginFunc(context.Background(), f.tokens.DB, func(tx pgx.Tx) error {
+		removed, err = f.tokens.DeleteMadeBy(context.Background(), tx, user, tenant)
+		return err
+	})
+	return removed, err
 }

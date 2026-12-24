@@ -1,0 +1,30 @@
+package authz
+
+import "slices"
+
+// RoleScopes returns where an assignment of a role applies, given the default
+// scopes stored with the role.
+func RoleScopes(assigned Scope, roleDefaults []byte) []Scope {
+	return effectiveScopes(assigned, parseDefaultScopes(roleDefaults))
+}
+
+// Missing returns the permissions that the user does not hold everywhere in
+// the scopes, in order. Someone may only give others what they hold, so
+// anything it returns is a reason to refuse. A permission that a scope cannot
+// carry gives nothing there, and is not missing.
+func (g Grants) Missing(permissions []string, scopes []Scope) []string {
+	return slices.DeleteFunc(slices.Clone(permissions), func(p string) bool {
+		return !slices.ContainsFunc(scopes, func(s Scope) bool { return scopeMayCarry(s.Type, p) && !g.holds(p, s) })
+	})
+}
+
+// holds reports whether the user holds a permission over a whole scope. A tag,
+// a pool or a Kubernetes scope is only inside itself and a global grant,
+// because what it covers changes.
+func (g Grants) holds(permission string, s Scope) bool {
+	kinds := map[string]Kind{ScopeConnection: KindConnection, ScopeNode: KindNode, ScopeVM: KindVM, ScopeStorage: KindStorage}
+	if kind, ok := kinds[s.Type]; ok && s.Target != "" {
+		return g.Can(permission, Resource{Kind: kind, ID: s.Target})
+	}
+	return g.any(permission, func(held Scope) bool { return held.Type == ScopeGlobal || held == s && s.Target != "" })
+}

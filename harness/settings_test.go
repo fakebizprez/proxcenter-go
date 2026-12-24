@@ -6,9 +6,6 @@ import (
 	"image"
 	"image/color"
 	"image/png"
-	"net/http"
-	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
@@ -20,52 +17,8 @@ func init() {
 	} {
 		scenarios[name] = steps
 	}
-}
-
-// licensed holds the scenarios of routes that Node serves only with a license.
-// Their Node asks a stand-in that says every feature is paid for and knows
-// nothing else.
-var licensed = map[string][]Step{
-	"settings-ai": aiSettings(), "syslog": syslogSettings(), "platform": platformStatus(),
-}
-
-func licensedLab(t *testing.T) *Lab {
-	lab := NewLab(t)
-	orchestrator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Path != "/api/v1/license/status" {
-			w.WriteHeader(http.StatusNotFound)
-			_, _ = w.Write([]byte(`{"error":"not found"}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"licensed":true,"expired":false,"edition":"enterprise_plus","features":[],"options":[]}`))
-	}))
-	t.Cleanup(orchestrator.Close)
-	if machine, err := os.Hostname(); err == nil {
-		lab.Mask = []string{machine, "<machine>"}
-	}
-	// Without a way out, asking for a new version does not depend on GitHub.
-	lab.Settings = map[string]string{"ORCHESTRATOR_URL": orchestrator.URL, "PROXCENTER_OFFLINE": "true"}
-	return lab
-}
-
-// Record one with: go test ./harness -run TestLicensedRecord -record syslog
-func TestLicensedRecord(t *testing.T) {
-	steps, ok := licensed[*record]
-	if !ok {
-		t.Skip("nothing to record")
-	}
-	Record(t, *record, steps, Observe(t, licensedLab(t).Start(t, "node", nil), steps))
-}
-
-func TestLicensedHarness(t *testing.T) {
-	t.Parallel()
-	lab := licensedLab(t)
-	for name, steps := range licensed {
-		t.Run("go matches node in "+name, func(t *testing.T) {
-			t.Parallel()
-			report(t, Compare(t, name, steps, Observe(t, lab.Start(t, "go", goServer), steps), true))
-		})
+	for name, steps := range map[string][]Step{"settings-ai": aiSettings(), "syslog": syslogSettings(), "platform": platformStatus()} {
+		scenarios[name], licensed[name] = steps, true
 	}
 }
 

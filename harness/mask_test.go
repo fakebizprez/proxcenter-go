@@ -1,7 +1,11 @@
 package harness
 
 import (
+	"encoding/base64"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +35,8 @@ func TestMask(t *testing.T) {
 		"ids used the same way":     {`[` + a + `,` + a + `]`, `[` + b + `,` + b + `]`, true},
 		"id that points elsewhere":  {`[` + a + `,` + a + `]`, `[` + a + `,` + b + `]`, false},
 		"id inside a path":          {`"/c/cmy1galek0001qg2o7dpnzzoc/x"`, `"/c/cmy1galej0001rn2o3k4zvr24/x"`, true},
+		"nanoid inside a path":      {`["Ab3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, `["zz3dEf-hIj_lAb3dEf-hI","/u/zz3dEf-hIj_lAb3dEf-hI/x"]`, true},
+		"another nanoid in a path":  {`["Ab3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, `["zz3dEf-hIj_lAb3dEf-hI","/u/Ab3dEf-hIj_lAb3dEf-hI/x"]`, false},
 		"id against no id":          {a, `null`, false},
 		"times":                     {`"2026-12-24T10:55:24.173Z"`, `"2026-12-24T10:55:25.001Z"`, true},
 		"time without decimals":     {`"2026-12-24T10:55:24.173Z"`, `"2026-12-24T10:55:24Z"`, false},
@@ -42,6 +48,12 @@ func TestMask(t *testing.T) {
 		"null against empty":        {`null`, `""`, false},
 		"field name like a nanoid":  {`{"warmZeroRateLimitMBps":1}`, `{"warmZeroRateLimitMbps":1}`, false},
 		"id as a key":               {`{` + a + `:1}`, `{` + b + `:1}`, true},
+		"role ids":                  {`"role_Ab3dEf-hIj_l"`, `"role_zz3dEf-hIj_x"`, true},
+		"kinds of ids":              {`"role_Ab3dEf-hIj_l"`, `"assign_Ab3dEf-hIj_l"`, false},
+		"spread roles":              {`"tenant_role_acme_mia_ab_1Xy"`, `"tenant_role_acme_mia_zz-1Xy"`, true},
+		"spread roles of others":    {`"tenant_role_acme_mia_ab_1Xy"`, `"tenant_role_acme_tom_zz-1Xy"`, false},
+		"built-in roles":            {`"role_tenant_admin"`, `"role_k8s_operator"`, false},
+		"built-in role against id":  {`"role_k8s_operator"`, `"role_Ab3dEf-hIj_l"`, false},
 		"key order":                 {`{"a":1,"b":2}`, `{"b":2,"a":1}`, true},
 	} {
 		if l, r := mask(tt.left), mask(tt.right); (l == r) != tt.same {
@@ -69,5 +81,61 @@ func TestMaskOpensPrefixedKeys(t *testing.T) {
 	}
 	if a, b := m.text(seal("one"), true), m.text(seal("two"), true); a == b {
 		t.Errorf("two keys look the same: %v", a)
+	}
+}
+
+func TestSteadyRate(t *testing.T) {
+	s := &Side{}
+	seen := func(left, reset int) any {
+		req := httptest.NewRequest("GET", "/", nil)
+		h := http.Header{}
+		h.Set("Ratelimit-Limit", "60")
+		h.Set("Ratelimit-Remaining", strconv.Itoa(left))
+		h.Set("Ratelimit-Reset", strconv.Itoa(reset))
+		out := obj{}
+		s.steadyRate(req, &http.Response{Header: h}, out)
+		return out["Ratelimit-Remaining"]
+	}
+	// The third answer is in the next minute, where the server counts afresh.
+	toMinute := int(time.Until(time.Now().Truncate(time.Minute).Add(time.Minute)).Seconds()) + 1
+	for i, test := range []struct {
+		left, reset int
+		want        string
+	}{{59, toMinute, "59"}, {58, toMinute, "58"}, {59, toMinute + 60, "57"}, {58, toMinute + 60, "56"}, {58, toMinute + 60, "56"}} {
+		if got := seen(test.left, test.reset); got != test.want {
+			t.Errorf("answer %d: got %v, want %s", i, got, test.want)
+		}
+	}
+}
+
+func TestMaskAPITokens(t *testing.T) {
+	m := testMasker()
+	secret := "pxc_abcdefgh" + strings.Repeat("x", 35)
+	if got, want := encode(m.value(obj{"secret": secret, "tokenPrefix": secret[:12], "z": "pxc_reader_h"}, true)),
+		`{"secret":"<api token 1 of \"\">","tokenPrefix":"<start of <api token 1 of \"\">>","z":"pxc_reader_h"}`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+	if got, want := encode(m.value([]any{"AbcdefghIjklmnopqrst0", "abcdefghijklmnopqrst0@service-account.invalid"}, true)),
+		`["<nanoid 2 of \"\">","<nanoid 2 of \"\"> in lower case@service-account.invalid"]`; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
+func TestMaskRecoveryKeys(t *testing.T) {
+	b64 := func(n int) string { return base64.StdEncoding.EncodeToString(make([]byte, n)) }
+	for in, want := range map[string]string{
+		strings.Repeat("AB27-", 38) + "AB": "<recovery key>",
+		strings.Repeat("AB27-", 37) + "AB": strings.Repeat("AB27-", 37) + "AB",
+		b64(1600):                          "<public half of a recovery key>",
+		b64(32) + "." + b64(1568) + "." + b64(12) + "." + b64(16) + "." + b64(32): "<sealed under a recovery key>",
+	} {
+		if got := testMasker().text(in, true); got != want {
+			t.Errorf("%.20s: got %v", in, got)
+		}
+	}
+	m := testMasker()
+	m.fixed = map[string]string{"1a2b3c4d": "<key>"}
+	if got := encode(m.value(obj{"1a2b3c4d": "1a2b3c4d", "x": "1a2b3c4d5"}, true)); got != `{"<key>":"<key>","x":"1a2b3c4d5"}` {
+		t.Errorf("got %s", got)
 	}
 }

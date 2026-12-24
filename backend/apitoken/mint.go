@@ -177,7 +177,7 @@ func number(v any) float64 {
 }
 
 // Mintable returns why no token of this tenant can have these scopes and
-// connections, or nil. Whether the user may grant them is for Ungrantable.
+// connections, or nil. Whether the user may grant them is for NotHeld.
 func (t *Tokens) Mintable(ctx context.Context, tenant string, req Request) (*Refusal, error) {
 	if tenant != authz.DefaultTenant {
 		if i := slices.IndexFunc(req.Scopes, func(s string) bool { return is(s, providerOnly) }); i >= 0 {
@@ -371,6 +371,11 @@ func (t *Tokens) List(ctx context.Context, tenant string) ([]Token, error) {
 	return t.list(ctx, ` WHERE $1 = '' OR t.tenant_id = $1 ORDER BY t.created_at DESC`, tenant)
 }
 
+// ListOf returns the tokens of a service account, newest first.
+func (t *Tokens) ListOf(ctx context.Context, serviceAccount string) ([]Token, error) {
+	return t.list(ctx, ` WHERE t.service_account_id = $1 ORDER BY t.created_at DESC`, serviceAccount)
+}
+
 // The tokens a user made that still work. Those of a service account act for
 // the account and stay when the person goes.
 const madeBySQL = ` t.created_by_user_id = $1 AND t.service_account_id IS NULL AND t.revoked_at IS NULL
@@ -404,9 +409,9 @@ type Removed struct {
 
 // DeleteMadeBy deletes what ListMadeBy returns. Call it before deleting the
 // user, because afterwards nothing says who made them. The caller records the
-// result with the change to the user.
-func (t *Tokens) DeleteMadeBy(ctx context.Context, user, tenant string) ([]Removed, error) {
-	rows, err := t.DB.Query(ctx, `DELETE FROM api_tokens t WHERE`+madeBySQL+` RETURNING t.id, t.name, t.token_prefix`, user, t.now().UTC(), tenant)
+// result with the change to the user, in the same transaction.
+func (t *Tokens) DeleteMadeBy(ctx context.Context, tx pgx.Tx, user, tenant string) ([]Removed, error) {
+	rows, err := tx.Query(ctx, `DELETE FROM api_tokens t WHERE`+madeBySQL+` RETURNING t.id, t.name, t.token_prefix`, user, t.now().UTC(), tenant)
 	if err != nil {
 		return nil, fmt.Errorf("delete the API tokens of a user: %w", err)
 	}
