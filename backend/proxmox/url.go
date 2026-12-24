@@ -290,6 +290,22 @@ func Origin(baseURL string) string {
 	return a.scheme + "://" + a.host + ":" + a.portOrDefault()
 }
 
+// SplitURL reads an address as Node's URL class does. The origin has no port when
+// it is the usual one, and the path has no query. An address with a user is an
+// error.
+func SplitURL(s string) (origin, path string, err error) {
+	a, err := parseAddress(s)
+	if err != nil {
+		return "", "", err
+	}
+	if a.user != "" {
+		return "", "", errBadURL
+	}
+	path, _, _ = strings.Cut(a.target, "?")
+	a.target = ""
+	return a.String(), path, nil
+}
+
 // hostOf returns the host of a URL, or "" when it has none.
 func hostOf(baseURL string) string {
 	a, _ := parseAddress(baseURL)
