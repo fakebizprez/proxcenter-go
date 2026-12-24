@@ -30,6 +30,8 @@ const (
 	pvReserved = "Go counts what was just asked for until the task has ended, so changes that arrive together cannot pass a limit. It looks at the task to see when that is."
 )
 
+const pvAllCores = "A container without cores may use the whole node, so Go reads how many processors that has. Node counts one."
+
 // pvLab is a cluster with guests of acme (100, 105 and 200), of nobody (201)
 // and of someone else (104). Every task ends well.
 func pvLab(_ testing.TB, s *Side) {
@@ -214,9 +216,9 @@ func pvCreateVDC() []Step {
 		add("a machine while the pool cannot be read", "acme", 503).tnBefore(guAll(limits(`max_vms = 5`), guAnswers("GET /pools/apps", PVERefusal{500, "no"}))),
 		add("a machine while a disk cannot be read", "acme", 200, "scsi0", "local-lvm:1").tnBefore(guAll(pvLab, guAnswers("GET /nodes/pve1/qemu/105/config", PVERefusal{500, "no"}))).tnBut("status", pvDiskUnread, "body", pvFollow, "proxmox", pvFollow, "database", pvFollow),
 		add("a machine while a policy cannot be read", "acme", 503, "scsi0", "gold:1").tnBefore(guAll(pvLab, guAnswers("GET /nodes/pve1/storage/gold/content", PVERefusal{500, "no"}))),
-		guPost("a container", "acme", pvNewC, obj{"vmid": 301, "ostemplate": "isos:vztmpl/x.tar.zst", "rootfs": "gold:4", "net0": "name=eth0,bridge=vmbr1", "memory": 256}, 200).tnBefore(pvLab),
+		guPost("a container", "acme", pvNewC, obj{"vmid": 301, "ostemplate": "isos:vztmpl/x.tar.zst", "rootfs": "gold:4", "net0": "name=eth0,bridge=vmbr1", "memory": 256}, 200).tnBefore(guAll(pvLab, guAnswers("GET /nodes/pve1/status", obj{"cpuinfo": obj{"cpus": 2}}))).tnBut(onlyReads, pvAllCores),
 		guPost("a privileged container", "acme", pvNewC, obj{"vmid": 301, "unprivileged": 0}, 403),
-		guPost("a container that says it is not privileged", "acme", pvNewC, obj{"vmid": 301, "unprivileged": "1"}, 200),
+		guPost("a container that says it is not privileged", "acme", pvNewC, obj{"vmid": 301, "unprivileged": "1"}, 200).tnBut(onlyReads, pvAllCores),
 		add("a machine on a busy node", "acme", 503).tnBefore(guAnswers("GET /cluster/resources", list{obj{"type": "node", "node": "pve1", "status": "online", "hastate": "maintenance"}})),
 		add("a machine on a node that is not ours", "acme", 403).tnBefore(guAll(pvLab, tnSQL(`UPDATE vdc_nodes SET node_name = 'pve9' WHERE node_name = 'pve1'`))),
 		add("a machine without a processor", "acme", 200).tnBefore(guAll(tnSQL(`UPDATE vdc_nodes SET node_name = 'pve1' WHERE node_name = 'pve9'`), cpu("selected", "x86-64-v3,host", "NULL", false))),

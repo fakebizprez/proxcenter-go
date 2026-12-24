@@ -74,6 +74,9 @@ func (i *Inventory) readBackups(ctx context.Context, conn proxmox.Connection) ([
 type coverage struct {
 	byGroup map[string][]owned
 	used    map[string]map[string]bool // group: the clusters with such a guest
+	// tenant is whether the caller has virtual datacenters only. A backup in a
+	// namespace nobody owns is then the provider's, and Node counts it as theirs.
+	tenant bool
 }
 
 type owned struct {
@@ -91,8 +94,8 @@ func groupOf(g Row) string {
 // coverage reads what is known of the servers a tenant backs up to. It does
 // not wait: a server that was never read is missing the first time.
 func (v *viewer) coverage(i *Inventory, all []Source) (coverage, error) {
-	c := coverage{map[string][]owned{}, map[string]map[string]bool{}}
 	scope, masked := v.infra.Mask()
+	c := coverage{map[string][]owned{}, map[string]map[string]bool{}, masked}
 	reached, every := v.infra.Connections()
 	// All guests of the tenant count, also those the caller may not see: a
 	// backup that may be of another guest must not pass for one of theirs.
@@ -173,7 +176,7 @@ func (v *viewer) coverage(i *Inventory, all []Source) (coverage, error) {
 func (c coverage) newest(connection string, g Row) (backup, bool) {
 	group := groupOf(g)
 	for _, b := range c.byGroup[group] {
-		if slices.Contains(b.by, connection) || b.by == nil && len(c.used[group]) < 2 {
+		if slices.Contains(b.by, connection) || b.by == nil && !c.tenant && len(c.used[group]) < 2 {
 			return b.backup, true
 		}
 	}

@@ -24,6 +24,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
+const smallDisk = 4 // MiB of the disk of a firmware or a TPM
+
 var deployForm = s.Object(
 	field("connectionId", needed("connectionId is required")),
 	field("node", needed("node is required")),
@@ -235,6 +237,13 @@ func (j *job) prepare() error {
 		}
 	}
 	if j.datacenter != nil {
+		// Its firmware and its TPM have a small disk each.
+		if j.Hardware.BIOS == "ovmf" {
+			size += smallDisk
+		}
+		if j.Hardware.TPM {
+			size += smallDisk
+		}
 		if err := j.datacenter.Reserve(c, j.conn, j.Node, strconv.Itoa(j.VMID), quota.Amount{
 			VCPUs: float64(j.Hardware.Cores * j.Hardware.Sockets), Memory: float64(j.Hardware.Memory), Storage: size,
 			ByStorage: map[string]float64{j.Storage: size}, VMs: 1,
