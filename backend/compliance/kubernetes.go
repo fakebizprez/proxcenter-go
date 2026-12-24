@@ -35,7 +35,7 @@ type inspection struct {
 const (
 	auditKept    = 5 * time.Minute
 	refreshFloor = 30 * time.Second // reading a cluster is expensive
-	probeSetting = "k8s.audit.nodeRestrictionProbe"
+	probeSetting = k8s.NodeProbe
 )
 
 var onClusters = ledger{"k8s_compliance_risk_acceptances", "cluster_id", clusterCheckNames}

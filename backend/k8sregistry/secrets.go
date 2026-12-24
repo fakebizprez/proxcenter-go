@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	managedBy    = "app.kubernetes.io/managed-by"
 	registryName = "proxcenter.io/registry"
 	registryID   = "proxcenter.io/registry-id"
 	secretType   = "kubernetes.io/dockerconfigjson"
@@ -113,7 +112,7 @@ func pullSecrets(c *api.Call) error {
 }
 
 func (r *registry) secretsIn(ctx context.Context, cl *k8s.Client, of k8s.Row) ([]pullSecret, bool, error) {
-	secrets, err := listSome(ctx, cl, "/api/v1/secrets", "labelSelector", managedBy+"=proxcenter", "fieldSelector", "type="+secretType)
+	secrets, err := listSome(ctx, cl, "/api/v1/secrets", "labelSelector", k8s.ManagedBy+"=proxcenter", "fieldSelector", "type="+secretType)
 	if err != nil || len(secrets.Items) == 0 {
 		return nil, secrets.More, err
 	}
@@ -156,10 +155,6 @@ func (r *registry) owns(secret any) bool {
 	}
 	return k8s.Text(secret, "metadata", "annotations", registryName) == r.Name
 }
-
-func isOurs(o any) bool { return k8s.Text(o, "metadata", "labels", managedBy) == "proxcenter" }
-
-var errConflict = &k8s.Error{Status: http.StatusConflict}
 
 // writePullSecret puts the credentials of a registry into a namespace, where the
 // kubelets find them, and into a service account when that is asked. They are
@@ -238,20 +233,8 @@ func (r *registry) writeInto(ctx context.Context, cl *k8s.Cluster, namespace, na
 	if err != nil {
 		return false, false, err
 	}
-	meta := k8s.Object{"name": name, "namespace": namespace, "labels": k8s.Object{managedBy: "proxcenter"}, "annotations": k8s.Object{registryName: r.Name, registryID: r.ID}}
-	secret := k8s.Object{"apiVersion": "v1", "kind": "Secret", "type": secretType, "metadata": meta, "data": k8s.Object{secretKey: base64.StdEncoding.EncodeToString(config)}}
-	all := k8s.Path("/api/v1/namespaces", namespace, "secrets")
-	have, err := client.Get(ctx, k8s.Path(all, name))
-	switch {
-	case k8s.IsNotFound(err):
-		created = true
-		_, err = client.Send(ctx, http.MethodPost, all, secret, "")
-	case err == nil && !isOurs(have):
-		err = errConflict
-	case err == nil:
-		meta["resourceVersion"] = k8s.Text(have, "metadata", "resourceVersion")
-		_, err = client.Send(ctx, http.MethodPut, k8s.Path(all, name), secret, "")
-	}
+	created, err = client.WriteSecret(ctx, k8s.Object{"type": secretType, "data": k8s.Object{secretKey: base64.StdEncoding.EncodeToString(config)},
+		"metadata": k8s.Object{"name": name, "namespace": namespace, "annotations": k8s.Object{registryName: r.Name, registryID: r.ID}}})
 	if err != nil || account == "" || at(pulls, name) >= 0 {
 		return created, false, err
 	}
@@ -312,8 +295,8 @@ func takeOut(ctx context.Context, cl *k8s.Cluster, namespace, name string) ([]st
 	if err != nil {
 		return nil, err
 	}
-	if !isOurs(secret) {
-		return nil, errConflict
+	if !k8s.Ours(secret) {
+		return nil, k8s.ErrNotOurs
 	}
 	accounts, err := listSome(ctx, client, k8s.Path("/api/v1/namespaces", namespace, "serviceaccounts"))
 	if err != nil {

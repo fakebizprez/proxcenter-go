@@ -3,6 +3,7 @@ package harness
 import (
 	"encoding/base64"
 	"encoding/json"
+	"net"
 	"strings"
 	"sync"
 	"testing"
@@ -271,4 +272,13 @@ func kbObjects(k *Kube) {
 	}
 	k.logs[core+"namespaces/shop/pods/web-2-a web"] = "line one\nline two\n"
 	k.logs[core+"namespaces/shop/pods/web-2-a sidecar"] = strings.Repeat("0123456789abcdef", 1<<16) + "past the limit"
+}
+
+// kbListen listens where both sides may call.
+func kbListen(t testing.TB) net.Listener {
+	l, err := net.Listen("tcp", net.JoinHostPort(lanAddress(t), "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
 }
