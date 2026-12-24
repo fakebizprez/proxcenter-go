@@ -1,0 +1,3761 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "baseUrl": "<pve>",
+    "behindProxy": false,
+    "cephExporterPort": 9926,
+    "country": null,
+    "createdAt": "<time, 3 decimals, zone \"Z\">",
+    "hasCeph": false,
+    "id": "<cuid 1 of \"add a connection\">",
+    "insecureTLS": true,
+    "integrityCheckEnabled": null,
+    "integrityRegionCount": null,
+    "integrityRegionSizeMiB": null,
+    "latitude": null,
+    "locationLabel": null,
+    "longitude": null,
+    "migrationCopyRateLimitPerHostMBps": null,
+    "migrationMaxParallel": null,
+    "migrationMaxPerNode": null,
+    "migrationMaxPerSourceHost": null,
+    "migrationSyncIntervalSec": null,
+    "name": "lab",
+    "replicationNetwork": null,
+    "sshAuthMethod": "password",
+    "sshConfigured": true,
+    "sshEnabled": true,
+    "sshPort": 22,
+    "sshUseSudo": false,
+    "sshUser": "root",
+    "type": "pve",
+    "updatedAt": "<time, 3 decimals, zone \"Z\">",
+    "warmZeroRateLimitMBps": null
+   }
+  },
+  "cookies": [],
+  "database": {
+   "Connection": {
+    "added": [
+     {
+      "access_profile": "full_admin",
+      "apiTokenEnc": "<sealed v2: root@pam!harness=11111111-2222-3333-4444-555555555555>",
+      "baseUrl": "<pve>",
+      "behindProxy": false,
+      "cephExporterPort": 9926,
+      "country": null,
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "fingerprint": null,
+      "hasCeph": false,
+      "hyperv_share_name": null,
+      "id": "<cuid 1 of \"add a connection\">",
+      "insecureTLS": true,
+      "integrityCheckEnabled": null,
+      "integrityRegionCount": null,
+      "integrityRegionSizeMiB": null,
+      "latitude": null,
+      "license_excluded": false,
+      "locationLabel": null,
+      "longitude": null,
+      "migrationCopyRateLimitPerHostMBps": null,
+      "migrationMaxParallel": null,
+      "migrationMaxPerNode": null,
+      "migrationMaxPerSourceHost": null,
+      "migrationSyncIntervalSec": null,
+      "name": "lab",
+      "replicationNetwork": null,
+      "sshAuthMethod": "password",
+      "sshEnabled": true,
+      "sshKeyEnc": null,
+      "sshPassEnc": "<sealed v2: harness-ssh-password>",
+      "sshPort": 22,
+      "sshUseSudo": false,
+      "sshUser": "root",
+      "sub_type": null,
+      "tags": null,
+      "tenant_id": "default",
+      "tls_check_name": true,
+      "tls_confirmed_at": null,
+      "tls_confirmed_by": null,
+      "tls_trust_fingerprint": null,
+      "tls_trust_kind": null,
+      "tls_trust_pem": null,
+      "type": "pve",
+      "updatedAt": "<time, 0 decimals, zone \"\">",
+      "vmware_datacenter": null,
+      "warmZeroRateLimitMBps": null
+     }
+    ]
+   },
+   "ManagedHost": {
+    "added": [
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 2 of \"add a connection\">",
+      "ip": "10.0.0.11",
+      "ipVerified": true,
+      "node": "pve1",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     },
+     {
+      "connectionId": "<cuid 1 of \"add a connection\">",
+      "createdAt": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "id": "<cuid 3 of \"add a connection\">",
+      "ip": "10.9.0.12",
+      "ipVerified": false,
+      "node": "pve2",
+      "notes": null,
+      "sshAddress": null,
+      "sshPort": null,
+      "tags": null,
+      "tenant_id": "default",
+      "updatedAt": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "connections",
+      "details": {
+       "baseUrl": "<pve>",
+       "hasCeph": false,
+       "insecureTLS": true,
+       "sshAuthMethod": "password",
+       "sshEnabled": true,
+       "sshPort": 22,
+       "sshUser": "root",
+       "tlsTrust": null,
+       "type": "pve"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"add a connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<cuid 1 of \"add a connection\">",
+      "resource_name": "lab",
+      "resource_type": "connection",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "provider_connections": {
+    "added": [
+     {
+      "connection_id": "<cuid 1 of \"add a connection\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/ceph/metadata",
+    "query": {
+     "scope": [
+      "versions"
+     ]
+    }
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/cluster/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/ceph/status",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve2/network",
+    "query": {}
+   },
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/version",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 201,
+  "step": "add a connection"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"elsewhere gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"elsewhere signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"elsewhere signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "elsewhere"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "elsewhere@example.test",
+      "enabled": true,
+      "id": "elsewhere",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "elsewhere",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "elsewhere@example.test",
+    "id": "elsewhere",
+    "name": "elsewhere",
+    "role": "viewer",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "elsewhere reads the session"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"other gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"other signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "other@example.test",
+      "user_id": "other"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"other signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "other"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "other@example.test",
+      "enabled": true,
+      "id": "other",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "other",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "viewer",
+      "service_account": false,
+      "tenant_id": "globex",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "other@example.test",
+    "id": "other",
+    "name": "other",
+    "role": "viewer",
+    "tenantId": "globex"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "other reads the session"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "address": "127.0.0.1",
+     "iface": "lo",
+     "type": "loopback"
+    },
+    {
+     "active": 1,
+     "exists": 1,
+     "families": [
+      "inet"
+     ],
+     "iface": "nic0",
+     "method": "manual",
+     "type": "eth"
+    },
+    {
+     "iface": "vmbr1",
+     "method": "manual",
+     "type": "OVSBridge"
+    },
+    {
+     "active": 1,
+     "address": "10.0.0.11",
+     "autostart": 1,
+     "bridge_fd": "0",
+     "bridge_ports": "nic0",
+     "bridge_stp": "off",
+     "bridge_vlan_aware": 1,
+     "cidr": "10.0.0.11/24",
+     "comments": "uplink\n",
+     "gateway": "10.0.0.1",
+     "iface": "vmbr0",
+     "method": "static",
+     "method6": "manual",
+     "netmask": "24",
+     "type": "bridge"
+    },
+    {
+     "iface": "vlan5",
+     "mtu": "1400",
+     "type": "vlan",
+     "vlan-id": 5,
+     "vlan-raw-device": "vmbr0"
+    },
+    {
+     "bond_mode": "802.3ad",
+     "bond_primary": "nic0",
+     "bond_xmit_hash_policy": "layer2+3",
+     "iface": "bond0",
+     "slaves": "nic0 nic1",
+     "type": "bond"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "interfaces"
+ },
+ {
+  "bad": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/good/network",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "no interfaces"
+ },
+ {
+  "body": {
+   "data": {
+    "address": "10.0.0.11",
+    "method": "static",
+    "priority": 4,
+    "type": "bridge"
+   }
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "one interface"
+ },
+ {
+  "body": {
+   "error": "PVE 501 /nodes/pve1/network/nope: {\"data\":null}\n"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network/nope",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "an unknown interface"
+ },
+ {
+  "body": {
+   "error": "PVE 501 /nodes/pve1/network/a%2Fb: {\"data\":null}\n"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network/a%2Fb",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "an interface with an odd name"
+ },
+ {
+  "bad": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/good/network/x",
+    "query": {}
+   }
+  ],
+  "body": {
+   "data": null
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "an interface without an answer"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.1.0.1",
+        "autostart": true,
+        "bridge_ports": "nic1 nic2",
+        "bridge_vlan_aware": 1,
+        "comments": "a&b",
+        "iface": "vmbr9",
+        "mtu": null,
+        "netmask": "",
+        "type": "bridge",
+        "unknown": 1,
+        "vlan-id": 5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add a bridge\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "address": [
+      "10.1.0.1"
+     ],
+     "autostart": [
+      "true"
+     ],
+     "bridge_ports": [
+      "nic1 nic2"
+     ],
+     "bridge_vlan_aware": [
+      "1"
+     ],
+     "comments": [
+      "a&b"
+     ],
+     "iface": [
+      "vmbr9"
+     ],
+     "mtu": [
+      "null"
+     ],
+     "type": [
+      "bridge"
+     ],
+     "vlan-id": [
+      "5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add a bridge"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add nothing\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "iface": [
+      "undefined"
+     ],
+     "type": [
+      "undefined"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add nothing"
+ },
+ {
+  "body": {
+   "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+      "id": "<nanoid 1 of \"add with broken JSON\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with broken JSON"
+ },
+ {
+  "body": {
+   "error": "Cannot read properties of null (reading 'iface')"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": null,
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": "Cannot read properties of null (reading 'iface')",
+      "id": "<nanoid 1 of \"add null\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add null"
+ },
+ {
+  "bad": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": "iface=vmbr9&type=bridge&address=10.1.0.1&autostart=true&mtu=null&comments=a%26b&bridge_ports=nic1+nic2&bridge_vlan_aware=1&vlan-id=5",
+    "method": "POST",
+    "path": "/api2/json/nodes/s400e/network",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "body": {
+   "error": "PVE 400 /nodes/s400e/network: {\"data\":null,\"errors\":{\"content\":\"wrong value\"},\"message\":\"refused by pve1 at /usr/share/perl5/PVE/X.pm line 5.\\n\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "c-bad",
+        "node": "s400e"
+       },
+       "query": {},
+       "request": {
+        "address": "10.1.0.1",
+        "autostart": true,
+        "bridge_ports": "nic1 nic2",
+        "bridge_vlan_aware": 1,
+        "comments": "a&b",
+        "iface": "vmbr9",
+        "mtu": null,
+        "netmask": "",
+        "type": "bridge",
+        "unknown": 1,
+        "vlan-id": 5
+       },
+       "route": "/api/v1/connections/c-bad/nodes/s400e/network"
+      },
+      "error_message": "PVE 400 /nodes/s400e/network: {\"data\":null,\"errors\":{\"content\":\"wrong value\"},\"message\":\"refused by pve1 at /usr/share/perl5/PVE/X.pm line 5.\\n\"}\n",
+      "id": "<nanoid 1 of \"add what Proxmox refuses\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "s400e",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add what Proxmox refuses"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.11/24",
+        "address6": "fd00::1/64",
+        "autostart": 0,
+        "bond-primary": "nic0",
+        "bond_mode": "802.3ad",
+        "bond_xmit_hash_policy": "layer2",
+        "bridge_ports": "nic0",
+        "bridge_stp": "on",
+        "bridge_vlan_aware": false,
+        "comments": "",
+        "gateway": "10.0.0.1",
+        "mtu": 1500,
+        "netmask": "24",
+        "netmask6": 64,
+        "ovs_bridge": "vmbr1",
+        "ovs_ports": "x",
+        "ovs_tag": 7,
+        "slaves": "nic0 nic1",
+        "type": "bridge",
+        "vlan-id": 5,
+        "vlan-raw-device": "nic0"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a bridge\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "autostart": [
+      "0"
+     ],
+     "bridge_ports": [
+      "nic0"
+     ],
+     "bridge_vlan_aware": [
+      "0"
+     ],
+     "cidr": [
+      "10.0.0.11/24"
+     ],
+     "cidr6": [
+      "fd00::1/64"
+     ],
+     "gateway": [
+      "10.0.0.1"
+     ],
+     "mtu": [
+      "1500"
+     ],
+     "type": [
+      "bridge"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a bridge"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.11/24",
+        "address6": "fd00::1/64",
+        "autostart": 0,
+        "bond-primary": "nic0",
+        "bond_mode": "802.3ad",
+        "bond_xmit_hash_policy": "layer2",
+        "bridge_ports": "nic0",
+        "bridge_stp": "on",
+        "bridge_vlan_aware": false,
+        "comments": "",
+        "gateway": "10.0.0.1",
+        "mtu": 1500,
+        "netmask": "24",
+        "netmask6": 64,
+        "ovs_bridge": "vmbr1",
+        "ovs_ports": "x",
+        "ovs_tag": 7,
+        "slaves": "nic0 nic1",
+        "type": "bond",
+        "vlan-id": 5,
+        "vlan-raw-device": "nic0"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a bond\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "autostart": [
+      "0"
+     ],
+     "bond-primary": [
+      "nic0"
+     ],
+     "bond_mode": [
+      "802.3ad"
+     ],
+     "bond_xmit_hash_policy": [
+      "layer2"
+     ],
+     "cidr": [
+      "10.0.0.11/24"
+     ],
+     "cidr6": [
+      "fd00::1/64"
+     ],
+     "gateway": [
+      "10.0.0.1"
+     ],
+     "mtu": [
+      "1500"
+     ],
+     "slaves": [
+      "nic0 nic1"
+     ],
+     "type": [
+      "bond"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a bond"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.11/24",
+        "address6": "fd00::1/64",
+        "autostart": 0,
+        "bond-primary": "nic0",
+        "bond_mode": "802.3ad",
+        "bond_xmit_hash_policy": "layer2",
+        "bridge_ports": "nic0",
+        "bridge_stp": "on",
+        "bridge_vlan_aware": false,
+        "comments": "",
+        "gateway": "10.0.0.1",
+        "mtu": 1500,
+        "netmask": "24",
+        "netmask6": 64,
+        "ovs_bridge": "vmbr1",
+        "ovs_ports": "x",
+        "ovs_tag": 7,
+        "slaves": "nic0 nic1",
+        "type": "vlan",
+        "vlan-id": 5,
+        "vlan-raw-device": "nic0"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a VLAN\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "autostart": [
+      "0"
+     ],
+     "cidr": [
+      "10.0.0.11/24"
+     ],
+     "cidr6": [
+      "fd00::1/64"
+     ],
+     "gateway": [
+      "10.0.0.1"
+     ],
+     "mtu": [
+      "1500"
+     ],
+     "type": [
+      "vlan"
+     ],
+     "vlan-id": [
+      "5"
+     ],
+     "vlan-raw-device": [
+      "nic0"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a VLAN"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.11/24",
+        "address6": "fd00::1/64",
+        "autostart": 0,
+        "bond-primary": "nic0",
+        "bond_mode": "802.3ad",
+        "bond_xmit_hash_policy": "layer2",
+        "bridge_ports": "nic0",
+        "bridge_stp": "on",
+        "bridge_vlan_aware": false,
+        "comments": "",
+        "gateway": "10.0.0.1",
+        "mtu": 1500,
+        "netmask": "24",
+        "netmask6": 64,
+        "ovs_bridge": "vmbr1",
+        "ovs_ports": "x",
+        "ovs_tag": 7,
+        "slaves": "nic0 nic1",
+        "type": "OVSBridge",
+        "vlan-id": 5,
+        "vlan-raw-device": "nic0"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change an OVS bridge\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "autostart": [
+      "0"
+     ],
+     "bridge_ports": [
+      "nic0"
+     ],
+     "bridge_vlan_aware": [
+      "0"
+     ],
+     "cidr": [
+      "10.0.0.11/24"
+     ],
+     "cidr6": [
+      "fd00::1/64"
+     ],
+     "gateway": [
+      "10.0.0.1"
+     ],
+     "mtu": [
+      "1500"
+     ],
+     "ovs_bridge": [
+      "vmbr1"
+     ],
+     "ovs_ports": [
+      "x"
+     ],
+     "ovs_tag": [
+      "7"
+     ],
+     "type": [
+      "OVSBridge"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change an OVS bridge"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.11/24",
+        "address6": "fd00::1/64",
+        "autostart": 0,
+        "bond-primary": "nic0",
+        "bond_mode": "802.3ad",
+        "bond_xmit_hash_policy": "layer2",
+        "bridge_ports": "nic0",
+        "bridge_stp": "on",
+        "bridge_vlan_aware": false,
+        "comments": "",
+        "gateway": "10.0.0.1",
+        "mtu": 1500,
+        "netmask": "24",
+        "netmask6": 64,
+        "ovs_bridge": "vmbr1",
+        "ovs_ports": "x",
+        "ovs_tag": 7,
+        "slaves": "nic0 nic1",
+        "type": "OVSIntPort",
+        "vlan-id": 5,
+        "vlan-raw-device": "nic0"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change an OVS port\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "autostart": [
+      "0"
+     ],
+     "cidr": [
+      "10.0.0.11/24"
+     ],
+     "cidr6": [
+      "fd00::1/64"
+     ],
+     "gateway": [
+      "10.0.0.1"
+     ],
+     "mtu": [
+      "1500"
+     ],
+     "ovs_bridge": [
+      "vmbr1"
+     ],
+     "ovs_ports": [
+      "x"
+     ],
+     "ovs_tag": [
+      "7"
+     ],
+     "type": [
+      "OVSIntPort"
+     ],
+     "vlan-id": [
+      "5"
+     ],
+     "vlan-raw-device": [
+      "nic0"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change an OVS port"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.0.0.5",
+        "netmask": "255.255.255.0",
+        "type": "eth"
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change a card\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "address": [
+      "10.0.0.5"
+     ],
+     "netmask": [
+      "255.255.255.0"
+     ],
+     "type": [
+      "eth"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change a card"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "mtu": 9000
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change without a type\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "mtu": [
+      "9000"
+     ],
+     "type": [
+      "undefined"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change without a type"
+ },
+ {
+  "body": {
+   "error": "o?.startsWith is not a function"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "type": 5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": "o?.startsWith is not a function",
+      "id": "<nanoid 1 of \"change to a type that is a number\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "change to a type that is a number"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"apply\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "apply"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"undo\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "undo"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "vmbr0",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete an interface\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "vmbr0",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete an interface"
+ },
+ {
+  "body": {
+   "error": "PVE 501 /nodes/pve1/network/nope: {\"data\":null}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "delete",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "DELETE",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "iface": "nope",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/nope"
+      },
+      "error_message": "PVE 501 /nodes/pve1/network/nope: {\"data\":null}\n",
+      "id": "<nanoid 1 of \"delete an unknown interface\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "nope",
+      "resource_name": null,
+      "resource_type": "network",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/network/nope",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "delete an unknown interface"
+ },
+ {
+  "bad": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/nodes/s500/network",
+    "query": {}
+   }
+  ],
+  "body": {
+   "error": "PVE 500 /nodes/s500/network: {\"data\":null,\"message\":\"refused by pve1 at /usr/share/perl5/PVE/X.pm line 5.\\n\"}\n"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "PUT",
+       "params": {
+        "id": "c-bad",
+        "node": "s500"
+       },
+       "query": {},
+       "route": "/api/v1/connections/c-bad/nodes/s500/network"
+      },
+      "error_message": "PVE 500 /nodes/s500/network: {\"data\":null,\"message\":\"refused by pve1 at /usr/share/perl5/PVE/X.pm line 5.\\n\"}\n",
+      "id": "<nanoid 1 of \"apply what Proxmox refuses\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "s500",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "apply what Proxmox refuses"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"apply with a grant on the node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "apply with a grant on the node"
+ },
+ {
+  "body": {
+   "error": "Permission denied: node.network"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 403,
+       "method": "PUT",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": "Permission denied: node.network",
+      "id": "<nanoid 1 of \"apply with a grant on another node\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "elsewhere@example.test",
+      "user_id": "elsewhere"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "apply with a grant on another node"
+ },
+ {
+  "body": {
+   "error": "Permission denied: node.network"
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reader",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "reader",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "nodes:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"interfaces with a token that reads nodes\">",
+      "token_prefix": "pxc_reader--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "reader",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "reader",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "nodes:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"interfaces with a token that reads nodes\">",
+      "token_prefix": "pxc_reader--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "interfaces with a token that reads nodes"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "address": "127.0.0.1",
+     "iface": "lo",
+     "type": "loopback"
+    },
+    {
+     "active": 1,
+     "exists": 1,
+     "families": [
+      "inet"
+     ],
+     "iface": "nic0",
+     "method": "manual",
+     "type": "eth"
+    },
+    {
+     "iface": "vmbr1",
+     "method": "manual",
+     "type": "OVSBridge"
+    },
+    {
+     "active": 1,
+     "address": "10.0.0.11",
+     "autostart": 1,
+     "bridge_fd": "0",
+     "bridge_ports": "nic0",
+     "bridge_stp": "off",
+     "bridge_vlan_aware": 1,
+     "cidr": "10.0.0.11/24",
+     "comments": "uplink\n",
+     "gateway": "10.0.0.1",
+     "iface": "vmbr0",
+     "method": "static",
+     "method6": "manual",
+     "netmask": "24",
+     "type": "bridge"
+    },
+    {
+     "iface": "vlan5",
+     "mtu": "1400",
+     "type": "vlan",
+     "vlan-id": 5,
+     "vlan-raw-device": "vmbr0"
+    },
+    {
+     "bond_mode": "802.3ad",
+     "bond_primary": "nic0",
+     "bond_xmit_hash_policy": "layer2+3",
+     "iface": "bond0",
+     "slaves": "nic0 nic1",
+     "type": "bond"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writer",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "writer",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "network:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"interfaces with a token\">",
+      "token_prefix": "pxc_writer--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "writer",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "writer",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "network:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"interfaces with a token\">",
+      "token_prefix": "pxc_writer--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "interfaces with a token"
+ },
+ {
+  "body": {
+   "data": {
+    "address": "10.0.0.11",
+    "method": "static",
+    "priority": 4,
+    "type": "bridge"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": [
+       "<cuid 1 of \"add a connection\">"
+      ],
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "narrow",
+      "last_used_at": "<time, 0 decimals, zone \"\">",
+      "last_used_ip": "127.0.0.1",
+      "name": "narrow",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "network:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"one interface with a token\">",
+      "token_prefix": "pxc_narrow--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": [
+       "<cuid 1 of \"add a connection\">"
+      ],
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "admin@example.test",
+      "created_by_user_id": "<nanoid 1 of \"first administrator\">",
+      "description": null,
+      "expires_at": null,
+      "id": "narrow",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "narrow",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "network:write"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"one interface with a token\">",
+      "token_prefix": "pxc_narrow--",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "600",
+   "Ratelimit-Remaining": "599",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "one interface with a token"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writer",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-network-create",
+       "httpStatus": 200,
+       "method": "POST",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writer",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "59",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "address": [
+      "10.1.0.1"
+     ],
+     "autostart": [
+      "true"
+     ],
+     "bridge_ports": [
+      "nic1 nic2"
+     ],
+     "bridge_vlan_aware": [
+      "1"
+     ],
+     "comments": [
+      "a&b"
+     ],
+     "iface": [
+      "vmbr9"
+     ],
+     "mtu": [
+      "null"
+     ],
+     "type": [
+      "bridge"
+     ],
+     "vlan-id": [
+      "5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "add with a token"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "network:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "reader",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_reader--"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"add with a token that reads\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "add with a token that reads"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-iface-update",
+       "httpStatus": 200,
+       "method": "PUT",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"change with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "narrow",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "59",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "type": [
+      "eth"
+     ]
+    },
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "change with a token"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-network-apply",
+       "httpStatus": 200,
+       "method": "PUT",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"apply with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "narrow",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "58",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "PUT",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "apply with a token"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writer",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-network-revert",
+       "httpStatus": 200,
+       "method": "DELETE",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"undo with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writer",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "58",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "undo with a token"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.write",
+      "api_token_id": "writer",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-iface-delete",
+       "httpStatus": 200,
+       "method": "DELETE",
+       "path": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network/vmbr0",
+       "upid": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete with a token\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "writer",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Ratelimit-Limit": "60",
+   "Ratelimit-Remaining": "57",
+   "Ratelimit-Reset": "<seconds to the next minute>",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "DELETE",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "delete with a token"
+ },
+ {
+  "body": {
+   "connection": "c-bad",
+   "error": "Connection not in token scope"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "narrow",
+      "category": "api_tokens",
+      "details": {
+       "entry": "node-network-apply",
+       "reason": "Connection not in token scope",
+       "status": 403,
+       "tokenPrefix": "pxc_narrow--"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"apply with a token for another connection\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Proxcenter-Version": "1.6.0",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "apply with a token for another connection"
+ },
+ {
+  "body": {
+   "error": "Token holds none of the required scopes",
+   "requiredScopes": [
+    "nodes:read",
+    "network:write"
+   ],
+   "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.denied",
+      "api_token_id": "stranger",
+      "category": "api_tokens",
+      "details": {
+       "reason": "Token holds none of the required scopes",
+       "status": 403,
+       "tokenPrefix": "pxc_stranger"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"interfaces with a token for something else\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "interfaces with a token for something else"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "address": "127.0.0.1",
+     "iface": "lo",
+     "type": "loopback"
+    },
+    {
+     "active": 1,
+     "exists": 1,
+     "families": [
+      "inet"
+     ],
+     "iface": "nic0",
+     "method": "manual",
+     "type": "eth"
+    },
+    {
+     "iface": "vmbr1",
+     "method": "manual",
+     "type": "OVSBridge"
+    },
+    {
+     "active": 1,
+     "address": "10.0.0.11",
+     "autostart": 1,
+     "bridge_fd": "0",
+     "bridge_ports": "nic0",
+     "bridge_stp": "off",
+     "bridge_vlan_aware": 1,
+     "cidr": "10.0.0.11/24",
+     "comments": "uplink\n",
+     "gateway": "10.0.0.1",
+     "iface": "vmbr0",
+     "method": "static",
+     "method6": "manual",
+     "netmask": "24",
+     "type": "bridge"
+    },
+    {
+     "iface": "vlan5",
+     "mtu": "1400",
+     "type": "vlan",
+     "vlan-id": 5,
+     "vlan-raw-device": "vmbr0"
+    },
+    {
+     "bond_mode": "802.3ad",
+     "bond_primary": "nic0",
+     "bond_xmit_hash_policy": "layer2+3",
+     "iface": "bond0",
+     "slaves": "nic0 nic1",
+     "type": "bond"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 200,
+  "step": "interfaces of a cluster as its owner"
+ },
+ {
+  "body": {
+   "error": "Connection not found: <cuid 1 of \"add a connection\">"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "interfaces of the provider as a tenant"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "interfaces while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "other side closed"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "nodes",
+      "details": {
+       "httpStatus": 500,
+       "method": "POST",
+       "params": {
+        "id": "<cuid 1 of \"add a connection\">",
+        "node": "pve1"
+       },
+       "query": {},
+       "request": {
+        "address": "10.1.0.1",
+        "autostart": true,
+        "bridge_ports": "nic1 nic2",
+        "bridge_vlan_aware": 1,
+        "comments": "a&b",
+        "iface": "vmbr9",
+        "mtu": null,
+        "netmask": "",
+        "type": "bridge",
+        "unknown": 1,
+        "vlan-id": 5
+       },
+       "route": "/api/v1/connections/<cuid 1 of \"add a connection\">/nodes/pve1/network"
+      },
+      "error_message": "other side closed",
+      "id": "<nanoid 1 of \"add while Proxmox is down\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "pve1",
+      "resource_name": null,
+      "resource_type": "node",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "body": {
+     "address": [
+      "10.1.0.1"
+     ],
+     "autostart": [
+      "true"
+     ],
+     "bridge_ports": [
+      "nic1 nic2"
+     ],
+     "bridge_vlan_aware": [
+      "1"
+     ],
+     "comments": [
+      "a&b"
+     ],
+     "iface": [
+      "vmbr9"
+     ],
+     "mtu": [
+      "null"
+     ],
+     "type": [
+      "bridge"
+     ],
+     "vlan-id": [
+      "5"
+     ]
+    },
+    "method": "POST",
+    "path": "/api2/json/nodes/pve1/network",
+    "query": {},
+    "type": "application/x-www-form-urlencoded"
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "add while Proxmox is down"
+ },
+ {
+  "body": {
+   "error": "The operation was aborted due to timeout"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [
+   {
+    "authorization": "PVEAPIToken=root@pam!harness=<uuid 5 of \"add a connection\">",
+    "method": "GET",
+    "path": "/api2/json/nodes/pve1/network/vmbr0",
+    "query": {}
+   }
+  ],
+  "ssh": [],
+  "status": 500,
+  "step": "one interface while Proxmox is slow"
+ },
+ {
+  "body": {
+   "error": "Not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "interfaces without a database"
+ }
+]
