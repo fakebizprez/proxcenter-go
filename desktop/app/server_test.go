@@ -1,9 +1,12 @@
 package app
 
 import (
+	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 )
 
@@ -23,8 +26,44 @@ func inside(t *testing.T) *window {
 	w.fill("Email", "ada@example.test")
 	w.fill("Password", password)
 	w.click("Create administrator")
-	w.until("Guests running", true)
+	w.until("0 of 0", true)
 	return w
+}
+
+func TestLoadPages(t *testing.T) {
+	w, pve := inside(t), servertest.NewCluster(t)
+	if _, err := client.Send[any](t.Context(), w.app.client, http.MethodPost, "/api/v1/connections", pve.Connection()); err != nil {
+		t.Fatal(err)
+	}
+	var points []any
+	for i := range 48 {
+		at := time.Now().Add(-24*time.Hour + time.Duration(i)*30*time.Minute).Unix()
+		point := map[string]any{"time": at}
+		if i < 20 || i > 26 { // it was off meanwhile
+			point["cpu"], point["mem"], point["maxmem"], point["netin"], point["netout"] = 0.2+float64(i%7)/10, 2<<30, 4<<30, 40000*float64(i%5), 9000
+		}
+		points = append(points, point)
+	}
+	pve.Answer("GET /nodes/pve1/qemu/100/rrddata", points)
+	pve.Answer("GET /nodes/pve1/rrddata", []any{map[string]any{"time": time.Now().Unix() - 60, "cpu": 0.5, "memused": 1, "memtotal": 2}})
+	w.click("Refresh")
+	w.until("1 of 2", true)
+	w.click("Guests")
+	w.until("dns", true)
+	w.click("web")
+	w.click("Details")
+	w.click("Load")
+	w.until("Processor. Highest: 80 %", true)
+	w.until("Network in, and out in grey", true)
+	w.picture("curves")
+	w.click("Last month")
+	w.until("Nothing is recorded for this time", true)
+
+	w.click("Busiest guests")
+	w.until("Nothing is recorded yet", true)
+	w.click("Network traffic")
+	w.until("Nothing is recorded yet", true)
+	w.picture("busiest")
 }
 
 func TestServerPage(t *testing.T) {

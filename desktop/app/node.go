@@ -58,8 +58,8 @@ func (a *App) node(h host, back func()) {
 	})
 	a.stopping(h, stopping)
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Updates", "Network", "Disks", "Log").Style(s.Padding(0, 12))
-	ui.TabPanels(tab, func() { a.updates(h) }, func() { a.cards(h) }, func() { a.disks(h) }, func() { a.log(h) }).Style(s.Grow(1), s.Align(s.Stretch))
+	ui.Tabs(tab, "Updates", "Load", "Network", "Disks", "Log").Style(s.Padding(0, 12))
+	ui.TabPanels(tab, func() { a.updates(h) }, func() { a.curves(func() client.Ref { return client.Ref{Cluster: h.cluster, Node: h.Name} }) }, func() { a.cards(h) }, func() { a.disks(h) }, func() { a.log(h) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 // stopping is the dialog that restarts a node or shuts it down. Its name must be

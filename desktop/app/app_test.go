@@ -64,7 +64,7 @@ func open(t *testing.T, vault Vault) *window {
 			w.opened = append(w.opened, p.Address)
 			return nil
 		}})
-	w.Tester = ui.NewTester(w.app.View, 1100, 700)
+	w.Tester = ui.NewTester(w.app.View, 1100, 1200) // as high as the sidebar, because only what is in view can be clicked
 	t.Cleanup(w.Close)
 	return w
 }
