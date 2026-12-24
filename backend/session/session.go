@@ -66,6 +66,13 @@ func New(db *pgxpool.Pool, log *slog.Logger, c Config) (*Sessions, error) {
 	return s, nil
 }
 
+// Alive returns the oldest last use and the oldest sign-in a live session can
+// have now.
+func (s *Sessions) Alive() (lastUse, signIn time.Time) {
+	now := s.now().UTC()
+	return now.Add(-s.config.Idle), now.Add(-s.config.Absolute)
+}
+
 // refusal is an answer that ends the request.
 type refusal struct {
 	status int

@@ -31,6 +31,10 @@ const DefaultTenant = "default"
 // SuperAdminRole grants everything in every tenant.
 const SuperAdminRole = "role_super_admin"
 
+// ProtectedRoles are the roles that only a super admin may give, take away or
+// see, and whose holders only a super admin may change.
+var ProtectedRoles = []string{SuperAdminRole, "role_provider_admin"}
+
 // Kind is what a permission check is about.
 type Kind string
 
