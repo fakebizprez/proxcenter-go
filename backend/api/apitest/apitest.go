@@ -1,0 +1,106 @@
+// Package apitest lets the unit tests of an area call its handlers on a real
+// database.
+package apitest
+
+import (
+	"context"
+	"log/slog"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/gateway"
+	"github.com/fakebizprez/proxcenter-go/backend/keyring"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
+	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
+)
+
+// New returns a server on an empty database, with the provider's tenant and a
+// super admin called root.
+func New(t *testing.T) *api.Kit {
+	t.Helper()
+	db, log := pgtest.New(t), slog.New(slog.DiscardHandler)
+	getenv := func(name string) string { return map[string]string{"APP_SECRET": "unit-secret"}[name] }
+	keys, err := keyring.New(db, log, getenv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions, err := session.New(db, log, session.Config{Secret: "unit-secret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	front, err := gateway.New("http://127.0.0.1:1", log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := api.New(api.Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
+	if err != nil {
+		t.Fatal(err)
+	}
+	Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('role_super_admin', 'Super Admin', true, now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('root', 'root@example.test', 'user', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('root', 'default', true, now())`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('root', 'root', 'role_super_admin', 'global', 'default', now())`)
+	return k
+}
+
+// Exec runs statements.
+func Exec(t *testing.T, k *api.Kit, statements ...string) {
+	t.Helper()
+	for _, sql := range statements {
+		if _, err := k.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+}
+
+// Call makes a request by root. params are names and values, in turns.
+func Call(t *testing.T, k *api.Kit, body string, params ...string) *api.Call {
+	r := httptest.NewRequest("POST", "/", strings.NewReader(body)).WithContext(t.Context())
+	for i := 0; i < len(params); i += 2 {
+		r.SetPathValue(params[i], params[i+1])
+	}
+	return &api.Call{Kit: k, W: httptest.NewRecorder(), R: r, Caller: principal.Principal{
+		Kind: principal.Session, UserID: "root", Tenant: "default", Connections: principal.Connections{All: true},
+	}}
+}
+
+// Behind runs statements in a transaction, starts do, and commits only once do
+// waits for that transaction. It returns the result of do.
+func Behind(t *testing.T, k *api.Kit, statements []string, do func() error) error {
+	t.Helper()
+	done := make(chan error, 1)
+	err := pgx.BeginFunc(t.Context(), k.DB, func(tx pgx.Tx) error {
+		for _, sql := range statements {
+			if _, err := tx.Exec(t.Context(), sql); err != nil {
+				return err
+			}
+		}
+		go func() { done <- do() }()
+		return waiting(t.Context(), k)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return <-done
+}
+
+// waiting returns when a statement on this database waits for a lock.
+func waiting(ctx context.Context, k *api.Kit) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	for {
+		var is bool
+		if err := k.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')`).Scan(&is); err != nil || is {
+			return err
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
