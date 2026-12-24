@@ -213,3 +213,38 @@ func putActions(c *api.Call) error {
 		data
 	}{success{true}, data{a}})
 }
+
+// KeyFor returns the key a form means that asks a server of a language model
+// something. A key the form shows as the mask is the one the tenant stored
+// itself: never one it inherits, and not for another address than it was stored
+// with, or whoever may fill in the form could have it sent to a server of their
+// own.
+func KeyFor(c *api.Call, form map[string]any, field string) (string, error) {
+	if key, _ := form[field].(string); key != keyMask {
+		return key, nil
+	}
+	_, own, err := assistant(c.Context(), c.DB, c.Caller.Tenant)
+	if err != nil {
+		return "", err
+	}
+	address := func(from map[string]any) string {
+		s, _ := from["openaiBaseUrl"].(string)
+		return strings.TrimRight(strings.TrimSpace(s), "/")
+	}
+	if own[field] != nil && own[field] != "" && field == "openaiKey" && address(form) != address(own) {
+		return "", api.Refuse(http.StatusBadRequest, "The address of the assistant changed: enter its key again")
+	}
+	return AssistantKey(c.Kit, own[field]), nil
+}
+
+// Kinds returns what the assistant may propose, in the usual order. It is
+// nothing while actions are off.
+func (a Actions) Kinds() []string {
+	kinds := []string{}
+	for _, kind := range actionKinds {
+		if a.Enabled && a.Actions[kind] {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
+}

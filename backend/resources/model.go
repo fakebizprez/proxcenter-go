@@ -4,20 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/fleet"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/modelhost"
 	"github.com/fakebizprez/proxcenter-go/backend/settings"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -73,7 +70,7 @@ func chooseModel(c *api.Call) (*model, error) {
 	case "openai":
 		m.model, m.address, m.key = set("openaiModel"), openAI, settings.AssistantKey(c.Kit, stored["openaiKey"])
 		if own := set("openaiBaseUrl"); own != "" {
-			if m.address, err = modelAddress(own); err != nil {
+			if m.address, err = modelhost.Address(own); err != nil {
 				return nil, err
 			}
 		}
@@ -90,7 +87,7 @@ func chooseModel(c *api.Call) (*model, error) {
 		if m.model == "" || set("ollamaUrl") == "" {
 			return nil, nil
 		}
-		if m.address, err = modelAddress(set("ollamaUrl")); err != nil {
+		if m.address, err = modelhost.Address(set("ollamaUrl")); err != nil {
 			return nil, err
 		}
 	}
@@ -107,38 +104,8 @@ func orElse(s, otherwise string) string {
 	return s
 }
 
-// forbidden are the addresses where clouds hand out the keys of a machine.
-var forbidden = []string{"169.254.169.254", "100.100.100.200", "fd00:ec2::254", "192.0.0.192"}
-
-// modelAddress checks the address of a server a user gave. Local ones are
-// allowed: that is where Ollama runs.
-func modelAddress(raw string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Host == "" || u.Scheme != "http" && u.Scheme != "https" {
-		return "", errors.New("the address of the model is not an http or https address")
-	}
-	if isForbidden(u.Hostname()) {
-		return "", errors.New("the address of the model is one of the cloud's own")
-	}
-	return u.Scheme + "://" + strings.ToLower(u.Host) + strings.TrimRight(u.EscapedPath(), "/"), nil
-}
-
-func isForbidden(host string) bool {
-	ip := net.ParseIP(host)
-	return ip != nil && slices.ContainsFunc(forbidden, func(f string) bool { return net.ParseIP(f).Equal(ip) })
-}
-
-// outbound calls the servers of an installation, never through a proxy. It
-// refuses a forbidden address also when a name or a redirect leads there.
-var outbound = &http.Client{Transport: &http.Transport{
-	DialContext: (&net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
-		if host, _, err := net.SplitHostPort(address); err != nil || isForbidden(host) {
-			return errors.New("this address is one of the cloud's own")
-		}
-		return nil
-	}}).DialContext,
-	MaxIdleConns: 10, IdleConnTimeout: time.Minute, TLSHandshakeTimeout: 10 * time.Second,
-}}
+// outbound calls the servers of an installation.
+var outbound = modelhost.Client
 
 func (m *model) answers(ctx context.Context) bool {
 	ctx, stop := context.WithTimeout(ctx, 2*time.Second)

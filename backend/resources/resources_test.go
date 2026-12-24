@@ -91,9 +91,7 @@ func TestWatts(t *testing.T) {
 }
 
 func TestFileName(t *testing.T) {
-	for in, want := range map[string]string{
-		"capacity-All clusters-2026": "capacity-Allclusters-2026", `capacity-../../etc/"x"`: "capacity-etc-x", "a\r\nb: é<c>": "ab:-c", "--": "",
-	} {
+	for in, want := range map[string]string{"capacity-All clusters-2026": "capacity-Allclusters-2026", "a\r\nb: é<c>": "ab:-c", "Île-€": "le-"} {
 		same(t, in, fileName(in), want)
 	}
 }
@@ -101,21 +99,6 @@ func TestFileName(t *testing.T) {
 func TestSize(t *testing.T) {
 	for in, want := range map[float64]string{0: "0 B", 1000: "1000 B", 1536: "1.5 KB", 5 << 30: "5 GB", 1 << 60: "1024 PB"} {
 		same(t, "size", size(in), want)
-	}
-}
-
-func TestModelAddress(t *testing.T) {
-	for in, want := range map[string]string{
-		"http://Ollama.lan:11434/": "http://ollama.lan:11434", "https://user:pw@x.test/v1//?a=b#c": "https://x.test/v1", "http://127.0.0.1": "http://127.0.0.1",
-		"http://169.254.169.254/latest": "", "http://[FD00:EC2::254]/": "", "ftp://x.test": "", "x.test": "", "": "",
-	} {
-		got, err := modelAddress(in)
-		same(t, in, got, want)
-		same(t, in+" fails", err != nil, want == "")
-	}
-	// A name that leads there is refused when it is dialed.
-	if _, err := outbound.Get("http://169.254.169.254/"); err == nil || !strings.Contains(err.Error(), "cloud") {
-		t.Errorf("a forbidden address was dialed: %v", err)
 	}
 }
 

@@ -62,6 +62,11 @@ func (k *Kit) Background(job func(context.Context)) { k.jobs = append(k.jobs, jo
 // Node answered it. Add it while the routes are registered.
 func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 
+// Answer answers a request as if it had come in from outside: with every check,
+// audit row and OnChange of its route. A route uses it to do what another one
+// does.
+func (k *Kit) Answer(w http.ResponseWriter, r *http.Request) { k.front.ServeHTTP(w, r) }
+
 // Shared returns the one T of a server, which make creates for whoever asks
 // first. Areas that need the same thing in memory share it this way.
 func Shared[T any](k *Kit, make func() *T) *T {

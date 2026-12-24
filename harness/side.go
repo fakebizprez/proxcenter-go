@@ -530,7 +530,7 @@ func (s *Side) send(t testing.TB, step Step) obj {
 		}
 		body, contentType = strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"
 	case step.Raw != "":
-		body, contentType = strings.NewReader(step.Raw), "application/json"
+		body, contentType = strings.NewReader(s.fill(step.Raw)), "application/json"
 	case step.JSON != nil:
 		body, contentType = strings.NewReader(s.fill(encode(step.JSON))), "application/json"
 	}
@@ -603,6 +603,9 @@ func (s *Side) send(t testing.TB, step Step) obj {
 			decoded, err = stream, nil
 		}
 	}
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/plain") && bytes.ContainsRune(raw, frameMark) {
+		decoded, err = frames(string(raw)), nil
+	}
 	if err != nil {
 		out["body"] = s.mask.page(s.mask.replace.Replace(string(raw)))
 		if bytes.ContainsRune(raw, 0) {
@@ -649,10 +652,38 @@ func lookup(v any, path string) (string, bool) {
 			return "", false
 		}
 	}
-	if v == nil {
+	switch v.(type) {
+	case nil:
 		return "", false
+	case map[string]any, []any:
+		return encode(v), true
 	}
 	return fmt.Sprint(v), true
+}
+
+// The assistant streams its answer as text, with values between the lines:
+// a mark, JSON and the end of the line.
+const frameMark = '\x1e'
+
+// frames takes such a stream apart.
+func frames(text string) list {
+	out := list{}
+	for text != "" {
+		words, rest, marked := strings.Cut(text, string(frameMark))
+		if words != "" {
+			out = append(out, words)
+		}
+		if !marked {
+			break
+		}
+		frame, after, _ := strings.Cut(rest, "\n")
+		v, err := decode([]byte(frame))
+		if err != nil {
+			v = "broken frame: " + frame
+		}
+		out, text = append(out, obj{"frame": v}), after
+	}
+	return out
 }
 
 type lockedBuffer struct {

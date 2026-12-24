@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"slices"
 	"sync"
 	"testing"
 
@@ -25,6 +26,15 @@ type SSH struct {
 	answers  map[string]string
 	reply    func(command string) SSHReply
 	commands []string
+	anyOrder bool
+}
+
+// AnyOrder sorts the commands of each step, for a route that runs several at
+// the same time.
+func (s *SSH) AnyOrder() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.anyOrder = true
 }
 
 func newSSH(t testing.TB) *SSH {
@@ -138,5 +148,8 @@ func (s *SSH) take() []string {
 	defer s.mu.Unlock()
 	commands := s.commands
 	s.commands = nil
+	if s.anyOrder {
+		slices.Sort(commands)
+	}
 	return commands
 }
