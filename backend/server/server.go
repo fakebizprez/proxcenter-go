@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,7 +30,7 @@ type Config struct {
 // Server is the Go server.
 type Server struct {
 	http.Handler
-	keys *keyring.Keys
+	kit *api.Kit
 }
 
 // New returns the server. Run it before it gets requests.
@@ -61,7 +62,7 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 	for _, register := range routes {
 		register(kit)
 	}
-	return &Server{Handler: front, keys: keys}, nil
+	return &Server{Handler: front, kit: kit}, nil
 }
 
 // Run does the background work until ctx ends. It returns once the stored
@@ -69,15 +70,13 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 // Go has taken over answer 503 until they can. wait returns when the work has
 // stopped.
 func (s *Server) Run(ctx context.Context, log *slog.Logger) (wait func()) {
-	if err := s.keys.Refresh(ctx); err != nil {
+	if err := s.kit.Keys.Refresh(ctx); err != nil {
 		log.Error("cannot read the stored keys", "error", err)
 	}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		s.keys.Run(ctx)
-	}()
-	return func() { <-done }
+	var wg sync.WaitGroup
+	wg.Go(func() { s.kit.Keys.Run(ctx) })
+	wg.Go(func() { s.kit.Run(ctx) })
+	return wg.Wait
 }
 
 // seconds reads a duration in seconds. It is zero, which means the default,
