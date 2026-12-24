@@ -307,6 +307,10 @@ func change(c *api.Call) error {
 	}
 	var changed account
 	err := c.Tx(func(tx pgx.Tx) error {
+		// Locked before it is read, because every field is written back.
+		if _, err := tx.Exec(c.Context(), `SELECT 1 FROM users WHERE id = $1 AND service_account FOR UPDATE`, c.Param("id")); err != nil {
+			return fmt.Errorf("lock a service account: %w", err)
+		}
 		a, err := changeable(c, tx, c.Param("id"))
 		if err != nil {
 			return err
