@@ -47,3 +47,30 @@ func TestMissing(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestCovers(t *testing.T) {
+	grants := func(scope Scope, permissions ...string) (g Grants) { g.Add(scope, permissions...); return g }
+	everywhere, c1 := Scope{Type: ScopeGlobal}, Scope{ScopeConnection, "c1"}
+	mine := grants(everywhere, "admin.users", "vm.config")
+	mine.Add(c1, "vm.start")
+	for name, tt := range map[string]struct {
+		theirs Grants
+		want   bool
+	}{
+		"nothing":              {Grants{}, true},
+		"the same":             {mine, true},
+		"less":                 {grants(c1, "vm.config.media", "vm.start"), true},
+		"part of a connection": {grants(Scope{ScopeNode, "c1:n1"}, "vm.start"), true},
+		"another permission":   {grants(everywhere, "admin.users", "vm.view"), false},
+		"a wider scope":        {grants(everywhere, "vm.start"), false},
+		"another connection":   {grants(Scope{ScopeConnection, "c2"}, "vm.start"), false},
+		"a super admin":        {SuperAdmin(), false},
+	} {
+		if got := mine.Covers(tt.theirs); got != tt.want {
+			t.Errorf("%s: %v", name, got)
+		}
+		if !SuperAdmin().Covers(tt.theirs) {
+			t.Errorf("%s: not covered by a super admin", name)
+		}
+	}
+}

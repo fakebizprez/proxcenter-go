@@ -42,7 +42,7 @@ func listTokens(c *api.Call) error {
 	if err := mayRead(c); err != nil {
 		return err
 	}
-	a, err := reachable(c, c.DB, c.Param("id"))
+	a, err := changeable(c, c.DB, c.Param("id"))
 	if err != nil {
 		return err
 	}
@@ -263,6 +263,11 @@ func listAll(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	hidden, err := hiddenTokens(c)
+	if err != nil {
+		return err
+	}
+	tokens = slices.DeleteFunc(tokens, hidden)
 	return c.JSON(http.StatusOK, map[string]any{"data": tokens})
 }
 
@@ -329,8 +334,25 @@ func addOne(c *api.Call) error {
 	return c.JSON(http.StatusCreated, map[string]any{"data": issued{token, secret}})
 }
 
-// visible returns a token the caller may manage. One of a service account with
-// a protected role is for a super admin.
+// hiddenTokens returns what tells the tokens that only a super admin manages:
+// those that act for a service account or a user with a protected role. People
+// always see their own.
+func hiddenTokens(c *api.Call) (func(apitoken.Token) bool, error) {
+	super, err := rbac.Super(c)
+	if err != nil || super {
+		return func(apitoken.Token) bool { return false }, err
+	}
+	protected, err := rbac.ProtectedUsers(c.Context(), c.DB)
+	return func(t apitoken.Token) bool {
+		owner := t.ServiceAccountID
+		if owner == nil {
+			owner = t.CreatedByUserID
+		}
+		return owner != nil && *owner != c.Caller.UserID && slices.Contains(protected, *owner)
+	}, err
+}
+
+// visible returns a token the caller may manage.
 func visible(c *api.Call) (apitoken.Token, error) {
 	token, err := c.Tokens.Get(c.Context(), c.Param("id"))
 	if errors.Is(err, apitoken.ErrNotFound) {
@@ -346,18 +368,12 @@ func visible(c *api.Call) (apitoken.Token, error) {
 	if !all && token.TenantID != c.Caller.Tenant {
 		return token, errNoToken
 	}
-	if token.ServiceAccountID != nil {
-		super, err := rbac.Super(c)
-		if err != nil {
-			return token, err
-		}
-		is, err := rbac.Protected(c.Context(), c.DB, *token.ServiceAccountID)
-		if err != nil {
-			return token, err
-		}
-		if is && !super {
-			return token, errNoToken
-		}
+	hidden, err := hiddenTokens(c)
+	if err != nil {
+		return token, err
+	}
+	if hidden(token) {
+		return token, errNoToken
 	}
 	return token, nil
 }

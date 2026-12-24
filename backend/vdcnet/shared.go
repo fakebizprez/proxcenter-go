@@ -166,13 +166,6 @@ func (w networks) addShared(v target, in wishes) error {
 	if !zone.Available {
 		return problem("Tenant network: this vDC is not attached to a shared zone.")
 	}
-	var (
-		first, last int
-		mtu         *int
-	)
-	if err := w.DB.QueryRow(w.ctx, `SELECT vni_start, vni_end, mtu FROM sdn_evpn_zones WHERE id = $1`, zone.id).Scan(&first, &last, &mtu); err != nil {
-		return err
-	}
 	name, err := networkName(in.name)
 	if err != nil {
 		return err
@@ -191,12 +184,44 @@ func (w networks) addShared(v target, in wishes) error {
 		return problem("A selected vDC gets its gateway, DHCP and NAT from the platform: define the subnet (CIDR and gateway) of the network.")
 	}
 
-	var ofTenant bool
-	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM tenant_networks WHERE tenant_id = $1 AND name = $2)`, v.tenant, name).Scan(&ofTenant); err != nil {
+	var id string
+	if err := w.alone(func() (err error) { id, err = w.createShared(v, in, zone, name, targets); return err }); err != nil {
 		return err
 	}
+	for i, t := range targets {
+		_, err := w.addMember(id, t.ID)
+		if err == nil {
+			continue
+		}
+		for _, done := range slices.Backward(targets[:i]) {
+			if _, e := w.removeMember(id, done.ID, true); e != nil {
+				w.Log.Error("cannot take back a shared network", "network", id, "vdc", done.ID, "error", e)
+			}
+		}
+		if _, e := w.DB.Exec(w.ctx, `DELETE FROM tenant_networks WHERE id = $1`, id); e != nil {
+			w.Log.Error("cannot delete a shared network", "network", id, "error", e)
+		}
+		return err
+	}
+	return nil
+}
+
+// createShared writes down a shared network that no vDC carries yet, with a free
+// VNI of the zone.
+func (w networks) createShared(v target, in wishes, zone sharedZone, name string, targets []sharedVDC) (id string, err error) {
+	var (
+		first, last int
+		mtu         *int
+	)
+	if err := w.DB.QueryRow(w.ctx, `SELECT vni_start, vni_end, mtu FROM sdn_evpn_zones WHERE id = $1`, zone.id).Scan(&first, &last, &mtu); err != nil {
+		return "", err
+	}
+	var ofTenant bool
+	if err := w.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM tenant_networks WHERE tenant_id = $1 AND name = $2)`, v.tenant, name).Scan(&ofTenant); err != nil {
+		return "", err
+	}
 	if ofTenant {
-		return problemf(`VNet "%s" already exists for this tenant`, name)
+		return "", problemf(`VNet "%s" already exists for this tenant`, name)
 	}
 	var vdcs, clusters []string
 	for _, t := range targets {
@@ -205,19 +230,19 @@ func (w networks) addShared(v target, in wishes) error {
 	var clash string
 	err = w.DB.QueryRow(w.ctx, `SELECT v.name FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE v.id = ANY($1) AND n.display_name = $2 ORDER BY v.name LIMIT 1`, vdcs, name).Scan(&clash)
 	if err == nil {
-		return problemf(`VNet "%s" already exists in vDC "%s"`, name, clash)
+		return "", problemf(`VNet "%s" already exists in vDC "%s"`, name, clash)
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return err
+		return "", err
 	}
 	for _, t := range targets {
 		if err := w.sharedQuota(t); err != nil {
-			return err
+			return "", err
 		}
 	}
 	taken, err := w.taken(nil, "")
 	if err != nil {
-		return err
+		return "", err
 	}
 	vni := first
 	for ; vni <= last; vni++ {
@@ -226,13 +251,13 @@ func (w networks) addShared(v target, in wishes) error {
 		}
 	}
 	if vni > last {
-		return api.Refuse(http.StatusConflict, "No free VNI left in the shared zone. Ask your provider to extend it.")
+		return "", api.Refuse(http.StatusConflict, "No free VNI left in the shared zone. Ask your provider to extend it.")
 	}
 
-	id := ids.UUID()
+	id = ids.UUID()
 	pveName, err := w.spanName(id, clusters)
 	if err != nil {
-		return err
+		return "", err
 	}
 	var description *string
 	if in.description != nil && *in.description != "" {
@@ -250,33 +275,18 @@ func (w networks) addShared(v target, in wishes) error {
 		return err
 	})
 	if duplicate(err) {
-		return api.Refuse(http.StatusConflict, "Another network was created at the same time. Try again.")
+		return "", api.Refuse(http.StatusConflict, "Another network was created at the same time. Try again.")
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
-	for i, t := range targets {
-		_, err := w.addMember(id, t.ID)
-		if err == nil {
-			continue
-		}
-		for _, done := range slices.Backward(targets[:i]) {
-			if _, e := w.removeMember(id, done.ID); e != nil {
-				w.Log.Error("cannot take back a shared network", "network", id, "vdc", done.ID, "error", e)
-			}
-		}
-		if _, e := w.DB.Exec(w.ctx, `DELETE FROM tenant_networks WHERE id = $1`, id); e != nil {
-			w.Log.Error("cannot delete a shared network", "network", id, "error", e)
-		}
-		return err
-	}
-	return nil
+	return id, nil
 }
 
 // removeShared takes a shared network away from one vDC, and deletes it when
 // that was the last one.
 func (w networks) removeShared(network, vdcID string) error {
-	if _, err := w.removeMember(network, vdcID); err != nil {
+	if _, err := w.removeMember(network, vdcID, false); err != nil {
 		return err
 	}
 	_, err := w.DB.Exec(w.ctx, `DELETE FROM tenant_networks t WHERE id = $1 AND evpn_zone_id IS NOT NULL AND NOT EXISTS (SELECT FROM tenant_network_members WHERE tenant_network_id = t.id)`, network)
@@ -360,7 +370,7 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 	}
 	for _, id := range n.VDCs {
 		if !slices.Contains(carriers, id) {
-			if _, err := w.removeMember(n.ID, id); err != nil {
+			if _, err := w.removeMember(n.ID, id, false); err != nil {
 				return nil, err
 			}
 		}

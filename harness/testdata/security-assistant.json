@@ -1,0 +1,394 @@
+[
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "openaiBaseUrl": "https://ai.example/v1",
+        "openaiKey": "[redacted]",
+        "provider": "openai"
+       },
+       "route": "/api/v1/settings/ai"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"save a key\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ai",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://ai.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "save a key"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "openaiBaseUrl": "https://ai.example/v1",
+        "openaiKey": "[redacted]",
+        "provider": "openai"
+       },
+       "route": "/api/v1/settings/ai"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"keep it for the same address\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ai",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://ai.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ],
+    "removed": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://ai.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "keep it for the same address"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "openaiBaseUrl": "https://evil.example/v1",
+        "openaiKey": "[redacted]",
+        "provider": "openai"
+       },
+       "route": "/api/v1/settings/ai"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"keep it for another address\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ai",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://evil.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ],
+    "removed": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://ai.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "keep it for another address"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "openaiBaseUrl": "https://new.example/v1",
+        "openaiKey": "[redacted]",
+        "provider": "openai"
+       },
+       "route": "/api/v1/settings/ai"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"another address with a key\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ai",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://new.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-other>",
+       "provider": "openai"
+      }
+     }
+    ],
+    "removed": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://evil.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-secret>",
+       "provider": "openai"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "another address with a key"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "httpStatus": 200,
+       "method": "PUT",
+       "params": {},
+       "query": {},
+       "request": {
+        "openaiBaseUrl": "",
+        "openaiKey": "[redacted]",
+        "provider": "openai"
+       },
+       "route": "/api/v1/settings/ai"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the address of OpenAI\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "ai",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "settings": {
+    "added": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "",
+       "openaiKey": "enc:<sealed v2: sk-other>",
+       "provider": "openai"
+      }
+     }
+    ],
+    "removed": [
+     {
+      "key": "ai",
+      "tenant_id": "default",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "value": {
+       "anthropicKey": "",
+       "openaiBaseUrl": "https://new.example/v1",
+       "openaiKey": "enc:<sealed v2: sk-other>",
+       "provider": "openai"
+      }
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the address of OpenAI"
+ }
+]

@@ -51,6 +51,20 @@ func Super(c *api.Call) (bool, error) {
 	return g.IsSuperAdmin(), err
 }
 
+// ProtectedUsers lists the users who have a role that only a super admin may
+// touch, in any tenant.
+func ProtectedUsers(ctx context.Context, db DB) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT DISTINCT user_id FROM rbac_user_roles WHERE role_id = ANY($1) AND (expires_at IS NULL OR expires_at > now() AT TIME ZONE 'UTC')`, authz.ProtectedRoles)
+	if err != nil {
+		return nil, fmt.Errorf("list the protected users: %w", err)
+	}
+	users, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("list the protected users: %w", err)
+	}
+	return users, nil
+}
+
 // Protected reports whether a user has a role that only a super admin may
 // touch, in any tenant.
 func Protected(ctx context.Context, db DB, user string) (bool, error) {
@@ -232,13 +246,65 @@ func checkRole(c *api.Call, db DB, g Grant) (*role, error) {
 	return r, nil
 }
 
-// holdsAll refuses to give permissions that the caller does not hold. A token
-// gives what its creator could.
-func holdsAll(c *api.Call, db DB, permissions []string, scopes []authz.Scope) error {
-	g, err := c.Grants()
-	if c.Caller.Kind == principal.Token && c.Caller.CreatorID != "" {
-		g, err = authz.Load(c.Context(), db, c.Caller.CreatorID, c.Caller.Tenant, time.Now())
+// Holds refuses a role with a permission that the caller does not hold on the
+// scope. It is the last rule of Check, for settings that hand out roles later
+// and have their own rules about which. A role that does not exist gives
+// nothing.
+func Holds(c *api.Call, db DB, roleID string, scope authz.Scope) error {
+	r, err := loadRole(c.Context(), db, roleID)
+	if err != nil || r == nil {
+		return err
 	}
+	return holdsAll(c, db, r.permissions, authz.RoleScopes(scope, r.defaults))
+}
+
+// HoldsAllOf refuses to take over the account of a user who holds anything, in
+// any tenant, that the caller does not. A customer tenant holds nothing in the
+// others.
+func HoldsAllOf(c *api.Call, db DB, user string) error {
+	mine, err := callerGrants(c, db)
+	if err != nil || mine.IsSuperAdmin() {
+		return err
+	}
+	rows, err := db.Query(c.Context(), `SELECT tenant_id FROM rbac_user_roles WHERE user_id = $1 UNION SELECT tenant_id FROM rbac_user_permissions WHERE user_id = $1`, user)
+	if err != nil {
+		return fmt.Errorf("list the tenants where a user holds something: %w", err)
+	}
+	tenants, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("list the tenants where a user holds something: %w", err)
+	}
+	for _, t := range tenants {
+		theirs, err := authz.Load(c.Context(), db, user, t, time.Now())
+		if err != nil {
+			return err
+		}
+		here := mine
+		if c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != t {
+			here = authz.Grants{}
+		}
+		if !here.Covers(theirs) {
+			return &api.Refusal{Status: http.StatusForbidden, Body: struct {
+				Error string `json:"error"`
+				Code  string `json:"code"`
+			}{"This user has permissions you do not hold, so you cannot set their password", "PERMISSION_NOT_HELD"}}
+		}
+	}
+	return nil
+}
+
+// callerGrants is what the caller may pass on. A token passes on what its
+// creator could.
+func callerGrants(c *api.Call, db DB) (authz.Grants, error) {
+	if c.Caller.Kind == principal.Token && c.Caller.CreatorID != "" {
+		return authz.Load(c.Context(), db, c.Caller.CreatorID, c.Caller.Tenant, time.Now())
+	}
+	return c.Grants()
+}
+
+// holdsAll refuses to give permissions that the caller does not hold.
+func holdsAll(c *api.Call, db DB, permissions []string, scopes []authz.Scope) error {
+	g, err := callerGrants(c, db)
 	if err != nil {
 		return err
 	}

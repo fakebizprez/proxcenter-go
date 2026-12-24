@@ -81,14 +81,21 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Tenant network routes accepted a grant on any connection. | Closed in `backend/vdcnet`: they check the vDC's own connection. |
 | Name servers of a shared EVPN network could be changed for vDCs where the user has no right. | Closed in `backend/vdcnet`. |
 | A zero byte in a request made the audit row fail. | Closed in `backend/audit`. |
-| An uploaded SVG logo is served without a content security policy, so its script runs when its address is opened. | Open. |
-| Single sign-on settings let an ordinary administrator choose a default role with network identity permissions. | Open. |
-| A new issuer or LDAP address keeps the stored secret, which is then sent to the new address. | Open. |
-| Someone with `admin.users` can set the password of a user who has more rights, and take over the account. | Open. |
-| Someone with `admin.apitokens` in the provider tenant can delete a super admin's tokens. | Open. |
-| Ending someone else's session leaves their kubectl access in place. | Open. |
-| A tenant network that is in use can be deleted while a node does not answer. | Open. |
-| When a cluster does not answer, its VNIs count as free, and two networks made at once can pass the quota or get one VNI. | Open. |
+| An uploaded SVG logo is served without a content security policy, so its script runs when its address is opened. | Closed in `backend/branding`: drawings get a strict policy. |
+| Single sign-on settings let an ordinary administrator choose a default role with network identity permissions. | Closed in `backend/signin` and `backend/tenants`: the default role follows the rules of a mapped one, and nobody saves a role with permissions they do not hold. This also covers LDAP and the identity provider of a tenant. |
+| A new issuer or LDAP address keeps the stored secret, which is then sent to the new address. | Closed in `backend/signin` and `backend/tenants`: a changed issuer, token address or LDAP address needs its secret again. |
+| Someone with `admin.users` can set the password of a user who has more rights, and take over the account. | Closed in `backend/users`: setting the password of someone else needs every permission that person holds. |
+| Someone with `admin.apitokens` in the provider tenant can delete a super admin's tokens. | Closed in `backend/serviceaccounts`: only a super admin lists or changes the tokens of a protected user or service account. Protected users still manage their own. |
+| Ending someone else's session leaves their kubectl access in place. | Closed in `backend/users`. |
+| A tenant network that is in use can be deleted while a node does not answer. | Closed in `backend/vdcnet`: it refuses when the configuration of any guest cannot be read. |
+| When a cluster does not answer, its VNIs count as free, and two networks made at once can pass the quota or get one VNI. | Closed in `backend/vdcnet`: it refuses, for VLAN tags too, and only one network is added at a time. |
+| Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
+| A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |
+| Someone with `admin.tenants` can give a new member a role with permissions they do not hold, and change a protected user. | Closed in `backend/tenants`, which now uses the rules of `backend/rbac`. |
+| A free address is suggested although the configuration of a guest cannot be read, so it may be in use. | Closed in `backend/vdcnet`. |
+| An SSH command that a signal ended counts as a success. | Closed in `backend/nodessh`: it has failed. |
+| The output of an SSH command is kept in memory without a limit. | Closed in `backend/nodessh`: above 64 MiB the command is stopped and fails, unless the caller reads the output as it arrives. |
+| Someone with `admin.settings` in the provider tenant can point single sign-on at an identity provider of their own, and sign in there as any existing user, a super admin too. | Open. |
 
 ## Phase 3
 

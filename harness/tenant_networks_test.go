@@ -119,7 +119,7 @@ func tenantNetworkMembers() []Step {
 	}
 	const pingNear = `for p in '10.9.0.1' '10.9.0.2'; do if ping -c 1 -W 1 -q "$p" >/dev/null 2>&1; then echo "$p ok"; else echo "$p ko"; fi; done`
 	return append(steps,
-		add("Proxmox does not list its networks", "admin", "v-acme", 500).tnBefore(tnBoth(tnNetVDC, fixtures)),
+		add("Proxmox does not list its networks", "admin", "v-acme", 500).tnBefore(tnBoth(tnBoth(tnNetVDC, fixtures), tnSilent("GET /cluster/sdn/vnets"))),
 		add("add a vDC whose zone is missing", "admin", "v-acme", 201).tnBefore(tnBoth(tnAnswer("GET /cluster/sdn/vnets", list{obj{"vnet": "old", "zone": "z1", "tag": 5}}), tnFirewall("aa000001"))),
 		add("add a vDC", "admin", "v-near", 201).tnBefore(func(_ testing.TB, s *Side) {
 			tnFirewall(tnNetworkName("tn1:c-three#1"))(nil, s)

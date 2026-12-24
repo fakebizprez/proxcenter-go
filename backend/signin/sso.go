@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/idp"
 )
 
 const manageSettings = "admin.settings"
@@ -139,7 +140,7 @@ func saveSSO(c *api.Call) error {
 			return err
 		}
 	}
-	if err := checkMapping(ctx, c, mapping); err != nil {
+	if err := checkMapping(ctx, c, append([]grant{{Tenant: home, Role: start}}, mapping...)); err != nil {
 		return err
 	}
 	proxy, err := f.proxy()
@@ -187,7 +188,8 @@ func saveSSO(c *api.Call) error {
 }
 
 // checkMapping refuses rows that name a tenant or datacenter that is not there,
-// or a role that cannot be held in the tenant.
+// a role that cannot be held in the tenant, or one with more than the caller
+// holds. The default role is a row like the others.
 func checkMapping(ctx context.Context, c *api.Call, mapping []grant) error {
 	bad := func(format string, args ...any) error {
 		return api.Refuse(http.StatusBadRequest, fmt.Sprintf(format, args...))
@@ -261,7 +263,16 @@ func checkMapping(ctx context.Context, c *api.Call, mapping []grant) error {
 			return bad("%s is not published to tenant %s", r.Name, g.Tenant)
 		}
 	}
-	return nil
+	held := slices.Clone(mapping)
+	for i, g := range held {
+		if _, ok := roles[roleIDs[i]]; !ok { // what a sign-in gives instead
+			held[i].Role = "role_viewer"
+			if g.Tenant != home {
+				held[i].Role = "role_tenant_viewer"
+			}
+		}
+	}
+	return mustHold(c, held, vdcs)
 }
 
 // ssoValues is a connection to save. A nil choice keeps what is stored, and so
@@ -301,6 +312,9 @@ func (v ssoValues) save(ctx context.Context, c *api.Call, tx pgx.Tx) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO oidc_config (id, tenant_id, created_at, updated_at) VALUES ($1, $1, $2, $2) ON CONFLICT (id) DO NOTHING`, v.id, at); err != nil {
 		return err
 	}
+	if err := v.secretsStay(ctx, tx); err != nil {
+		return err
+	}
 	_, err := tx.Exec(ctx, `UPDATE oidc_config SET enabled = $2, provider_name = $3, issuer_url = $4, client_id = $5, scopes = $6,
 			authorization_url = $7, token_url = $8, userinfo_url = $9, claim_email = $10, claim_name = $11, claim_groups = $12, auto_provision = $13, default_role = $14,
 			show_local_login = $15, force_sso_redirect = $16, require_verified_email = coalesce($17, require_verified_email), idp_verifies_email = coalesce($18, idp_verifies_email),
@@ -315,6 +329,27 @@ func (v ssoValues) save(ctx context.Context, c *api.Call, tx pgx.Tx) error {
 		proxy_password_enc = CASE WHEN $3::text IS NULL THEN NULL ELSE coalesce($5, proxy_password_enc) END WHERE id = $1`,
 		v.id, pointer(v.proxy.url), pointer(v.proxy.user), pointer(v.proxy.bypass), password)
 	return err
+}
+
+// secretsStay refuses to keep a stored secret for another address: whoever may
+// save these settings could have it sent to a server of their own.
+func (v ssoValues) secretsStay(ctx context.Context, tx pgx.Tx) error {
+	var (
+		issuer, token, proxy   string
+		hasSecret, hasPassword bool
+	)
+	err := tx.QueryRow(ctx, `SELECT issuer_url, coalesce(token_url, ''), coalesce(proxy_url, ''), coalesce(client_secret_enc, '') <> '', coalesce(proxy_password_enc, '') <> ''
+		FROM oidc_config WHERE id = $1 FOR UPDATE`, v.id).Scan(&issuer, &token, &proxy, &hasSecret, &hasPassword)
+	if err != nil {
+		return err
+	}
+	if hasSecret && v.secret == "" && (idp.Moved(issuer, v.issuer) || idp.Moved(token, v.token)) {
+		return api.Refuse(http.StatusBadRequest, idp.SecretAgain)
+	}
+	if v.setProxy && hasPassword && v.proxyPassword == "" && v.proxy.user != "" && idp.Moved(proxy, v.proxy.url) {
+		return api.Refuse(http.StatusBadRequest, "The proxy address changed: enter the proxy password again")
+	}
+	return nil
 }
 
 func jsonOrNil(list []string) *string {

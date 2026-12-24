@@ -1,0 +1,2109 @@
+[
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a default role with network rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a default role with network rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a default role of a tenant\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_acme",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a default role of a tenant"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a default role with network rights, as a super admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "root@example.test",
+      "user_id": "root"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_acme",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a default role with network rights, as a super admin"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a default role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a default role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a mapped role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a mapped role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a mapped role nobody knows, which stands for a viewer\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "unknown",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "operator",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a mapped role nobody knows, which stands for a viewer"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"roles one holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "unknown",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "roles one holds"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "issuer_url": null,
+       "proxyPasswordChanged": false,
+       "proxy_url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"roles a provider administrator holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "OIDC/SSO configuration",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little",
+        "tenantId": "default",
+        "vdcId": null
+       }
+      ],
+      "id": "default",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "default",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "roles a provider administrator holds"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a directory: a default role with network rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a directory: a default role with network rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a directory: a mapped role with network rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "admin"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_nic"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_nic",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a directory: a mapped role with network rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a directory: a default role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_nic"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a directory: a default role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "base_dn": null,
+       "bindPasswordChanged": false,
+       "caCert": false,
+       "url": null
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a directory: roles one holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "default",
+      "resource_name": "LDAP configuration",
+      "resource_type": "ldap_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "ldap_config": {
+    "added": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little"
+       }
+      ],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ],
+    "removed": [
+     {
+      "allowed_groups": [],
+      "base_dn": "",
+      "bind_dn": null,
+      "bind_password_enc": null,
+      "ca_cert": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "operator",
+      "email_attribute": "mail",
+      "enabled": false,
+      "group_attribute": "memberOf",
+      "group_role_mapping": [],
+      "id": "default",
+      "name_attribute": "cn",
+      "require_group": false,
+      "start_tls": false,
+      "tenant_id": "default",
+      "tls_insecure": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "url": "",
+      "user_filter": "(uid={{username}})"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a directory: roles one holds"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant: a default role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_admin",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant: a default role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant: a mapped role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_tenant_admin",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_admin",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant: a mapped role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "proxy_url": null,
+       "self_service": false,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"a tenant: roles one holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "sam@example.test",
+      "user_id": "sam"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_tenant_admin",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a tenant: roles one holds"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "self_service": true,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the own tenant: a default role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tia@example.test",
+      "user_id": "tia"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_admin",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the own tenant: a default role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "self_service": true,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the own tenant: a mapped role beyond the own rights\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tia@example.test",
+      "user_id": "tia"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_tenant_admin",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_tenant_admin",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the own tenant: a mapped role beyond the own rights"
+ },
+ {
+  "body": {
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "update",
+      "api_token_id": null,
+      "category": "settings",
+      "details": {
+       "clientSecretChanged": false,
+       "client_id": null,
+       "connection": "acme",
+       "enabled": false,
+       "issuer_url": null,
+       "self_service": true,
+       "trusted_endpoints": false
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"the own tenant: roles one holds\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "acme",
+      "resource_name": "OIDC connection of Tenant acme",
+      "resource_type": "oidc_config",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "acme",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "tia@example.test",
+      "user_id": "tia"
+     }
+    ]
+   },
+   "oidc_config": {
+    "added": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_little",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ],
+    "removed": [
+     {
+      "allowed_domains": [
+       "acme.test"
+      ],
+      "authorization_url": null,
+      "auto_provision": true,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "client_id": "",
+      "client_secret_enc": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "default_role": "role_little",
+      "enabled": false,
+      "force_sso_redirect": false,
+      "group_mapping_strategy": "first_match",
+      "group_role_mapping": [
+       {
+        "group": "g",
+        "role": "role_tenant_admin",
+        "tenantId": "acme",
+        "vdcId": null
+       }
+      ],
+      "id": "acme",
+      "idp_verifies_email": false,
+      "issuer_url": "",
+      "provider_name": "SSO",
+      "proxy_bypass": null,
+      "proxy_password_enc": null,
+      "proxy_url": null,
+      "proxy_username": null,
+      "require_group": false,
+      "require_verified_email": true,
+      "scopes": "openid profile email",
+      "show_local_login": true,
+      "tenant_id": "acme",
+      "token_url": null,
+      "trusted_endpoints": false,
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "userinfo_url": null
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the own tenant: roles one holds"
+ }
+]

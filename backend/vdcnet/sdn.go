@@ -250,8 +250,9 @@ func (p cluster) nodeIPs() ([]string, error) {
 var nicKey = regexp.MustCompile(`^net\d+$`)
 var nicBridge = regexp.MustCompile(`bridge=([^,]+)`)
 
-// attached counts the network cards of guests on a network. A guest whose
-// configuration cannot be read counts for none, as in Node.
+// attached counts the network cards of guests on a network. It returns
+// errMaybeInUse, with what it found, when the configuration of a guest cannot be
+// read. Node counts none for such a guest.
 func (p cluster) attached(name string) (int, error) {
 	guests, err := get[[]struct {
 		VMID       any
@@ -265,10 +266,11 @@ func (p cluster) attached(name string) (int, error) {
 		mu    sync.Mutex
 		slots = make(chan struct{}, 5)
 		count int
+		blind bool
 	)
 	for _, g := range guests {
 		vmid := loose.Text(g.VMID)
-		if vmid == "" || vmid == "0" || g.Node == "" || g.Type == "" {
+		if vmid == "" || vmid == "0" {
 			continue
 		}
 		slots <- struct{}{}
@@ -276,7 +278,10 @@ func (p cluster) attached(name string) (int, error) {
 			defer func() { <-slots }()
 			config, err := get[map[string]any](p, "/nodes/"+proxmox.Escape(g.Node)+"/"+proxmox.Escape(g.Type)+"/"+proxmox.Escape(vmid)+"/config")
 			if err != nil {
-				return
+				p.Log.Warn("cannot read the configuration of a guest", "node", g.Node, "vmid", vmid, "error", err)
+				mu.Lock()
+				blind = true
+				mu.Unlock()
 			}
 			for key, v := range config {
 				if m := nicBridge.FindStringSubmatch(loose.Text(v)); nicKey.MatchString(key) && m != nil && m[1] == name {
@@ -288,6 +293,9 @@ func (p cluster) attached(name string) (int, error) {
 		})
 	}
 	work.Wait()
+	if blind {
+		return count, errMaybeInUse
+	}
 	return count, nil
 }
 

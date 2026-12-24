@@ -22,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/idp"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/rbac"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -393,7 +394,7 @@ func saveIdentity(c *api.Call) error {
 		i.LocalLogin, i.ForceSSO = body["show_local_login"] != false, body["force_sso_redirect"] == true
 	}
 	i.mapping = parseMapping(body["group_role_mapping"])
-	if err := checkMapping(c.Context(), c.DB, t.ID, i); err != nil {
+	if err := checkMapping(c, t.ID, i); err != nil {
 		return err
 	}
 	required, isSet := body["require_group"].(bool)
@@ -428,6 +429,9 @@ func saveIdentity(c *api.Call) error {
 		if len(stored.Domains) == 0 {
 			return errNoDomain
 		}
+		if secret == nil && stored.HasSecret && (idp.Moved(stored.Issuer, i.Issuer) || idp.Moved(stored.Token, i.Token)) {
+			return bad(idp.SecretAgain)
+		}
 		_, err = tx.Exec(c.Context(), `INSERT INTO oidc_config AS o (id, tenant_id, enabled, provider_name, issuer_url, client_id, scopes, authorization_url, token_url, userinfo_url, claim_email, claim_name, claim_groups,
 				auto_provision, default_role, show_local_login, force_sso_redirect, group_role_mapping, group_mapping_strategy, allowed_domains, trusted_endpoints, client_secret_enc, require_group, created_at, updated_at)
 			VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, false, $20, coalesce($21, false), $22, $22)
@@ -457,8 +461,11 @@ func orNil(s string) *string {
 	return &s
 }
 
-// checkMapping keeps a mapping inside its tenant.
-func checkMapping(ctx context.Context, db authz.Querier, id string, i identity) error {
+// checkMapping keeps a mapping inside its tenant. Nobody hands out a role with
+// permissions they do not hold: whoever runs the identity provider chooses who
+// is in its groups.
+func checkMapping(c *api.Call, id string, i identity) error {
+	ctx, db := c.Context(), c.DB
 	bad := func(message string) error { return api.Refuse(http.StatusBadRequest, message) }
 	roles, vdcs := []string{i.DefaultRole}, []string{}
 	for _, g := range i.mapping {
@@ -466,15 +473,20 @@ func checkMapping(ctx context.Context, db authz.Querier, id string, i identity) 
 			return bad("Group mapping rows must target this tenant")
 		}
 		roles = append(roles, roleID(g.Role))
-		if g.VDC != nil && !slices.Contains(vdcs, *g.VDC) {
+		if g.VDC != nil {
 			vdcs = append(vdcs, *g.VDC)
 		}
 	}
-	var owned int
-	if err := db.QueryRow(ctx, `SELECT count(*) FROM vdcs WHERE id = ANY ($1) AND tenant_id = $2`, vdcs, id).Scan(&owned); err != nil {
+	rows, err := db.Query(ctx, `SELECT id, pve_pool_name FROM vdcs WHERE id = ANY ($1) AND tenant_id = $2`, vdcs, id)
+	if err != nil {
 		return err
 	}
-	if owned != len(vdcs) {
+	pools := map[string]string{}
+	var vdc, pool string
+	if _, err := pgx.ForEachRow(rows, []any{&vdc, &pool}, func() error { pools[vdc] = pool; return nil }); err != nil {
+		return err
+	}
+	if slices.ContainsFunc(vdcs, func(v string) bool { _, ok := pools[v]; return !ok }) {
 		return bad("Unknown vDC in group mapping")
 	}
 	allowed, err := tenantRoles(ctx, db, id, roles)
@@ -489,6 +501,15 @@ func checkMapping(ctx context.Context, db authz.Querier, id string, i identity) 
 			return bad("The default role cannot be granted in this tenant")
 		}
 		return bad("A group mapping row uses a role that cannot be granted in this tenant")
+	}
+	for n, role := range roles {
+		scope := authz.Scope{Type: authz.ScopeInherit}
+		if n > 0 && i.mapping[n-1].VDC != nil {
+			scope = authz.Scope{Type: authz.ScopePool, Target: pools[*i.mapping[n-1].VDC]}
+		}
+		if err := rbac.Holds(c, db, role, scope); err != nil {
+			return err
+		}
 	}
 	return nil
 }

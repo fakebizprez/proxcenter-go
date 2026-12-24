@@ -37,6 +37,13 @@ func stage(t *testing.T) (networks, *[]string, map[string]bool) {
 		if fails[call] {
 			w.WriteHeader(http.StatusInternalServerError)
 		}
+		if fails["guests"] && strings.HasSuffix(r.URL.Path, "/cluster/resources") {
+			_, _ = io.WriteString(w, `{"data":[{"vmid":100,"node":"gone","type":"qemu"}]}`)
+			return
+		}
+		if fails["guests"] && strings.HasSuffix(r.URL.Path, "/config") {
+			w.WriteHeader(http.StatusInternalServerError)
+		}
 		_, _ = io.WriteString(w, `{"data":[]}`)
 	}))
 	t.Cleanup(pve.Close)

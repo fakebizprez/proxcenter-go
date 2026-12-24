@@ -183,6 +183,12 @@ func edit(c *api.Call, tx pgx.Tx, u account, self bool, body map[string]any) (*e
 		if length(secret) < minPassword {
 			return nil, badRequest("Password must be at least 8 characters")
 		}
+		if !self {
+			// Whoever sets a password can sign in with it.
+			if err := rbac.HoldsAllOf(c, tx, u.ID); err != nil {
+				return nil, err
+			}
+		}
 		e.password, e.removePassword = password.Hash(secret), false
 	}
 

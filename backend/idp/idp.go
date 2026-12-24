@@ -168,3 +168,10 @@ func matches(exception string, u *url.URL) bool {
 func isDigits(s string) bool {
 	return s != "" && !strings.ContainsFunc(s, func(r rune) bool { return r < '0' || r > '9' })
 }
+
+// SecretAgain says why settings were not saved.
+const SecretAgain = "The issuer or the token address changed: enter the client secret again"
+
+// Moved reports whether a secret stored for one address would now go to
+// another. A new address after none counts too.
+func Moved(from, to string) bool { return to != "" && to != from }

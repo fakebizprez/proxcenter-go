@@ -15,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/rbac"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -302,7 +303,7 @@ func addMember(c *api.Call) error {
 			role = "role_viewer"
 		}
 	}
-	if err := checkRole(c.Context(), c.DB, c.Caller.UserID, role, id); err != nil {
+	if err := rbac.Check(c, c.DB, rbac.Grant{Role: role, Tenant: id, User: user, Scope: authz.Scope{Type: authz.ScopeInherit}}); err != nil {
 		return err
 	}
 	err = c.Tx(func(tx pgx.Tx) error {

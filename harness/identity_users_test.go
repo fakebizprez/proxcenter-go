@@ -159,7 +159,8 @@ func usersChange() []Step {
 		patch("emergency access", "admin", "vera", obj{"localLoginAllowed": true}, 200),
 		patch("password of an account of an identity provider", "helen", "mia", obj{"password": "another-password"}, 403).prepared(sql(`UPDATE users SET auth_provider = 'oidc' WHERE id = 'mia'`)),
 		patch("withdraw emergency access", "admin", "mia", obj{"localLoginAllowed": false}, 200).prepared(sql(`UPDATE users SET local_login_allowed = true WHERE id = 'mia'`)),
-		patch("set a password", "helen", "vera", obj{"password": "another-password"}, 200).prepared(idKubectl("vera")),
+		patch("set a password", "helen", "vera", obj{"password": "another-password"}, 200).prepared(idKubectl("vera")).
+			except("status", secTakeover, "body", secFollows, "database", secFollows),
 		patch("disable and delete the tokens", "helen", "mia", obj{"enabled": false, "deleteApiTokens": true}, 200),
 		patch("enable again", "helen", "mia", obj{"enabled": true}, 200),
 		patch("token changes a name", "", "vera", obj{"name": "By token"}, 200).token(writer.secret()),

@@ -181,43 +181,45 @@ func createNetwork(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if err := c.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM tenant_networks WHERE tenant_id = $1 AND name = $2)`, tenant, name).Scan(&exists); err != nil {
-		return err
-	}
-	if exists {
-		return problemf(`Tenant network: "%s" already exists for this tenant.`, name)
-	}
-	rows, err := c.DB.Query(w.ctx, `SELECT DISTINCT connection_id FROM vdcs WHERE tenant_id = $1 AND enabled`, tenant)
-	if err != nil {
-		return err
-	}
-	clusters, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		return err
-	}
-	vni, err := w.stretchedVNI(wanted)
-	if err != nil {
-		return err
-	}
-	id := ids.UUID()
-	pveName, err := w.spanName(id, clusters)
-	if err != nil {
-		return err
-	}
 	var n stretched
-	err = w.tx(func(tx pgx.Tx) error {
-		if _, err := tx.Exec(w.ctx, `INSERT INTO tenant_networks (id, tenant_id, name, description, pve_name, vni, mtu, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), now())`,
-			id, tenant, name, text, pveName, vni, mtu, c.Caller.UserID); err != nil {
+	err = w.alone(func() error {
+		if err := c.DB.QueryRow(w.ctx, `SELECT EXISTS (SELECT FROM tenant_networks WHERE tenant_id = $1 AND name = $2)`, tenant, name).Scan(&exists); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, s.cidr, s.gateway, s.nameServers); err != nil {
+		if exists {
+			return problemf(`Tenant network: "%s" already exists for this tenant.`, name)
+		}
+		rows, err := c.DB.Query(w.ctx, `SELECT DISTINCT connection_id FROM vdcs WHERE tenant_id = $1 AND enabled`, tenant)
+		if err != nil {
 			return err
 		}
-		if n, err = stretchedNetwork(w, tx, id); err != nil {
+		clusters, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
 			return err
 		}
-		_, err := c.Audit.RecordTx(w.ctx, tx, n.record("create", map[string]any{"tenantId": n.Tenant, "vni": n.VNI, "mtu": n.MTU, "pveName": n.PVEName}))
-		return err
+		vni, err := w.stretchedVNI(wanted)
+		if err != nil {
+			return err
+		}
+		id := ids.UUID()
+		pveName, err := w.spanName(id, clusters)
+		if err != nil {
+			return err
+		}
+		return w.tx(func(tx pgx.Tx) error {
+			if _, err := tx.Exec(w.ctx, `INSERT INTO tenant_networks (id, tenant_id, name, description, pve_name, vni, mtu, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now(), now())`,
+				id, tenant, name, text, pveName, vni, mtu, c.Caller.UserID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(w.ctx, insertPool, ids.UUID(), id, s.cidr, s.gateway, s.nameServers); err != nil {
+				return err
+			}
+			if n, err = stretchedNetwork(w, tx, id); err != nil {
+				return err
+			}
+			_, err := c.Audit.RecordTx(w.ctx, tx, n.record("create", map[string]any{"tenantId": n.Tenant, "vni": n.VNI, "mtu": n.MTU, "pveName": n.PVEName}))
+			return err
+		})
 	})
 	if err != nil {
 		return err
@@ -438,7 +440,7 @@ func leave(c *api.Call) error {
 		return errVDCRequired
 	}
 	w := changes(c)
-	zones, err := w.removeMember(c.Param("id"), id)
+	zones, err := w.removeMember(c.Param("id"), id, false)
 	if err != nil {
 		return err
 	}

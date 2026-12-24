@@ -1,0 +1,1211 @@
+[
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token powers",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "powers",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read",
+      "vms:power"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_powers_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token halone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "halone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Hal"
+     },
+     "serviceAccountId": "hal",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_halone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token sysone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "sysone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Sys"
+     },
+     "serviceAccountId": "sys",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_sysone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token almaen",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "almaen",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_almaen_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "pam@example.test",
+     "createdByUserId": "pam",
+     "description": null,
+     "expiresAt": null,
+     "id": "token pamela",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "pamela",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_pamela_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token rooted",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "rooted",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_rooted_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a super admin lists all"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token powers",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "powers",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read",
+      "vms:power"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_powers_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token halone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "halone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Hal"
+     },
+     "serviceAccountId": "hal",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_halone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token sysone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "sysone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Sys"
+     },
+     "serviceAccountId": "sys",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_sysone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token almaen",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "almaen",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_almaen_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "pam@example.test",
+     "createdByUserId": "pam",
+     "description": null,
+     "expiresAt": null,
+     "id": "token pamela",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "pamela",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_pamela_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token rooted",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "rooted",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_rooted_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "an administrator lists"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token powers",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "powers",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read",
+      "vms:power"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_powers_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token halone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "halone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Hal"
+     },
+     "serviceAccountId": "hal",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_halone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token sysone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "sysone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Sys"
+     },
+     "serviceAccountId": "sys",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_sysone_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token almaen",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "almaen",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_almaen_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "pam@example.test",
+     "createdByUserId": "pam",
+     "description": null,
+     "expiresAt": null,
+     "id": "token pamela",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "pamela",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_pamela_h",
+     "writeRateLimitPerMin": 60
+    },
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "root@example.test",
+     "createdByUserId": "root",
+     "description": null,
+     "expiresAt": null,
+     "id": "token rooted",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "rooted",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_rooted_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a protected user sees the own ones"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token sysone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "sysone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Sys"
+     },
+     "serviceAccountId": "sys",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_sysone_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tokens of a protected account"
+ },
+ {
+  "body": {
+   "data": [
+    {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token sysone",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "sysone",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": {
+      "name": "Sys"
+     },
+     "serviceAccountId": "sys",
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "pxc_sysone_h",
+     "writeRateLimitPerMin": 60
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "the tokens of a protected account for a super admin"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"a protected user rotates the own one\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "pam@example.test",
+     "createdByUserId": "pam",
+     "description": null,
+     "expiresAt": null,
+     "id": "token pamela",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "pamela",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "<start of <api token 1 of \"a protected user rotates the own one\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "pam@example.test",
+      "created_by_user_id": "pam",
+      "description": null,
+      "expires_at": null,
+      "id": "token pamela",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "pamela",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"a protected user rotates the own one\">",
+      "token_prefix": "<start of <api token 1 of \"a protected user rotates the own one\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "pam@example.test",
+      "created_by_user_id": "pam",
+      "description": null,
+      "expires_at": null,
+      "id": "token pamela",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "pamela",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 2 of \"a protected user rotates the own one\">",
+      "token_prefix": "pxc_pamela_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.rotate",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "previousPrefix": "pxc_pamela_h",
+       "tokenPrefix": "<start of <api token 1 of \"a protected user rotates the own one\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"a protected user rotates the own one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token pamela",
+      "resource_name": "pamela",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "pam@example.test",
+      "user_id": "pam"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "a protected user rotates the own one"
+ },
+ {
+  "body": {
+   "data": {
+    "secret": "<api token 1 of \"rotate one of a super admin\">",
+    "token": {
+     "connectionIds": null,
+     "createdAt": "<time, 3 decimals, zone \"Z\">",
+     "createdByEmail": "alma@example.test",
+     "createdByUserId": "alma",
+     "description": null,
+     "expiresAt": null,
+     "id": "token rooted",
+     "lastUsedAt": null,
+     "lastUsedIp": null,
+     "name": "rooted",
+     "rateLimitPerMin": 600,
+     "revokedAt": null,
+     "scopes": [
+      "vms:read"
+     ],
+     "serviceAccount": null,
+     "serviceAccountId": null,
+     "tenant": {
+      "name": "Default"
+     },
+     "tenantId": "default",
+     "tokenPrefix": "<start of <api token 1 of \"rotate one of a super admin\">>",
+     "writeRateLimitPerMin": 60
+    }
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "added": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": null,
+      "id": "token rooted",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "rooted",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"rotate one of a super admin\">",
+      "token_prefix": "<start of <api token 1 of \"rotate one of a super admin\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ],
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "root@example.test",
+      "created_by_user_id": "root",
+      "description": null,
+      "expires_at": null,
+      "id": "token rooted",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "rooted",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 2 of \"rotate one of a super admin\">",
+      "token_prefix": "pxc_rooted_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.rotate",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "previousPrefix": "pxc_rooted_h",
+       "tokenPrefix": "<start of <api token 1 of \"rotate one of a super admin\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 4 of \"rotate one of a super admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token rooted",
+      "resource_name": "rooted",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "rotate one of a super admin"
+ },
+ {
+  "body": {
+   "error": "You cannot rotate a token carrying a scope you do not hold",
+   "scope": "vms:power"
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "httpStatus": 403,
+       "method": "POST",
+       "params": {
+        "id": "token powers"
+       },
+       "query": {},
+       "route": "/api/v1/settings/api-tokens/token%20powers/rotate"
+      },
+      "error_message": "You cannot rotate a token carrying a scope you do not hold",
+      "id": "<nanoid 1 of \"rotate a scope one does not hold\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token powers",
+      "resource_name": null,
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "failure",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "rotate a scope one does not hold"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token rooted"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": null,
+      "id": "token rooted",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "rooted",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"rotate one of a super admin\">",
+      "token_prefix": "<start of <api token 1 of \"rotate one of a super admin\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "<start of <api token 1 of \"rotate one of a super admin\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete one of a super admin\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token rooted",
+      "resource_name": "rooted",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete one of a super admin"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token pamela"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "pam@example.test",
+      "created_by_user_id": "pam",
+      "description": null,
+      "expires_at": null,
+      "id": "token pamela",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "pamela",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 3 of \"a protected user rotates the own one\">",
+      "token_prefix": "<start of <api token 1 of \"a protected user rotates the own one\">>",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "<start of <api token 1 of \"a protected user rotates the own one\">>"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"delete one of a protected user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token pamela",
+      "resource_name": "pamela",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete one of a protected user"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token halone"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "root@example.test",
+      "created_by_user_id": "root",
+      "description": null,
+      "expires_at": null,
+      "id": "token halone",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "halone",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": "hal",
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"delete one a super admin made for an ordinary account\">",
+      "token_prefix": "pxc_halone_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "pxc_halone_h"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"delete one a super admin made for an ordinary account\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token halone",
+      "resource_name": "halone",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete one a super admin made for an ordinary account"
+ },
+ {
+  "body": {
+   "data": {
+    "deleted": true,
+    "id": "token almaen"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "api_tokens": {
+    "removed": [
+     {
+      "connection_ids": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "created_by_email": "alma@example.test",
+      "created_by_user_id": "alma",
+      "description": null,
+      "expires_at": null,
+      "id": "token almaen",
+      "last_used_at": null,
+      "last_used_ip": null,
+      "name": "almaen",
+      "rate_limit_per_min": 600,
+      "revoked_at": null,
+      "scopes": [
+       "vms:read"
+      ],
+      "service_account_id": null,
+      "tenant_id": "default",
+      "token_hash": "<hash 1 of \"delete the own one\">",
+      "token_prefix": "pxc_almaen_h",
+      "updated_at": "<time, 0 decimals, zone \"\">",
+      "write_rate_limit_per_min": 60
+     }
+    ]
+   },
+   "audit_logs": {
+    "added": [
+     {
+      "action": "apitoken.delete",
+      "api_token_id": null,
+      "category": "api_tokens",
+      "details": {
+       "tokenPrefix": "pxc_almaen_h"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"delete the own one\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "token almaen",
+      "resource_name": "almaen",
+      "resource_type": "api_token",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "alma@example.test",
+      "user_id": "alma"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "delete the own one"
+ }
+]
