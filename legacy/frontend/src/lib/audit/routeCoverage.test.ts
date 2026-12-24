@@ -47,7 +47,7 @@ const routes = routeFiles(API_DIR).map(file => ({
 
 describe('audit coverage of mutating API routes', () => {
   it('finds the route tree', () => {
-    expect(routes.length).toBeGreaterThan(300)
+    expect(routes.length).toBeGreaterThan(0) // it shrinks as Go takes routes over
   })
 
   it('wraps every mutating export with withAudit unless the route is read-only', () => {

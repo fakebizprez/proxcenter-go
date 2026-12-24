@@ -44,6 +44,8 @@ var native = []page{
 	{id: "events", title: "Events", view: (*App).events},
 	{id: "alerts", title: "Alerts", view: (*App).alerts},
 	{id: "backups", title: "Backup servers", view: (*App).backups},
+	{id: "connections", title: "Connections", view: (*App).connections},
+	{id: "users", title: "Users", view: (*App).users},
 	{id: "audit", title: "Audit log", view: (*App).audit},
 }
 
@@ -53,7 +55,7 @@ var old = []page{
 	{title: "Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Alert rules and silences", address: "/operations/alerts"}, {title: "Network", address: "/automation/network"},
 	{title: "Templates", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
-	{title: "Users", address: "/security/users"}, {title: "Roles", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
+	{title: "Roles", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 
 func (a *App) openPage(title, path string) {
@@ -222,9 +224,12 @@ func (a *App) guestList() {
 		q.ask(verb[action]+" “"+r.Name+"”?", consequence[action], func() { a.power(r, action) })
 	}
 
+	creating := ui.NewSignal(false)
+	a.creating(creating)
 	a.head("Guests", func() {
 		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
 		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
+		ui.Button("New guest").OnClick(func() { creating.Set(true) })
 	})
 	details := func(r Row) { a.opened.Set(r.key()) }
 	ui.Row().Style(bar).Children(func() {

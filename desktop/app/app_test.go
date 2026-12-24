@@ -19,6 +19,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 const password = "correct-horse-9"
@@ -169,6 +170,30 @@ func TestApp(t *testing.T) {
 	w.click("Details")
 	w.until("cores", true)
 	w.picture("config")
+	w.click("Change")
+	w.fill("Processors", "x")
+	w.until("must be a whole number", true)
+	w.picture("change")
+	w.Key(0, ui.KeyBackspace)
+	w.Type("2")
+	w.click("Save")
+	w.until("web is changed", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, "/qemu/100/config") && strings.Contains(c, `"cores":["42"]`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("Move")
+	w.until("Move “web”", true)
+	w.click("pve2")
+	w.picture("move")
+	w.click("Move it")
+	w.until("The move to pve2 has started", true)
+	if sent := changes(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, "/qemu/100/migrate") && strings.Contains(c, `"target":["pve2"]`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
 	w.click("Snapshots")
 	w.until("before the update", true)
 	w.click("Take a snapshot")
@@ -240,8 +265,82 @@ func TestApp(t *testing.T) {
 	w.fill("Search the audit log", "snapshot")
 	w.until("alerts", false)
 
+	w.click("Users")
+	w.until("ada@example.test", true)
+	w.click("Add a user")
+	w.fill("Email", "bob@example.test")
+	w.fill("Password", "short")
+	w.click("Add")
+	w.fill("Password", "er-horse-7")
+	w.picture("adduser")
+	w.click("Add")
+	w.until("bob@example.test is added", true)
+	w.until("never", true) // the last sign-in of Bob
+	w.click("bob@example.test")
+	w.picture("users")
+	w.click("Roles")
+	w.until("No roles, so no rights.", true)
+	w.click("Give a role")
+	w.until("Viewer", true)
+	w.click("Operator")
+	w.click("In the cluster lab")
+	w.picture("giverole")
+	w.click("Give it")
+	w.until("bob@example.test has the role", true)
+	w.until("No roles, so no rights.", false)
+	w.click("Operator")
+	w.click("Take away")
+	w.until("They lose the rights", true)
+	w.click("Go on")
+	w.until("No roles, so no rights.", true)
+	w.click("Back")
+	w.until("ada@example.test", true)
+
 	w.click("Guests")
 	w.until("dns", true)
+
+	w.click("New guest")
+	w.until("Storage of the disk", true)
+	w.until("vmbr0", true)
+	w.until("The name can have", true)
+	w.fill("Name", "fresh")
+	w.until("The name can have", false)
+	w.click("Install from")
+	w.Key(0, ui.KeyDown)
+	w.click("local:iso/debian-13.iso")
+	w.picture("create")
+	pve.Calls()
+	w.click("Create")
+	w.until("“fresh” is being made", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
+		return strings.Contains(c, `\"name\":\"fresh\"`) && strings.Contains(c, `\"ide2\":\"local:iso/debian-13.iso,media=cdrom\"`)
+	}) {
+		t.Errorf("sent %q", sent)
+	}
+	w.click("New guest")
+	w.click("Container")
+	w.until("Password of root", true)
+	w.until("vmbr0", true)
+	w.fill("Name", "box")
+	w.until("Choose a template", true)
+	w.picture("container")
+	w.click("Cancel")
+	w.until("Password of root", false)
+
+	w.click("dns")
+	w.click("Details")
+	w.click("Delete")
+	w.fill("Type its name to go on", "dn")
+	w.click("Delete it") // too early
+	w.fill("Type its name to go on", "s")
+	w.picture("delete")
+	pve.Calls()
+	w.click("Delete it")
+	w.until("“dns” is being deleted", true)
+	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool { return strings.Contains(c, "DELETE") && strings.Contains(c, "/lxc/200") }) {
+		t.Errorf("sent %q", sent)
+	}
+	w.until("Shut down", true)
 
 	w.fill("Search guests", "infra pve2")
 	w.until("web", false)
@@ -274,6 +373,35 @@ func TestApp(t *testing.T) {
 		t.Errorf("the shell said %q %v", prompt, err)
 	}
 	_ = shell.Close()
+	w.click("Connections")
+	w.until("not checked", true)
+	second := servertest.NewCluster(t)
+	w.click("Add a server")
+	w.fill("Name", "second")
+	w.fill("Address", second.URL)
+	w.fill("API token", harness.PVEToken)
+	w.picture("connect")
+	w.click("Add")
+	w.until("Trust this certificate?", true)
+	w.picture("confirm")
+	if sent := second.Calls(); len(sent) > 0 {
+		t.Errorf("sent before the certificate was confirmed: %q", sent)
+	}
+	w.click("Trust it and add")
+	w.until("“second” is added", true)
+	w.until(second.URL, true)
+	w.click("second")
+	w.click("Check")
+	w.until("Rights of the token", true)
+	w.picture("check")
+	w.click("Close")
+	w.click("Remove")
+	w.until("Remove “second”?", true)
+	w.picture("connections")
+	w.click("Go on")
+	w.until("“second” is removed", true)
+	w.until(second.URL, false)
+
 	w.click("More pages")
 	w.click("Topology")
 	if !slices.Equal(w.opened, []string{server.URL + "/infrastructure/topology"}) {
@@ -285,7 +413,7 @@ func TestApp(t *testing.T) {
 
 	// The next run is signed in, and stays so until the session ends.
 	next := open(t, vault)
-	next.until("1 of 2", true)
+	next.until("1 of 1", true) // dns is deleted
 	w.click("Sign out")
 	w.until("Password", true)
 	if len(w.opened) > 0 {
@@ -344,6 +472,22 @@ func TestMay(t *testing.T) {
 		if all := strings.Join(got, " "); all != c.want {
 			t.Errorf("%s %s: %q, want %q", c.row.Kind, c.row.Status, all, c.want)
 		}
+	}
+}
+
+func TestWithPort(t *testing.T) {
+	for in, want := range map[string]string{
+		"pve1.example.com":        "https://pve1.example.com:8006",
+		" https://pve1:443/ ":     "https://pve1:443",
+		"https://proxy/cluster-a": "https://proxy/cluster-a",
+		"[fd00::1]":               "https://[fd00::1]:8006",
+	} {
+		if got := withPort(in, 0); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	if got := withPort("backup", 1); got != "https://backup:8007" {
+		t.Error(got)
 	}
 }
 

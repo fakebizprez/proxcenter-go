@@ -2,15 +2,18 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/coder/websocket"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 // signedIn returns a client on a server with one cluster, and its id.
@@ -58,16 +61,92 @@ func TestDetails(t *testing.T) {
 	}
 
 	pve.Calls()
-	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local")} {
+	for _, err := range []error{c.TakeSnapshot(ctx, web, "now", "", true), c.RollBack(ctx, web, "before"), c.DeleteSnapshot(ctx, web, "before"), c.Power(ctx, web, Shutdown), c.BackUp(ctx, web, "local"), c.Change(ctx, web, map[string]any{"cores": 2}), c.Move(ctx, web, "pve2"), c.Delete(ctx, Ref{id, "lxc", "pve2", 200})} {
 		if err != nil {
 			t.Error(err)
 		}
 	}
 	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump"} {
+	for _, want := range []string{"/qemu/100/snapshot", "/snapshot/before/rollback", "DELETE", "/status/shutdown", "/nodes/pve1/vzdump", "/qemu/100/config", "/qemu/100/migrate", "/nodes/pve2/lxc/200\""} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not asked for:\n%s", want, calls)
 		}
+	}
+}
+
+func TestCreate(t *testing.T) {
+	c, pve, id := signedIn(t)
+	ctx := t.Context()
+	o, err := c.Offers(ctx, id, "pve1", "lxc")
+	if err != nil || strings.Join(o.Disks, ",") != "local" || strings.Join(o.Sources, ",") != "local:vztmpl/debian-13.tar.zst" || strings.Join(o.Bridges, ",") != "vmbr0" || len(o.Missing) > 0 {
+		t.Errorf("offer %+v %v", o, err)
+	}
+	pve.Calls()
+	base := Plan{Cluster: id, Node: "pve1", Name: "new", Cores: 2, Memory: 2048, Disk: 32, Storage: "local", Bridge: "vmbr0"}
+	machine, box, windows := base, base, base
+	machine.Kind, machine.Source, machine.Start = "qemu", "local:iso/debian-13.iso", true
+	box.Kind, box.Source, box.Password = "lxc", o.Sources[0], "hunter22"
+	windows.Kind, windows.Windows = "qemu", true
+	for _, p := range []Plan{machine, box, windows} {
+		if made, err := c.Create(ctx, p); err != nil || made != 101 {
+			t.Errorf("%+v: %d %v", p, made, err)
+		}
+	}
+	if made, err := c.Clone(ctx, Ref{id, "qemu", "pve1", 100}, "copy", true); err != nil || made != 101 {
+		t.Errorf("clone %d %v", made, err)
+	}
+	calls := strings.ReplaceAll(strings.Join(pve.Calls(), "\n"), `\"`, `"`)
+	for _, want := range []string{
+		`"scsi0":"local:32"`, `"ide2":"local:iso/debian-13.iso,media=cdrom"`, `"boot":"order=scsi0;ide2"`, `"start":1`, `"net0":"virtio,bridge=vmbr0"`,
+		`"rootfs":"local:32"`, `"unprivileged":1`, `"ostemplate":"local:vztmpl/debian-13.tar.zst"`,
+		`"sata0":"local:32"`, `"bios":"ovmf"`, `"boot":"order=sata0"`, `"newid":["101"]`, `"full":["1"]`,
+	} {
+		if !strings.Contains(calls, want) {
+			t.Errorf("%s was not sent:\n%s", want, calls)
+		}
+	}
+}
+
+func TestConnections(t *testing.T) {
+	c, _, id := signedIn(t)
+	ctx, other := t.Context(), servertest.NewCluster(t)
+	n := NewConnection{Name: "second", Kind: "pve", Address: other.URL, Token: harness.PVEToken}
+	var no *Unconfirmed
+	if err := c.Connect(ctx, n); !errors.As(err, &no) || no.Fingerprint == "" || no.Shown.Ends == "" {
+		t.Fatalf("an unknown certificate gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out before the certificate was confirmed: %q", calls)
+	}
+	wrong := n
+	wrong.Confirmed = strings.Repeat("AB:", 31) + "AB"
+	if err := c.Connect(ctx, wrong); !errors.As(err, &no) {
+		t.Errorf("another fingerprint gives %v", err)
+	}
+	if calls := other.Calls(); len(calls) > 0 {
+		t.Errorf("the token went out with another fingerprint: %q", calls)
+	}
+	n.Confirmed = no.Fingerprint
+	if err := c.Connect(ctx, n); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.Connections(ctx)
+	if err != nil || len(all) != 2 || all[0].Name != "second" || all[0].Insecure || !all[1].Insecure || all[1].ID != id {
+		t.Fatalf("connections %+v %v", all, err)
+	}
+	found, err := c.Check(ctx, all[0].ID)
+	if err != nil || !slices.ContainsFunc(found, func(f Finding) bool { return f.ID == "api.primary" && f.Status == "ok" }) {
+		t.Errorf("check %+v %v", found, err)
+	}
+	if err := c.Disconnect(ctx, all[0].ID); err != nil {
+		t.Error(err)
+	}
+	if all, err = c.Connections(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the removal %+v %v", all, err)
+	}
+	var e *Error
+	if err := c.Connect(ctx, NewConnection{Kind: "pve", Address: other.URL}); !errors.As(err, &e) || !strings.Contains(e.Message, "name is required") {
+		t.Errorf("a connection without a name gives %v", err)
 	}
 }
 
@@ -99,6 +178,60 @@ func TestWatch(t *testing.T) {
 	}
 	if v, n, err := c.Audit(ctx, "login", 10, 0); err != nil || len(v) != 1 || n != 1 || v[0].Email != "ada@example.test" {
 		t.Errorf("sign-ins %+v %d %v", v, n, err)
+	}
+}
+
+func TestAccounts(t *testing.T) {
+	c, _, cluster := signedIn(t)
+	ctx := t.Context()
+	if err := c.AddAccount(ctx, "Bob", "bob@example.test", "another-horse-7"); err != nil {
+		t.Fatal(err)
+	}
+	bob := func() Account {
+		t.Helper()
+		all, err := c.Accounts(ctx)
+		for _, v := range all {
+			if v.Email == "bob@example.test" {
+				return v
+			}
+		}
+		t.Fatalf("no Bob in %+v %v", all, err)
+		return Account{}
+	}
+	if v := bob(); !v.Enabled || v.Super || v.Factor || v.Last != nil || v.Provider != "credentials" {
+		t.Errorf("a new user %+v", v)
+	}
+	roles, err := c.Roles(ctx)
+	if err != nil || len(roles) < 5 {
+		t.Fatalf("roles %+v %v", roles, err)
+	}
+	id := bob().ID
+	if err := c.GiveRole(ctx, id, "role_viewer", OneCluster, cluster); err != nil {
+		t.Fatal(err)
+	}
+	got, err := c.Assignments(ctx, id)
+	if err != nil || len(got) != 1 || got[0].Role.ID != "role_viewer" || got[0].Scope != OneCluster || got[0].Target != cluster {
+		t.Fatalf("assignments %+v %v", got, err)
+	}
+	if err := c.TakeRole(ctx, got[0].ID); err != nil {
+		t.Error(err)
+	}
+	if got, err := c.Assignments(ctx, id); err != nil || len(got) != 0 {
+		t.Errorf("left %+v %v", got, err)
+	}
+	for _, err := range []error{c.SetPassword(ctx, id, "a-third-horse-5"), c.EndSessions(ctx, id), c.EnableAccount(ctx, id, false)} {
+		if err != nil {
+			t.Error(err)
+		}
+	}
+	if bob().Enabled {
+		t.Error("Bob is still enabled")
+	}
+	if err := c.DeleteAccount(ctx, id); err != nil {
+		t.Error(err)
+	}
+	if all, err := c.Accounts(ctx); err != nil || len(all) != 1 {
+		t.Errorf("after the deletion %+v %v", all, err)
 	}
 }
 

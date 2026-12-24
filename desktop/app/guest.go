@@ -2,8 +2,11 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -21,6 +24,7 @@ const tasksEvery = 5 * time.Second
 func (a *App) guest(r Row) {
 	// The guest as it is now. It may have moved to another node.
 	now := ui.NewMemoFunc(func() *Row { return pick(guestsOf(a.inventory.Get()), Row.key, r.key()) }, nil)
+	copying, moving, deleting := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back").OnClick(func() { a.opened.Set([2]string{}) })
 		ui.Text(r.Name).Style(title)
@@ -32,6 +36,9 @@ func (a *App) guest(r Row) {
 			return fmt.Sprintf("%s %d on %s, %s", kinds[g.Kind], g.VMID, g.Node, g.Status)
 		}).Style(muted, push, single)
 		ui.Button("Screen").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "running" }).OnClick(func() { a.openScreen(r) })
+		ui.Button("Copy").Disabled(func() bool { return now.Get() == nil }).OnClick(func() { copying.Set(true) })
+		ui.Button("Move").Disabled(func() bool { g := now.Get(); return g == nil || g.Template }).OnClick(func() { moving.Set(true) })
+		ui.Button("Delete").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "stopped" }).OnClick(func() { deleting.Set(true) })
 	})
 	tab := ui.NewSignal(0)
 	ui.Tabs(tab, "Configuration", "Snapshots", "Backups", "Tasks").Style(s.Padding(0, 12))
@@ -45,26 +52,187 @@ func (a *App) guest(r Row) {
 		place.Store(&at)
 	})
 	ref := func() client.Ref { return *place.Load() }
-	ui.TabPanels(tab, func() { a.config(ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
+	a.copying(r, copying, ref)
+	a.moving(r, moving, ref)
+	a.deleting(r, deleting, ref)
+	ui.TabPanels(tab, func() { a.config(r, ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 type setting struct{ name, value string }
 
-func (a *App) config(ref func() client.Ref) {
+// config shows the settings of a guest and changes the usual ones.
+func (a *App) config(r Row, ref func() client.Ref) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) (out []setting, err error) {
 		all, err := c.Config(ctx, ref())
 		for name, v := range all {
-			if name != "digest" {
-				out = append(out, setting{name, fmt.Sprint(v)})
+			text, isText := v.(string)
+			if !isText {
+				raw, _ := json.Marshal(v)
+				text = string(raw)
 			}
+			out = append(out, setting{name, text})
 		}
 		slices.SortFunc(out, func(a, b setting) int { return strings.Compare(a.name, b.name) })
 		return out, err
 	})
+	name := func(v setting) string { return v.name }
+	shown := ui.NewMemoFunc(func() []setting {
+		return slices.DeleteFunc(slices.Clone(l.list.Get()), func(v setting) bool { return v.name == "digest" })
+	}, nil)
+	changing := ui.NewSignal(false)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Change").Disabled(func() bool { return len(shown.Get()) == 0 }).OnClick(func() { changing.Set(true) })
+		ui.Button("Refresh").OnClick(l.again)
+	})
 	l.shows("No configuration.")
-	ui.Table(l.list, func(v setting) string { return v.name }, []ui.TableColumn{{Title: "Setting", Width: 160}, {Title: "Value", MinWidth: 300}}, func(v setting, col int) {
+	ui.Table(shown, name, []ui.TableColumn{{Title: "Setting", Width: 160}, {Title: "Value", MinWidth: 300}}, func(v setting, col int) {
 		ui.Text([...]string{v.name, v.value}[col]).Style(single)
-	}).RowLabel(func(v setting) string { return v.name }).Label("Configuration").Style(s.Grow(1))
+	}).RowLabel(name).Label("Configuration").Style(s.Grow(1))
+
+	ui.Dialog(changing, func(panel ui.Element) {
+		panel.Label("Change the configuration").Style(s.Width(380))
+		now := func(name, otherwise string) string {
+			if v := pick(l.list.Peek(), func(v setting) string { return v.name }, name); v != nil {
+				return v.value
+			}
+			return otherwise
+		}
+		called, sockets := "name", now("sockets", "1")
+		if r.Kind == "lxc" {
+			called = "hostname"
+		}
+		fields := []*field{
+			{key: called, label: "Name", was: now(called, "")}, {key: "cores", label: "Processors", was: now("cores", "1")},
+			{key: "memory", label: "Memory in MB", was: now("memory", "512")}, {key: "onboot", label: "", was: now("onboot", "0")},
+		}
+		if sockets != "1" {
+			fields[1].label = "Processors in each of " + sockets + " sockets"
+		}
+		if r.Kind == "lxc" && now("cores", "") == "" {
+			fields[1].was = "" // it may use all of its node
+		}
+		for _, f := range fields {
+			f.text = ui.NewSignal(f.was)
+		}
+		start := ui.NewSignal(fields[3].was == "1")
+		changed := func() (out map[string]any, err error) {
+			out = map[string]any{}
+			for _, f := range fields[:3] {
+				text := strings.TrimSpace(f.text.Get())
+				if text == f.was {
+					continue
+				}
+				if out[f.key] = text; f.key == called {
+					continue
+				}
+				n, err := strconv.Atoi(text)
+				if err != nil || n < 1 {
+					return nil, errors.New(f.label + " must be a whole number")
+				}
+				out[f.key] = n
+			}
+			if on := map[bool]string{true: "1", false: "0"}[start.Get()]; on != fields[3].was {
+				out["onboot"] = on
+			}
+			return out, nil
+		}
+		save := func() {
+			settings := ui.Untrack(func() map[string]any { v, _ := changed(); return v })
+			if len(settings) == 0 {
+				return
+			}
+			changing.Set(false)
+			a.change(r.Name+" is changed", func(ctx context.Context, c *client.Client) error { return c.Change(ctx, ref(), settings) }, l.again)
+		}
+		ui.Text("Change “" + r.Name + "”").Style(title)
+		for _, f := range fields[:3] {
+			ui.Field(f.label, func() { ui.TextInput(f.text).OnSubmit(save) })
+		}
+		ui.Checkbox(start, "Start it together with its node")
+		ui.Text(func() string {
+			if _, err := changed(); err != nil {
+				return err.Error()
+			}
+			return "A guest that runs may need a restart before it uses this."
+		}).Style(muted)
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { changing.Set(false) })
+			ui.PrimaryButton("Save").Disabled(func() bool { v, err := changed(); return err != nil || len(v) == 0 }).OnClick(save)
+		})
+	})
+}
+
+// field is a setting in the dialog.
+type field struct {
+	key, label, was string
+	text            *ui.Signal[string]
+}
+
+// nodesBeside returns the other nodes of a guest's cluster that are up.
+func nodesBeside(inv *client.Inventory, at client.Ref) (out []string) {
+	if inv == nil {
+		return nil
+	}
+	for _, c := range inv.Clusters {
+		for _, n := range c.Nodes {
+			if c.ID == at.Cluster && n.Name != at.Node && n.Status == "online" {
+				out = append(out, n.Name)
+			}
+		}
+	}
+	return out
+}
+
+// moving is the dialog that moves a guest to another node.
+func (a *App) moving(r Row, open *ui.Signal[bool], ref func() client.Ref) {
+	ui.Dialog(open, func(panel ui.Element) {
+		panel.Label("Move to another node").Style(s.Width(380))
+		to := ui.NewSignal("")
+		ui.Text("Move “" + r.Name + "”").Style(title)
+		text := "It keeps running if it runs now. Disks on the node itself are copied, which can take long."
+		if r.Kind == "lxc" {
+			text = "It restarts on the other node if it runs now."
+		}
+		ui.Text(text).Style(muted)
+		nodes := nodesBeside(a.inventory.Peek(), ref())
+		if len(nodes) == 0 {
+			ui.Text("No other node of its cluster is up.").Style(warning)
+		}
+		ui.RadioGroup(func() {
+			for _, name := range nodes {
+				ui.Radio(to, name, name)
+			}
+		}).Label("Node")
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { open.Set(false) })
+			ui.PrimaryButton("Move it").Disabled(func() bool { return to.Get() == "" }).OnClick(func() {
+				node := to.Peek()
+				open.Set(false)
+				a.change("The move to "+node+" has started", func(ctx context.Context, c *client.Client) error { return c.Move(ctx, ref(), node) }, func() { a.refresh(false) })
+			})
+		})
+	})
+}
+
+// deleting is the dialog that deletes a guest. Its name must be typed.
+func (a *App) deleting(r Row, open *ui.Signal[bool], ref func() client.Ref) {
+	ui.Dialog(open, func(panel ui.Element) {
+		panel.Label("Delete the guest").Style(s.Width(400))
+		name := ui.NewSignal("")
+		ui.Text("Delete “" + r.Name + "”?").Style(title)
+		ui.Text("The guest and all its disks are destroyed. Backups stay, but its place in backup jobs is lost. This cannot be undone.")
+		ui.Field("Type its name to go on", func() { ui.TextInput(name).Focus() })
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { open.Set(false) })
+			ui.Button("Delete it").Disabled(func() bool { return name.Get() != r.Name }).OnClick(func() {
+				open.Set(false)
+				a.change("“"+r.Name+"” is being deleted", func(ctx context.Context, c *client.Client) error { return c.Delete(ctx, ref()) }, func() {
+					a.opened.Set([2]string{})
+					a.refresh(false)
+				})
+			})
+		})
+	})
 }
 
 func (a *App) snapshots(r Row, ref func() client.Ref) {
