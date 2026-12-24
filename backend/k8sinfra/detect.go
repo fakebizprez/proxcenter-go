@@ -15,8 +15,8 @@ const (
 	// Driver keeps volumes on the storage of Proxmox.
 	Driver = "csi.proxmox.sinextra.dev"
 	// The labels by which it places them: the Proxmox cluster and the node.
-	regionLabel = "topology.kubernetes.io/region"
-	zoneLabel   = "topology.kubernetes.io/zone"
+	RegionLabel = "topology.kubernetes.io/region"
+	ZoneLabel   = "topology.kubernetes.io/zone"
 )
 
 // Volume is a volume of a cluster on a storage of Proxmox.
@@ -128,7 +128,7 @@ func Detect(ctx context.Context, client *k8s.Client, bricks []Brick) (*Detection
 		}
 	}
 	for _, n := range nodes {
-		node := Node{Name: k8s.Name(n), Zone: k8s.Text(n, "metadata", "labels", zoneLabel)}
+		node := Node{Name: k8s.Name(n), Zone: k8s.Text(n, "metadata", "labels", ZoneLabel)}
 		for _, a := range k8s.Items(n, "status", "addresses") {
 			if k8s.Text(a, "type") == "InternalIP" {
 				node.Address = textOrNil(k8s.Text(a, "address"))

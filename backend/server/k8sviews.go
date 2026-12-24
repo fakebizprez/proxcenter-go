@@ -1,14 +1,17 @@
 package server
 
 import (
+	"github.com/fakebizprez/proxcenter-go/backend/k8sbricks"
 	"github.com/fakebizprez/proxcenter-go/backend/k8scosts"
 	"github.com/fakebizprez/proxcenter-go/backend/k8shelm"
 	"github.com/fakebizprez/proxcenter-go/backend/k8skyverno"
 	"github.com/fakebizprez/proxcenter-go/backend/k8smetrics"
 	"github.com/fakebizprez/proxcenter-go/backend/k8snetwork"
+	"github.com/fakebizprez/proxcenter-go/backend/k8snodes"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sviews"
 )
 
 func init() {
-	routes = append(routes, k8sviews.Register, k8shelm.Register, k8smetrics.Register, k8scosts.Register, k8skyverno.Register, k8snetwork.Register)
+	routes = append(routes, k8sviews.Register, k8shelm.Register, k8smetrics.Register, k8scosts.Register, k8skyverno.Register, k8snetwork.Register,
+		k8snodes.Register, k8sbricks.Register)
 }
