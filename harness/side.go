@@ -31,7 +31,10 @@ import (
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
 
-const appSecret = "harness-app-secret"
+const (
+	appSecret     = "harness-app-secret"
+	sessionSecret = "harness-nextauth-secret"
+)
 
 // Tables that each process writes on a timer, whatever is asked of it.
 var backgroundTables = map[string]bool{"encryption_key_holders": true, "scheduler_leases": true}
@@ -128,6 +131,7 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		if err != nil {
 			t.Fatal(err)
 		}
+		s.URL = "http://" + l.Addr().String()
 		handler, err := front("http://"+nodeAddress, s)
 		if err != nil {
 			t.Fatal(err)
@@ -135,7 +139,6 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		server := &http.Server{Handler: handler}
 		go func() { _ = server.Serve(l) }()
 		t.Cleanup(func() { _ = server.Close() })
-		s.URL = "http://" + l.Addr().String()
 	}
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
@@ -143,7 +146,7 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	cmd := exec.Command("node", "start.js")
 	cmd.Dir, cmd.Stdout, cmd.Stderr = frontend(), s.log, s.log
 	cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port,
-		"APP_SECRET="+appSecret, "NEXTAUTH_SECRET=harness-nextauth-secret", "NEXTAUTH_URL="+s.URL, "APP_URL="+s.URL,
+		"APP_SECRET="+appSecret, "NEXTAUTH_SECRET="+sessionSecret, "NEXTAUTH_URL="+s.URL, "APP_URL="+s.URL,
 		"TEMPLATE_CATALOG_AUTO_UPDATE=false", "PVE_TIMEOUT_MS=1500", "PVE_SLOW_READ_TIMEOUT_MS=2000")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -414,6 +417,8 @@ func (s *Side) send(t testing.TB, step Step) obj {
 			form.Set(k, s.fill(v))
 		}
 		body, contentType = strings.NewReader(form.Encode()), "application/x-www-form-urlencoded"
+	case step.Raw != "":
+		body, contentType = strings.NewReader(step.Raw), "application/json"
 	case step.JSON != nil:
 		body, contentType = strings.NewReader(s.fill(encode(step.JSON))), "application/json"
 	}
@@ -450,7 +455,13 @@ func (s *Side) send(t testing.TB, step Step) obj {
 	headers := obj{}
 	for name, values := range res.Header {
 		if !transportHeaders[name] {
-			headers[name] = s.mask.replace.Replace(strings.Join(values, ", "))
+			value := s.mask.replace.Replace(strings.Join(values, ", "))
+			if name == "Vary" {
+				if value = vary(value); value == "" {
+					continue
+				}
+			}
+			headers[name] = value
 		}
 	}
 	out["headers"] = headers
@@ -481,6 +492,19 @@ func (s *Side) send(t testing.TB, step Step) obj {
 		out["body"] = s.mask.value(decoded, true)
 	}
 	return out
+}
+
+// vary leaves out what Next.js adds for its own pages and for compression.
+func vary(value string) string {
+	var out []string
+	for _, name := range strings.Split(value, ",") {
+		switch name = strings.TrimSpace(name); strings.ToLower(name) {
+		case "rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "accept-encoding":
+		default:
+			out = append(out, name)
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 func lookup(v any, path string) (string, bool) {

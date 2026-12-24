@@ -61,7 +61,6 @@ export const ROUTES_WITHOUT_PERMISSION_CHECK: Readonly<Record<string, string>> =
   'v1/auth/sessions/[sid]': OWN_ACCOUNT,
   'v1/upload-progress/[uploadId]': 'Self-service: the counters of an upload, scoped to the user who opened it',
   'v1/dashboard/layout': OWN_PREFERENCES,
-  'v1/favorites': OWN_PREFERENCES,
   'v1/settings/appearance': OWN_PREFERENCES,
   'v1/broadcasts/active': `${EVERY_USER} the announcements addressed to the caller's tenant and roles`,
   'v1/license/partner-logo': `${EVERY_USER} the partner logo of the License tab`,

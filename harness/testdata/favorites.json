@@ -1,0 +1,1541 @@
+[
+ {
+  "body": {
+   "message": "Administrator account created",
+   "success": true,
+   "user": {
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin"
+   }
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "httpStatus": 200,
+       "method": "POST",
+       "params": {},
+       "query": {},
+       "request": {
+        "email": "admin@example.test",
+        "name": "Admin",
+        "password": "[redacted]"
+       },
+       "route": "/api/v1/auth/setup"
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"first administrator\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": "setup",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": null,
+      "user_id": null
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"first administrator\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "first administrator"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"admin gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"admin signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "admin@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"first administrator\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Admin",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "admin@example.test",
+    "id": "<nanoid 1 of \"first administrator\">",
+    "name": "Admin",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "admin reads the session"
+ },
+ {
+  "body": {
+   "data": {
+    "auth_provider": "credentials",
+    "created_at": "<time, 3 decimals, zone \"Z\">",
+    "email": "viewer@example.test",
+    "enabled": 1,
+    "id": "<nanoid 1 of \"add a user\">",
+    "name": "Viewer"
+   },
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "create",
+      "api_token_id": null,
+      "category": "users",
+      "details": {
+       "name": "Viewer",
+       "superAdminGranted": true
+      },
+      "error_message": null,
+      "id": "<nanoid 2 of \"add a user\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": "<nanoid 1 of \"add a user\">",
+      "resource_name": "viewer@example.test",
+      "resource_type": "user",
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "admin@example.test",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   },
+   "rbac_user_roles": {
+    "added": [
+     {
+      "expires_at": null,
+      "granted_at": "<time, 0 decimals, zone \"\">",
+      "granted_by": null,
+      "id": "<nanoid 3 of \"add a user\">",
+      "role_id": "role_super_admin",
+      "scope_target": null,
+      "scope_type": "global",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   },
+   "user_tenants": {
+    "added": [
+     {
+      "is_default": true,
+      "joined_at": "<time, 0 decimals, zone \"\">",
+      "tenant_id": "default",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"add a user\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add a user"
+ },
+ {
+  "body": {
+   "csrfToken": "<hash 1 of \"viewer gets a form token\">"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.csrf-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<csrf token>"
+   },
+   {
+    "domain": "",
+    "expires in": "",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.callback-url",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<self escaped>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer gets a form token"
+ },
+ {
+  "body": {
+   "url": "<self>"
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {
+   "audit_logs": {
+    "added": [
+     {
+      "action": "login",
+      "api_token_id": null,
+      "category": "auth",
+      "details": {
+       "provider": "credentials"
+      },
+      "error_message": null,
+      "id": "<nanoid 1 of \"viewer signs in\">",
+      "ip_address": "127.0.0.1",
+      "resource_id": null,
+      "resource_name": null,
+      "resource_type": null,
+      "source": "app",
+      "status": "success",
+      "tenant_id": "default",
+      "timestamp": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_email": "viewer@example.test",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   },
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   },
+   "users": {
+    "added": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"add a user\">",
+      "last_login_at": "<time, 0 decimals, zone \"\">",
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ],
+    "removed": [
+     {
+      "auth_provider": "credentials",
+      "avatar": null,
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "description": null,
+      "email": "viewer@example.test",
+      "enabled": true,
+      "id": "<nanoid 1 of \"add a user\">",
+      "last_login_at": null,
+      "ldap_dn": null,
+      "local_login_allowed": false,
+      "name": "Viewer",
+      "oidc_connection_id": null,
+      "oidc_sub": null,
+      "password": "<password hash $argon2id$v=19$m=19456,t=2,p=1>",
+      "require_2fa_enrollment": false,
+      "role": "super_admin",
+      "service_account": false,
+      "tenant_id": "default",
+      "totp_enabled": false,
+      "totp_enrolled_at": null,
+      "totp_last_used_step": null,
+      "totp_secret_enc": null,
+      "updated_at": "<time, 0 decimals, zone \"\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer signs in"
+ },
+ {
+  "body": {
+   "expires": "<time, 3 decimals, zone \"Z\">",
+   "user": {
+    "authProvider": "credentials",
+    "avatar": null,
+    "email": "viewer@example.test",
+    "id": "<nanoid 1 of \"add a user\">",
+    "name": "Viewer",
+    "role": "super_admin",
+    "tenantId": "default"
+   }
+  },
+  "cookies": [
+   {
+    "domain": "",
+    "expires in": "168h0m0s",
+    "httpOnly": true,
+    "maxAge": 0,
+    "name": "next-auth.session-token",
+    "path": "/",
+    "sameSite": 2,
+    "secure": false,
+    "value": "<session token>"
+   }
+  ],
+  "database": {},
+  "headers": {
+   "Cache-Control": "private, no-cache, no-store",
+   "Content-Type": "application/json",
+   "Expires": "0",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Pragma": "no-cache",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "viewer reads the session"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "visitor adds"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "made-up session"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "none yet"
+ },
+ {
+  "body": {
+   "error": "connectionId, node, vmType and vmid are required"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add without a node"
+ },
+ {
+  "body": {
+   "error": "connectionId, node, vmType and vmid are required"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "add with vmid 0"
+ },
+ {
+  "body": {
+   "error": "Unexpected end of JSON input"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with broken JSON"
+ },
+ {
+  "body": {
+   "error": "Cannot destructure property 'connectionId' of '(intermediate value)' as it is null."
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with a null body"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.favorite.create()` invocation:\n\n{\n  data: {\n    id: \"<uuid 1 of \"add with a number as node\">\",\n    tenantId: \"default\",\n    userId: \"admin@example.test\",\n    vmKey: \"c1:5:qemu:1\",\n    connectionId: \"c1\",\n    node: 5,\n          ~\n    vmType: \"qemu\",\n    vmid: \"1\",\n    vmName: null,\n    createdAt: new Date(\"2026-12-24T11:07:10.436Z\")\n  }\n}\n\nArgument `node`: Invalid value provided. Expected String, provided Int."
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "add with a number as node"
+ },
+ {
+  "body": {
+   "data": {
+    "id": "<uuid 1 of \"add\">",
+    "vmKey": "c1:pve1:qemu:100"
+   },
+   "message": "Favorite added",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "favorites": {
+    "added": [
+     {
+      "connection_id": "c1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 1 of \"add\">",
+      "node": "pve1",
+      "tenant_id": "default",
+      "user_id": "admin@example.test",
+      "vm_key": "c1:pve1:qemu:100",
+      "vm_name": "web",
+      "vm_type": "qemu",
+      "vmid": "100"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add"
+ },
+ {
+  "body": {
+   "error": "This VM is already in your favorites"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 409,
+  "step": "add twice"
+ },
+ {
+  "body": {
+   "data": {
+    "id": "<uuid 1 of \"add without a name\">",
+    "vmKey": "c1:pve2:lxc:200"
+   },
+   "message": "Favorite added",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "favorites": {
+    "added": [
+     {
+      "connection_id": "c1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 1 of \"add without a name\">",
+      "node": "pve2",
+      "tenant_id": "default",
+      "user_id": "admin@example.test",
+      "vm_key": "c1:pve2:lxc:200",
+      "vm_name": null,
+      "vm_type": "lxc",
+      "vmid": "200"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "add without a name"
+ },
+ {
+  "body": {
+   "count": 2,
+   "data": [
+    {
+     "connection_id": "c1",
+     "created_at": "<time, 3 decimals, zone \"Z\">",
+     "id": "<uuid 1 of \"add without a name\">",
+     "node": "pve2",
+     "tenant_id": "default",
+     "user_id": "admin@example.test",
+     "vm_key": "c1:pve2:lxc:200",
+     "vm_name": null,
+     "vm_type": "lxc",
+     "vmid": "200"
+    },
+    {
+     "connection_id": "c1",
+     "created_at": "<time, 3 decimals, zone \"Z\">",
+     "id": "<uuid 1 of \"add\">",
+     "node": "pve1",
+     "tenant_id": "default",
+     "user_id": "admin@example.test",
+     "vm_key": "c1:pve1:qemu:100",
+     "vm_name": "web",
+     "vm_type": "qemu",
+     "vmid": "100"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "newest first"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "only the headers"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "from another origin"
+ },
+ {
+  "body": {
+   "code": "CROSS_ORIGIN_REQUEST",
+   "error": "Cross-origin request refused"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 403,
+  "step": "from another site"
+ },
+ {
+  "body": {
+   "error": "Invalid or expired API token"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "with an API token"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "another user sees none"
+ },
+ {
+  "body": {
+   "error": "Favorite not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "another user cannot remove"
+ },
+ {
+  "body": {
+   "error": "vmKey is required"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 400,
+  "step": "remove without a key"
+ },
+ {
+  "body": {
+   "message": "Favorite removed",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "favorites": {
+    "removed": [
+     {
+      "connection_id": "c1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 1 of \"add\">",
+      "node": "pve1",
+      "tenant_id": "default",
+      "user_id": "admin@example.test",
+      "vm_key": "c1:pve1:qemu:100",
+      "vm_name": "web",
+      "vm_type": "qemu",
+      "vmid": "100"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "remove"
+ },
+ {
+  "body": {
+   "error": "Favorite not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "remove again"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 405,
+  "step": "a method it does not have"
+ },
+ {
+  "body": {
+   "error": "Not authenticated"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 401,
+  "step": "a method it does not have, as a visitor"
+ },
+ {
+  "body": "",
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Allow": "DELETE, GET, HEAD, OPTIONS, POST",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 204,
+  "step": "options"
+ },
+ {
+  "body": {
+   "count": 1,
+   "data": [
+    {
+     "connection_id": "c1",
+     "created_at": "<time, 3 decimals, zone \"Z\">",
+     "id": "<uuid 1 of \"add without a name\">",
+     "node": "pve2",
+     "tenant_id": "default",
+     "user_id": "admin@example.test",
+     "vm_key": "c1:pve2:lxc:200",
+     "vm_name": null,
+     "vm_type": "lxc",
+     "vmid": "200"
+    }
+   ]
+  },
+  "cookies": [],
+  "database": {
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"admin signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"first administrator\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "session last used two minutes ago"
+ },
+ {
+  "body": {
+   "error": "\nInvalid `prisma.tenant.findUnique()` invocation:\n\n\nDatabase error. Code: `55000`. Message: `database \"<database>\" is not currently accepting connections`"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "the database is lost"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "user without a tenant"
+ },
+ {
+  "body": {
+   "error": "Tenant not available for this session"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 500,
+  "step": "user without a tenant or a role"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "user of another tenant"
+ },
+ {
+  "body": {
+   "error": "Favorite not found"
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 404,
+  "step": "cannot remove from another tenant"
+ },
+ {
+  "body": {
+   "data": {
+    "id": "<uuid 1 of \"same guest in another tenant\">",
+    "vmKey": "c1:pve1:qemu:100"
+   },
+   "message": "Favorite added",
+   "success": true
+  },
+  "cookies": [],
+  "database": {
+   "favorites": {
+    "added": [
+     {
+      "connection_id": "c1",
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<uuid 1 of \"same guest in another tenant\">",
+      "node": "pve1",
+      "tenant_id": "acme",
+      "user_id": "viewer@example.test",
+      "vm_key": "c1:pve1:qemu:100",
+      "vm_name": "web",
+      "vm_type": "qemu",
+      "vmid": "100"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "same guest in another tenant"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "disabled user"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {
+   "sessions": {
+    "added": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": "<time, 0 decimals, zone \"\">",
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ],
+    "removed": [
+     {
+      "created_at": "<time, 0 decimals, zone \"\">",
+      "id": "<nanoid 32 2 of \"viewer signs in\">",
+      "id_token": null,
+      "ip_address": "127.0.0.1",
+      "last_seen_at": "<time, 0 decimals, zone \"\">",
+      "revoked_at": null,
+      "user_agent": "Go-http-client/1.1",
+      "user_id": "<nanoid 1 of \"add a user\">"
+     }
+    ]
+   }
+  },
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "user who must set up a second factor"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "unused session"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "old session"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "revoked session"
+ },
+ {
+  "body": {
+   "count": 0,
+   "data": []
+  },
+  "cookies": [],
+  "database": {},
+  "headers": {
+   "Content-Type": "application/json",
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "strict-origin-when-cross-origin",
+   "X-Content-Type-Options": "nosniff",
+   "X-Frame-Options": "SAMEORIGIN"
+  },
+  "proxmox": [],
+  "ssh": [],
+  "status": 200,
+  "step": "disabled tenant"
+ }
+]

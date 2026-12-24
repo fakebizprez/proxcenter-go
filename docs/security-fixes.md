@@ -4,7 +4,7 @@ The port copies behavior faithfully, except for the gaps below. Go fixes each on
 
 For each fix, the harness records the Node behavior, marks the Go result as an intended difference, and tests both an allowed and a refused user.
 
-**Checked** means the code was read a second time to confirm the gap. The others come from one review pass, so confirm them when porting. Nothing here was tested on a running system. Paths are relative to `legacy/frontend/src/`.
+**Checked** means the code was read a second time to confirm the gap. The others come from one review pass, so confirm them when porting. Unless a row says so, nothing here was tested on a running system. Paths are relative to `legacy/frontend/src/`.
 
 ## The general rules
 
@@ -20,6 +20,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 |---|---|---|---|
 | A check with no resource passes for a grant on any single VM, node or connection, except for permissions that need a global grant. | `lib/rbac/index.ts:622` | Rule 1. The Go permission check already works this way, and each ported route must use it. | Yes |
 | A role whose default scopes are all damaged gives a global grant. | `lib/rbac/index.ts:138` | Such a role grants nothing. Done in `backend/authz`. | Yes |
+| With the free edition and no second tenant, Node makes every new user, and every user who signs in without a role, a super administrator. | `lib/auth/communitySuperAdmin.ts:97`, `app/api/v1/users/route.ts` | Grant nothing by default. The administrator picks a role. Seen in the harness. | Yes |
 | Someone who manages one connection can create new ones. | `app/api/v1/connections/route.ts:261` | Need a global `connection.manage` grant. | Yes |
 | Template deployment does not check the target for `vm.create`, and checks `vm.start` only for API tokens. | `app/api/v1/templates/deploy/route.ts:82` | Check both on the target, for every caller. | Yes |
 | Migration preflight can install packages as root with only `vm.migrate`, and leaves no audit record. | `app/api/v1/migrations/preflight/route.ts:68` | Move installs to their own action, need `node.manage` on the target node, and audit it. | Yes |
@@ -39,7 +40,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Login lockouts can be listed and lifted across all tenants. | `lib/auth/loginLockout.ts:306` | Limit to the caller's tenant, except for the provider. | No |
 | Someone limited to some machines can lift any alert silence in the tenant. | `app/api/v1/alerts/silence/route.ts:100` | Use the same scope check as creating one. | No |
 | Running tasks, storage and resource overviews are not narrowed to the caller's scope. | `app/api/v1/tasks/running/route.ts:194`, `app/api/v1/storage/route.ts:58`, `lib/resources/overviewBuilder.ts:824` | Filter by infrastructure scope. | No |
-| Favorites use a shared "anonymous" user when there is no session. | `app/api/v1/favorites/route.ts:17` | Refuse without a session. | No |
+| Favorites use a shared "anonymous" user when there is no session. | `app/api/v1/favorites/route.ts:17` | Refuse without a live session. Done in `backend/session`. | Yes |
 | Compliance profiles trust the connection and author sent in the body. | `app/api/v1/compliance/profiles/route.ts:41`, `app/api/v1/compliance/profiles/[profileId]/activate/route.ts:30` | Rule 3, and take the author from the session. | No |
 | Anyone with `connection.view` can read the cluster join information. | `app/api/v1/connections/[id]/cluster/config/route.ts:26` | Need `connection.manage` for the join details. | No |
 | Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. | No |

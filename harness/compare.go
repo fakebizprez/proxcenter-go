@@ -1,15 +1,18 @@
 package harness
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 )
 
-// Step is one request, sent the same way to both sides.
+// Step is one request, sent the same way to every side.
 //
 // {{name}} in a path, form, header or JSON body is replaced by a value a former
 // step saved, or by one of the values Prepare sets.
@@ -19,62 +22,112 @@ type Step struct {
 	Method string
 	Path   string
 	JSON   any
+	Raw    string // a body sent as it is
 	Form   map[string]string
 	Header map[string]string
 	Save   map[string]string // variable name to path in the answer, such as "data.0.id"
 	Before func(testing.TB, *Side)
 	// NoDatabase cuts the server off from its database during the request.
 	NoDatabase bool
-	Status     int // what both sides must answer, so a scenario cannot fail unnoticed
+	Status     int // what Node answers, so a scenario cannot fail unnoticed
 
-	// Intended explains differences we want, by the place they appear, such as
-	// "status". One that no longer appears is an error.
+	// Intended explains differences we want between Node and Go, by the place
+	// they appear, such as "status". One that no longer appears is an error.
 	Intended map[string]string
 }
 
 // Difference is one place where the sides differ.
 type Difference struct {
-	Step, Place, Left, Right string
+	Step, Place, Want, Got string
 }
 
 func (d Difference) String() string {
-	return fmt.Sprintf("%s: %s\n    left:  %s\n    right: %s", d.Step, d.Place, d.Left, d.Right)
+	return fmt.Sprintf("%s: %s\n    want: %s\n    got:  %s", d.Step, d.Place, d.Want, d.Got)
 }
 
-// Compare runs the steps on both sides and returns every difference that is
-// not intended.
-func Compare(t testing.TB, left, right *Side, steps []Step) []Difference {
+// Observe runs the steps on one side and returns what each caused.
+func Observe(t testing.TB, s *Side, steps []Step) []obj {
 	t.Helper()
-	for _, s := range []*Side{left, right} {
-		s.variables["pve"], s.variables["ssh port"], s.variables["self"] = s.PVE.URL, strconv.Itoa(s.SSH.Port), s.URL
+	s.variables["pve"], s.variables["ssh port"], s.variables["self"] = s.PVE.URL, strconv.Itoa(s.SSH.Port), s.URL
+	out := make([]obj, len(steps))
+	for i, step := range steps {
+		out[i] = s.Run(t, step)
+	}
+	return out
+}
+
+func recording(name string) string { return filepath.Join("testdata", name+".json") }
+
+// Record saves what Node did. A recording is the only copy of a behavior once
+// Node's version of a route is deleted, so it is never replaced.
+func Record(t testing.TB, name string, steps []Step, seen []obj) {
+	t.Helper()
+	for i, step := range steps {
+		if step.Status != 0 && seen[i]["status"] != step.Status {
+			t.Errorf("%s: Node answered %v, want %d: %s", step.Name, seen[i]["status"], step.Status, encode(seen[i]["body"]))
+		}
+		seen[i]["step"] = step.Name
+	}
+	if t.Failed() {
+		return
+	}
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	e.SetIndent("", " ")
+	if err := e.Encode(seen); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(recording(name), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Write(b.Bytes()); err != nil {
+		t.Error(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Error(err)
+	}
+}
+
+// Compare returns every difference between a recording of Node and what a side
+// did. With port true, the side is the Go server, where the intended
+// differences must appear.
+func Compare(t testing.TB, name string, steps []Step, seen []obj, port bool) []Difference {
+	t.Helper()
+	raw, err := os.ReadFile(recording(name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := decode(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded, _ := v.(list)
+	if len(recorded) != len(steps) {
+		t.Fatalf("%s has %d steps, but %d are recorded", name, len(steps), len(recorded))
 	}
 	var out []Difference
-	for _, step := range steps {
-		var a, b obj
-		var wg sync.WaitGroup
-		wg.Go(func() { a = left.Run(t, step) })
-		wg.Go(func() { b = right.Run(t, step) })
-		wg.Wait()
-		if a == nil || b == nil {
-			t.FailNow()
+	for i, step := range steps {
+		want := recorded[i].(obj)
+		if want["step"] != step.Name {
+			t.Fatalf("step %d of %s is %q, but %q is recorded", i, name, step.Name, want["step"])
 		}
-		if step.Status != 0 && a["status"] != step.Status {
-			t.Errorf("%s: %s answered %v, want %d: %s", step.Name, left.Name, a["status"], step.Status, encode(a["body"]))
-		}
+		delete(want, "step")
 		used := map[string]bool{}
-		for _, d := range differences(step.Name, "", a, b) {
-			reason := ""
+		for _, d := range differences(step.Name, "", want, seen[i]) {
+			intended := false
 			for place := range step.Intended {
-				if d.Place == place || strings.HasPrefix(d.Place, place+".") {
-					reason, used[place] = step.Intended[place], true
+				if port && (d.Place == place || strings.HasPrefix(d.Place, place+".")) {
+					intended, used[place] = true, true
 				}
 			}
-			if reason == "" {
+			if !intended {
 				out = append(out, d)
 			}
 		}
 		for place := range step.Intended {
-			if !used[place] {
+			if port && !used[place] {
 				t.Errorf("%s: the intended difference in %s did not appear", step.Name, place)
 			}
 		}

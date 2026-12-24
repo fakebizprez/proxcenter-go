@@ -176,3 +176,21 @@ func TestRefusesUnsafeNodeURL(t *testing.T) {
 		}
 	}
 }
+
+func TestHandlePathTakesEveryMethod(t *testing.T) {
+	g := newGateway(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
+	g.HandlePath("/api/v1/x", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	for _, tt := range []struct {
+		method, path string
+		want         int
+	}{
+		{"GET", "/api/v1/x", 200}, {"HEAD", "/api/v1/x", 200}, {"PUT", "/api/v1/x", 200}, {"OPTIONS", "/api/v1/x", 200},
+		{"GET", "/api/v1/x/", http.StatusTeapot}, {"GET", "/api/v1/xy", http.StatusTeapot}, {"GET", "/api/v1/x/1", http.StatusTeapot},
+	} {
+		w := httptest.NewRecorder()
+		g.ServeHTTP(w, httptest.NewRequest(tt.method, tt.path, nil))
+		if w.Code != tt.want {
+			t.Errorf("%s %s: %d, want %d", tt.method, tt.path, w.Code, tt.want)
+		}
+	}
+}

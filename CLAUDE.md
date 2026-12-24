@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The comparison harness in `harness/` works. The server passes every request to Node, and no route has moved to Go yet. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, the frozen reference code in `legacy/`, the route list in `docs/routes.md` and the start of the Go server in `backend/`. The comparison harness in `harness/` works. Go answers the routes listed under "Moved to Go" in `docs/routes.md` and passes the rest to Node. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Go commands
 
@@ -18,12 +18,25 @@ go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
 ```
 
+To port a route:
+
+1. Write its scenario in `harness/scenario_test.go` and add it to `scenarios`.
+2. Record Node with `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten, because Node's version is deleted afterwards.
+3. Write the Go version, add it in `backend/server`, and explain each intended difference in the scenario.
+4. Delete Node's route and its entries in `routeAuthz.ts` and `readOnlyRoutes.ts`, run `harness/setup-legacy.sh`, and run the harness again.
+5. Update `docs/routes.md` and `docs/security-fixes.md`.
+
 Go packages so far:
 
 - `backend/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
+- `backend/server`: puts the parts together. Add a ported route here
+- `backend/web`: security headers, refusal of writes from other sites, and the form of answers
+- `backend/session`: reads the session cookie Node issues and checks the row behind it. Node still signs users in
+- `backend/database`: opens `DATABASE_URL` the way Node does
+- `backend/favorites`: the first ported route
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
 - `backend/secret`: stored credentials, in the formats Node uses
-- `harness`: runs the same steps on two sides and compares the answer, database rows, Proxmox calls and SSH commands. `core()` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
+- `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. There is no stand-in for Proxmox Backup Server yet.

@@ -47,7 +47,7 @@ var planted = []struct {
 	}},
 	{step: "start a guest", place: "proxmox", twice: true},
 	{step: "unlock a guest over SSH", place: "ssh", twice: true},
-	{step: "read favorites", place: "database.Connection", after: func(s *Side) error { // a password sealed wrongly
+	{step: "list users", place: "database.Connection", after: func(s *Side) error { // a password sealed wrongly
 		keys, err := s.Keyring()
 		if err != nil {
 			return err
@@ -82,7 +82,8 @@ func testPlantedBugs(t *testing.T, lab *Lab) {
 			t.Fatalf("no step is called %q", p.step)
 		}
 	}
-	differences := Compare(t, lab.Start(t, "node", nil), lab.Start(t, "planted", plantBugs), steps)
+	seen := Observe(t, lab.Start(t, "planted", plantBugs), steps)
+	differences := Compare(t, "core", steps, seen, false)
 	expected := map[string]bool{"remove the connection": true} // shows the wrong password again
 	for _, p := range planted {
 		expected[p.step] = true

@@ -79,6 +79,15 @@ func (g *Gateway) Handle(pattern string, h http.Handler) {
 	g.routes.Handle(pattern, h)
 }
 
+// HandlePath takes over a path with all its methods, which is needed once
+// Node's version of the route is deleted.
+func (g *Gateway) HandlePath(path string, h http.Handler) {
+	if !strings.HasPrefix(path, "/") {
+		panic(fmt.Sprintf("gateway: path %q does not start with /", path))
+	}
+	g.routes.Handle(path, h)
+}
+
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	if clean := path.Clean(r.URL.Path); clean == r.URL.Path {

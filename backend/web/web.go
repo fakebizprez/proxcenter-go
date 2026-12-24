@@ -1,0 +1,154 @@
+// Package web holds what every route Go serves has in common: the checks that
+// run before it, and the form of an answer.
+package web
+
+import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// MaxBody is the largest request body accepted.
+const MaxBody = 100 << 20
+
+// Error is the body of an answer that reports a failure.
+type Error struct {
+	Error string `json:"error"`
+}
+
+// JSON writes an answer.
+func JSON(w http.ResponseWriter, status int, body any) {
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	if err := e.Encode(body); err != nil {
+		slog.Error("cannot encode an answer", "error", err)
+		b.Reset()
+		b.WriteString(`{"error":"Server error"}`)
+		status = http.StatusInternalServerError
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(bytes.TrimSuffix(b.Bytes(), []byte("\n")))
+}
+
+// Fail writes an answer that reports a failure.
+func Fail(w http.ResponseWriter, status int, message string) { JSON(w, status, Error{message}) }
+
+// ServerError logs err and answers without its text, which can hold internals.
+func ServerError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
+	log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+	Fail(w, http.StatusInternalServerError, "Server error")
+}
+
+// Protect sets the security headers, and refuses oversized bodies and writes
+// that a page of another site started. ownURLs are the public addresses of
+// this server.
+func Protect(next http.Handler, log *slog.Logger, ownURLs ...string) http.Handler {
+	var own []string
+	for _, u := range ownURLs {
+		if o, ok := parseOrigin(u); ok {
+			own = append(own, o.String())
+		}
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+
+		if r.ContentLength > MaxBody {
+			Fail(w, http.StatusRequestEntityTooLarge, "Request body too large")
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, MaxBody)
+		if foreignWrite(r, own) {
+			log.Warn("write from another origin refused", "method", r.Method, "path", r.URL.Path, "origin", r.Header.Get("Origin"), "sec-fetch-site", r.Header.Get("Sec-Fetch-Site"))
+			JSON(w, http.StatusForbidden, struct {
+				Error string `json:"error"`
+				Code  string `json:"code"`
+			}{"Cross-origin request refused", "CROSS_ORIGIN_REQUEST"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func foreignWrite(r *http.Request, own []string) bool {
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return false
+	}
+	// Repeated headers count as one list, as in Node.
+	if site := strings.ToLower(strings.TrimSpace(strings.Join(r.Header.Values("Sec-Fetch-Site"), ", "))); site != "" {
+		return site != "same-origin" && site != "none"
+	}
+	sent := strings.Join(r.Header.Values("Origin"), ", ")
+	if sent == "" {
+		return false // not a browser
+	}
+	o, ok := parseOrigin(sent)
+	if !ok {
+		return true
+	}
+	if slices.Contains(own, o.String()) {
+		return false
+	}
+	hosts := append([]string{r.Host}, strings.Split(strings.Join(r.Header.Values("X-Forwarded-Host"), ","), ",")...)
+	return !slices.ContainsFunc(hosts, o.matches)
+}
+
+// origin is an http or https origin in one form: lower case, with its port.
+type origin struct{ scheme, host, port string }
+
+func (o origin) String() string { return o.scheme + "://" + o.host + ":" + o.port }
+
+func (o origin) defaultPort() string {
+	if o.scheme == "https" {
+		return "443"
+	}
+	return "80"
+}
+
+func parseOrigin(s string) (origin, bool) {
+	u, err := url.Parse(strings.TrimSpace(s))
+	if err != nil || u.Hostname() == "" {
+		return origin{}, false
+	}
+	o := origin{strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), u.Port()}
+	if o.scheme != "http" && o.scheme != "https" {
+		return origin{}, false
+	}
+	if o.port == "" {
+		o.port = o.defaultPort()
+	}
+	n, err := strconv.Atoi(o.port)
+	if err != nil || n > 65535 {
+		return origin{}, false
+	}
+	o.port = strconv.Itoa(n)
+	return o, true
+}
+
+var hostHeader = regexp.MustCompile(`(?i)^(?:\[([0-9a-f:.]+)\]|([^\s:/\[\]@]+))(?::(\d{1,5}))?$`)
+
+// matches compares with a Host header. A header without a port says nothing
+// about the scheme, so it matches only an origin on its default port.
+func (o origin) matches(header string) bool {
+	m := hostHeader.FindStringSubmatch(strings.TrimSpace(header))
+	if m == nil || !strings.EqualFold(m[1]+m[2], o.host) {
+		return false
+	}
+	if m[3] == "" {
+		return o.port == o.defaultPort()
+	}
+	n, _ := strconv.Atoi(m[3])
+	return strconv.Itoa(n) == o.port
+}

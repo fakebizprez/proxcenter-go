@@ -40,7 +40,6 @@ export const READ_ONLY_MUTATION_ROUTES: Readonly<Record<string, string>> = {
   'v1/connections/[id]/rrd/batch': 'Metrics query (POST for a large body)',
   'v1/cve/[connectionId]': 'Triggers a read-only package vulnerability scan',
   'v1/dashboard/layout': 'Per-user dashboard layout, no infrastructure or security effect',
-  'v1/favorites': 'Per-user favourites, no infrastructure or security effect',
   'v1/guest-file-restore/probe': 'Lists the content of a backup, read-only',
   'v1/ha/validate': 'Validates a ProxCenter HA configuration, read-only',
   'v1/incidents/for-outages': 'Lookup of the incidents matching a list of outages (POST for a large body), read-only',

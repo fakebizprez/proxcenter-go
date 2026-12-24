@@ -1,0 +1,198 @@
+// Package session finds out who sent a request, from the session cookie and
+// the database row behind it. Node still signs users in.
+package session
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/web"
+)
+
+// How often the last use of a session is written.
+const touchEvery = time.Minute
+
+// User is a signed-in user, working in one tenant.
+type User struct {
+	ID, Email, Tenant string
+}
+
+// Config has the settings Go shares with Node.
+type Config struct {
+	Secret    string // NEXTAUTH_SECRET
+	PublicURL string // NEXTAUTH_URL, which decides the name of the cookie
+	Idle      time.Duration
+	Absolute  time.Duration
+}
+
+// Sessions checks requests.
+type Sessions struct {
+	db     *pgxpool.Pool
+	log    *slog.Logger
+	key    []byte
+	cookie string
+	config Config
+	now    func() time.Time
+}
+
+// New returns a checker. Idle and Absolute have Node's defaults when zero.
+func New(db *pgxpool.Pool, log *slog.Logger, c Config) (*Sessions, error) {
+	if c.Secret == "" {
+		return nil, errors.New("the session secret is empty")
+	}
+	if c.Idle <= 0 {
+		c.Idle = 12 * time.Hour
+	}
+	if c.Absolute <= 0 {
+		c.Absolute = 7 * 24 * time.Hour
+	}
+	key, err := tokenKey(c.Secret)
+	if err != nil {
+		return nil, err
+	}
+	s := &Sessions{db: db, log: log, key: key, cookie: "next-auth.session-token", config: c, now: time.Now}
+	if strings.HasPrefix(c.PublicURL, "https://") {
+		s.cookie = "__Secure-" + s.cookie
+	}
+	return s, nil
+}
+
+// refusal is an answer that ends the request.
+type refusal struct {
+	status int
+	body   any
+}
+
+func (r *refusal) Error() string { return fmt.Sprintf("refused with status %d", r.status) }
+
+var (
+	errNotAuthenticated = &refusal{http.StatusUnauthorized, web.Error{Error: "Not authenticated"}}
+	errEnroll           = &refusal{http.StatusForbidden, struct {
+		Error    string `json:"error"`
+		Redirect string `json:"redirect"`
+	}{"ENROLLMENT_REQUIRED", "/profile/2fa/enrollment"}}
+	// Node answers both of these with 500.
+	errTenant   = &refusal{http.StatusInternalServerError, web.Error{Error: "Tenant not available for this session"}}
+	errAPIToken = &refusal{http.StatusInternalServerError, web.Error{Error: "Invalid or expired API token"}}
+)
+
+// Signed lets a request through to h only with a live session. It is for
+// routes that API tokens cannot use.
+func (s *Sessions) Signed(h func(http.ResponseWriter, *http.Request, User)) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, err := s.user(r)
+		var refused *refusal
+		switch {
+		case errors.As(err, &refused):
+			web.JSON(w, refused.status, refused.body)
+		case err != nil:
+			web.ServerError(w, r, s.log, err)
+		default:
+			h(w, r, user)
+		}
+	})
+}
+
+// HasCookie lets a request through to h with a readable cookie, without asking
+// the database. It is for answers that say nothing about anyone.
+func (s *Sessions) HasCookie(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, refused := s.read(r); refused != nil {
+			web.JSON(w, refused.status, refused.body)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+func (s *Sessions) read(r *http.Request) (*claims, *refusal) {
+	c, err := open(s.key, cookieValue(r, s.cookie), s.now())
+	if err != nil {
+		return nil, errNotAuthenticated
+	}
+	if c.MustEnroll2FA {
+		return nil, errEnroll
+	}
+	return c, nil
+}
+
+const userSQL = `
+SELECT u.enabled AND NOT u.service_account,
+       s.created_at, s.last_seen_at, s.revoked_at IS NOT NULL,
+       coalesce(m.tenant_id, 'default'),
+       coalesce(t.enabled, false),
+       admin.yes OR m.tenant_id IS NOT NULL,
+       NOT u.totp_enabled AND (u.require_2fa_enrollment OR admin.yes AND
+           coalesce((SELECT require_2fa_for_super_admin FROM security_policies WHERE id = 'default'), false))
+FROM users u
+JOIN sessions s ON s.id = $2 AND s.user_id = u.id
+CROSS JOIN LATERAL (SELECT EXISTS (
+    SELECT 1 FROM rbac_user_roles r
+    WHERE r.user_id = u.id AND r.role_id = 'role_super_admin' AND (r.expires_at IS NULL OR r.expires_at > $3)) AS yes) admin
+LEFT JOIN LATERAL (
+    SELECT ut.tenant_id FROM user_tenants ut JOIN tenants ON tenants.id = ut.tenant_id
+    WHERE ut.user_id = u.id
+    ORDER BY tenants.enabled DESC, ut.is_default DESC, ut.joined_at LIMIT 1) m ON true
+LEFT JOIN tenants t ON t.id = coalesce(m.tenant_id, 'default')
+WHERE u.id = $1`
+
+func (s *Sessions) user(r *http.Request) (User, error) {
+	c, refused := s.read(r)
+	if refused != nil {
+		return User{}, refused
+	}
+	if c.ID == "" || c.SID == "" || c.Email == "" {
+		return User{}, errNotAuthenticated
+	}
+	ctx, now := r.Context(), s.now().UTC()
+	var (
+		created, seen                                   time.Time
+		enabled, revoked, tenantEnabled, member, enroll bool
+		user                                            = User{ID: c.ID, Email: c.Email}
+	)
+	err := s.db.QueryRow(ctx, userSQL, c.ID, c.SID, now).Scan(&enabled, &created, &seen, &revoked, &user.Tenant, &tenantEnabled, &member, &enroll)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, errNotAuthenticated
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("look up the session: %w", err)
+	}
+	if !enabled || revoked || now.Sub(created) > s.config.Absolute || now.Sub(seen) > s.config.Idle {
+		return User{}, errNotAuthenticated
+	}
+	if !tenantEnabled {
+		return User{}, errNotAuthenticated
+	}
+	// The second factor became required after sign-in: sign in again.
+	if enroll {
+		if err := s.update(ctx, `UPDATE sessions SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL`, c.SID, now); err != nil {
+			s.log.Error("cannot revoke a session", "error", err)
+		}
+		return User{}, errNotAuthenticated
+	}
+	if now.Sub(seen) > touchEvery {
+		if err := s.update(ctx, `UPDATE sessions SET last_seen_at = $2 WHERE id = $1 AND revoked_at IS NULL`, c.SID, now); err != nil {
+			s.log.Warn("cannot save the last use of a session", "error", err)
+		}
+	}
+	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer pxc_") {
+		return User{}, errAPIToken
+	}
+	if !member {
+		return User{}, errTenant
+	}
+	return user, nil
+}
+
+func (s *Sessions) update(ctx context.Context, sql, id string, at time.Time) error {
+	_, err := s.db.Exec(ctx, sql, id, at.Truncate(time.Millisecond))
+	return err
+}

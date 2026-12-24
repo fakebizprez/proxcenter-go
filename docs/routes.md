@@ -4,6 +4,12 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 `routes.json` holds the same list in full, with the source file and line of every call. Tables here show the first few calls and say how many more there are.
 
+## Moved to Go
+
+Node's version of these is deleted, and what it did is recorded in `harness/testdata/`.
+
+- `favorites`: GET, POST and DELETE
+
 ## How each phase was chosen
 
 - **Phase 1:** the main job works without the closed-source orchestrator.
