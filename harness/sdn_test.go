@@ -15,6 +15,8 @@ func init() {
 }
 
 const (
+	csOwnFault = "Node answers as if Proxmox had failed. The fault is in the server itself, and Go says so."
+
 	csConn = "/api/v1/connections/{{conn}}"
 	csSDN  = csConn + "/sdn"
 
@@ -181,12 +183,12 @@ func csSDNReads() []Step {
 			"GET /cluster/sdn/ipams/pve/status": nil, "GET /cluster/sdn/fabrics": nil, "GET /cluster/sdn/vnets/vn1/subnets": nil, "GET /version": obj{"release": "8.4"}, "GET /cluster/resources": nil})),
 		get("no networks", "admin", "/vnets", 200), get("no controllers", "admin", "/controllers", 200), get("no name servers", "admin", "/dns", 200), get("no address managers", "admin", "/ipams", 200),
 		get("no fabrics", "admin", "/fabrics", 200), get("no subnets", "admin", "/vnets/vn1/subnets", 200), get("status of nothing", "admin", "/status", 200),
-		get("zones while Proxmox is down", "admin", "/zones", 502).tnBefore(breakPVE(Down)),
+		get("zones while Proxmox is down", "admin", "/zones", 502).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 		get("status while Proxmox is down", "admin", "/status", 200),
 		get("choices while Proxmox is down", "admin", "/zone-options", 502),
 		get("addresses while Proxmox is down", "admin", "/ipams/pve/status", 502),
-		tnLost("networks without a database", "admin", csSDN+"/vnets"),
-		tnLost("subnets without a database", "admin", csSDN+"/vnets/vn1/subnets"),
+		tnLost("networks without a database", "admin", csSDN+"/vnets").tnBut("status", csOwnFault, "body.error", tnHidden),
+		tnLost("subnets without a database", "admin", csSDN+"/vnets/vn1/subnets").tnBut("status", csOwnFault, "body.error", tnHidden),
 	)
 	return steps
 }
@@ -299,7 +301,7 @@ func csSDNVNets() []Step {
 		tnSend("delete a network", "admin", "DELETE", path+"/vn1", nil, 200),
 		tnSend("delete an unknown network", "admin", "DELETE", path+"/nope", nil, 400),
 		tnSend("change on an unknown connection", "admin", "PUT", "/api/v1/connections/nope/sdn/vnets/vn1", obj{}, 502),
-		post("add while Proxmox is down", obj{"vnet": "web", "zone": "z1"}, 502).tnBefore(breakPVE(Down)),
+		post("add while Proxmox is down", obj{"vnet": "web", "zone": "z1"}, 502).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 		put("change while Proxmox is down", "vn1", obj{}, 502),
 		subnet("delete a subnet while Proxmox is down", "DELETE", known, nil, 502),
 	)
