@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"fmt"
 	"io"
@@ -198,14 +199,14 @@ func (l *enLab) proxmox(_ testing.TB, s *Side) {
 	}
 	always := func(v any) func(url.Values) any { return func(url.Values) any { return v } }
 	gone := PVERefusal{500, "Configuration file 'nodes/pve1/qemu-server/500.conf' does not exist"}
-	on("GET /cluster/nextid", func(url.Values) any {
+	on("GET /cluster/nextid", func(f url.Values) any {
 		if l.warm.on && l.config != nil {
-			return "501"
+			return cmp.Or(f.Get("vmid"), "501")
 		}
 		return l.v2v.free
 	})
 	on("POST /nodes/pve1/qemu", func(f url.Values) any {
-		if f.Get("vmid") == "501" {
+		if l.warm.on && f.Get("vmid") > "500" {
 			l.warm.mu.Lock()
 			defer l.warm.mu.Unlock()
 			l.warm.test = obj{}
@@ -288,7 +289,7 @@ var (
 func (l *enLab) node(command string) SSHReply {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	reads := strings.HasPrefix(command, "umask 077; cat >") || strings.HasPrefix(command, "IFS= read -r SSHPASS") || strings.Contains(command, "PASSWD_FD=0") || strings.Contains(command, "password_stdin") && strings.HasPrefix(command, "mkdir -p")
+	reads := strings.HasPrefix(command, "umask 077; cat >") || strings.HasPrefix(command, "IFS= read -r ") || strings.Contains(command, "PASSWD_FD=0") || strings.Contains(command, "password_stdin") && strings.HasPrefix(command, "mkdir -p")
 	longest := ""
 	for part := range l.shell {
 		if strings.Contains(command, part) && len(part) > len(longest) {

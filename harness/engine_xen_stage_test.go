@@ -189,8 +189,8 @@ func (p *enPool) answer(method string, args []string) (any, list) {
 	// The disk of a machine or of a snapshot, such as OpaqueRef:a2d1.
 	var snapshot, disk int
 	kind := strings.TrimPrefix(ref, "OpaqueRef:")
-	if n, _ := fmt.Sscanf(kind, "a%xd%d", &snapshot, &disk); n != 2 {
-		if n, _ = fmt.Sscanf(kind, "a%xb%d", &snapshot, &disk); n != 2 {
+	if n, _ := fmt.Sscanf(kind, "a%dd%d", &snapshot, &disk); n != 2 {
+		if n, _ = fmt.Sscanf(kind, "a%db%d", &snapshot, &disk); n != 2 {
 			snapshot, disk = 0, 0
 			_, _ = fmt.Sscanf(kind[min(len(kind), 2):], "%d", &disk)
 		}
@@ -243,12 +243,12 @@ func (p *enPool) answer(method string, args []string) (any, list) {
 			return p.machine(), nil
 		}
 		n := 0
-		if _, err := fmt.Sscanf(kind, "a%x", &n); err != nil || n < 1 || n > len(p.snaps) {
+		if _, err := fmt.Sscanf(kind, "a%d", &n); err != nil || n < 1 || n > len(p.snaps) {
 			return nil, invalid
 		}
 		devices := list{}
 		for i := range p.disks {
-			devices = append(devices, fmt.Sprintf("OpaqueRef:a%xb%d", n, i))
+			devices = append(devices, fmt.Sprintf("OpaqueRef:a%db%d", n, i))
 		}
 		return obj{"uuid": fmt.Sprintf("u-snap-%d", n), "name_label": p.snaps[n-1], "is_a_snapshot": true, "VBDs": devices}, nil
 	case "VBD.get_record":
@@ -257,7 +257,7 @@ func (p *enPool) answer(method string, args []string) (any, list) {
 		}
 		vdi := fmt.Sprintf("OpaqueRef:0d%d", disk)
 		if snapshot > 0 {
-			vdi = fmt.Sprintf("OpaqueRef:a%xd%d", snapshot, disk)
+			vdi = fmt.Sprintf("OpaqueRef:a%dd%d", snapshot, disk)
 		}
 		return obj{"type": "Disk", "empty": false, "VDI": vdi, "userdevice": fmt.Sprint(disk)}, nil
 	case "VDI.get_record":
@@ -298,14 +298,14 @@ func (p *enPool) answer(method string, args []string) (any, list) {
 	case "VM.get_snapshots":
 		all := list{}
 		for i := range p.snaps {
-			if id := fmt.Sprintf("OpaqueRef:a%x", i+1); !p.gone[id] {
+			if id := fmt.Sprintf("OpaqueRef:a%d", i+1); !p.gone[id] {
 				all = append(all, id)
 			}
 		}
 		return all, nil
 	case "VM.get_name_label":
 		n := 0
-		_, _ = fmt.Sscanf(kind, "a%x", &n)
+		_, _ = fmt.Sscanf(kind, "a%d", &n)
 		if n < 1 || n > len(p.snaps) {
 			return nil, invalid
 		}
@@ -314,7 +314,7 @@ func (p *enPool) answer(method string, args []string) (any, list) {
 		return p.power, nil
 
 	case "Async.VM.snapshot":
-		return task(fmt.Sprintf("<value>OpaqueRef:a%x</value>", len(p.snaps)+1), func() { p.snaps = append(p.snaps, args[2]) })
+		return task(fmt.Sprintf("<value>OpaqueRef:a%d</value>", len(p.snaps)+1), func() { p.snaps = append(p.snaps, args[2]) })
 	case "Async.VM.clean_shutdown", "Async.VM.hard_shutdown":
 		return task("", func() {
 			if !p.deaf || method == "Async.VM.hard_shutdown" {

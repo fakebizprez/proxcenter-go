@@ -23,9 +23,11 @@ type enWarm struct {
 	stays   int               // the copy that goes on until it is stopped, from 1
 	stop    chan struct{}
 	stopped bool
-	test    obj // the guest 501
+	test    obj // the guest of a test
 	testOn  string
 	log     string // of virt-v2v
+	fills   bool   // the node has no room left after a conversion
+	full    bool
 	changed string // what the source says of the second pass and later, "" for a block
 }
 
@@ -51,6 +53,7 @@ func (l *enLab) warmed(change func(*enLab)) func(*enLab) {
 		defer l.warm.mu.Unlock()
 		l.warm.on, l.warm.once, l.warm.copies, l.warm.stays, l.warm.test, l.warm.testOn = true, map[string]string{}, 0, 0, nil, "stopped"
 		l.warm.stop, l.warm.stopped, l.warm.log, l.warm.changed = make(chan struct{}), false, enWarmLinux, ""
+		l.warm.fills, l.warm.full = false, false
 		if change != nil {
 			change(l)
 		}
@@ -60,6 +63,8 @@ func (l *enLab) warmed(change func(*enLab)) func(*enLab) {
 var (
 	enCopy  = regexp.MustCompile(`(?s)^set -e\ndd if=`)
 	enScan  = regexp.MustCompile(`^: scan='?([^';]+)'?; for i in \$\(seq 0 (\d+)\)`)
+	enScans = regexp.MustCompile(`proxcenter-integrity|^: scan=`)
+	enSocks = regexp.MustCompile(`-(\d+)\.sock`)
 	enPaths = regexp.MustCompile(`pvesm path '([^':]+):(\d+)/([^']+)'`)
 	enCount = regexp.MustCompile(` count=(\d+) seek=`)
 )
@@ -100,12 +105,48 @@ func (l *enLab) warmNode(command string) SSHReply {
 		set = set || strings.Contains(command, part)
 	}
 	l.mu.Unlock()
+	reads := strings.HasPrefix(command, "(umask 077; cat > ") // in Go only
 	if !set {
 		if text, ok := l.warmAnswer(command); ok {
-			return SSHReply{Output: text}
+			return SSHReply{Output: text, ReadsInput: reads || strings.HasPrefix(command, "IFS= read -r ")}
 		}
 	}
-	return l.node(command)
+	answer := l.node(command)
+	answer.ReadsInput = answer.ReadsInput || reads
+	return answer
+}
+
+const (
+	enWarmSecret = "Go brings the password of the source, or the name of an export that holds the session of the pool, to the node as input. Node has it in the command, which every user of the node can read."
+	enWarmLost   = "Node writes the log by reading and writing all of it, so of two lines at the same moment one is lost. Which one depends on the time."
+)
+
+// enWarmRules are the differences of every warm migration.
+func enWarmRules() []*Rewrite {
+	return []*Rewrite{
+		{Place: "ssh", Match: regexp.MustCompile(`(?s)^\(umask 077; printf '%s' '([^']*)' > ('[^']*')\)(; .*nohup nbdkit .*)$`), With: "(umask 077; cat > $2)$3\n<<\n$1", Why: enWarmSecret},
+		{Place: "vsphere", Match: regexp.MustCompile(`(<urn:type>Task</urn:type>)(<urn:pathSet>info\.\w+</urn:pathSet>)+`), With: "$1", Why: "Go reads the state, the result and the error of a task together. Node asks for the state first and for the others in another way."},
+	}
+}
+
+func enWarmMerge() *Rewrite {
+	return &Rewrite{Place: "vsphere", Match: regexp.MustCompile(`runtime\.consolidationNeeded`), Once: true, Why: "Node asks twice in a row whether vSphere has to merge a snapshot. Go asks once."}
+}
+
+func enWarmXenRules() []*Rewrite {
+	return []*Rewrite{
+		{Place: "ssh", Match: regexp.MustCompile(`(?s)^(rm -rf .*nohup nbdkit .* export=)'([^']*)'( .*)$`), With: "IFS= read -r EXPORT; ${1}\"$$EXPORT\"$3\n<<\n$2\n", Why: enWarmSecret},
+	}
+}
+
+const (
+	enWarmZeros = `"msg":"Disk \d: (the array (accepted|refused) |zeroed )`
+	enWarmScans = `"msg":"Disk \d: checksum scan `
+)
+
+// enWarmLines leaves out a kind of line that Node loses now and then.
+func enWarmLines(match string) *Rewrite {
+	return enDrop("database.migration_jobs.added.logs", match, enWarmLost)
 }
 
 func (l *enLab) warmAnswer(command string) (string, bool) {
@@ -143,10 +184,8 @@ func (l *enLab) warmAnswer(command string) (string, bool) {
 		return "", true
 	case has("openssl s_client"):
 		return enPrint, true
-	case has("vcenter-443=open"):
-		return "vcenter-resolve=ok\nvcenter-443=open\n", true
 	case has("port-902=open"):
-		return "port-902=open\nport-443=open\n", true
+		return "port-902=open\nport-443=open\nvcenter-resolve=ok\nvcenter-443=open\n", true
 	case has("zero-error"):
 		return "zero-mode: offload\n67108864 bytes copied, 0.500 s\n", true
 	case has("nohup nbdkit "):
@@ -156,16 +195,25 @@ func (l *enLab) warmAnswer(command string) (string, bool) {
 	case starts("modprobe nbd max_part=0"):
 		return "NBD_DEV=/dev/nbd" + enNBD(command) + "\n", true
 	case starts("nbdinfo --map --json"):
-		return `[{"offset": 0, "length": 1048576, "type": 0, "description": "data"}, {"offset": 1048576, "length": 30408704, "type": 3, "description": "hole,zero"}, {"offset": 31457280, "length": 65536, "type": 0, "description": "data"}]`, true
+		// Disk 1 is half as large as disk 0.
+		rest := 35586048
+		if m := enSocks.FindStringSubmatch(command); m != nil && m[1] == "1" {
+			rest = 2031616
+		}
+		return fmt.Sprintf(`[{"offset": 0, "length": 1048576, "type": 0, "description": "data"}, {"offset": 1048576, "length": 30408704, "type": 3, "description": "hole,zero"}, {"offset": 31457280, "length": 65536, "type": 0, "description": "data"}, {"offset": 31522816, "length": %d, "type": 3, "description": "hole,zero"}]`, rest), true
 	case starts("test -x /usr/bin/virt-v2v-in-place"):
 		return enWarmReady, true
 	case starts("for d in /var/tmp /tmp; do df"):
+		if l.warm.full {
+			return "v2v-space=/var/tmp,1000,/\nv2v-space=/tmp,8589934592,/tmp\n", true
+		}
 		return "v2v-space=/var/tmp,53687091200,/\nv2v-space=/tmp,8589934592,/tmp\n", true
 	case starts("cat '") && has("/nbd-fallback'"):
 		return "RUNNING\n", true
 	case starts("cat '") && has("/commit-exit'"):
 		return "ok\n", true
 	case starts("cat '") && has("proxcenter-convert-") && has("/v2v.log'"):
+		l.warm.full = l.warm.fills
 		return l.warm.log, true
 	case starts("cat '") && has("/netpin.txt'"):
 		return "pinned ens192 00:50:56:aa:bb:01\nunmatched eth7\n", true
@@ -251,9 +299,8 @@ func (l *enLab) warmSOAP(w http.ResponseWriter, r *http.Request, method, body st
 	return true
 }
 
-const enTestGuest = "/nodes/pve1/qemu/501"
-
-// warmGuest answers for the guest 501, which a test makes.
+// warmGuest answers for the guest that a test makes. A migration gives each of its
+// tests another number.
 func (l *enLab) warmGuest(_ testing.TB, s *Side) {
 	on := func(call string, answer func(url.Values) any) {
 		s.PVE.Answer(call, PVEReply(func(f url.Values) any {
@@ -271,23 +318,22 @@ func (l *enLab) warmGuest(_ testing.TB, s *Side) {
 			return answer(f)
 		}))
 	}
-	gone := PVERefusal{500, "Configuration file 'nodes/pve1/qemu-server/501.conf' does not exist"}
-	on("GET "+enTestGuest+"/config", func(url.Values) any {
-		if l.warm.test == nil {
-			return gone
+	for vmid := 501; vmid < 508; vmid++ {
+		guest, gone := fmt.Sprintf("/nodes/pve1/qemu/%d", vmid), PVERefusal{500, fmt.Sprintf("Configuration file 'nodes/pve1/qemu-server/%d.conf' does not exist", vmid)}
+		there := func(answer func() any) func(url.Values) any {
+			return func(url.Values) any {
+				if l.warm.test == nil || l.warm.test["vmid"] != fmt.Sprint(vmid) {
+					return gone
+				}
+				return answer()
+			}
 		}
-		return l.warm.test
-	})
-	on("DELETE "+enTestGuest, func(url.Values) any {
-		if l.warm.test == nil {
-			return gone
-		}
-		l.warm.test = nil
-		return enTask
-	})
-	on("POST "+enTestGuest+"/status/start", func(url.Values) any { l.warm.testOn = "running"; return enTask })
-	on("POST "+enTestGuest+"/status/stop", func(url.Values) any { l.warm.testOn = "stopped"; return enTask })
-	on("GET "+enTestGuest+"/status/current", func(url.Values) any { return obj{"status": l.warm.testOn, "vmid": 501} })
+		on("GET "+guest+"/config", there(func() any { return l.warm.test }))
+		on("DELETE "+guest, there(func() any { l.warm.test = nil; return enTask }))
+		on("POST "+guest+"/status/start", there(func() any { l.warm.testOn = "running"; return enTask }))
+		on("POST "+guest+"/status/stop", there(func() any { l.warm.testOn = "stopped"; return enTask }))
+		on("GET "+guest+"/status/current", there(func() any { return obj{"status": l.warm.testOn, "vmid": vmid} }))
+	}
 	on("GET /nodes/pve1/status", func(url.Values) any {
 		return obj{"memory": obj{"available": 17179869184, "free": 1, "total": 34359738368}}
 	})
@@ -337,7 +383,8 @@ func enWarmAt(l *enLab, at string) []Step {
 		tnSQL(`UPDATE "Connection" SET "baseUrl" = '{{vsphere}}/`+at+`', sub_type = `+sub+` WHERE id = 'vsource001'`),
 		func(_ testing.TB, s *Side) {
 			s.SSH.ReplyWith(l.warmNode)
-			s.SSH.Together(enHashes)
+			s.SSH.Together(enScans)
+			s.SSH.Decodes()
 			enWarmMask(s)
 			l.hyVSphere.mu.Lock()
 			defer l.hyVSphere.mu.Unlock()
@@ -384,12 +431,19 @@ func enUntil(query string) func(testing.TB, *Side) {
 				return
 			}
 		}
-		t.Errorf("%s: never %s", s.Name, query)
+		var row string
+		_ = s.DB.QueryRow(t.Context(), `SELECT status || ' ' || current_step || ' idle ' || coalesce(hold_idle_at::text, 'no') || ' test ' || coalesce(test_state::text, 'no') || ' ' || (SELECT string_agg(l->>'msg', E'\n') FROM jsonb_array_elements(logs) l) FROM migration_jobs WHERE id = $1`, s.variables["job"]).Scan(&row)
+		t.Errorf("%s: never %s, but %s", s.Name, query, row)
 	}
 }
 
+// enSyncs makes the time between two copies short.
+var enSyncs = tnSQL(`UPDATE "Connection" SET "migrationSyncIntervalSec" = 60 WHERE id = 'vsource001'`)
+
 // enHolds makes a step go on until the migration waits between two copies.
 func (s Step) enHolds() Step {
+	before := s.Before
+	s.Before = func(t testing.TB, side *Side) { enSyncs(t, side); before(t, side) }
 	s.Save, s.Wait = map[string]string{"job": "data.jobId"}, enUntil("status = 'delta_sync' AND hold_idle_at IS NOT NULL")
 	return s
 }
