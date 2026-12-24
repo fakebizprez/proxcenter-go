@@ -289,8 +289,16 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 }
 
 // ready waits for the first certificate, which Node makes in the background as
-// the last thing it does when it starts.
-func (s *Side) ready() bool { return strings.Contains(s.log.String(), "[tls] generated") }
+// the last thing it does when it starts, and for the settings it stores after
+// saying so.
+func (s *Side) ready() bool {
+	if !strings.Contains(s.log.String(), "[tls] generated") {
+		return false
+	}
+	var stored bool
+	err := s.DB.QueryRow(context.Background(), `SELECT EXISTS (SELECT FROM settings WHERE key = 'tls')`).Scan(&stored)
+	return err == nil && stored
+}
 
 // Keyring opens the values this side has stored, with the Go code.
 func (s *Side) Keyring() (*secret.Keyring, error) {
