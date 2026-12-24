@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -160,3 +162,14 @@ func Made(ctx context.Context, db *pgxpool.Pool, cluster string) error {
 	}
 	return err
 }
+
+// Tokens lets the cluster make tokens for the personal account of a user.
+func (k *Kube) Tokens(user string) {
+	sum := sha256.Sum256([]byte(user))
+	k.Answer("POST /api/v1/namespaces/proxcenter-users/serviceaccounts/pxc-"+hex.EncodeToString(sum[:])[:20]+"/token", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"status":{"token":"`+KubectlToken+`"}}`)
+	})
+}
+
+// KubectlToken is what Tokens makes.
+const KubectlToken = "kubectl-token"

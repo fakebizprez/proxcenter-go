@@ -35,6 +35,7 @@ func NewKube(t *testing.T) *Kube {
 		"/api/v1", `{"resources":[{"name":"pods","kind":"Pod","namespaced":true},{"name":"configmaps","kind":"ConfigMap","namespaced":true},{"name":"secrets","kind":"Secret","namespaced":true},{"name":"namespaces","kind":"Namespace"}]}`,
 		"/apis", `{"groups":[{"name":"apps","preferredVersion":{"groupVersion":"apps/v1","version":"v1"}}]}`,
 		"/apis/apps/v1", `{"resources":[{"name":"deployments","kind":"Deployment","namespaced":true}]}`)
+	k.Answer("POST /apis/authorization.k8s.io/v1/selfsubjectaccessreviews", func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, `{"status":{"allowed":true}}`) })
 	k.lacking(http.StatusNotFound)
 	k.shop()
 	return k

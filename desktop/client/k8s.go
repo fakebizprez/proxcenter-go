@@ -93,7 +93,7 @@ var k8sWords = map[string]string{
 	"isolation_off":        "The project does not separate its network.",
 	"policy_sync_failed":   "The change is saved, but the cluster did not take all network rules yet.",
 
-	"disabled":            "kubectl access is switched off for this cluster.",
+	"disabled":            "Access with kubectl is switched off for this cluster.",
 	"two_factor_required": "Set up a second factor for your account first.",
 	"https_required":      "The server needs an address with https before it can pass on kubectl.",
 	"limited":             "An administrator limited your kubectl access.",
@@ -102,6 +102,10 @@ var k8sWords = map[string]string{
 	"no_token":            "There is no such access any more.",
 	"session_required":    "Sign in with your own account for this.",
 	"not_active":          "This access has ended already.",
+	"invalid_ttl":         "An access lasts from 1 to 24 hours.",
+	"invalid_retention":   "Ended sessions stay listed from 1 to 365 days.",
+
+	"impersonate_forbidden": "The account ProxCenter uses in the cluster may not act for other users there.",
 
 	"invalid_kind":            "Choose another kind.",
 	"invalid_host":            "The address of the registry is not valid.",
