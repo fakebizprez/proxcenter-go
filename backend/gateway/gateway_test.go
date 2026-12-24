@@ -81,12 +81,16 @@ func TestOnlyRegisteredRoutesReachGo(t *testing.T) {
 		_, _ = io.WriteString(w, "go "+r.PathValue("id"))
 	}))
 	for request, want := range map[string]string{
-		"GET /api/v1/things/7":   "go 7",
-		"POST /api/v1/things/7":  "node",
-		"GET /api/v1/things":     "node",
-		"GET /api/v1//things/7":  "node",
-		"GET /api/v1/things/7/":  "node",
-		"GET /api/v1/x/../other": "node",
+		"GET /api/v1/things/7":      "go 7",
+		"POST /api/v1/things/7":     "node",
+		"GET /api/v1/things":        "node",
+		"GET /api/v1//things/7":     "node",
+		"GET /api/v1/things/7/":     "node",
+		"GET /api/v1/x/../other":    "node",
+		"GET /api/v1/things/%2e%2E": "node",
+		"GET /api/v1/things/.%2E":   "node",
+		"GET /api/v1/things/%2e":    "node",
+		"GET /api/v1/things/a%2F..": "go a/..",
 	} {
 		method, target, _ := strings.Cut(request, " ")
 		w := httptest.NewRecorder()

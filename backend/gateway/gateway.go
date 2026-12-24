@@ -91,13 +91,25 @@ func (g *Gateway) HandlePath(path string, h http.Handler) {
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// An unusual path goes to Node as it is. ServeMux would redirect it.
 	// The path is judged as it was sent: a parameter may hold an encoded slash.
-	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent {
+	if sent := r.URL.EscapedPath(); path.Clean(sent) == sent && !dotted(sent) {
 		if _, pattern := g.routes.Handler(r); pattern != "" {
 			g.routes.ServeHTTP(w, r)
 			return
 		}
 	}
 	g.node.ServeHTTP(w, r)
+}
+
+// dotted reports whether a part of the path is an encoded "." or "..". Node
+// reads those as a step up. In a parameter they would do the same in the address
+// of a request to Proxmox.
+func dotted(sent string) bool {
+	for part := range strings.SplitSeq(sent, "/") {
+		if plain, _ := url.PathUnescape(part); plain == "." || plain == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 func rewrite(r *httputil.ProxyRequest, host string) {
