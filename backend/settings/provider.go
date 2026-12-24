@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"strings"
@@ -65,6 +67,37 @@ var fileRestore = page{
 	),
 }
 
+// GuestRestore are the settings of file restores into a guest.
+type GuestRestore struct {
+	Agent          bool   `json:"agentEnabled"`
+	SSH            bool   `json:"sshEnabled"`
+	AgentMost      int64  `json:"agentMaxBytes"` // bytes of one job
+	AgentParallel  int    `json:"agentParallelWrites"`
+	Conflict       string `json:"defaultConflict"`
+	Prefix         string `json:"restoredPrefix"`
+	FolderLinux    string `json:"defaultCustomDirLinux"`
+	FolderWindows  string `json:"defaultCustomDirWindows"`
+	ConnectSeconds int    `json:"sshConnectTimeoutSec"`
+	Jobs           int    `json:"maxConcurrentJobs"`
+	KeepDays       int    `json:"jobRetentionDays"`
+	Spool          string `json:"spoolDir"` // empty for the usual temporary folder
+	SpoolFree      int64  `json:"spoolMinFreeBytes"`
+	StallSeconds   int    `json:"sourceStallTimeoutSec"`
+}
+
+// LoadGuestRestore reads the settings of file restores.
+func LoadGuestRestore(ctx context.Context, db Querier) (g GuestRestore, err error) {
+	v, err := fileRestore.load(ctx, db)
+	if err != nil {
+		return g, err
+	}
+	raw, err := json.Marshal(v)
+	if err == nil {
+		err = json.Unmarshal(raw, &g)
+	}
+	return g, err
+}
+
 // vdcMoves bounds the moves of guests between virtual datacenters.
 var vdcMoves = page{
 	key: "vdc.moves", kind: "vdc_move_settings", title: "vDC move settings", read: providerSettings, write: providerSettings,
@@ -100,8 +133,8 @@ var usageHistory = page{
 }
 
 // load returns the stored setting, or the defaults when it is damaged.
-func (p page) load(c *api.Call, db Querier) (any, error) {
-	saved, _, err := Get(c.Context(), db, p.key, authz.DefaultTenant)
+func (p page) load(ctx context.Context, db Querier) (any, error) {
+	saved, _, err := Get(ctx, db, p.key, authz.DefaultTenant)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +162,7 @@ func (p page) get(c *api.Call) error {
 	if err := p.read(c); err != nil {
 		return err
 	}
-	saved, err := p.load(c, c.DB)
+	saved, err := p.load(c.Context(), c.DB)
 	if err != nil {
 		return err
 	}
@@ -152,7 +185,7 @@ func (p page) put(c *api.Call) error {
 		if err := Lock(c.Context(), tx, p.key, authz.DefaultTenant); err != nil {
 			return err
 		}
-		before, err := p.load(c, tx)
+		before, err := p.load(c.Context(), tx)
 		if err != nil {
 			return err
 		}

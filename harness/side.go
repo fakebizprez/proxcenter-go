@@ -215,8 +215,9 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 				stop()
 			}
 		})
+	} else {
+		s.configure()
 	}
-	s.configure()
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
 
