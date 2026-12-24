@@ -80,13 +80,18 @@ func TestOnlyRegisteredRoutesReachGo(t *testing.T) {
 	g.Handle("GET /api/v1/things/{id}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "go "+r.PathValue("id"))
 	}))
+	g.HandlePath("/api/v1/acts/{id}/{action}", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, "go") }))
+	g.KeepInNode("/api/v1/acts/{id}/clone")
 	for request, want := range map[string]string{
-		"GET /api/v1/things/7":   "go 7",
-		"POST /api/v1/things/7":  "node",
-		"GET /api/v1/things":     "node",
-		"GET /api/v1//things/7":  "node",
-		"GET /api/v1/things/7/":  "node",
-		"GET /api/v1/x/../other": "node",
+		"POST /api/v1/acts/7/start":    "go",
+		"POST /api/v1/acts/7/clone":    "node",
+		"GET /api/v1/acts/a%2Fb/clone": "node",
+		"GET /api/v1/things/7":         "go 7",
+		"POST /api/v1/things/7":        "node",
+		"GET /api/v1/things":           "node",
+		"GET /api/v1//things/7":        "node",
+		"GET /api/v1/things/7/":        "node",
+		"GET /api/v1/x/../other":       "node",
 	} {
 		method, target, _ := strings.Cut(request, " ")
 		w := httptest.NewRecorder()

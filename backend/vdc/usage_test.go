@@ -26,11 +26,11 @@ func TestAttachedDisks(t *testing.T) {
 		"ide0": "none,media=cdrom,size=1M", "ide1": "cdrom,size=1M", "ide2": "local:iso/a.iso,size=1M", "sata0": "x:a.ISO,size=1M",
 		"ide3": "x:cloudinit,media=cdrom,size=1M", "unused0": "x:5,size=1M", "scsihw": "size=1M", "memory": 5.0, "mp0": "x:6,size=1M",
 	}
-	if got := attachedDisks(vm, "qemu"); got != 5<<20 {
+	if got := AttachedDisks(vm, "qemu"); got != 5<<20 {
 		t.Errorf("a VM has %v bytes, want 5 MB", got)
 	}
 	ct := map[string]any{"rootfs": "x:1,size=1M", "mp0": "x:2.iso,size=1M", "scsi0": "x:3,size=1M", "mp1": "/mnt/host,mp=/data"}
-	if got := attachedDisks(ct, "lxc"); got != 2<<20 {
+	if got := AttachedDisks(ct, "lxc"); got != 2<<20 {
 		t.Errorf("a container has %v bytes, want 2 MB", got)
 	}
 }

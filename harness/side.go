@@ -143,6 +143,7 @@ func NewLab(t testing.TB) *Lab {
 // configure sets what Node and Go must agree on.
 func (s *Side) configure() {
 	s.settings = map[string]string{
+		"TZ":         "UTC", // Go runs inside the test, where the machine has another zone
 		"APP_SECRET": appSecret, "NEXTAUTH_SECRET": sessionSecret, "NEXTAUTH_URL": s.URL, "APP_URL": s.URL,
 		"PROXCENTER_SETUP_TOKEN":       setupToken,
 		"TEMPLATE_CATALOG_AUTO_UPDATE": "false", "PVE_TIMEOUT_MS": "1500", "PVE_SLOW_READ_TIMEOUT_MS": "2000",

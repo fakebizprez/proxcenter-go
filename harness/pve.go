@@ -24,6 +24,15 @@ const (
 	Unauthorized       // refuses the API token
 )
 
+// PVERefusal is an answer that refuses a call, for Answer.
+type PVERefusal struct {
+	Status  int
+	Message string
+}
+
+// PVEReply works out an answer from the form that was sent, for Answer.
+type PVEReply func(form url.Values) any
+
 // PVEToken is the API token the stand-in accepts.
 const PVEToken = "root@pam!harness=11111111-2222-3333-4444-555555555555"
 
@@ -94,11 +103,12 @@ func (p *PVE) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	fault := p.fault
 	data, known := p.answers[r.Method+" "+path]
+	var form url.Values
 	call := obj{"method": r.Method, "path": r.URL.EscapedPath(), "query": r.URL.Query(), "authorization": r.Header.Get("Authorization")}
 	if len(body) > 0 {
 		call["type"], call["body"] = r.Header.Get("Content-Type"), string(body)
-		if form, err := url.ParseQuery(string(body)); err == nil && strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
-			call["body"] = form
+		if fields, err := url.ParseQuery(string(body)); err == nil && strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
+			call["body"], form = fields, fields
 		}
 	}
 	p.calls = append(p.calls, encode(call))
@@ -115,6 +125,15 @@ func (p *PVE) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	case Unauthorized:
 		http.Error(w, "authentication failure", http.StatusUnauthorized)
+		return
+	}
+	if reply, ok := data.(PVEReply); ok {
+		data = reply(form)
+	}
+	if refusal, ok := data.(PVERefusal); ok {
+		w.Header().Set("Content-Type", "application/json;charset=UTF-8")
+		w.WriteHeader(refusal.Status)
+		_ = json.NewEncoder(w).Encode(obj{"data": nil, "message": refusal.Message})
 		return
 	}
 	if kind := r.URL.Query().Get("type"); path == "/cluster/resources" && kind != "" {
