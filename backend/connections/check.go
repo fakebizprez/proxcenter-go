@@ -72,10 +72,7 @@ func check(c *api.Call) error {
 	if err := c.Can(manage, authz.Connection(id)); err != nil {
 		return err
 	}
-	r, err := managed(c, id)
-	if errors.Is(err, proxmox.ErrNotFound) {
-		return api.Refuse(http.StatusNotFound, "Connection not found")
-	}
+	r, err := own(c, id)
 	if err != nil {
 		return err
 	}

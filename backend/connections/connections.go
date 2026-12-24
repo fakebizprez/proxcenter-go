@@ -7,6 +7,10 @@
 //     object is enough.
 //   - There is no orchestrator, so it is not told of a change, and what only it
 //     knows does not keep a connection from being deleted.
+//   - The stored password of a hypervisor is not kept for a new address, and a
+//     login for a hypervisor is ignored for Proxmox servers.
+//   - Two changes at once cannot mix the secret of one with the address of the
+//     other: the later one gets 409.
 //   - The migration settings are stored without a license.
 package connections
 

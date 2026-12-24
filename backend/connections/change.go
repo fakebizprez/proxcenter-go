@@ -1,6 +1,8 @@
 package connections
 
 import (
+	"context"
+	"errors"
 	"maps"
 	"net/http"
 	"strings"
@@ -62,6 +64,9 @@ func change(c *api.Call) error {
 
 	var changed row
 	err = c.Tx(func(tx pgx.Tx) error {
+		if err := unmoved(ctx, tx, old); err != nil {
+			return err
+		}
 		if changed, err = update(ctx, tx, id, set); err != nil {
 			return err
 		}
@@ -76,6 +81,21 @@ func change(c *api.Call) error {
 		discover(c, conn)
 	}
 	return c.JSON(http.StatusOK, data{changed.fields()})
+}
+
+// unmoved locks a connection and refuses when another change came first. The
+// secret and the trust were chosen for the address that was read.
+func unmoved(ctx context.Context, tx pgx.Tx, old row) error {
+	var same bool
+	err := tx.QueryRow(ctx, `SELECT "baseUrl" = $2 AND "apiTokenEnc" = $3 AND "insecureTLS" = $4 AND tls_trust_pem IS NOT DISTINCT FROM $5 AND tenant_id = $6 FROM "Connection" WHERE id = $1 FOR UPDATE`,
+		old.ID, old.BaseURL, old.Token, old.InsecureTLS, old.TrustPEM, old.Tenant).Scan(&same)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return proxmox.ErrNotFound
+	}
+	if err == nil && !same {
+		return api.Refuse(http.StatusConflict, "The connection was changed meanwhile, try again")
+	}
+	return err
 }
 
 // changes returns the columns that change, without the secrets.
@@ -123,6 +143,9 @@ func (f form) changes(old row) object {
 }
 
 // secrets seals the secrets that change, and clears those that no longer count.
+// Unlike in Node, the login of a hypervisor is only for a hypervisor, and its
+// stored password is never sent to a new address: Node would mix the token of a
+// server into such a login, past the checks of retrust.
 func (f form) secrets(c *api.Call, old row, set object) error {
 	var err error
 	seal := func(name, secret string) {
@@ -133,15 +156,22 @@ func (f form) secrets(c *api.Call, old row, set object) error {
 	if token := f.token.or(""); token != "" {
 		seal("apiTokenEnc", token)
 	}
-	if f.user.sent || f.password.sent {
-		// A part that is not given stays as it is.
-		user, password := "root", ""
-		if secret, err := c.Keys.Decrypt(old.Token); err == nil {
-			if u, p, ok := strings.Cut(secret, ":"); ok && u != "" {
+	if !old.server() {
+		stored, unread := c.Keys.Decrypt(old.Token)
+		login := f.user.sent || f.password.sent
+		keeps := f.password.or("") == "" && (login || f.token.or("") == "")
+		address, moves := set["baseUrl"].(string)
+		if keeps && moves && proxmox.Origin(address) != proxmox.Origin(old.BaseURL) && (unread != nil || stored != "" && !strings.HasSuffix(stored, ":")) {
+			return bad("The address changed: type the password again, so the stored one is not sent to another server")
+		}
+		if login {
+			// A part that is not given stays as it is.
+			user, password := "root", ""
+			if u, p, ok := strings.Cut(stored, ":"); ok && u != "" {
 				user, password = u, p
 			}
+			seal("apiTokenEnc", or(f.user.or(""), user)+":"+or(f.password.or(""), password))
 		}
-		seal("apiTokenEnc", or(f.user.or(""), user)+":"+or(f.password.or(""), password))
 	}
 
 	if f.ssh.sent && !f.ssh.or(false) {
@@ -174,7 +204,7 @@ func (f form) secrets(c *api.Call, old row, set object) error {
 // is bound to the address it was confirmed for: a new address, or an end to the
 // check, never sends it to a server nobody confirmed.
 func (f form) retrust(c *api.Call, old row, set object) (*proxmox.Trust, error) {
-	if old.Type != "pve" && old.Type != "pbs" {
+	if !old.server() {
 		return nil, nil
 	}
 	baseURL := old.BaseURL

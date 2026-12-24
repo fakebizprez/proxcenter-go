@@ -248,8 +248,8 @@ func connectionsChange() []Step {
 		on("pbs conn", patch("change a backup server", "admin", obj{"cephExporterPort": 9000, "migrationMaxParallel": 3, "warmZeroRateLimitMBps": 3, "insecureTLS": false, "tlsConfirmFingerprint": "{{print}}"}, 200)),
 		on("esxi", patch("change the password of an ESXi host", "admin", obj{"vmwarePassword": "new", "migrationMaxPerSourceHost": 2, "migrationCopyRateLimitPerHostMBps": 0, "migrationSyncIntervalSec": 90, "baseUrl": "https://other.example"}, 200)),
 		on("esxi", patch("change the user of an ESXi host", "admin", obj{"vmwareUser": "boss", "vmwarePassword": ""}, 200)),
-		on("xo", patch("change to a pool master", "admin", obj{"subType": "xapi", "baseUrl": "10.0.0.5"}, 200)),
-		on("xo", patch("change to no mode", "admin", obj{"subType": nil}, 200)),
+		on("xo", patch("change to a pool master", "admin", obj{"subType": "xapi", "baseUrl": "10.0.0.5"}, 200)).tnBut("status", cnAsk, "body", "Follows from the status.", "database", "Follows from the status."),
+		on("xo", patch("change to no mode", "admin", obj{"subType": nil}, 200)).tnBefore(tnSQL(`UPDATE "Connection" SET "baseUrl" = 'https://10.0.0.5', sub_type = 'xapi' WHERE id = '{{xo}}'`)), // where Node has it
 		on("xo", patch("change to Xen Orchestra", "admin", obj{"subType": "xo", "migrationMaxPerSourceHost": 2, "migrationSyncIntervalSec": 90}, 200)),
 		patch("change the token while Proxmox is down", "admin", obj{"apiToken": PVEToken}, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
 	)

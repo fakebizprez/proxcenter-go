@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -101,6 +102,10 @@ func text(s *string) string {
 	return *s
 }
 
+// server reports whether this is a Proxmox server, which takes a token. The
+// others take a user and a password.
+func (r row) server() bool { return r.Type == "pve" || r.Type == "pbs" }
+
 // trust is what an operator confirmed about the certificate. As in Node, a kind
 // that is not known leaves the check to the authorities of the system.
 func (r row) trust() *proxmox.Trust {
@@ -125,8 +130,18 @@ func find(ctx context.Context, db authz.Querier, id, tenant string) (row, error)
 	return r, err
 }
 
-// managed reads a connection that the tenant of the caller may manage: its own,
-// and for the provider also those of the tenants.
+// own reads a connection of the tenant of the caller, or refuses. The provider
+// does not get those of the tenants.
+func own(c *api.Call, id string) (row, error) {
+	r, err := find(c.Context(), c.DB, id, c.Caller.Tenant)
+	if errors.Is(err, proxmox.ErrNotFound) {
+		return row{}, api.Refuse(http.StatusNotFound, "Connection not found")
+	}
+	return r, err
+}
+
+// managed is find for the routes where the provider also gets the connections
+// of the tenants.
 func managed(c *api.Call, id string) (row, error) {
 	tenant := c.Caller.Tenant
 	if tenant == authz.DefaultTenant {
