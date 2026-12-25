@@ -417,7 +417,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/settings/audit`: GET, PUT
 - `k8s/settings/pod-access`: GET, PUT
 - `methods /k8s-relay/{cluster}/...`: all
-- `migrations`: GET
+- `migrations`: GET, POST
 - `migrations/batches`: GET, POST
 - `migrations/batches/cold-source-check`: POST
 - `migrations/batches/copy-check`: POST
@@ -429,6 +429,8 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `migrations/batches/{id}/pause`: POST
 - `migrations/batches/{id}/resume`: POST
 - `migrations/batches/{id}/sync-interval`: POST
+- `migrations/{id}/cancel`: POST
+- `migrations/{id}/retry`: POST
 - `migrations/network-maps`: GET, PUT
 - `migrations/preflight`: POST
 - `migrations/stats`: GET

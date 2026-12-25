@@ -149,8 +149,11 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Whoever had the one-time id of a console could connect to it, without a session. | Closed in `backend/console`: only the web session that asked for it can. |
 | The shell of a node needed `node.console` on the connection, not on the node. | Closed in `backend/console`. |
 | A private key in the certificate field of an upload was stored in the clear. | Closed in `backend/certs`: certificates are written again before they are stored. |
-| The cold migrations overwrite a cancellation that is only in the database. | Open, with the migration engine. |
-| A single migration and a batch at the same moment can both take one machine. | Open, with the migration engine. |
+| The cold migrations overwrote a cancellation that is only in the database. | Closed in `backend/migrations/engine`: a job that was cancelled stays so, whatever a step writes later. |
+| A single migration and a batch at the same moment could both take one machine. | Closed in `backend/migrations`: all of them take the same lock. |
+| Passwords and sessions of ESXi, vCenter, Nutanix, Hyper-V and XCP-ng stood in commands on the node, where each of its users could read them. | Closed in `backend/migrations/engine`: they go there as input. The session of a warm XCP-ng migration is still visible in the arguments of nbdkit, which takes it from nowhere else. |
+| A warm migration took a block for equal when it could not be read on either side. | Closed in `backend/migrations/engine`: that ends the migration. |
+| After a failed migration, a volume was removed by its name, also when the storage never said that it made it. | Closed in `backend/migrations/engine` before it shipped: it is only told. |
 | Reading the kubectl accesses of a cluster deleted accounts in it with only `k8s.view`. | Closed in `backend/k8saccess`: a background job does it. |
 | The regular check of kubectl accounts emptied a namespace called `proxcenter-users` that someone else had made. | Closed in `backend/k8saccess`: it leaves that namespace alone. |
 | Whoever had the id of a pod terminal could connect to it. | Closed in `backend/k8spods`: only the web session that asked for it can, and its rights are checked again. |

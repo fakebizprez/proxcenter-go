@@ -106,7 +106,7 @@ func ruleRow(id, tenant, metric, operator string, threshold float64, duration in
 // open lists the alerts of a state as "tenant fingerprint".
 func inState(t *testing.T, k *api.Kit, status string) (out []string) {
 	t.Helper()
-	if err := k.DB.QueryRow(t.Context(), `SELECT coalesce(array_agg(tenant_id || ' ' || fingerprint ORDER BY 1), '{}') FROM frontend_alerts WHERE status = $1`, status).Scan(&out); err != nil {
+	if err := k.DB.QueryRow(t.Context(), `SELECT coalesce(array_agg(tenant_id || ' ' || fingerprint ORDER BY tenant_id, fingerprint), '{}') FROM frontend_alerts WHERE status = $1`, status).Scan(&out); err != nil {
 		t.Fatal(err)
 	}
 	return out
