@@ -256,7 +256,7 @@ func TestApp(t *testing.T) {
 	w.click("Back")
 
 	w.click("Storage")
-	w.until("vztmpl", true)
+	w.until("templates of containers", true)
 	w.picture("storage")
 	w.click("Running tasks")
 	w.until("Start VM", true)
