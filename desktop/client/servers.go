@@ -17,7 +17,8 @@ import (
 type Connection struct {
 	ID       string    `json:"id"`
 	Name     string    `json:"name"`
-	Kind     string    `json:"type"` // pve, pbs, vmware, hyperv, nutanix or xcpng
+	Kind     string    `json:"type"`    // pve, pbs, vmware, hyperv, nutanix or xcpng
+	Way      string    `json:"subType"` // "esxi" or "vcenter" of VMware, "xapi" or "xo" of XCP-ng
 	Address  string    `json:"baseUrl"`
 	Insecure bool      `json:"insecureTLS"` // its certificate is not checked
 	SSH      bool      `json:"sshEnabled"`

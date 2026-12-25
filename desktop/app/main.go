@@ -40,6 +40,7 @@ type page struct {
 const (
 	machines   = "Machines"
 	hosts      = "Hosts"
+	moving     = "From other platforms"
 	copies     = "Backup"
 	happens    = "What happens"
 	kubernetes = "Kubernetes"
@@ -47,7 +48,7 @@ const (
 	setup      = "Setup"
 )
 
-var sections = []string{machines, hosts, copies, happens, kubernetes, provider, setup}
+var sections = []string{machines, hosts, moving, copies, happens, kubernetes, provider, setup}
 
 // newSections returns which sections are unfolded. Not everyone needs the last
 // ones, and all of them do not fit on a small screen.
@@ -70,6 +71,10 @@ var native = []page{
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
+	{in: moving, id: "foreign", title: "Other machines", view: (*App).foreign},
+	{in: moving, id: "migrations", title: "Migrations", view: (*App).migrations},
+	{in: moving, id: "batches", title: "Batches", view: (*App).batches},
+	{in: moving, id: "preparing", title: "Preparation", view: (*App).preparing},
 	{in: copies, id: "backups", title: "Backup servers", view: (*App).backups},
 	{in: copies, id: "jobs", title: "Backup jobs", view: (*App).jobs},
 	{in: happens, id: "tasks", title: "Running tasks", view: (*App).tasks},

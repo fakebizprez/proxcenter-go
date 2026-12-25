@@ -33,27 +33,35 @@ func preflight[T any](ctx context.Context, c *Client, body map[string]any) (T, e
 
 // NodeTools is what a node has for a conversion with virt-v2v.
 type NodeTools struct {
-	SSH       bool     `json:"ssh"`
-	Converter bool     `json:"virtV2vInstalled"`
-	Pipe      bool     `json:"pvInstalled"`
-	NBDKit    bool     `json:"nbdkitInstalled"`
-	NBDCopy   bool     `json:"nbdcopyInstalled"`
-	Guest     bool     `json:"guestfsToolsInstalled"`
-	Firmware  bool     `json:"ovmfInstalled"`
-	NTFS      bool     `json:"ntfsCompressionPluginInstalled"`
-	Drivers   bool     `json:"virtioWinInstalled"` // for Windows
-	Problems  []string `json:"errors"`
-	About     *struct {
-		Version string `json:"version"`
-		// Knows lists the newest systems it can convert, and nil means that
-		// nobody looked. Backport says that a newer build fits this node.
-		Knows    []string `json:"knows"`
-		Backport bool     `json:"backport"`
-	} `json:"virtV2v"`
-	Free   float64      `json:"diskSpaceAvailableBytes"`
-	Enough bool         `json:"diskSpaceSufficient"`
-	Places []WorkFolder `json:"tempStorages"`
-	Files  []string     `json:"detectedDisks"` // of Hyper-V, on the share the node has open
+	SSH       bool         `json:"ssh"`
+	Converter bool         `json:"virtV2vInstalled"`
+	Pipe      bool         `json:"pvInstalled"`
+	NBDKit    bool         `json:"nbdkitInstalled"`
+	NBDCopy   bool         `json:"nbdcopyInstalled"`
+	Guest     bool         `json:"guestfsToolsInstalled"`
+	Firmware  bool         `json:"ovmfInstalled"`
+	NTFS      bool         `json:"ntfsCompressionPluginInstalled"`
+	Drivers   bool         `json:"virtioWinInstalled"` // for Windows
+	Problems  []string     `json:"errors"`
+	About     *Converter   `json:"virtV2v"`
+	Free      float64      `json:"diskSpaceAvailableBytes"`
+	Enough    bool         `json:"diskSpaceSufficient"`
+	Places    []WorkFolder `json:"tempStorages"`
+	Files     []string     `json:"detectedDisks"` // of Hyper-V, on the share the node has open
+}
+
+// Converter is the virt-v2v of a node.
+type Converter struct {
+	Version string `json:"version"`
+	// Knows lists the newest systems it can convert, and nil means that nobody
+	// looked. Backport says that a newer build fits this node.
+	Knows    []string `json:"knows"`
+	Backport bool     `json:"backport"`
+}
+
+// Old reports whether it cannot convert Windows Server 2025.
+func (v *Converter) Old() bool {
+	return v != nil && v.Knows != nil && !slices.Contains(v.Knows, "2k25")
 }
 
 // WorkFolder is a place on a node where disks can wait on their way.
@@ -135,8 +143,9 @@ type WarmNode struct {
 	Kind        string   `json:"kind"`               // "vddk" for VMware, "nbd" for XCP-ng
 	Installable bool     `json:"vddkSetupAvailable"` // PrepareWarm brings what is missing
 	Conversion  struct {
-		Linux   []string `json:"linux"` // what is missing to convert one
-		Windows []string `json:"windows"`
+		Linux   []string   `json:"linux"` // what is missing to convert one
+		Windows []string   `json:"windows"`
+		About   *Converter `json:"virtV2v"`
 		Space   *struct {
 			OK     bool    `json:"ok"`
 			Folder string  `json:"dir"`

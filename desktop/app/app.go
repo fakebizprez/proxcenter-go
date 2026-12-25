@@ -96,6 +96,7 @@ type App struct {
 	directory *ui.Signal[int]             // 1 to sign in with the LDAP directory
 	search    *ui.Signal[string]
 	opened    *ui.Signal[[2]string] // the guest whose details show, or none
+	followed  string                // the migration or batch to show once its page opens
 	inventory *ui.Signal[*client.Inventory]
 	read      *ui.Signal[time.Time] // when the inventory was read
 	stale     *ui.Signal[string]    // why it is old, or ""

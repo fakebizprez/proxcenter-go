@@ -81,14 +81,12 @@ func (v SSH) into(body map[string]any) {
 // NewSource is another platform to add.
 type NewSource struct {
 	Name, Kind, Address string
-	// Way is "esxi" or "vcenter" for VMware, and for XCP-ng "xapi" for a pool or
-	// "xo" for Xen Orchestra.
-	Way            string
-	User, Password string
-	Datacenter     string // of a vCenter, or ""
-	Share          string // of Hyper-V
-	Insecure       bool   // its certificate is not checked
-	SSH            SSH    // for VMware
+	Way                 string // as in Connection: "xapi" is a pool and "xo" Xen Orchestra
+	User, Password      string
+	Datacenter          string // of a vCenter, or ""
+	Share               string // of Hyper-V
+	Insecure            bool   // its certificate is not checked
+	SSH                 SSH    // for VMware
 }
 
 // AddSource adds another platform, and returns its id. The server calls a

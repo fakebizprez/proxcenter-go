@@ -56,13 +56,15 @@ type Migration struct {
 	Test       *Testing   `json:"testState"`
 	Chosen     struct {
 		Way     string `json:"migrationType"`
+		Start   bool   `json:"startAfterMigration"`
 		Cutover string `json:"cutoverMode"`
 		Convert *bool  `json:"convertGuest"`
 		// Roots are the disks that may hold the system, when several do.
 		Roots []Root `json:"v2vRootCandidates"`
 	} `json:"config"`
 	Log   []LogLine `json:"logs"`
-	Lines int       `json:"logCount"` // of the whole log
+	First int       `json:"logOffset"` // how many lines come before Log
+	Lines int       `json:"logCount"`  // of the whole log
 	// These two are only in a batch, where Chosen is empty.
 	Cutover  string `json:"cutoverMode"`
 	Interval int    `json:"syncIntervalSec"`
@@ -356,6 +358,7 @@ type MigrationPlan struct {
 	Limit    *CopyLimit `json:"copyRateLimit,omitempty"`
 	Adapter  string     `json:"copyVmk,omitempty"` // of the ESXi host, to copy through
 	Work     string     `json:"tempStorage,omitempty"`
+	QCOW2    bool       `json:"convertDisksToQcow2,omitempty"` // rewrite the disks at the end, for snapshots
 }
 
 // Migrate is a machine to bring over.
