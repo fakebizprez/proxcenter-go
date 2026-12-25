@@ -327,3 +327,100 @@ func TestResync(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+// Somebody puts something aside between our first write and our apply. Then
+// nothing is applied, our change stays, the answer says so, and the next apply
+// that may run takes it.
+func TestForeignInBetween(t *testing.T) {
+	g := ground(t)
+	g.stretched()
+	if _, err := g.w.addMember(g.long(), "v2"); err != nil {
+		t.Fatal(err)
+	}
+	meddle := func(c *lab.Cluster) {
+		c.Changed = func(call string) {
+			if strings.HasPrefix(call, "POST /cluster/sdn") || strings.HasPrefix(call, "DELETE /cluster/sdn") || strings.HasPrefix(call, "PUT /cluster/sdn/zones") || strings.HasPrefix(call, "PUT /cluster/sdn/vnets") {
+				c.Stage(foreign, theirs, row{"type": "simple"})
+			}
+		}
+	}
+	id := func(name string) string { return g.one(`SELECT id FROM vdc_vnets WHERE display_name = '` + name + `'`) }
+	const paused = "Network changes are paused on this cluster"
+	for _, tt := range []struct {
+		name    string
+		do      func() (string, error)
+		answer  []string // what the answer has, or the error when it is late
+		late    bool
+		cluster *lab.Cluster
+	}{
+		{"add a network", func() (string, error) { return g.ask(addVNet, `{"displayName": "web"}`, "", "id", "v1") }, []string{`"displayName":"web"`, `"notApplied":true`}, false, g.near},
+		{"give it another number", func() (string, error) { return g.ask(renumber, `{"vdcVnetId": "`+id("web")+`"}`, "") }, []string{"Your change is written down and waits"}, true, g.near},
+		{"delete it", func() (string, error) { return g.ask(deleteVNet, "", "", "id", "v1", "vnet", "web") }, []string{`"success":true`, `"notApplied":true`}, false, g.near},
+		{"add a shared network", func() (string, error) {
+			return g.ask(addVNet, `{"displayName": "wide", "type": "evpn"}`, "", "id", "v1")
+		}, []string{`"displayName":"wide"`, `"notApplied":true`}, false, g.far},
+		{"spread it", func() (string, error) {
+			return g.ask(spreadShared, `{"vdcIds": ["v1"]}`, "", "id", "v1", "networkId", g.one(`SELECT id FROM tenant_networks WHERE name = 'wide'`))
+		}, []string{`"vdcIds":["v1"]`, `"notApplied":true`}, false, g.far},
+		{"stretch a network", func() (string, error) { return g.ask(join, `{"vdcId": "v1"}`, "", "id", g.long()) }, []string{`"zoneSync":[`, `"notApplied":true`}, false, g.near},
+		{"sync its zones", func() (string, error) {
+			apitest.Exec(t, g.w.Kit, `UPDATE vdcs SET vxlan_mtu = 1400`)
+			return g.ask(syncZones, "", "", "id", g.long())
+		}, []string{`"changed":true`, `"error":"` + paused, `"notApplied":true`}, false, g.far},
+		{"take it away", func() (string, error) { return g.ask(leave, "", "vdcId=v1", "id", g.long()) }, []string{`"notApplied":true`}, false, g.near},
+		{"make an EVPN zone", func() (string, error) {
+			return g.ask(createZone, `{"name": "Two", "zoneName": "ev2", "vrfVxlan": 8000, "vniStart": 8001, "vniEnd": 8009, "members": [{"connectionId": "c1", "controller": {"mode": "existing", "name": "ec1"}}]}`, "")
+		}, []string{`"applyErrors":[{"connectionName":"c1","error":"` + paused}, false, g.near},
+		{"delete it", func() (string, error) {
+			return g.ask(deleteZone, "", "", "id", g.one(`SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`))
+		}, []string{`"applyErrors":[{"connectionName":"c1","error":"` + paused}, false, g.near},
+	} {
+		g.changes()
+		meddle(tt.cluster)
+		text, err := tt.do()
+		tt.cluster.Changed = nil
+		var waits *netguard.Paused
+		if tt.late != errors.As(err, &waits) || tt.late != (err != nil) || tt.late && !waits.Late {
+			t.Errorf("%s: %v", tt.name, err)
+			continue
+		} else if tt.late {
+			text = err.Error()
+		}
+		for _, part := range tt.answer {
+			if !strings.Contains(text, part) {
+				t.Errorf("%s: no %s in %s", tt.name, part, text)
+			}
+		}
+		if got := tt.cluster.Changes(); slices.Contains(got, "PUT /cluster/sdn") || len(got) == 0 {
+			t.Errorf("%s: %q", tt.name, got)
+		}
+		p, err := g.w.cluster(map[*lab.Cluster]string{g.near: "c1", g.far: "c2"}[tt.cluster])
+		if err != nil {
+			t.Fatal(err)
+		}
+		look := func() netguard.Look {
+			l, err := netguard.Of(g.w.Kit).Look(g.w.ctx, p.conn)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return l
+		}
+		if l := look(); len(l.Ours) == 0 || len(l.Waiting) != 1 || l.Waiting[0].ID != theirs {
+			t.Errorf("%s: %+v", tt.name, l)
+		}
+		tt.cluster.Stage(foreign, theirs, nil)
+		if err := p.apply(); err != nil {
+			t.Errorf("%s: the next apply: %v", tt.name, err)
+		}
+		if l := look(); len(l.Ours)+len(l.Waiting) != 0 {
+			t.Errorf("%s: left after the next apply: %+v", tt.name, l)
+		}
+	}
+	// Nothing was held back, so the answer is as it always was.
+	if text, err := g.ask(addVNet, `{"displayName": "calm"}`, "", "id", "v1"); err != nil || strings.Contains(text, "notApplied") {
+		t.Errorf("%s, %v", text, err)
+	}
+	if text, err := g.ask(deleteVNet, "", "", "id", "v1", "vnet", "calm"); err != nil || strings.TrimSpace(text) != `{"success":true}` {
+		t.Errorf("%s, %v", text, err)
+	}
+}
