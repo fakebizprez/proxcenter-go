@@ -56,8 +56,12 @@ func newOffice(k *api.Kit) *office {
 	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}, asked: counts{window: time.Hour}, forgotten: counts{window: time.Hour}}
 }
 
-// Register adds the routes. An API token reaches none of them.
-func Register(k *api.Kit) { newOffice(k).register(k) }
+// Register adds the routes and the job that deletes what is old. An API token
+// reaches none of the routes.
+func Register(k *api.Kit) {
+	newOffice(k).register(k)
+	k.Background(func(ctx context.Context) { tidy(ctx, k) })
+}
 
 func (o *office) register(k *api.Kit) {
 	row := func(action string) *audit.Route {
