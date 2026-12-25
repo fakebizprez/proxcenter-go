@@ -13,7 +13,8 @@ import (
 )
 
 // TestSeed compares the first rows of an installation, and what a later start
-// makes of rows that were changed.
+// makes of rows that were changed. The permissions that Node does not have are
+// tested in backend/seed.
 func TestSeed(t *testing.T) {
 	seeds := map[string]func(*pgxpool.Pool){
 		"Go": func(db *pgxpool.Pool) {
@@ -32,9 +33,9 @@ func TestSeed(t *testing.T) {
 	tables := []string{
 		`SELECT to_jsonb(t) - 'created_at' - 'updated_at' FROM tenants t ORDER BY id`,
 		`SELECT to_jsonb(t) - 'updated_at' FROM security_policies t ORDER BY id`,
-		`SELECT to_jsonb(t) - 'created_at' FROM rbac_permissions t ORDER BY id`,
+		`SELECT to_jsonb(t) - 'created_at' FROM rbac_permissions t WHERE ` + oursAbsent("id") + ` ORDER BY id`,
 		`SELECT to_jsonb(t) - 'created_at' - 'updated_at' FROM rbac_roles t ORDER BY id`,
-		`SELECT to_jsonb(t) FROM rbac_role_permissions t ORDER BY role_id, permission_id`,
+		`SELECT to_jsonb(t) FROM rbac_role_permissions t WHERE ` + oursAbsent("permission_id") + ` ORDER BY role_id, permission_id`,
 	}
 	found := map[string][][]any{}
 	for name, run := range seeds {
