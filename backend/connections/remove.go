@@ -29,9 +29,9 @@ type links struct {
 // provider.
 const owned = `CASE WHEN t.id IS NULL THEN v.name ELSE v.name || ' (' || t.name || ')' END`
 
-// uses are the queries that find each kind of link. Micro-segmentation is
-// missing, because only the closed orchestrator knows it. Node goes without it
-// when that does not answer.
+// uses are the queries that find each kind of link. The micro-segmentation of the
+// closed orchestrator is missing, because only that knows it. Node goes without
+// it when that does not answer.
 var uses = []struct{ kind, types, sql string }{
 	{"vdcs", "pve", `SELECT ` + owned + ` FROM vdcs v LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE v.connection_id = $1 ORDER BY v.name`},
 	{"pbsVdcs", "pbs", `SELECT name FROM (SELECT ` + owned + ` AS name, min(b.id) AS first FROM vdc_pbs_namespaces b JOIN vdcs v ON v.id = b.vdc_id LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE b.pbs_connection_id = $1 GROUP BY 1) n ORDER BY first`},
@@ -43,6 +43,8 @@ var uses = []struct{ kind, types, sql string }{
 	{"drillPlans", "pve", `SELECT name FROM drill_plans WHERE connection_id = $1 ORDER BY name`},
 	// Its machine would stay behind.
 	{"drills", "pve", `SELECT coalesce(nullif(name, ''), vmid::text) FROM drills WHERE connection_id = $1 AND (status IN ('queued', 'running') OR machine_state IN ('asked', 'there')) ORDER BY created_at`},
+	// Something of them may be in the firewall of the cluster.
+	{"zones", "pve", `SELECT name FROM zones WHERE connection_id = $1 AND made ORDER BY name`},
 	// Windows that are over are history.
 	{"slaWindows", "", `SELECT reason || ' (' || to_char(starts_at, 'YYYY-MM-DD') || ')' FROM sla_maintenance_windows WHERE connection_id = $1 AND ends_at > $2 ORDER BY starts_at`},
 }

@@ -17,6 +17,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `weaknesses` and what is below it: `cve/{connectionId}`, see `docs/weaknesses.md`
 - `gpu/load`, `gpu/load/history` and `gpu/load/places`: `gpu/metrics/*`, see `docs/cards.md`
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
+- `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
 
 ## Moved to Go
 

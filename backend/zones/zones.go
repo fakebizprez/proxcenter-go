@@ -42,31 +42,38 @@ const (
 // Register adds the routes, and the jobs that keep the sets up to date and find
 // runs nobody follows.
 func Register(k *api.Kit) {
+	e := engineOf(k)
+	for path, methods := range e.routes() {
+		k.Path(path, methods)
+	}
+	k.Background(e.watch)
+	k.Background(e.refresh)
+	alerts.Also(k, "zones", e.waits)
+}
+
+func (e *engine) routes() map[string]map[string]api.Route {
 	const (
 		root = "/api/v1/zones"
 		one  = root + "/{connection}"
 	)
-	e := engineOf(k)
-	zoneRow := func(action string) *audit.Route {
+	zone := func(action string) *audit.Route {
 		return &audit.Route{Category: "firewall", ResourceType: "zone", ResourceParam: "zone", ResourceNameBodyField: "name", Action: action}
 	}
-	clusterRow := func(action string) *audit.Route {
+	cluster := func(action string) *audit.Route {
 		return &audit.Route{Category: "firewall", ResourceType: "connection", ResourceParam: "connection", Action: action}
 	}
-	type routes = map[string]api.Route
-	k.Path(root, routes{"GET": {Do: clusters}})
-	k.Path(one, routes{"GET": {Do: with(view, show)}, "POST": {Do: with(manage, save), Audit: zoneRow("create")}})
-	k.Path(one+"/list/{zone}", routes{"PUT": {Do: with(manage, save), Audit: zoneRow("update")}, "DELETE": {Do: with(manage, remove), Audit: zoneRow("delete")}})
-	k.Path(one+"/plan", routes{"GET": {Do: with(view, e.showPlan)}})
-	k.Path(one+"/refused", routes{"GET": {Do: with(view, refused)}})
-	k.Path(one+"/runs", routes{"GET": {Do: with(view, history)}, "POST": {Do: with(manage, e.start), Audit: clusterRow("zones.apply")}})
-	k.Path(one+"/runs/{run}", routes{"GET": {Do: with(view, showRun)}})
-	k.Path(one+"/runs/{run}/continue", routes{"POST": {Do: with(manage, e.goOn), Audit: clusterRow("zones.continue")}})
-	k.Path(one+"/runs/{run}/stop", routes{"POST": {Do: with(manage, e.stop), Audit: clusterRow("zones.stop")}})
-	k.Path(one+"/runs/{run}/end", routes{"POST": {Do: with(manage, e.end), Audit: clusterRow("zones.end")}})
-	k.Background(e.watch)
-	k.Background(e.refresh)
-	alerts.Also(k, "zones", e.waits)
+	return map[string]map[string]api.Route{
+		root:                         {"GET": {Do: clusters}},
+		one:                          {"GET": {Do: with(view, show)}, "POST": {Do: with(manage, save), Audit: zone("create")}},
+		one + "/list/{zone}":         {"PUT": {Do: with(manage, save), Audit: zone("update")}, "DELETE": {Do: with(manage, remove), Audit: zone("delete")}},
+		one + "/plan":                {"GET": {Do: with(view, e.showPlan)}},
+		one + "/refused":             {"GET": {Do: with(view, refused)}},
+		one + "/runs":                {"GET": {Do: with(view, history)}, "POST": {Do: with(manage, e.start), Audit: cluster("zones.apply")}},
+		one + "/runs/{run}":          {"GET": {Do: with(view, showRun)}},
+		one + "/runs/{run}/continue": {"POST": {Do: with(manage, e.goOn), Audit: cluster("zones.continue")}},
+		one + "/runs/{run}/stop":     {"POST": {Do: with(manage, e.stop), Audit: cluster("zones.stop")}},
+		one + "/runs/{run}/end":      {"POST": {Do: with(manage, e.end), Audit: cluster("zones.end")}},
+	}
 }
 
 func bad(message string) error      { return api.Refuse(http.StatusBadRequest, message) }
