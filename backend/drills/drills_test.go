@@ -43,10 +43,10 @@ func standing(t *testing.T) *stage {
 	s := &stage{T: t, k: k, e: engineOf(k), vault: vault, lab: lab.New(t, "near1", map[string]*lab.Vault{"vault": vault})}
 	apitest.Connect(t, k, "a", s.lab.URL, lab.Token)
 	s.lab.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: db()})
-	s.lab.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0"}})
+	s.lab.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02"}})
 	vault.Add(lab.Archive{Kind: "qemu", VMID: 100, Time: 1000, Config: db()})
 	vault.Add(lab.Archive{Kind: "qemu", VMID: 100, Time: 2000, Config: db()})
-	vault.Add(lab.Archive{Kind: "lxc", VMID: 101, Time: 1500, Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0"}})
+	vault.Add(lab.Archive{Kind: "lxc", VMID: 101, Time: 1500, Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02"}})
 	return s
 }
 
@@ -229,6 +229,13 @@ func TestOtherContainer(t *testing.T) {
 	s.vault.Add(lab.Archive{Kind: "lxc", VMID: 300, Time: 6000, Config: box("BC:24:11:00:00:0A")})
 	if d := s.drill(300); d.Status != proven || d.BackupAt.Unix() != 6000 {
 		t.Errorf("the drill took the backup from %v: %s", d.BackupAt, say(d.Error))
+	}
+	// Without a card, any backup under this name and number could be of another.
+	bare := map[string]any{"hostname": "web", "memory": 512, "rootfs": "disks:vm-301-disk-0,size=4G"}
+	s.lab.Put(301, lab.Guest{Kind: "lxc", Config: bare})
+	s.vault.Add(lab.Archive{Kind: "lxc", VMID: 301, Time: 7000, Config: bare})
+	if d := s.drill(301); d.Status == proven || !strings.Contains(say(d.Error), "Nothing tells") {
+		t.Errorf("a container without cards: %s %s", d.Status, say(d.Error))
 	}
 }
 

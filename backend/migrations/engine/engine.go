@@ -21,9 +21,8 @@
 // migration left at its source and on the node is cleaned up then.
 //
 // What is undone is only what this run made. A volume counts as made once its
-// storage said so. The target machine counts as made once Proxmox said so, or
-// once its task was found after a lost answer. The source is never
-// deleted. It is powered off only where a way of migrating says so.
+// storage said so. The target machine counts as made once Proxmox said that
+// its creation ended well. The source is never deleted. It is powered off only where a way of migrating says so.
 //
 // Intended differences from Node:
 //
@@ -47,8 +46,10 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"os"
+	"slices"
 	"sync"
 	"time"
 
@@ -110,7 +111,7 @@ func (e *Engine) work(ctx context.Context) {
 		e.stop()
 		e.running.Wait()
 	}()
-	e.sweep(ctx, true)
+	swept := e.sweep(ctx, true)
 	turn := lease.New(e.DB, e.Getenv, "migration-batches", 3*pumpEvery)
 	defer turn.Release()
 	wait := time.NewTimer(firstPump)
@@ -122,7 +123,8 @@ func (e *Engine) work(ctx context.Context) {
 		case <-wait.C:
 		}
 		wait.Reset(pumpEvery)
-		e.sweep(ctx, false) // again and again: a server that this one took over from was alive just now
+		// Again and again: a server that this one took over from was alive just now.
+		swept = e.sweep(ctx, !swept) || swept
 		if mine, err := turn.Take(ctx); err != nil {
 			e.Log.Error("cannot take the lease of the migration batches", "error", err)
 		} else if mine {
@@ -137,19 +139,22 @@ const (
 )
 
 // sweep fails the jobs that nobody runs: with own those of this server from
-// before its start, and those of others that were not touched for a while. A run touches its
-// row every minute, and only one server is in charge.
-func (e *Engine) sweep(ctx context.Context, own bool) {
+// before its start, and those of others that were not touched for a while. A run
+// touches its row every minute, and only one server is in charge.
+func (e *Engine) sweep(ctx context.Context, own bool) (ok bool) {
+	e.mu.Lock()
+	here := slices.AppendSeq([]string{}, maps.Keys(e.jobs))
+	e.mu.Unlock()
 	rows, err := e.DB.Query(ctx, `UPDATE migration_jobs SET status = 'failed', current_step = 'failed', error = $2, completed_at = now() AT TIME ZONE 'UTC', hold_idle_at = NULL, updated_at = now() AT TIME ZONE 'UTC'
-		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN $5 AND coalesce(started_at, created_at) < $3 ELSE updated_at < (now() AT TIME ZONE 'UTC') - $4::interval END RETURNING id`,
-		e.instance, interrupted, e.started.UTC(), abandoned, own)
+		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN $5 AND id <> ALL($6) AND coalesce(started_at, created_at) < (now() AT TIME ZONE 'UTC') - $3::interval ELSE updated_at < (now() AT TIME ZONE 'UTC') - $4::interval END RETURNING id`,
+		e.instance, interrupted, time.Since(e.started), abandoned, own, here)
 	var ended []string
 	if err == nil {
 		ended, err = pgx.CollectRows(rows, pgx.RowTo[string])
 	}
 	if err != nil {
 		e.Log.Error("cannot end the migrations of a server that stopped", "error", err)
-		return
+		return false
 	}
 	if len(ended) > 0 {
 		e.Log.Warn("ended migrations that a stopped server left", "jobs", len(ended))
@@ -159,6 +164,7 @@ func (e *Engine) sweep(ctx context.Context, own bool) {
 			}
 		})
 	}
+	return true
 }
 
 // Start runs a job of this server.

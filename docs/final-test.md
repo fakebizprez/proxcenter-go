@@ -34,7 +34,7 @@ Start with a cluster that holds only test guests.
 1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
 2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
-4. **SSH:** test it on every node, as root and with sudo.
+4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
 6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 7. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.

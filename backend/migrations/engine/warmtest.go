@@ -22,6 +22,7 @@ import (
 
 const (
 	testEvery  = time.Second
+	testGone   = 10 * time.Second
 	probeEvery = 30 * time.Second
 	testRoom   = 2 * gib // free on the storage to begin
 	leastRoom  = gib     // and to go on
@@ -115,7 +116,7 @@ func (w *warm) test() error {
 	t.report(object{"phase": phase, "reason": w.clean(end.why), "endedAt": moment()})
 	switch {
 	case stays:
-		t.say(end.level, "%s", end.why)
+		t.say(end.level, "%s. No sync runs until it is gone, because it may still read what a sync writes", end.why)
 	case end.refused && t.vmid == 0:
 		t.say(end.level, "not started: %s", end.why)
 	case end.refused:
@@ -134,6 +135,9 @@ func (w *warm) test() error {
 			break
 		}
 		_ = w.wait(2 * testEvery)
+	}
+	if stays && w.gone(t.vmid, t.overlays, testGone) {
+		t.say(info, "test VM %d is gone, syncs resume", t.vmid)
 	}
 	return w.check()
 }
@@ -363,6 +367,17 @@ func (t *trial) watchTest(m machine, r migrations.TestRequest) error {
 		}
 		_ = t.sleep(testEvery)
 	}
+}
+
+// gone waits until a test machine that could not be removed is gone. It is false
+// when the job ends before that.
+func (j *job) gone(vmid int, overlays []string, every time.Duration) bool {
+	for j.wait(every) == nil && j.check() == nil {
+		if j.removeTest(vmid, overlays) == nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (j *job) removeOverlays(files []string) {

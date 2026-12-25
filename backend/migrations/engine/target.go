@@ -218,6 +218,8 @@ func (j *job) nextID(ctx context.Context, from int) (int, error) {
 	return int(n), nil
 }
 
+const unconfirmed = "Proxmox did not confirm the creation of VM %d: check whether it exists, because it is not removed"
+
 // create makes the target machine without data disks, and waits for it.
 func (j *job) create(f form) error {
 	task, err := j.change(http.MethodPost, j.onNode()+"/qemu", f, 0)
@@ -225,20 +227,21 @@ func (j *job) create(f form) error {
 		// Someone else may have taken the number at the same time. A machine that
 		// may be theirs is never used, and never removed.
 		if proxmox.MaybeDone(err) {
-			j.log(warn, "Proxmox did not confirm the creation of VM %d: check whether it exists, because it is not removed", j.vmid)
+			j.log(warn, unconfirmed, j.vmid)
 		}
 		return err
 	}
-	j.made = true
 	if task != "" && task != "null" {
 		if err := j.finished(task, taskTime); err != nil {
 			// Proxmox removes what a failed creation left. The number is free then,
 			// and somebody else may have it already.
-			var ended *taskFailed
-			j.made = !errors.As(err, &ended)
+			if ended := (*taskFailed)(nil); !errors.As(err, &ended) {
+				j.log(warn, unconfirmed, j.vmid)
+			}
 			return err
 		}
 	}
+	j.made = true
 	return nil
 }
 

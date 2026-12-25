@@ -6,7 +6,6 @@
 package marked
 
 import (
-	"cmp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -67,7 +66,8 @@ func OriginOf(config map[string]any) Origin {
 
 // Identity tells a guest from a new one that got its number. A backup, a restore
 // and a move keep it. It is the UUID of a machine. A container has none, so the
-// hardware addresses of its network cards stand for it, and without any its name.
+// hardware addresses of its network cards stand for it. It is "" when a guest has
+// nothing of that. Its name says nothing, because a new one may get it too.
 func Identity(config map[string]any) string {
 	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
 		if id, ok := strings.CutPrefix(part, "uuid="); ok {
@@ -79,9 +79,6 @@ func Identity(config map[string]any) string {
 		if address := options(loose.Text(config[key]))["hwaddr"]; address != "" {
 			cards = append(cards, strings.ToLower(address))
 		}
-	}
-	if name := loose.Text(cmp.Or(config["name"], config["hostname"])); cards == nil && name != "" {
-		return "name " + name
 	}
 	return strings.Join(cards, ",")
 }

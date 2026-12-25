@@ -75,7 +75,8 @@ type guest struct {
 	To   string `json:"to,omitempty"`
 	// ID tells it from a new one with its number.
 	ID string `json:"id,omitempty"`
-	// Lost says that it stopped for its way back and did not start again.
+	// Lost says that its way back began. When it does not run then, it stopped for
+	// that and did not start again.
 	Lost bool `json:"lost,omitempty"`
 }
 

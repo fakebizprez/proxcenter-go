@@ -392,7 +392,9 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 		if err != nil {
 			return b, nil, fmt.Errorf("The guest cannot be read: %w", err)
 		}
-		board = marked.Identity(now)
+		if board = marked.Identity(now); board == "" {
+			return b, nil, errors.New("Nothing tells this guest from another one that had its number, so nobody knows whose backups these are: a machine needs a UUID, and a container a network card with a hardware address")
+		}
 	}
 	if err := t.store(ctx, `kind = $3, name = $4`, kind, t.name); err != nil {
 		return b, nil, err

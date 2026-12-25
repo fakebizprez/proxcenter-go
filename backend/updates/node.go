@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -166,32 +167,31 @@ func (r *runner) version(ctx context.Context, conn proxmox.Connection, node stri
 
 func called(name, vmid string) string { return fmt.Sprintf("“%s” (%s)", name, vmid) }
 
-// seesAll makes sure that the connection may see every guest. Proxmox leaves the
-// others out of its lists, and they would go down with the node.
-func (j *job) seesAll(ctx context.Context) error {
-	rights, err := get[map[string]map[string]any](ctx, j.runner, j.conn, "/access/permissions")
+var unitOfGuest = regexp.MustCompile(`(?m)^(?:pve-container@)?(\d+)\.(?:scope|service)\s`)
+
+// showsAll asks the node itself which guests run on it. Proxmox leaves those out
+// of its lists that the connection may not see, and they would go down with the
+// node.
+func (j *job) showsAll(ctx context.Context, v *view, node string) error {
+	out, err := j.shell(ctx, j.conn, node, true, nodessh.Command{Op: nodessh.OpGuests, Line: nodessh.GuestsCommand, AsAccount: true})
 	if err != nil {
-		return err
+		return fmt.Errorf("%s does not say which guests run on it: %w", node, err)
 	}
-	sees := number(rights["/vms"]["VM.Audit"]) == 1 // 0 is a right that stops at /vms
-	for path, own := range rights {
-		if strings.HasPrefix(path, "/vms/") && own["VM.Audit"] == nil {
-			sees = false
+	for _, unit := range unitOfGuest.FindAllStringSubmatch(out, -1) {
+		if !slices.ContainsFunc(v.guests, func(g tenant.Row) bool { return loose.Text(g["vmid"]) == unit[1] }) {
+			return fmt.Errorf("guest %s runs on %s, and the connection may not see it (VM.Audit on /vms and all below)", unit[1], node)
 		}
-	}
-	if !sees {
-		return errors.New("the connection may not see every guest (VM.Audit on /vms and all below), so nobody knows whether the node is empty")
 	}
 	return nil
 }
 
 // clear gets all guests off the node.
 func (j *job) clear(ctx context.Context, n *stop) (string, error) {
-	if err := j.seesAll(ctx); err != nil {
-		return "", err
-	}
 	v, err := j.look(ctx, j.conn)
 	if err != nil {
+		return "", err
+	}
+	if err := j.showsAll(ctx, v, n.Name); err != nil {
 		return "", err
 	}
 	moves, stuck, err := balance.Leaving(ctx, j.Kit, j.conn, n.Name)
@@ -408,7 +408,9 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 	if err != nil {
 		return err
 	}
-	g.ID = id
+	if g.ID = id; id == "" {
+		return fmt.Errorf("nothing would tell %s from another guest that gets its number, so it is not shut down. Shut it down by hand", called(g.Name, g.VMID))
+	}
 	if i := slices.IndexFunc(n.Off, func(o guest) bool { return o.VMID == g.VMID }); i < 0 {
 		n.Off = append(n.Off, g)
 	} else if !marked.Same(n.Off[i].ID, id) {
@@ -523,15 +525,15 @@ func (j *job) restart(ctx context.Context, n *stop) (string, error) {
 			return settling, nil // it restarted before this run was continued
 		}
 	}
-	if err := j.seesAll(ctx); err != nil {
-		return "", err
-	}
 	v, err := j.look(ctx, j.conn)
 	if err != nil {
 		return "", err
 	}
 	if left := v.on(n.Name); len(left) > 0 {
 		return "", fmt.Errorf("%d guests run on %s again, so it does not restart", len(left), n.Name)
+	}
+	if err := j.showsAll(ctx, v, n.Name); err != nil {
+		return "", err
 	}
 	if !v.quorate {
 		return "", errors.New("the cluster has no majority")
@@ -689,25 +691,26 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 			if now, err := j.identity(ctx, at, g); err != nil {
 				return "", err
 			} else if !marked.Same(g.ID, now) {
-				j.say(ctx, n.Name, "%s is another guest now, so it stays on %s.", called(g.Name, g.VMID), at)
+				j.say(ctx, n.Name, "%s may be another guest now, so it stays on %s.", called(g.Name, g.VMID), at)
 				at = ""
 			}
 		}
 		if at == g.To && at != n.Name {
+			// A container stops for its move, and nobody may forget it then.
+			n.Moved[0].Lost = true
+			if err := j.save(ctx); err != nil {
+				return "", err
+			}
 			j.say(ctx, n.Name, "%s comes back.", called(g.Name, g.VMID))
 			if err := j.migrate(ctx, g, g.To, n.Name); err != nil {
 				if ctx.Err() != nil {
 					return "", err
 				}
 				j.say(ctx, n.Name, "%s stays on %s: %v", called(g.Name, g.VMID), g.To, err)
-				// A container is stopped for its move. If it still runs, the run goes on.
+				// If it still runs, the run goes on.
 				if at, lost := j.where(ctx, g.VMID); lost != nil {
 					return "", lost
 				} else if at == "" {
-					n.Moved[0].Lost = true
-					if lost := j.save(ctx); lost != nil {
-						return "", lost
-					}
 					return "", fmt.Errorf("%s did not come back, and does not run any more. Start it, then go on: %w", called(g.Name, g.VMID), err)
 				}
 			}

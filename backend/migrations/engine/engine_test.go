@@ -81,6 +81,21 @@ func TestSweep(t *testing.T) {
 	if got, want := statuses(t, k), "a failed, b failed, c transferring, d transferring, e failed, f failed, g queued, h completed, i cancelled"; got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
+	// When the first sweep fails, a later one does its work, and leaves out what
+	// this server has started since.
+	if _, err := k.DB.Exec(t.Context(), `UPDATE migration_jobs SET status = 'transferring' WHERE id IN ('a', 'h')`); err != nil {
+		t.Fatal(err)
+	}
+	gone, stop := context.WithCancel(t.Context())
+	stop()
+	e.jobs["h"] = newJob(e, "h")
+	if e.sweep(gone, true) || !e.sweep(t.Context(), true) {
+		t.Error("a sweep does not say whether it worked")
+	}
+	delete(e.jobs, "h")
+	if got := statuses(t, k); !strings.HasPrefix(got, "a failed") || !strings.Contains(got, "h transferring") {
+		t.Errorf("after a sweep that failed: %s", got)
+	}
 	var why, step string
 	var idle, ended *time.Time
 	if err := k.DB.QueryRow(t.Context(), `SELECT error, current_step, hold_idle_at, completed_at FROM migration_jobs WHERE id = 'b'`).Scan(&why, &step, &idle, &ended); err != nil || why != interrupted || step != "failed" || idle != nil || ended == nil {

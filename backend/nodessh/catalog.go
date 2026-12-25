@@ -55,9 +55,10 @@ const (
 	OpPackages Op = "node.packages"
 	OpCards    Op = "node.graphics-cards"
 	OpServer   Op = "backup-server.identity"
+	OpGuests   Op = "node.running-guests"
 )
 
-var own = map[Op][]string{OpPackages: {PackagesCommand}, OpCards: {CardsCommand}, OpServer: {ServerCommand}}
+var own = map[Op][]string{OpPackages: {PackagesCommand}, OpCards: {CardsCommand}, OpServer: {ServerCommand}, OpGuests: {GuestsCommand}}
 
 // catalog.json is a copy of legacy/frontend/src/lib/ssh/catalog/ssh-catalog.json.
 //

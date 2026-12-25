@@ -762,9 +762,16 @@ func TestEmergencySourceComesBack(t *testing.T) {
 		if r.current().Kind != "away" || !strings.Contains(text(r.Error), "on the source") {
 			t.Fatalf("%v", r)
 		}
+		// Until then, the copy must not start with its node.
+		if c := s.to.Guest(r.find("claim", 100).Detail.Machine).Config; c["onboot"] != nil {
+			t.Errorf("the copy starts with its node: %v", c)
+		}
 		r = s.goOn(r.ID, `{"do":"anyway"}`)
 		if s.to.Guest(r.find("claim", 100).Detail.Machine).Status != "running" {
 			t.Errorf("a person decided: %v", r)
+		}
+		if c := s.to.Guest(r.find("claim", 100).Detail.Machine).Config; c["onboot"] == nil {
+			t.Error("the copy that runs does not start with its node, as the guest did")
 		}
 	}
 }

@@ -59,7 +59,7 @@ func (s *RoleScope) add(scope authz.Scope) {
 	case authz.ScopeTag, authz.ScopePool:
 		s.byGuest = s.byGuest || scope.Target != ""
 	case authz.ScopeConnection:
-		if connection != "" && len(parts) == 1 { // more parts name less than a connection
+		if connection != "" {
 			s.whole.add(connection)
 		}
 	case authz.ScopeStorage:

@@ -95,6 +95,11 @@ const CardsCommand = "nvidia-smi --query-gpu=pci.bus_id,utilization.gpu,memory.u
 // for how many seconds it has run. It fails on any other machine.
 const ServerCommand = `dpkg-query -W -f='${Version}\n' proxmox-backup-server && cat /proc/uptime`
 
+// GuestsCommand lists the units of the guests that run on the node: 100.scope of a
+// machine and pve-container@101.service of a container. It only reads, and needs
+// no root.
+const GuestsCommand = `systemctl list-units --plain --no-legend --no-pager --state=active,activating,deactivating '[1-9]*.scope' 'pve-container@*.service'`
+
 // RebootCommand reboots the node one second after the session has closed.
 func RebootCommand() string {
 	return "nohup bash -c 'sleep 1 && " + AsRoot("reboot") + "' > /dev/null 2>&1 &"

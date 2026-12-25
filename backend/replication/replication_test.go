@@ -691,8 +691,12 @@ func TestMovedElsewhere(t *testing.T) {
 	if err := s.k.DB.QueryRow(t.Context(), `SELECT id FROM replication_plans WHERE target_id = 'b'`).Scan(&first); err != nil {
 		t.Fatal(err)
 	}
-	if no := (*api.Refusal)(nil); !errors.As(s.e.remove(apitest.Call(t, s.k, "", "id", first)), &no) || no.Status != http.StatusConflict || !moved() {
-		t.Error("the plan of the move is gone")
+	no := (*api.Refusal)(nil)
+	if !errors.As(s.e.remove(apitest.Call(t, s.k, "", "id", first)), &no) || no.Status != http.StatusConflict || !moved() {
+		t.Fatal("the plan of the move is gone")
+	}
+	if strings.Contains(fmt.Sprint(no), "Third") {
+		t.Errorf("it names a plan that the caller may not see: %v", no)
 	}
 }
 

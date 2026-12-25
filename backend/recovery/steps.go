@@ -595,7 +595,7 @@ func (e *engine) claim(ctx context.Context, r run, s *step) error {
 	if lacks := r.plan.lacks(config, there); len(lacks) > 0 && !r.took(config, c) {
 		return errors.New(lacks[0])
 	}
-	s.Detail.Kind, s.Detail.Machine, s.Detail.Node, s.Detail.Board, s.Detail.Copy = c.Kind, c.Number, m.Node, c.Board, c.Run
+	s.Detail.Kind, s.Detail.Machine, s.Detail.Node, s.Detail.Board, s.Detail.Copy, s.Detail.Boots = c.Kind, c.Number, m.Node, c.Board, c.Run, c.Origin.Boots
 	if err := e.save(ctx, r, s); err != nil {
 		return err
 	}
@@ -614,7 +614,7 @@ func (e *engine) claim(ctx context.Context, r run, s *step) error {
 	}
 	set("description", c.Origin.Notes)
 	set("tags", c.Origin.Tags)
-	set("onboot", flag(c.Origin.Boots))
+	set("onboot", "") // until it runs: whoever leaves out the start has a copy that stays off
 	set("protection", flag(c.Origin.Protected))
 	form = append(form, marked.Rewire(config, r.plan.wired)...)
 	if drop != "" {
@@ -633,7 +633,7 @@ func flag(on bool) string {
 // took reports whether a machine has all that it gets when it takes over.
 func (r run) took(config object, c replication.Copy) bool {
 	now := marked.OriginOf(config)
-	if now.Notes != c.Origin.Notes || now.Boots != c.Origin.Boots || now.Protected != c.Origin.Protected || !marked.Same(c.Board, marked.Identity(config)) {
+	if now.Notes != c.Origin.Notes || now.Protected != c.Origin.Protected || !marked.Same(c.Board, marked.Identity(config)) {
 		return false
 	}
 	for _, key := range marked.Cards(config) {
@@ -689,7 +689,10 @@ func (e *engine) run(ctx context.Context, r run, s *step) error {
 		}
 	}
 	s.Detail.Machine, s.Detail.Node = m.Number, m.Node
-	return m.Start(ctx, e.client())
+	if err := m.Start(ctx, e.client()); err != nil || r.Kind == rehearsal || !r.find("claim", *s.VMID).Detail.Boots {
+		return err
+	}
+	return e.boot(ctx, &m, config, true)
 }
 
 // taken returns the machine that the run made or took over for a guest.

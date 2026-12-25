@@ -4,7 +4,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -215,7 +217,12 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 	k, e := quiet(t)
 	j := ready(t, k, e)
 	var deleted []string
+	silent := false
 	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if silent && r.Method == http.MethodGet {
+			http.Error(w, "", http.StatusServiceUnavailable)
+			return
+		}
 		switch r.Method {
 		case http.MethodPost:
 			_, _ = w.Write([]byte(`{"data":"UPID:pve1:1:1:1:qmcreate:500:root@pam:"}`))
@@ -237,6 +244,11 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 			t.Errorf("a failed creation: %v", err)
 		}
 		j.destroy()
+		silent = true
+		if err := j.create(form{{"vmid", "500"}}); err == nil || j.made {
+			t.Errorf("nobody knows how the creation ended: %v", err)
+		}
+		j.destroy()
 		return nil
 	})
 	if deleted != nil {
@@ -249,9 +261,10 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 func TestTestWithoutMark(t *testing.T) {
 	k, e := quiet(t)
 	j := ready(t, k, e)
-	disk := "files:501/vm-501-test-j1-0.qcow2"
+	var disk atomic.Value
+	disk.Store("files:501/vm-501-test-j1-0.qcow2")
 	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"data":{"description":"mine","scsi0":"` + disk + `"}}`))
+		_, _ = w.Write([]byte(`{"data":{"description":"mine","scsi0":"` + disk.Load().(string) + `"}}`))
 	}))
 	t.Cleanup(cluster.Close)
 	apitest.Connect(t, k, "pve", cluster.URL, "root@pam!t=x")
@@ -273,7 +286,12 @@ func TestTestWithoutMark(t *testing.T) {
 		if err := j.removeTest(501, files); err == nil || removed != nil {
 			t.Errorf("%v, removed %q", err, removed)
 		}
-		disk = "files:501/vm-501-disk-0.qcow2" // the number is of another machine now
+		// The migration waits for a person to delete it.
+		time.AfterFunc(200*time.Millisecond, func() { disk.Store("files:501/vm-501-disk-0.qcow2") }) // the number is of another machine now
+		if start := time.Now(); !j.gone(501, files, 20*time.Millisecond) || time.Since(start) < 150*time.Millisecond || len(removed) != 1 {
+			t.Errorf("it did not wait, removed %q", removed)
+		}
+		removed = nil
 		if err := j.removeTest(501, files); err != nil || len(removed) != 1 {
 			t.Errorf("the files of a test that is gone: %v, removed %q", err, removed)
 		}

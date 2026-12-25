@@ -93,7 +93,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Another Vault with a key of the same name can replace the one that wrapped the stored keys, which then never open again. | Closed in `backend/keyring`: the new service must open a stored key first. |
 | A grant on a tag or pool lets a user make the server ask clusters of other tenants. | Closed in `backend/api`: only connections the caller may use are asked. |
 | An ordinary administrator can prolong a grant with network identity permissions, which only a super admin may give. | Closed in `backend/rbac`. |
-| The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac`: each kind of scope has one form. |
+| The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac` and `backend/authz`: each kind of scope has one form, and a stored one of another form gives nothing. |
 | A sign-in with the old password that is still running undoes a reset of the password. | Closed in `backend/signin`: the sign-in fails. |
 | Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
 | A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |

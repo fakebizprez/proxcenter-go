@@ -262,7 +262,7 @@ func parseDefaults(v any) ([]byte, error) {
 		if target == "" {
 			return nil, badRequest("scopeTarget is required for each default_scope")
 		}
-		if !names(kind, target) {
+		if !(authz.Scope{Type: kind, Target: target}).Formed() {
 			return nil, badRequest("scopeTarget does not name a %s", kind)
 		}
 		scopes = append(scopes, scope{kind, target})

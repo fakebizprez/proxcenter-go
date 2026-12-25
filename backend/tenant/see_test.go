@@ -611,3 +611,10 @@ func TestMalformedConnectionScope(t *testing.T) {
 		t.Error("a node counts as its whole connection")
 	}
 }
+
+// The same for a node scope that names one guest.
+func TestMalformedNodeScope(t *testing.T) {
+	if s := scopeOf("node c1:n1:qemu:100"); s.tree["c1"].Has("n1") || s.nodes["c1"].Has("n1") {
+		t.Error("a guest counts as its whole node")
+	}
+}

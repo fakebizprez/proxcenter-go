@@ -1,6 +1,7 @@
 package updates
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -35,6 +36,7 @@ type machine struct {
 	runs, ha         bool
 	tied             bool // cannot leave
 	mac, id          string
+	hidden           bool   // from the connection
 	home             string // where high availability brings it back to
 }
 
@@ -49,8 +51,8 @@ type stage struct {
 	guests map[string]*machine
 	noout  []string
 	third  bool
-	lone   bool           // the third vote has no connection
-	rights map[string]any // of the connection, when they are not all
+	lone   bool // the third vote has no connection
+	mute   bool // no node says which guests run on it
 	log    []string
 	// before is called before each change. A result other than nil is the answer.
 	before func(what string) *trouble
@@ -156,6 +158,9 @@ func (s *stage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, id := range slices.Sorted(maps.Keys(s.guests)) {
 			g := s.guests[id]
+			if g.hidden {
+				continue
+			}
 			row := map[string]any{"type": g.kind, "vmid": json.Number(id), "name": g.name, "node": g.node, "status": "stopped", "mem": 1 << 30, "maxcpu": 1}
 			if g.runs {
 				row["status"] = "running"
@@ -194,12 +199,6 @@ func (s *stage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		reply(out)
-	case what == "GET /access/permissions":
-		if s.rights != nil {
-			reply(s.rights)
-			return
-		}
-		reply(map[string]any{"/vms": map[string]any{"VM.Audit": 1}})
 	case what == "GET /cluster/config/qdevice":
 		if s.third || s.lone {
 			reply(map[string]any{"State": map[bool]string{true: "Connected", false: "Disconnected"}[s.third]})
@@ -271,7 +270,11 @@ func (s *stage) guest(w http.ResponseWriter, r *http.Request, m []string, reply 
 			}
 			reply(map[string]any{"running": 1, "local_resources": tied, "local_disks": []any{}})
 		case "config":
-			reply(map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0", "smbios1": g.id, "name": g.name})
+			config := map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0", "smbios1": cmp.Or(g.id, "uuid="+id), "name": g.name}
+			if g.kind == "lxc" {
+				config = map[string]any{"net0": "name=eth0,hwaddr=BC:24:11:00:01:" + id[1:], "hostname": g.name}
+			}
+			reply(config)
 		default:
 			s.t.Errorf("GET %s", what)
 		}
@@ -346,6 +349,17 @@ func (s *stage) shell(ctx context.Context, conn proxmox.Connection, node string,
 		}
 		n.online, n.kernel, n.booted = false, false, time.Now()
 		time.AfterFunc(20*time.Millisecond, func() { s.mu.Lock(); defer s.mu.Unlock(); n.online = true })
+	case nodessh.OpGuests:
+		if s.mute {
+			return "", errors.New("systemctl: command not found")
+		}
+		out := "session-3.scope loaded active running Session 3 of User root\n"
+		for id, g := range s.guests {
+			if unit := map[string]string{"qemu": id + ".scope", "lxc": "pve-container@" + id + ".service"}[g.kind]; g.runs && g.node == node {
+				out += unit + " loaded active running " + g.name + "\n"
+			}
+		}
+		return out, nil
 	case nodessh.OpCephOKToStop:
 		return fmt.Sprintf(`noise {"ok_to_stop":%v,"osds":[%s]}`, s.safe, "0"), nil
 	case nodessh.OpCephFlag:
@@ -517,27 +531,34 @@ func TestStuck(t *testing.T) {
 // Guests that the connection may not see would go down with the node.
 func TestBlind(t *testing.T) {
 	const body = `{"connection":"c","kind":"update","nodes":["pve1"],"restart":true}`
-	all := map[string]any{"VM.Audit": 1}
-	for name, rights := range map[string]map[string]any{
-		"none":             {"/vms": map[string]any{"VM.Migrate": 1}},
-		"not further down": {"/vms": map[string]any{"VM.Audit": 0}},
-		"not for one":      {"/vms": all, "/vms/100": map[string]any{}},
-	} {
-		s := newStage(t)
-		s.rights = rights
-		if one := s.settled(s.start(body)); one.Status != failed || !strings.Contains(one.Problem, "VM.Audit") || s.changes() != "" {
-			t.Errorf("%s: %s %q", name, one.Status, one.Problem)
-		}
-	}
-	// The right goes away while the node installs its updates.
 	s := newStage(t)
+	s.guests["100"].hidden = true
+	s.expect(s.settled(s.start(body)), failed, "Guest 100 runs on pve1", "")
+	s = newStage(t)
+	s.guests["101"].hidden = true
+	s.expect(s.settled(s.start(body)), failed, "Guest 101 runs on pve1", "")
+
+	// Somebody starts one while the node installs its updates.
+	s = newStage(t)
 	s.before = func(what string) *trouble {
 		if what == "update pve1" {
-			s.rights = map[string]any{"/vms": map[string]any{"VM.Audit": 0}}
+			s.guests["104"] = &machine{name: "secret", kind: "qemu", node: "pve1", runs: true, hidden: true}
 		}
 		return nil
 	}
-	s.expect(s.settled(s.start(body)), failed, "VM.Audit", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1")
+	s.expect(s.settled(s.start(body)), failed, "Guest 104 runs on pve1", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1")
+
+	// A node that does not say it is not empty.
+	s = newStage(t)
+	s.mute = true
+	s.expect(s.settled(s.start(body)), failed, "does not say which guests run", "")
+}
+
+// Nothing tells a container without network cards from a new one.
+func TestUnknownGuestStaysOn(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].tied, s.guests["100"].id = true, "none"
+	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`)), failed, "Shut it down by hand", "maintenance pve1, move dns pve1 pve2")
 }
 
 // A guest that moved away is replaced on the other node, and stays there.

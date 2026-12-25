@@ -9,7 +9,10 @@
 //     grant. Here such a role grants nothing.
 package authz
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Scope types of a grant.
 const (
@@ -92,6 +95,18 @@ type Scope struct {
 	Target string `json:"scopeTarget"`
 }
 
+// parts is of how many parts a target is: connection, node, kind and number.
+var parts = map[string]int{ScopeConnection: 1, ScopeNode: 2, ScopeStorage: 2, ScopeVM: 4}
+
+// Formed reports whether the target has the form of its kind of scope. Lists read
+// its parts by their place, so another form would show more there than the check
+// of the giver allows.
+func (s Scope) Formed() bool {
+	want, fixed := parts[s.Type]
+	all := strings.Split(s.Target, ":")
+	return !fixed || len(all) == want && !slices.Contains(all, "")
+}
+
 type grant struct {
 	scope       Scope
 	permissions map[string]bool
@@ -110,8 +125,12 @@ func SuperAdmin() Grants { return Grants{superAdmin: true} }
 func (g Grants) IsSuperAdmin() bool { return g.superAdmin }
 
 // Add gives permissions on a scope. Kubernetes permissions live only on global
-// and Kubernetes scopes, and those scopes carry nothing else.
+// and Kubernetes scopes, and those scopes carry nothing else. A stored scope that
+// names nothing gives nothing.
 func (g *Grants) Add(scope Scope, permissions ...string) {
+	if !scope.Formed() {
+		return
+	}
 	i := 0
 	for i < len(g.grants) && g.grants[i].scope != scope {
 		i++

@@ -315,6 +315,9 @@ func (t *try) make(ctx context.Context) (err error) {
 // sameGuest refuses to replace the copy of a machine by that of a new one that
 // got its number.
 func (t *try) sameGuest(ctx context.Context, now string) error {
+	if now == "" {
+		return errors.New("Nothing tells this guest from another one that gets its number: a machine needs a UUID, and a container a network card with a hardware address. The card may be disconnected")
+	}
 	var before string
 	err := t.e.kit.DB.QueryRow(ctx, `SELECT coalesce(r.origin->>'board', '') FROM replication_guests g JOIN replication_runs r ON r.id = g.copy_id WHERE g.plan_id = $1 AND g.vmid = $2`, t.plan.ID, t.vmid).Scan(&before)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && marked.Same(before, now) {

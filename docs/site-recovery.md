@@ -12,7 +12,7 @@ A recovery plan says how the replicated guests of one cluster start on another: 
 
 ## Taking over
 
-When a copy takes over, first the database marks the guest as “moved”. From then on replication neither replaces nor deletes this machine. Copies of the guest on other clusters cannot take over any more, until somebody resumes its replication. Then the mark and the tag go away, the networks are mapped, and the start at boot is as it was on the source. To go back, make a replication plan and a recovery plan in the other direction. They create a new machine on the old cluster. The old one stays until somebody deletes it.
+When a copy takes over, first the database marks the guest as “moved”. From then on replication neither replaces nor deletes this machine. Copies of the guest on other clusters cannot take over any more, until somebody resumes its replication. Then the mark and the tag go away, and the networks are mapped. Once the copy runs, its start at boot is as it was on the source. A copy that nobody starts stays off, also when its node restarts. To go back, make a replication plan and a recovery plan in the other direction. They create a new machine on the old cluster. The old one stays until somebody deletes it.
 
 A copy knows nothing about new addresses. If the other site has other networks, the guests need DHCP or a change inside.
 

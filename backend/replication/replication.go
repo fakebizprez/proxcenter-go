@@ -563,14 +563,12 @@ func inRecovery(ctx context.Context, db pgx.Tx, plan string, vmids []int) error 
 	if used {
 		return api.Refuse(http.StatusConflict, "A recovery is using the copies. Finish it first")
 	}
-	var other string
-	err := db.QueryRow(ctx, `SELECT p.name FROM replication_guests g JOIN replication_guests o ON o.source_id = g.source_id AND o.vmid = g.vmid AND o.plan_id <> g.plan_id JOIN replication_plans p ON p.id = o.plan_id
-		WHERE g.plan_id = $1 AND g.vmid = ANY($2) AND g.state = 'moved' LIMIT 1`, plan, vmids).Scan(&other)
-	if err == nil {
-		return api.Refuse(http.StatusConflict, "A copy of this plan took over, and “"+other+"” copies the same guest. Take the guest out of that plan first")
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_guests g JOIN replication_guests o ON o.source_id = g.source_id AND o.vmid = g.vmid AND o.plan_id <> g.plan_id
+		WHERE g.plan_id = $1 AND g.vmid = ANY($2) AND g.state = 'moved')`, plan, vmids).Scan(&used); err != nil {
 		return fmt.Errorf("look for other plans: %w", err)
+	}
+	if used { // without its name, because the caller may not see that plan
+		return api.Refuse(http.StatusConflict, "A copy of this plan took over, and another plan copies the same guest. It has to leave that plan first")
 	}
 	return nil
 }
