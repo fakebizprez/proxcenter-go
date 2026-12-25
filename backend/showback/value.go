@@ -33,7 +33,8 @@ type sample struct {
 type charge struct {
 	sample
 	start, end time.Time
-	sku        string // vcpu, ram, storage or vm
+	sku        string // vcpu, ram, storage, vm, or the name of a meter
+	kind       kind
 	storage    string // that has its own price, or ""
 	quantity   float64
 	list, own  float64 // the general price, and the one this vDC pays
@@ -41,8 +42,16 @@ type charge struct {
 	cost       float64
 }
 
-// units are what the prices are for.
-var units = map[string]string{"vcpu": "Core-Hours", "ram": "GiB-Hours", "storage": "GiB-Months", "vm": "VM-Hours"}
+// kind is how the files name a resource. unit is what its price is for, and title is
+// only there for a meter.
+type kind struct{ unit, title, about, area, service string }
+
+var kinds = map[string]kind{
+	"vcpu":    {unit: "Core-Hours", about: "vCPU allocated to the guests of the vDC", area: "Compute", service: "Virtual Datacenter Compute"},
+	"ram":     {unit: "GiB-Hours", about: "RAM allocated to the guests of the vDC", area: "Compute", service: "Virtual Datacenter Compute"},
+	"vm":      {unit: "VM-Hours", about: "Guests of the vDC", area: "Compute", service: "Virtual Datacenter Compute"},
+	"storage": {unit: "GiB-Months", about: "Disk allocated to the guests of the vDC", area: "Storage", service: "Virtual Datacenter Storage"},
+}
 
 func round6(n float64) float64 { return loose.Round(n, 6) }
 
@@ -51,10 +60,12 @@ func round6(n float64) float64 { return loose.Round(n, 6) }
 // counts for one interval, so time without samples is free. What counts is what
 // the guests hold, whether they run or not.
 type valuator struct {
-	settings settings
-	from, to time.Time
-	usual    time.Duration // the interval of samples that do not say
-	hourly   bool
+	settings    settings
+	meters      []Meter
+	meterPrices []meterPrice
+	from, to    time.Time
+	usual       time.Duration // the interval of samples that do not say
+	hourly      bool
 
 	lines []*line
 	byKey map[lineKey]*line
@@ -111,23 +122,26 @@ func (v *valuator) add(samples []sample) {
 	}
 }
 
+// use counts a quantity of a resource in the period that begins at start.
+func (v *valuator) use(last sample, start time.Time, sku, storage string, quantity float64) {
+	if quantity <= 0 {
+		return
+	}
+	k := lineKey{last.VDC, start.UnixMilli(), sku, storage}
+	if v.byKey == nil {
+		v.byKey = map[lineKey]*line{}
+	}
+	l := v.byKey[k]
+	if l == nil {
+		l = &line{lineKey: k, last: last}
+		v.byKey[k], v.lines = l, append(v.lines, l)
+	}
+	l.quantity += quantity
+}
+
 // hold counts a sample for some hours of the period that begins at start.
 func (v *valuator) hold(s, last sample, start time.Time, hours float64) {
-	add := func(sku, storage string, quantity float64) {
-		if quantity <= 0 {
-			return
-		}
-		k := lineKey{s.VDC, start.UnixMilli(), sku, storage}
-		if v.byKey == nil {
-			v.byKey = map[lineKey]*line{}
-		}
-		l := v.byKey[k]
-		if l == nil {
-			l = &line{lineKey: k, last: last}
-			v.byKey[k], v.lines = l, append(v.lines, l)
-		}
-		l.quantity += quantity
-	}
+	add := func(sku, storage string, quantity float64) { v.use(last, start, sku, storage, quantity) }
 	add("vcpu", "", s.VCPUs*hours)
 	add("ram", "", s.RAM/mbPerGB*hours)
 	add("vm", "", s.VMs*hours)
@@ -140,6 +154,35 @@ func (v *valuator) hold(s, last sample, start time.Time, hours float64) {
 		}
 	}
 	add("storage", "", max(0, s.Storage-apart)/mbPerGB*hours/hoursPerMonth)
+}
+
+// measured counts an hour of a meter, for the vDC in who.
+func (v *valuator) measured(who sample, hour time.Time, meter string, amount float64) {
+	m := v.meter(meter)
+	if m == nil {
+		return
+	}
+	if m.Monthly {
+		amount /= hoursPerMonth
+	}
+	start, _ := v.period(hour)
+	v.use(who, start, meter, "", amount)
+}
+
+// meter returns the one with this name, or nil.
+func (v *valuator) meter(name string) *Meter {
+	i := slices.IndexFunc(v.meters, func(m Meter) bool { return m.Name == name })
+	if i < 0 {
+		return nil
+	}
+	return &v.meters[i]
+}
+
+func (v *valuator) kind(sku string) kind {
+	if m := v.meter(sku); m != nil {
+		return m.kind()
+	}
+	return kinds[sku]
 }
 
 func (v *valuator) storagePrice(id string) *float64 {
@@ -158,12 +201,22 @@ func (v *valuator) prices(l *line) (list, own float64, ok bool) {
 		p := v.storagePrice(l.storage)
 		return *p, *p, true
 	}
-	general := v.settings.Rates.of(l.sku)
-	agreed := general
+	if m := v.meter(l.sku); m != nil {
+		return priceOf(v.meterPrices, m.Name, l.vdc, m.Monthly)
+	}
+	var agreed *float64
 	for _, r := range v.settings.VDCs {
 		if p := r.of(l.sku); r.ID == l.vdc && p != nil {
 			agreed = p
 		}
+	}
+	return both(v.settings.Rates.of(l.sku), agreed)
+}
+
+// both completes a pair of prices: the general one and the agreed one.
+func both(general, agreed *float64) (list, own float64, ok bool) {
+	if agreed == nil {
+		agreed = general
 	}
 	if agreed == nil {
 		return 0, 0, false
@@ -191,7 +244,7 @@ func (v *valuator) result() (charges []charge, unpriced []string) {
 			continue
 		}
 		start, end := v.period(time.UnixMilli(l.start))
-		charges = append(charges, charge{l.last, start, end, l.sku, l.storage, quantity, list, own, round6(quantity * list), round6(quantity * own)})
+		charges = append(charges, charge{l.last, start, end, l.sku, v.kind(l.sku), l.storage, quantity, list, own, round6(quantity * list), round6(quantity * own)})
 	}
 	slices.SortStableFunc(charges, func(a, b charge) int {
 		return first(a.start.Compare(b.start), func() int { return loose.Compare(a.TenantName, b.TenantName) }, func() int { return loose.Compare(a.VDCName, b.VDCName) },
@@ -214,6 +267,8 @@ func first(n int, others ...func() int) int {
 
 type reportLine struct {
 	SKU      string  `json:"sku"`
+	Title    string  `json:"title,omitempty"` // of a meter, with its unit
+	Unit     string  `json:"unit,omitempty"`
 	Storage  *string `json:"storageId"`
 	Quantity float64 `json:"quantity"`
 	Cost     float64 `json:"cost"`
@@ -251,6 +306,9 @@ func report(charges []charge) (tenants []*tenantReport, total float64) {
 		k := slices.IndexFunc(v.Lines, func(l reportLine) bool { return l.SKU == c.sku && text(l.Storage) == c.storage })
 		if k < 0 {
 			l := reportLine{SKU: c.sku}
+			if c.kind.title != "" {
+				l.Title, l.Unit = c.kind.title, c.kind.unit
+			}
 			if c.storage != "" {
 				l.Storage = &c.storage
 			}

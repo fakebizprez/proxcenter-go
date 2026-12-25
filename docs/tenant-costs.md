@@ -89,11 +89,12 @@ A meter counts something that the usage history does not see. The package that h
 ```go
 // Meter is something of virtual datacenters that has a price of its own.
 type Meter struct {
-	Name     string // "public-ip". It is stored, so it never changes.
-	Title    string // "Public addresses"
-	Unit     string // of one for an hour: "Address-Hours"
-	Monthly  bool   // the price is for 730 hours, not for one
-	Category string // the ServiceCategory of FOCUS, such as "Networking"
+	Name       string // "public-ip". It is stored, so it never changes.
+	Title      string // "Public addresses"
+	Unit       string // of one for an hour: "Address-Hours"
+	Monthly    bool   // the price is for 730 hours, not for one
+	Category   string // the ServiceCategory of FOCUS, such as "Networking"
+	Permission string // who may see each single thing, such as "publicip.view"
 	// Count returns everything that is held now, in every vDC. An error leaves a gap.
 	Count func(context.Context) ([]Reading, error)
 }
@@ -115,8 +116,10 @@ func Prices(ctx context.Context, db authz.Querier, vdc string, meters ...string)
 ```
 
 - **It is asked, and not told.** The other way would be that a package reports “taken” and “given back”. Then one forgotten way of deleting something bills it for ever. Here the table of the package is the truth, and it is asked every five minutes.
-- Each pass adds the time since the last one to the hour of each item, as the counter of cards does. It counts at most two intervals, so a server that was off for a day bills ten minutes of it. `Count` never asks a cluster.
-- The prices are in `meter_prices`: a general one and one for a vDC. They are not in the settings of the other prices, because an older app that saves those would delete them.
+- Each pass adds the time since the last one to the hour of each item, as the counter of cards does, and splits it where an hour ends. It counts at most two intervals, so a server that was off for a day bills ten minutes of it, and a meter that fails once loses nothing. `Count` never asks a cluster. The time of the last pass of each meter is in the setting `costs.meters`, which is not there until something was held.
+- The unit ends with `-Hours`. With a price for a month, the bill counts in months, as it does for storage: 73 `GiB-Hours` are 0.1 `GiB-Months`.
+- `Permission` is for the `items` of a line. A name that is taken, a field that is empty and a unit of another form panic at the start.
+- The prices are in `meter_prices`: a general one and one for a vDC. They are not in the settings of the other prices, because an older app that saves those would delete them. For the same reason PUT changes only the meters that it names. A price is stored with whether it is for a month, because `Prices` knows no meters.
 - `Prices` is for a page that offers something, such as the sizes of a database. It takes the price of the vDC before the general one, and divides a monthly one by 730. The currency is that of the other prices. It does not say whether a price was agreed.
 - Meters show in the provider's report and files too, or the sums would differ. A server where nothing is metered answers as today.
 - **What runs as a guest in the pool of a vDC is counted already**, with its processors, memory and disk. A balancer or a database that is such a guest must not have a meter for the same things. It may have one for the service, or its guests stay outside the pool. Planned names are `public-ip`, `balancer`, `database-vcpu`, `database-ram` and `database-storage`.
@@ -159,7 +162,7 @@ Migration `20261226050000_tenant_costs.sql`. All times are in UTC.
 |---|---|---|
 | `tenant_cost_settings` | tenant, shown, since, note, when and by whom | yes |
 | `vdc_budgets` | vDC, amount, currency, the month and level that was warned of, the last problem | yes |
-| `meter_prices` | meter, vDC or empty for the general one, price. No foreign key, because the last month of a deleted vDC still needs its price | yes |
+| `meter_prices` | meter, vDC or empty for the general one, price, and whether it is for a month. No foreign key, because the last month of a deleted vDC still needs its price | yes |
 | `meter_hours` | hour, meter, vDC, item, amount, and the names as they were, with an index on vDC and hour | no, it is history |
 | `cost_months` | vDC, month, tenant, name, currency, total, and the lines of each day as JSON | no, it is history |
 
