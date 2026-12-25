@@ -561,3 +561,9 @@ func bindingRow(b any) summary {
 	}
 	return s
 }
+
+// At returns the path of the list of a kind in the whole cluster.
+func At(kind string) string { return kinds[kind].at("", "") }
+
+// Summary returns what the columns of a kind show of an object.
+func Summary(kind string, o any) map[string]string { return kinds[kind].summary(o) }
