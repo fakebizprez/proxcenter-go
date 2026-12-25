@@ -36,7 +36,7 @@ Nobody's change is applied or taken back by itself. A person applies it on the p
 
 ## Which changes are ours
 
-Ours is what ProxCenter itself put aside for a vDC, an EVPN zone or a stretched network. All these writes go through one function already, `cluster.send` in `backend/vdcnet/sdn.go`. It tells the guard before it sends:
+Ours is what ProxCenter itself put aside for a vDC, an EVPN zone or a stretched network. All these writes go through one function already, `cluster.send` in `backend/vdcnet/sdn.go`. It hands them to `Guard.Send`, which writes a note before it sends:
 
 - **Making**: the kind, the name and the fields. Everything in an object that waits as new is ours. When it ran before, because we deleted it and made it again, only the fields we wrote are.
 - **Changing**: the kind, the name and the fields. A zone whose peers we changed is ours only for `peers` and `mtu`. If `nodes` changed too, somebody else did that, and the zone is on the list.
@@ -193,6 +193,8 @@ Six scenarios have foreign changes in their stage. In `sdn-zones` and `sdn-token
 
 ## Build order
 
+Steps 1 to 12 are built, and 14 but for the list of packages in `CLAUDE.md`, which a person changes. Step 13 is open. Until then the app shows the text of the 409 and cannot confirm a list: the provider applies in Proxmox, or sends the digest itself. The test `TestNetworks` of `desktop/client` fails until then, because its stand-in has changes of others.
+
 Each step starts with the test that fails first. The guard is part of the groundwork in `docs/self-service.md`, because later features change networks too. `vdc.Uses` is also groundwork, and is there before step 7.
 
 1. `TestStagedNetwork` in `harness/lab`: a stand-in that keeps the running configuration and what waits, as `pending_config` does, with `interfaces.new` for each node, 501 for unknown paths, and a way to put something aside as somebody else. Then `harness/lab/sdn.go`.
@@ -205,7 +207,7 @@ Each step starts with the test that fails first. The guard is part of the ground
 8. `TestForeignInBetween` in `backend/vdcnet`: `Changed` of the stand-in puts something aside after our write. Nothing is applied, our change stays, `notApplied` is there, and the next allowed apply takes it.
 9. `TestTwoAtOnce` in `backend/vdcnet`: two tenants at once are not foreign to each other. Run it with `-race`.
 10. `TestPausedVDC` and `TestProvisionWaits` in `backend/vdcadmin`: make, change, delete, sync, and interfaces on a node with a foreign change. A deletion on a paused cluster sends only reads: a guest that is gone stays in the pool, and the bindings stay. A vDC that still holds something is refused for that before any look. One without a zone and networks is deleted although the cluster is paused.
-11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`.
+11. `TestOnlyTheGuardApplies` in `backend/netguard`: reads the source of `backend` and fails when another package sends `PUT /cluster/sdn`, or when one but `backend/sdn` writes below it without the guard.
 12. `TestPausedAlert`: opens after a refusal and ends when nothing foreign waits.
 13. `TestApplyNetworks` in `desktop/client` and the page "Networks" in `desktop/app`: the list, the confirmation, and a list that changed.
 14. `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and the list of packages in `CLAUDE.md`.

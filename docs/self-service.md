@@ -6,7 +6,7 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 
 | Feature | Design | Package | State |
 |---|---|---|---|
-| A guard before network changes | `network-guard.md` | `backend/netguard` | planned |
+| A guard before network changes | `network-guard.md` | `backend/netguard` | built, but for the page of the app |
 | Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | planned |
 | Safe retries | `safe-retries.md` | `backend/once` | planned |
 | AI agents over MCP | `mcp.md` | `backend/mcp` | planned |

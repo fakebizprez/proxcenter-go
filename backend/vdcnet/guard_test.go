@@ -127,17 +127,19 @@ type deed struct {
 	first func(*grounds) // makes the need for it
 }
 
+// act calls a route. A part that begins with SELECT is looked up first, and in a
+// body it ends with a semicolon.
 func act(do func(*api.Call) error, body, query string, params ...string) func(*grounds) error {
 	return func(g *grounds) error {
+		body, params := body, slices.Clone(params)
 		for i, p := range params {
 			if strings.HasPrefix(p, "SELECT") {
 				params[i] = g.one(p)
 			}
 		}
-		if strings.Contains(body, "SELECT") {
-			from := strings.Index(body, "SELECT")
-			to := from + strings.Index(body[from:], ";")
-			body = body[:from] + g.one(body[from:to]) + body[to+1:]
+		if before, rest, ok := strings.Cut(body, "SELECT"); ok {
+			sql, after, _ := strings.Cut(rest, ";")
+			body = before + g.one("SELECT"+sql) + after
 		}
 		_, err := g.ask(do, body, query, params...)
 		return err

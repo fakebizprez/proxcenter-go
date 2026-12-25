@@ -16,6 +16,7 @@ Read these files in this order. The first ones can do the most harm.
 | Destroys monitors, disks, pools and filesystems of Ceph | `backend/ceph` |
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
+| Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
@@ -44,6 +45,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **Networks:** put a change aside in Proxmox under "Datacenter", "SDN", and one of the cards of a node, without applying them. Then a tenant can change no network, nothing in Proxmox is different, and an alert says so. Apply both on the page "Networks", and see that the list names them and the alert ends. Do the same with a zone that a virtual datacenter uses. After an update of Proxmox, look whether something shows as changed that nobody touched. On a large cluster, look how long making a network takes. Try it also with the token of the connection: without `SDN.Allocate` on `/sdn` it does not see all that waits.
 
 ## Never tried at all
 
