@@ -291,3 +291,30 @@ func TestKnowsEveryColumn(t *testing.T) {
 		}
 	}
 }
+
+func TestOnceRows(t *testing.T) {
+	k := apitest.New(t)
+	for id, row := range map[string]string{
+		"done, old": "'done', u - interval '1 second'", "unknown, old": "'unknown', u - interval '1 hour'", "running, old": "'running', u - interval '1 day'",
+		"done": "'done', u + interval '1 minute'", "unknown": "'unknown', u + interval '6 days'", "running": "'running', u + interval '7 days'",
+	} {
+		apitest.Exec(t, k, `INSERT INTO once_requests (id, tenant_id, route, request_mac, made, holder, beat, created_at, state, expires_at)
+			SELECT '`+id+`', 'default', 'POST /x', 'm', '{}', 'h', u, u, `+row+` FROM (SELECT now() AT TIME ZONE 'UTC') n(u)`)
+	}
+	mine := false
+	take := func(context.Context) (bool, error) { return mine, nil }
+	left := func() string {
+		t.Helper()
+		if err := requests(t.Context(), k, take); err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(list(t, k, `SELECT id FROM once_requests`), " | ")
+	}
+	if got := left(); got != "done | done, old | running | running, old | unknown | unknown, old" {
+		t.Errorf("another process has the lease: %s", got)
+	}
+	mine = true
+	if got := left(); got != "done | running | unknown" {
+		t.Errorf("left: %s", got)
+	}
+}
