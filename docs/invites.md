@@ -149,7 +149,7 @@ A person who has no access to their mail asks an administrator, who sets a passw
 
 ## Passwords
 
-Both routes ask for what the security policies say (`password_min_length`, capital and small letters, numbers, special characters), and for 8 characters at least. The routes for users only look at the 8 characters today, and that is recorded, so it stays there. The form asks for the password twice.
+Both routes ask for what the security policies say (`password_min_length`, capital and small letters, numbers, special characters), and for 8 characters at least. A refusal has the code `PASSWORD_RULE`, a sentence with everything that is missing, and `details.fieldErrors`. The routes for users only look at the 8 characters today, and that is recorded, so it stays there. The form asks for the password twice.
 
 ## What is stored
 

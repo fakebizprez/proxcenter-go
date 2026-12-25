@@ -189,6 +189,11 @@ func withPassword(c *api.Call, typed, password, codeTyped string) (*person, erro
 		if changed = tag.RowsAffected() == 0; changed {
 			return nil // somebody set another password since it was checked
 		}
+		if fresh != nil { // the same password, so it stays the user's own if it was
+			if _, err := tx.Exec(ctx, `UPDATE own_passwords SET password_print = $2 WHERE user_id = $1 AND password_print = $3`, p.id, PasswordPrint(*fresh), PasswordPrint(hash)); err != nil {
+				return err
+			}
+		}
 		member, err = adopt(ctx, tx, p.id)
 		return err
 	})

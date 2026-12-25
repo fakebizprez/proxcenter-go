@@ -1,0 +1,101 @@
+package signin
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+)
+
+// Whoever has admin.users in a tenant can make an account for any address, with a
+// password of their choice. The table own_passwords says which passwords people
+// set themselves, so that such an account gets into no second tenant. See
+// docs/invites.md.
+
+// PasswordPrint is what is kept of a stored password to notice later that it is
+// another one. The stored hash has a salt of its own.
+func PasswordPrint(hash string) string {
+	sum := sha256.Sum256([]byte(hash))
+	return hex.EncodeToString(sum[:])
+}
+
+// KeepOwnPassword notes that a user set the password themselves that is stored
+// as hash. It belongs into the transaction that stores the password.
+func KeepOwnPassword(ctx context.Context, tx pgx.Tx, user, hash string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO own_passwords (user_id, password_print, set_at) VALUES ($1, $2, $3)
+		ON CONFLICT (user_id) DO UPDATE SET password_print = excluded.password_print, set_at = excluded.set_at`, user, PasswordPrint(hash), now())
+	if err != nil {
+		return fmt.Errorf("note whose password it is: %w", err)
+	}
+	return nil
+}
+
+// IsOwnPassword reports whether a user set the password themselves that is
+// stored as hash.
+func IsOwnPassword(ctx context.Context, db authz.Querier, user, hash string) (yes bool, err error) {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM own_passwords WHERE user_id = $1 AND password_print = $2)`, user, PasswordPrint(hash)).Scan(&yes); err != nil {
+		return false, fmt.Errorf("find out whose password it is: %w", err)
+	}
+	return yes, nil
+}
+
+// leastPassword is the shortest password, also when the policies ask for less.
+const leastPassword = 8
+
+// CheckNewPassword refuses a password that the security policies do not allow.
+// field is where the caller typed it. The routes under "Users" ask only for eight
+// characters, as Node does.
+func CheckNewPassword(ctx context.Context, db authz.Querier, field, password string) error {
+	var least int
+	var capital, small, number, special bool
+	err := db.QueryRow(ctx, `SELECT password_min_length, password_require_uppercase, password_require_lowercase, password_require_numbers, password_require_special
+		FROM security_policies WHERE id = 'default'`).Scan(&least, &capital, &small, &number, &special)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("read the rule for passwords: %w", err)
+	}
+	least = max(least, leastPassword)
+	var missing []string
+	if utf8.RuneCountInString(password) < least {
+		missing = append(missing, fmt.Sprintf("at least %d characters", least))
+	}
+	for _, need := range []struct {
+		asked bool
+		is    func(rune) bool
+		what  string
+	}{
+		{capital, unicode.IsUpper, "a capital letter"},
+		{small, unicode.IsLower, "a small letter"},
+		{number, unicode.IsDigit, "a number"},
+		{special, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }, "a special character"},
+	} {
+		if need.asked && !strings.ContainsFunc(password, need.is) {
+			missing = append(missing, need.what)
+		}
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	list := missing[len(missing)-1]
+	if len(missing) > 1 {
+		list = strings.Join(missing[:len(missing)-1], ", ") + " and " + list
+	}
+	return refusePassword(field, "PASSWORD_RULE", "The password needs "+list+".")
+}
+
+// refusePassword is an answer about a new password. It also names the field, as
+// a form wants it.
+func refusePassword(field, code, message string) error {
+	return &api.Refusal{Status: http.StatusBadRequest, Body: map[string]any{
+		"error": message, "code": code, "details": map[string]any{"formErrors": []string{}, "fieldErrors": map[string][]string{field: {message}}},
+	}}
+}

@@ -4,6 +4,7 @@ package apitest
 
 import (
 	"context"
+	"crypto/rand"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -84,6 +85,23 @@ func Call(t *testing.T, k *api.Kit, body string, params ...string) *api.Call {
 	return &api.Call{Kit: k, W: httptest.NewRecorder(), R: r, Caller: principal.Principal{
 		Kind: principal.Session, UserID: "root", Tenant: "default", Connections: principal.Connections{All: true},
 	}}
+}
+
+// SignIn opens a session for a user and returns its cookie, for whole requests
+// that k.Answer gets.
+func SignIn(t *testing.T, k *api.Kit, user string) *http.Cookie {
+	t.Helper()
+	sid, at := rand.Text(), time.Now().UTC()
+	var email string
+	if err := k.DB.QueryRow(t.Context(), `WITH s AS (INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ($1, $2, $3, $3))
+		SELECT email FROM users WHERE id = $2`, sid, user, at).Scan(&email); err != nil {
+		t.Fatal(err)
+	}
+	token, err := k.Sessions.Seal("", map[string]any{"id": user, "sid": sid, "email": email}, k.Sessions.Absolute())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &http.Cookie{Name: k.Sessions.CookieName(), Value: token}
 }
 
 // Behind runs statements in a transaction, starts do, and commits only once do
