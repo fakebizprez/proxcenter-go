@@ -1,0 +1,214 @@
+# Load balancers for tenants
+
+A tenant puts a public address in front of guests of its virtual datacenter (vDC). Behind it stand one or two small machines of the provider that run HAProxy. ProxCenter makes them, configures them through the guest agent and watches them. The tenant never sees them. This is our own design, in `backend/balancers`. It uses `docs/public-addresses.md` and `docs/guest-walls.md`.
+
+## What a person sees
+
+**The tenant**, for one vDC:
+
+- A list with the name, the public address, the state and how many targets answer, and the work on each as steps. No node, number or name of a machine, and no console.
+- A form: name, network, one machine or two, a size, and listeners. A listener has a port, a protocol, targets, a check, a way to share the load, the networks that may come in, and a limit of connections.
+- Its certificates, with the names in them and their end.
+- The two private addresses of the balancer. The firewall of a target must let them in, because a target sees them and not the client. The page says so.
+
+**The provider**, in the app:
+
+- For each cluster: whether balancers are offered, on which nodes and storage, how many a vDC may have, and the template the machines are made from, with its age and versions.
+- All balancers with their machines, nodes, numbers, states and the full log of the work.
+- After an import of a backup: rows and machines side by side, and a button to go on.
+
+## Listeners
+
+| Protocol | What happens |
+|---|---|
+| `tcp` | The bytes go through. With `proxyProtocol` the target learns the address of the client from a PROXY header of version 2. |
+| `passthrough` | As `tcp`, for TLS that ends at the target. The check makes a TLS handshake and does not look at the certificate. |
+| `http` | HAProxy reads the requests. It removes the client's own `X-Forwarded-For` and sets the right one. With `redirect` it sends everybody to HTTPS and needs no targets. |
+| `https` | As `http`, and TLS of version 1.2 or later ends here, with up to 10 certificates. The name that the client asks for chooses. The first one answers when none fits. |
+
+- `method` is `roundrobin`, `leastconn` or `source`. `source` keeps a client on its target. It is worked out from the client's address with a consistent hash and stored nowhere, so both machines agree, also after a reload. For that each target has a fixed number, which its listener never gives out again.
+- A check is a connection, or a GET of a path that must answer 200 to 399. Every 2 to 60 seconds, down after 1 to 10 failures, up again after 1 to 10 answers.
+- HAProxy refuses a client from a network that is not allowed, before it reads anything. Limits: 20 listeners, with 50 targets and 20 networks each. Sizes: small (1 core, 1 GiB, 5,000 connections), medium (2, 2 GiB, 15,000), large (4, 4 GiB, 40,000). The connections are estimates. Only IPv4.
+
+## Targets
+
+A balancer must never become a way into the network of the provider. So a target is one of two things:
+
+- **A guest of the same vDC**, by its number. It must be in the pool of the vDC, have a card in the network of the balancer, and its address there must be known from `vdc_ipam_allocations`. What the guest says about itself does not count. A container has no row there yet, so its address is typed in. The MAC is stored with the target, so a new guest with the same number is not the target. The caller needs `vm.view` on the guest.
+- **An address** in the subnet of that network. Not the gateway, not the first or last address, and not one of a balancer.
+
+A guest of another vDC, one without a card in the network and one that does not exist get the same 400. Names are not accepted, so nothing looks one up. The network needs a subnet whose addresses ProxCenter manages, with two free ones. It may not overlap the public network or a range that `k8s.Blocked` refuses.
+
+The rules are checked when somebody saves, and again each time the configuration is built. The firewall of Proxmox is the second wall: a machine can open connections only to that subnet, through its private card.
+
+## What runs in Proxmox
+
+One machine, or two on different nodes where that is possible. The page warns when both are on one node. They are in a pool of the provider, `pxc-balancers` unless it chooses another one. The pool of a vDC is refused. So no list of a tenant has them, and they count neither in its quota nor in its usage history. How many balancers a vDC may have is a limit of its own.
+
+- **`net0`** is on the network of the tenant, with a private address and no gateway. A balancer always holds two private addresses, a and b, each with a fixed MAC, also with one machine. The second one is for the machine that will replace the first. Their rows in `vdc_ipam_allocations` have no number, and say “Load balancer” and its name. So the tenant's list of addresses does not show the machine, and deleting the machine by hand does not free its address. keepalived trusts the address of its peer. So `docs/guest-walls.md` keeps both addresses from every other guest with a wall, also from one that asks for DHCP. A guest without a wall can still pass for the peer.
+- **`net1`** is the card that `publicips.Attach` plugs in with `Shared`. The machine is in no vDC, so `Attach` asks for its stored identity instead. The card has no address in Proxmox. Its filter allows the public address on both machines, because Proxmox drops ARP for others. The ports of the listeners are its openings.
+- **keepalived** runs on every machine, also on a single one, with the other private address as its only peer. Both start as BACKUP with the same priority and `nopreempt`, so the public address stays until its machine fails. The messages go straight to the peer and never to a group, because a guest of the tenant may use VRRP too. The machine with the address also has the default route. The other one has none and needs none.
+- **HAProxy** listens on the public address only, also where it is not there (`ip_nonlocal_bind`). When it does not run, keepalived gives the address away.
+- **The firewall** is on before the first start, with DROP for both ways. Our rules have the mark `[pc-balancer]`: in, VRRP from the peer. Out, VRRP to the peer and TCP to the subnet. While the firewall of the cluster is off, balancers cannot be offered. Nothing here turns it on.
+- **The filter of the cards** comes before the first start too. `walls.Allow(ctx, k, g, "net0", walls.For{Kind: "balancer", ID: id}, address)` holds `net0` to its private address, and `publicips.Attach` does the same for `net1`. Both sets carry the mark of walls, and they hold also when walls are switched off for the vDC. `walls.Protect` is not used, because it is for guests of a vDC.
+
+## The template
+
+The Ubuntu 24.04 image that `backend/k8sbuild` uses has neither HAProxy nor the guest agent. Installing them in each new machine would need internet there, and the second machine of a pair has no public address at all. So the provider installs them **once**, into a template. Every machine is a full clone of it and needs no internet.
+
+**Prepare** is a run of `backend/k8sruns` that a person of the provider starts. A clone stays on the node of its template unless the storage is shared, so it makes one template for each node, or one for all:
+
+1. **Check**: SSH to the node, a storage for snippets, the bridges, the pool, the firewall of the cluster, and the rights of the account. For the agent Proxmox VE 9 asks for `VM.GuestAgent.Unrestricted`.
+2. **Image**: the node downloads the same image, with the same fixed SHA-256.
+3. **Machine**: with a stored identifier, on a network of the provider with internet. A snippet for cloud-init installs `qemu-guest-agent`, `haproxy`, `keepalived` and `socat` from Ubuntu. A proxy for apt can be set.
+4. **Try**: HAProxy and keepalived read one configuration of every kind this program writes. The versions are stored.
+5. **Seal**: SSH and the timers of apt are off for good, and no account has a password or a key. The traces of the first start and the card go, and it becomes a template. Then the one before it is deleted.
+
+**Without internet** the agent never answers. The run stops after 15 minutes and says that the machine did not reach the package server. The provider then sets a proxy, or names a template of its own with these four packages. Step 4 then happens in each machine made from it, before it serves. A template of the provider is never changed or deleted.
+
+The timers are off so that no upgrade restarts HAProxy at a bad time. So **security updates come only with a new template**. The provider's page shows its age. When a new one is ready, the balancers show “A newer version is there”, and a person renews them.
+
+## Making one
+
+The request checks everything, takes the public address (`publicips.Take`), and stores the rows and the run in one transaction. The address comes from the pool that the request names, or is one that the vDC holds already and no guest has. The run does the rest, and each step first looks at what is there:
+
+1. **Addresses**: the two private ones.
+2. **Machines**: a mark is stored first and becomes the first line of the notes (`backend/marked`). Then the clone, its size, the firewall, the filter of `net0`, that card, and `net1`. Proxmox gives a clone a new SMBIOS identifier, which is stored before the first start. A clone without an answer is found by its task and its mark.
+3. **Start**: until the agent answers. The names of the cards inside are found by their MACs.
+4. **Configuration**: keepalived, then HAProxy. It is done when one machine has the address and HAProxy runs exactly what was sent.
+
+## How the configuration gets in
+
+ProxCenter has no route into the network of a tenant, and needs none. Everything goes through the API of Proxmox to the guest agent.
+
+- **The file is built from values, not from text.** The code that writes a line takes only numbers, addresses, networks, fixed words, identifiers the server made, and a path or host name that fits a narrow pattern. No function takes other text, so nothing can add a word or a line. The name of a balancer is not in the file. Rows from the database pass the same types again.
+- `global` has `description pxc-…` with the SHA-256 of the rest of the file, and HAProxy tells it in `show info`. So the server knows what runs, and not only what lies on the disk.
+- A certificate and its key are one file, named by its SHA-256, in a folder that only root can open. So new content changes the configuration too. A key is never in a command, a log or an answer.
+
+A change goes to the machine without the public address first:
+
+1. New ports become openings.
+2. The files go into a folder that only root can enter, as in `backend/filerestore`.
+3. `haproxy -c` reads the new file. If it refuses, nothing has changed.
+4. The state of the targets is saved, the file moves into its place in one step, and HAProxy reloads. Open connections finish on the old process, for 30 minutes at most.
+5. `show info` is asked until it tells the new `description`, for ten seconds. If it does not, the old file goes back and is loaded again, and the other machine is not touched.
+6. Openings and certificates that nobody needs go.
+
+## States and the job
+
+`building`, `serving`, `changing`, `degraded` (one of two machines serves), `waiting` (the last change is not in yet, the one before serves), `down`, `unknown` (Proxmox does not answer), `failed` (the work stopped, with its step) and `deleting`.
+
+A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
+
+- A saved change that a machine could not take is sent again.
+- The address of a chosen guest changed, or the guest is gone. The configuration follows. A listener without a target stays open and answers nobody.
+
+Everything else is shown with a button: a machine that is off or gone, a file that somebody changed by hand, a newer template, two machines with the address. Nothing is started, renewed or deleted by itself. While a run works on a balancer, the job leaves it alone. While the platform is paused after an import, it only reads (see “What is stored”). An alert goes to the provider when a machine is down, and to the tenant when a balancer is down or a certificate ends within 14 days.
+
+**Renew** replaces the machines, also for another size or number. A new machine gets the free private address and must serve before keepalived stops on the old one, which is then deleted. A single machine becomes a pair for that time. With two, the one without the public address goes first, and then its place is free. ProxCloud measured about 0.8 seconds for such a planned switch, and about 3 when a machine died. Open connections break.
+
+## Routes
+
+`V` is `/api/v1/vdcs/{id}/balancers`, `C` is `/api/v1/vdcs/{id}/balancer-certificates` and `A` is `/api/v1/admin`. Certificates and limits are not below `balancers`, because Go's `ServeMux` refuses `certificates/{certificate}` beside `{balancer}/health`, and `limits/{vdc}` beside `{balancer}/start`. Answers are in `data`. An old `version` and a second work on the same balancer get 409. POST `V` and POST `C` take an `Idempotency-Key` (`docs/safe-retries.md`).
+
+| Route | Who | |
+|---|---|---|
+| GET `V` | `balancer.view` | `{"balancers": […], "limit": 3, "sizes": […], "networks": […], "offered": true, "why": ""}` |
+| POST `V` | `balancer.manage` | `{"name", "networkId", "publicPool", "machines": 2, "size": "small", "listeners": […]}`, or `publicAddressId` instead of `publicPool`. 202 with the balancer |
+| GET, PUT, DELETE `V/{balancer}` | view, manage | PUT takes `{"version", "name", "note", "listeners"}` and never touches machines. DELETE takes the name typed again. Both 202 |
+| GET `V/{balancer}/health` | `balancer.view` | the targets, asked now, at most every ten seconds |
+| POST `V/{balancer}/renew`, `/continue` | `balancer.manage` | `{"size", "machines"}`, or nothing. 202 |
+| GET, POST `C` | view, manage | `{"name", "certificate", "chain", "key"}`. No answer ever has a key |
+| PUT, DELETE `C/{certificate}` | `balancer.manage` | new content for all its listeners. 409 for a deletion while one uses it |
+| GET `A/balancers`, `A/balancers/{balancer}` | provider, `admin.settings.view` | all with their machines, and the log |
+| POST `A/balancers/{balancer}/start`, PUT `A/balancer-limits/{vdc}` | provider, `admin.settings.vdcs` | starts its machines that are off. `{"most": 5}`, or null for that of the cluster |
+| GET `A/balancer-platforms`, PUT `/{connection}` | the same two | nodes, storages, pool, first number, network for preparing, limit, on or off |
+| GET `A/balancer-platforms/{connection}/compare`, POST `…/resume` | the same two | rows beside machines, with `seen`. `{"seen"}` ends the pause after an import. 409 when something has changed since |
+| POST `A/balancer-platforms/{connection}/prepare` | also `vm.create` there | 202 |
+
+```json
+{"id": "…", "name": "web", "note": "", "version": 7, "state": "serving", "problem": "", "publicAddress": {"id": "…", "address": "203.0.113.20"}, "network": {"id": "…", "name": "front", "cidr": "10.0.0.0/24"}, "privateAddresses": ["10.0.0.5", "10.0.0.6"], "size": "small", "machines": 2, "serving": 2, "newer": false, "checkedAt": "…",
+ "work": {"title": "Make the balancer", "status": "failed", "canContinue": true, "steps": [{"title": "Machines", "status": "done"}]},
+ "listeners": [{"id": "…", "port": 443, "protocol": "https", "certificates": ["…"], "redirect": false, "sources": ["198.51.100.0/24"], "limit": 0, "idleSeconds": 60, "method": "roundrobin", "proxyProtocol": false,
+   "check": {"type": "http", "path": "/health", "host": "", "every": 5, "fall": 3, "rise": 2}, "targets": [{"id": "…", "vmid": 105, "name": "web-1", "address": "10.0.0.11", "port": 8080, "weight": 1, "state": "down", "why": "answers 503"}]}]}
+```
+
+## Who
+
+- Two permissions in the category `balancer`, checked with `vdc.May`, so a role for this vDC alone counts too. `balancer.view`: Tenant Admin, Tenant Operator and Tenant Viewer. `balancer.manage`: Tenant Admin only, because it opens a guest to the internet. A vDC of another tenant gives 404. The provider can do the same for any vDC.
+- Every balancer, certificate, network, public address and grant of a pool is looked up together with the vDC of the path, both when it is saved and when the configuration is built. One of another vDC gets the answer of one that does not exist. Otherwise a tenant could serve TLS with the key of another one.
+- Every change is in the audit log of the tenant. A certificate shows there with its names only. The end of a run is there too, in our words, with the step that failed (see the next section). Preparing a template is a run of the provider.
+- API tokens: the scopes `balancers:read` and `balancers:write`. Their entries are in `backend/apitoken/ours_balancers.go`, for the routes under `V` and `C`. A program that renews certificates needs that. MCP gets the tools that `docs/mcp.md` lists, and none for certificates. Making a balancer asks first there, as changing one does, because both can open a guest to the internet.
+
+## Runs that their own package shows
+
+`backend/k8sruns` shows the runs of a tenant under `k8s/runs`. It writes the end of each, with the raw words of Proxmox or Kubernetes, into the log of whoever started it. A tenant may read neither about these machines. So the groundwork adds this, also for `docs/databases.md`:
+
+- `New.Tenant` says whose run it is. Here that is the tenant of the vDC, also when the provider starts the run. Without it, the run is the caller's.
+- `Kind.Row` is a `func(r *Run, status string, err error) audit.Entry`. `end` writes that row, in our words, into the log of the run's tenant. The raw text stays in the lines of the run and in the log of the server, for the provider.
+- A kind with `Row` shows its runs itself. `Find`, `list`, `halt` and `Resume` do not find them, also under the two older names for API tokens. Its package reads them and lets them go on by their id, after checks of its own.
+
+## What is stored
+
+| Table in `20261226070000_balancers.sql` | Holds |
+|---|---|
+| `balancer_platforms`, `balancer_limits` | the settings of a cluster with `paused`, and how many a vDC may have |
+| `balancer_templates` | node, number, identifiers, versions, whether it is ours |
+| `balancers` | vDC, network, public address, the two private ones, size, listeners as JSON, version, state, what was seen last, when it first served |
+| `balancer_machines` | balancer, a or b, node, number, name, mark, SMBIOS identifier, state, SHA-256 of what it runs |
+| `balancer_certificates` | vDC, name, chain, encrypted key, names, end. Listeners refer to the pair of vDC and identifier |
+
+All are in the backup of the configuration, and the key is in the list of `backend/upkeep`. The machines need no backup.
+
+**After an import every platform is paused**, beside `pauseReplication` in `backend/configbackup/engine.go`. That holds also for a file from before balancers, because it replaces the vDCs and their addresses. A test copy of ProxCenter, or an old file, would otherwise send old listeners to machines that serve, or delete them, because it has the same marks. While it is paused, the job only reads, no run starts, and each change of a balancer, a certificate or a template answers 409 `BALANCERS_PAUSED`. The provider first sees a comparison: rows without a machine, machines in our pool with our mark and without a row, private addresses that are no longer reserved, and machines that run something else than is stored. Then it lets the platform go on. Until then the tenant reads in `why` that the provider has to look first. A machine without a row is only listed. Nobody else gets its public address, because the look of `docs/public-addresses.md` also reads the filter of `net1`.
+
+A meter `balancer` (`docs/tenant-costs.md`) counts units per hour: one for a small machine, two for a medium and four for a large one, from the first time it served until its deletion begins. The public address has its own meter.
+
+## When something goes wrong
+
+- **No answer from Proxmox** to a change: `proxmox.MaybeDone` decides whether to look for its result. It is never sent again blindly.
+- **The server stops**: the run shows as interrupted and waits for a person, who continues it or deletes the balancer. The job sends a change again.
+- **Deleting** a machine needs its number, name, mark and SMBIOS identifier, all as stored, read once more right before. What does not match is left and named, and the balancer stays as `failed`. Once it is gone, `publicips.Detach` and `walls.Revoke` forget its cards. Addresses go back, the public one with `publicips.Release`, only when Proxmox says that every machine is gone. Otherwise two machines could have one address. A public address that was chosen here rests then, and still counts for the limit of the vDC. One that the vDC had before is `held` again.
+- **A node is off.** A pair goes on with one machine, and its place is filled only once the old one is proven gone. A single balancer is down, and Renew makes another machine elsewhere. When the node comes back, the old machine finds the new one as its peer and does not take the address. Deleting it is the last step, and a person continues that.
+- **Two have the public address**, because they do not hear each other: it is shown, and ends when they do. **The agent does not answer**: what runs goes on, and the change waits.
+- **What still holds something.** A vDC and a network cannot be deleted while a balancer is there. `vdc.Uses` in `backend/vdc/uses.go` gets a row for each, and is asked before anything changes in Proxmox. A connection cannot be deleted while it has a balancer or a template. That goes into the list `uses` in `backend/connections/remove.go`.
+
+## The comparison with Node
+
+Nothing here changes what a recorded route sends to Proxmox, and without a balancer the job asks no cluster. The groundwork has explained the permissions and the scopes already. What is left are the new tables in the reason `cbOurs` of `admin-config-backup`.
+
+## Not proven without a real cluster
+
+- How long a switch takes, whether the routers of the provider believe the new MAC at once, and how many connections each size can hold, also during a reload.
+- keepalived 2.2 of Ubuntu 24.04. ProxCloud ran 2.3. Also what it does while nobody has the address of its peer.
+- That VRRP passes by its name in both directions with DROP, in both firewalls of Proxmox.
+
+`docs/final-test.md` gets these. `backend/balancers` joins its list to review: it deletes machines, runs commands as root and handles keys.
+
+## Left out on purpose
+
+- UDP. HAProxy does not balance it. ProxCloud added a second program and kernel rules for it, and many of its lab findings are about those.
+- Rules by host name or path, cookies, TLS to the target. A listener can get them later, because its protocol and its targets are separate fields.
+- Certificates that renew themselves. `backend/certs` serves one certificate, that of ProxCenter. An order for a tenant needs its DNS zone first.
+- IPv6, several public addresses, targets in other networks, measured traffic, and a machine that starts again by itself.
+
+No code of ProxCloud is copied. Its comments and drills taught this: systemd calls a reload done that HAProxy gave up. The first start of a package and the timers of apt collide with a change. Everybody can write to a file the agent makes. Port 22 belongs to the tenant.
+
+## Build order
+
+First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs that their own package shows. `TestOwnKinds` in `backend/k8sruns` is about the last: no route finds such a run, neither for an administrator of the tenant nor for a token under the older names, and its end is one row in the log of its tenant, without the raw words. This feature only adds its entries, rows and kinds there. Then come `backend/walls`, `backend/publicips` and the meters. Tests are in `backend/balancers`, on `apitest` and `harness/lab`, unless a package is named.
+
+1. **The file.** `TestConfig` with stored examples of each protocol. `FuzzConfig`: whatever is in a text field, the lines and words stay the same. `TestRealPrograms` gives the examples to `haproxy -c` and `keepalived -t`, and is skipped where they are not installed.
+2. **Targets.** `TestTargets`: a guest of a neighbor, a number nobody has, a used number with another MAC, no card, the gateway, the edges, a balancer's own address, outside, special ranges, an overlap with the public network.
+3. **Agent.** `TestAgent` in `harness/lab`: `exec`, `file-write`, and a guest that plays HAProxy, its reload and its refusal. `TestAgentPut` in `backend/filerestore`: what is behind `overAgent` gets an exported `Agent` with `Run` and `Put`.
+4. **Settings.** `TestPlatform`: who may, the pool of a vDC, a firewall that is off. `TestKnowsEveryColumn` in `backend/upkeep` and `TestRoundTrip` in `backend/configbackup` get the tables.
+5. **Template.** `TestPrepare`: a second one replaces the first, no internet, a template of the provider that stays. `TestSnippetCommands` in `backend/nodessh` gets one more name.
+6. **Make.** `TestCreate`: one and two machines, an address from a pool and one that the vDC holds, and what the firewall lets in and out. `TestCardsAreHeld`: each card sends only from its own address, also when walls are off for the vDC, and a held guest with DHCP cannot pass for the peer. `TestCreateLostAnswer` with `Trouble.Lost` at each change. `TestLastPlace`: two requests, one place.
+7. **Who.** `TestWho`: each tenant role, a right on the pool of the vDC, a right on one guest, another tenant, the provider. Also a balancer, a certificate, a network, a public address and a pool of another vDC, in the path and in the body. `TestNothingShows`: no list, console or quota of the tenant has the machines, `k8s/runs` has none of the runs, and no answer names a node, a number or a pool. `TestRunsInTheLog`: the end of a run is in the log of the tenant, also when the provider started it, without a word of Proxmox.
+8. **Change.** `TestChange`, `TestRefusedConfig` (the old file is back, the other machine untouched), `TestWaits` (a silent agent, then the job).
+9. **Certificates.** `TestCertificates`: a wrong key, a broken chain, an ended one, new content while it serves, and a stored listener that names one of another vDC. `TestNoKeyLeaks`: answers, logs, audit rows, commands and runs.
+10. **Job.** `TestFollowsTargets`, `TestOnlyShows` (a machine that is off, a changed file, two holders, and nothing sent), `TestAlerts`.
+11. **Renew.** `TestRenew`: one, two, another size, and at each moment one machine has the address. `TestOldNodeComesBack`.
+12. **Delete.** `TestDelete`: a foreign machine with the number, with the name, with the mark but another identifier, and one that cannot be read. Nothing of the machine stays in the tables of walls and public addresses. `TestInUse` in `backend/vdcnet`, `backend/vdcadmin` and `backend/connections`: refused, and nothing was sent to Proxmox.
+13. **Import.** `TestRoundTrip` in `backend/configbackup`: every platform is paused, also after a file without balancers. `TestPaused`: the job only reads, each change gets 409, the comparison names a machine without a row, and an old `seen` does not end the pause.
+14. **Cost and tokens.** `TestMeter`, and the entries in `TestOwnEntries` and `TestOnceRoutes`. Then the rows in `backend/mcp`, `docs/routes.md`, `docs/final-test.md`, `CLAUDE.md` and the harness. The pages in the portal and the app come after that.

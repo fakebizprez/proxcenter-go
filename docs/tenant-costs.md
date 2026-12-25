@@ -1,0 +1,216 @@
+# Costs that tenants see
+
+The provider already sees what each virtual datacenter (vDC) costs, on the page “Costs”. A tenant sees nothing of it. This is the design for the tenant's side: what the month cost so far, what it will probably cost, the months before, a file, and a budget that sends a letter. It extends `backend/showback`. It also says how public addresses, balancers and databases get a price.
+
+Nothing here asks Proxmox. Every figure comes from what the server has counted already.
+
+## What a person sees
+
+**The tenant**, for one of its vDCs:
+
+- The cost of this month so far, by kind: processors, memory, guests, storage by policy, graphics cards, and later addresses, balancers and databases. Each with how much, the price and the cost.
+- A forecast for the whole month, the cost of each day, and the months before.
+- The provider's note, such as “Without VAT. The invoice counts.”, and its own monthly budget with how much of it is used.
+
+**The provider** decides for each tenant whether it sees costs, from which month on, and which note stands under them. This is off until somebody turns it on. The provider can open the same view of any vDC, to check what a tenant sees. All of this is on the page “Costs” of the app, where the prices are already.
+
+## What the figures rest on
+
+| Kind | Counted in | By guest |
+|---|---|---|
+| Processors, memory, guests, storage | `vdc_usage_history`, one row for the whole vDC every 15 minutes | no |
+| Graphics cards | `gpu_usage_hours`, one row for each guest and card per hour | yes |
+| Everything new | `meter_hours`, see “Meters” | by address, balancer or database |
+
+- **The usage history does not know guests.** The sampler reads each guest, adds them up and keeps only the sum. So the answer has no cost by guest, except for cards, and the page says so. `load_hours` is no way out: it says how busy a guest was, not what it holds, and a guest that is off has no rows there. Nothing is divided by guess.
+- What counts is what guests hold, whether they run or not. Only cards have a second price for stopped guests. Time that was not measured is free, as in the provider's report.
+- Days and months are in UTC. A month of storage is 730 hours, so storage costs a little more in a long month. A sum is rounded once, at its end, so lines can differ from their sum by a cent.
+- The history has storages, not policies. When two policies of a vDC share a storage, they are one line with both names.
+
+**One sum.** The total of the tenant is the figure of the vDC in the provider's report, plus the figure of the vDC in the provider's bill of cards. It is worked out by the same code. The provider's report splits storage only where a storage has its own price. The tenant's lines are split further, for each storage that is measured, but only for show: the split never makes the sum.
+
+**Cards have their own currency** in their own settings. When it is another one than that of the other prices, nothing is added up: the lines of the cards have hours and no cost, and the provider's page says why.
+
+## The answer
+
+`GET /api/v1/vdcs/{id}/costs?month=2026-12`. Without `month` it is the running one.
+
+```json
+{"data": {
+  "vdcId": "…", "vdcName": "Shop", "month": "2026-12", "closed": false, "measuredUntil": "2026-12-18T09:45:00.000Z",
+  "currency": "EUR", "note": "Without VAT.", "total": 83.96, "noPrice": ["vm"],
+  "lines": [
+    {"kind": "vcpu", "unit": "Core-Hours", "quantity": 3342, "price": 0.01, "cost": 33.42},
+    {"kind": "ram", "unit": "GiB-Hours", "quantity": 6684, "price": 0.002, "cost": 13.37},
+    {"kind": "storage", "storageId": "nvme", "policies": ["Fast"], "unit": "GiB-Months", "quantity": 57.23, "price": 0.3, "cost": 17.17},
+    {"kind": "card", "name": "NVIDIA L4", "state": "running", "unit": "Card-Hours", "quantity": 40, "price": 0.5, "cost": 20,
+     "items": [{"name": "render", "vmid": 104, "quantity": 40, "cost": 20}]},
+    {"kind": "vm", "unit": "VM-Hours", "quantity": 1671}],
+  "days": [{"day": "2026-12-01", "costs": {"vcpu": 1.92, "ram": 0.77, "storage": 0.99}}],
+  "forecast": {"total": 133.9, "perHour": 0.1531, "hoursLeft": 326.25, "approximate": ["cards", "noPrice"]},
+  "months": [{"month": "2026-11", "total": 139.02, "currency": "EUR", "closed": true}],
+  "budget": {"amount": 150, "usedPercent": 56, "problem": ""}}}
+```
+
+- **A field that is left out is unknown, not zero.** A line without a price has no `price` and no `cost`, and `noPrice` names its kind. The total holds only what has a price, as in the provider's report. When nothing has a price, `total` and `forecast` are left out.
+- `items` are left out for a caller who may not see the guests of the vDC. `incomplete` is true when the history of that month is not whole any more.
+- A deleted vDC still answers, for the tenant it had last.
+
+`GET /api/v1/vdcs/{id}/costs/export?month=` is the same as a CSV file: day, vDC, kind, name, quantity, unit, price, cost. It has a line for each kind and day. It is not the FOCUS file of the provider, because that one has the list price beside the agreed one, and names the connection and the pool. Texts that a spreadsheet would run as a formula get a quote in front.
+
+## Forecast
+
+Cost so far, plus the hours left in the month times what the vDC costs in an hour **now**.
+
+- “Now” is the newest sample of the usage. For cards and meters it is the last full hour.
+- It is not “so far, divided by the days, times the days of the month”. That is wrong for weeks after somebody adds or deletes a large guest.
+- It is left out when the vDC is not being measured: no sample for three intervals, or a counter that has not run for an hour.
+- `approximate` says what makes it rough: `cards`, because a stopped guest pays another price, and `noPrice`. A deleted vDC adds nothing more, and a month that is over has no forecast.
+
+## Months that are over
+
+The provider's report puts today's prices on every month. For a tenant that would mean that last year's costs change when a price changes. So a month is **closed**: three days after its end, the job writes the finished lines into `cost_months`, and the tenant sees those from then on.
+
+- Until then the month is worked out anew each time and has `closed: false`. The three days are for the provider to correct a price. One that changes during a month counts for the whole of that month, and the page with the prices says so.
+- Months before the one the provider chose are never shown. If the provider chooses an earlier month, the job closes it at today's prices.
+- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 when the usage history of that month is not whole any more, because the result would be too small. With a usage history that is kept for less than 35 days no month can be closed, and the provider's page says so.
+
+## What never leaves the server
+
+The tenant's answer is a type of its own, filled field by field. It is not the provider's answer with fields taken out.
+
+- The price of a line is what this vDC pays. Nothing says that it was agreed, or what the general price is. Kinds that the vDC did not use have no line, so their prices do not show. Only an offer, such as the sizes of a database, names a price before anything is used, see `Prices`.
+- Not in it: prices and names of other tenants, the names of the connection, its nodes and its pool, and who changed a price. The id of a storage is in it, because tenants see that in their list of vDCs already. There is no field for a private remark of the provider: what is not stored cannot leak.
+
+## Meters
+
+A meter counts something that the usage history does not see. The package that has the thing registers one while its routes are registered. `backend/showback` does the rest.
+
+```go
+// Meter is something of virtual datacenters that has a price of its own.
+type Meter struct {
+	Name     string // "public-ip". It is stored, so it never changes.
+	Title    string // "Public addresses"
+	Unit     string // of one for an hour: "Address-Hours"
+	Monthly  bool   // the price is for 730 hours, not for one
+	Category string // the ServiceCategory of FOCUS, such as "Networking"
+	// Count returns everything that is held now, in every vDC. An error leaves a gap.
+	Count func(context.Context) ([]Reading, error)
+}
+
+// Reading is one thing that a vDC holds.
+type Reading struct {
+	VDC, Item, Name string    // Item is an identifier that stays, Name is for people
+	Quantity        float64   // in the unit, such as 1 address or 4 processors
+	Since           time.Time // it is not counted before this
+}
+
+// Measure adds a meter. A name that is taken or not allowed panics at the start.
+func Measure(k *api.Kit, m Meter)
+
+// Prices returns what this vDC pays for one unit in an hour, by the name of the
+// meter. It is empty when its tenant does not see costs. A meter without a price
+// is left out.
+func Prices(ctx context.Context, db authz.Querier, vdc string, meters ...string) (prices map[string]float64, currency string, err error)
+```
+
+- **It is asked, and not told.** The other way would be that a package reports “taken” and “given back”. Then one forgotten way of deleting something bills it for ever. Here the table of the package is the truth, and it is asked every five minutes.
+- Each pass adds the time since the last one to the hour of each item, as the counter of cards does. It counts at most two intervals, so a server that was off for a day bills ten minutes of it. `Count` never asks a cluster.
+- The prices are in `meter_prices`: a general one and one for a vDC. They are not in the settings of the other prices, because an older app that saves those would delete them.
+- `Prices` is for a page that offers something, such as the sizes of a database. It takes the price of the vDC before the general one, and divides a monthly one by 730. The currency is that of the other prices. It does not say whether a price was agreed.
+- Meters show in the provider's report and files too, or the sums would differ. A server where nothing is metered answers as today.
+- **What runs as a guest in the pool of a vDC is counted already**, with its processors, memory and disk. A balancer or a database that is such a guest must not have a meter for the same things. It may have one for the service, or its guests stay outside the pool. Planned names are `public-ip`, `balancer`, `database-vcpu`, `database-ram` and `database-storage`.
+
+## Budget
+
+A tenant sets one amount for each vDC and month. When 80 percent are used, and again at 100 percent, one letter goes to the tenant's administrators: the enabled members who hold `costs.manage` for the whole tenant, 50 at most. A super admin of the provider who is a member gets none.
+
+- A budget only warns. It stops and refuses nothing. The page also shows when the forecast is above it, but no letter goes out for that, because a forecast moves.
+- It uses the mail server that alerts use. The letter has the vDC, the month, the amount and the budget.
+- What was sent is written down after the mail server took it. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. After a crash a letter can come twice. That is better than none.
+- The budget keeps the currency it was set in. When the provider changes the currency, the budget rests until somebody sets it again.
+
+## Routes
+
+| Route | Who |
+|---|---|
+| GET `vdcs/{id}/costs`, GET `vdcs/{id}/costs/export` | the tenant with `costs.view`, or the provider with `admin.settings.view` and `reports.view`, as for its report |
+| PUT `vdcs/{id}/costs/budget`: `{"amount": 150}`, or null for none | the tenant with `costs.manage` |
+| GET `admin/showback/tenants` | the provider with `admin.settings` |
+| PUT `admin/showback/tenants/{tenantId}`: `{"shown": true, "since": "2026-12", "note": "…"}` | the same |
+| POST `admin/showback/tenants/{tenantId}/months/{month}/rework` | the same |
+| GET, PUT `admin/showback/meters`: the meters with their prices | the same |
+
+The list of tenants also names what is wrong: no prices, another currency for cards, a history that is too short, or measuring that is off.
+
+## Who
+
+- Two new permissions. `costs.view`: see what own vDCs cost. `costs.manage`: set their budget. Tenant Admin gets both, Tenant Operator and Tenant Viewer get `costs.view`. A tenant can make a role with only `costs.view` for its bookkeeping: it does not need `vm.view`.
+- The costs are those of the whole vDC. So the right must cover it: for the whole tenant, its connection or its pool. `vdc.May` asks exactly that, for every new feature. A right on one guest, one node or a tag is not enough. The usage history of today is more generous there.
+- `vdc.May` knows only a vDC that is there. A deleted one is found by its id in the usage history, and the same is asked about the tenant, the connection and the pool it had last. It has no budget any more.
+- A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`, so that the portal hides the page.
+- Every change is in the audit log: that of the budget at the tenant, the others at the provider. API tokens reach only the two GET routes, with the scope `costs:read`.
+
+## What is stored
+
+Migration `20261226050000_tenant_costs.sql`. All times are in UTC.
+
+| Table | Holds | In the backup of the configuration |
+|---|---|---|
+| `tenant_cost_settings` | tenant, shown, since, note, when and by whom | yes |
+| `vdc_budgets` | vDC, amount, currency, the month and level that was warned of, the last problem | yes |
+| `meter_prices` | meter, vDC or empty for the general one, price. No foreign key, because the last month of a deleted vDC still needs its price | yes |
+| `meter_hours` | hour, meter, vDC, item, amount, and the names as they were, with an index on vDC and hour | no, it is history |
+| `cost_months` | vDC, month, tenant, name, currency, total, and the lines of each day as JSON | no, it is history |
+
+Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. It takes the lease again before each vDC.
+
+## When something goes wrong
+
+- A meter that cannot be read leaves a gap and a line in the log. A vDC that fails is tried again after an hour. Neither stops the others. A month that is closed already is never written again by the job.
+- Damaged settings of prices count as no prices, as today.
+
+## The comparison with Node
+
+- `showback`, `showback-settings`, `vdc-usage-history`, `admin-vdc-usage` and `vdc-gpu` stay as they are. No answer of theirs changes while nothing is metered, and the settings of the prices keep their form.
+- New permissions change `rbac-reads`, `rbac-effective` and `TestSeed`, which list all of them. They need an explained difference. One list `ourPermissions` in the harness serves every new feature. It makes a `Rewrite` for each name, so there is an error when one does not appear:
+  - It drops the names from every list of permissions, on both sides. Then it drops the entries of `body.categories` that held only them and are empty now.
+  - `body.meta.total` is a number and no list. `Step.Intended` explains it in “list permissions” and “list permissions with a token”. “viewer lists permissions” needs nothing, because Go refuses that one already.
+  - `TestSeed` compares tables, so its SQL leaves out the same rows of `rbac_permissions` and `rbac_role_permissions`.
+- The categories are `costs`, `balancer`, `dns` and `database` for the permissions of these features, `vm` for `vm.walls` and `vm.firewall`, and `sdn` for `publicip.view` and `publicip.manage`. New names go to the end of the catalogue and of each role, because the recordings compare the order.
+- The scope `costs:read` changes two steps of `api-tokens`, together with the other new scopes, see `docs/mcp.md`.
+- The job writes nothing while no costs are shown and nothing is metered. It asks no cluster, so `holdJobs` needs no change.
+
+## Not proven
+
+- The amounts were never compared with an invoice. Before a provider shows costs, somebody should compare one month of one vDC with its guests by hand. `docs/final-test.md` gets that line.
+- How well the sizes in the usage history fit thin storage and Ceph is only known from stand-ins. This design changes nothing about it.
+
+## Left out on purpose
+
+- Cost by guest. The sampler could keep a row for each guest and day, since it reads the figures anyway. That is a design of its own, and would only count from then on.
+- Invoices, tax, discounts, payment and credit. This shows costs. It is no bill.
+- One sum over all vDCs of a tenant, which the provider's report has, and a history of prices within a month.
+
+## Build order
+
+First comes the groundwork of `docs/self-service.md`. This feature needs from it:
+
+- `costs.view` and `costs.manage` in the catalogue with their roles, and `ourPermissions`. `TestCostRoles` in `backend/seed` says who holds the two.
+- The second lists of `backend/apitoken`, with the scope `costs:read`.
+- `vdc.May`, and the search for a vDC by its id. `TestByID` in `backend/vdc`: a live one, a deleted one, none. `own` and `AnyHistory` use the search too, and `vdc-usage-history` and `admin-vdc-usage` must stay equal.
+
+Each step starts with the test that fails. All are in `backend/showback` on `apitest`, unless a package is named.
+
+1. **Migration and switch.** `TestShown`: off by default, an unknown tenant, the provider's own tenant, a month that is none, a note that is too long, and everyone who may not. `TestRoundTrip` in `backend/configbackup` gets the three tables.
+2. **This month.** `TestTotalIsTheProviders`: the same samples through both routes, with a storage that has its own price and one that holds more than the vDC. Then `TestStorageByPolicy`.
+3. **Who.** `TestWhoSeesCosts`: each tenant role, a role with only `costs.view`, a right on one guest, a node, a tag, a pool and a connection, another tenant, the provider with half its rights, costs that are off, a month before the chosen one, and a deleted vDC for each of them.
+4. **Leaks.** `TestNothingLeaks`: odd prices and names for everything that is secret, and none of them in the answer, the file or the letter.
+5. **Cards.** `TestBillOfVDC` in `backend/gpu`: the same figure as in the provider's bill. Then `TestCardsInAnotherCurrency`.
+6. **Forecast.** `TestForecast`: a steady vDC, one that has just grown, one that is not measured, one that is gone, the last hour of a month, and a kind without a price.
+7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
+8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. Then `TestRework`: both totals in the answer, and a history that is not whole.
+9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
+10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter.
+11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` gets them. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
+12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.

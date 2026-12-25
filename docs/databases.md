@@ -1,0 +1,215 @@
+# PostgreSQL databases for tenants
+
+A tenant orders a PostgreSQL database, gets an address, a user and a password, and never sees a server. The databases run on a Kubernetes cluster of the provider, with the operator CloudNativePG. This is our own design, in `backend/databases`. The notes of ProxCloud about what went wrong in its lab were read. No code is copied.
+
+## What a person sees
+
+**The tenant**, for one virtual datacenter (vDC):
+
+- A list with the state, address and last backup of each database, and a form: name, version, size, storage, one or three instances, and who may connect.
+- The connection: address, port, user `app`, database `app`, and the certificate to check the server with. The password shows only on request, and each time leaves a row in the audit log.
+- Buttons to change the size, grow the storage, set a new password, take a backup, restore into a new database, and delete.
+
+**The provider**, in the app: the platforms, which are the clusters that serve databases, with what is wrong with them. Which vDC may use one, and how much. All databases with their work and its log, and no password.
+
+## A platform
+
+A platform is a cluster of the provider that is there for databases only. It is refused while the cluster belongs to a tenant or has projects, because pods of others would stand beside the databases. A platform cluster gets no new projects either.
+
+Making one first checks, and names all that is wrong at once:
+
+- Kubernetes is 1.33 or newer. The operator is supported on 1.35 to 1.37 and tested on 1.33 and 1.34, so older than 1.35 or newer than 1.37 gives a warning.
+- MetalLB is there: ours, or a foreign one of which the provider names a pool. For ours, the provider gives a range that nothing else uses.
+- The storage class can grow its volumes and deletes them with their claim. On a storage that only one Proxmox node has, a database stands still while that node is off. The page says so.
+- The bucket is one of `backend/k8stargets`, it answers, no Velero and no etcd use it, and its certificate can be checked, because the backup tool has no way around that. Plain HTTP gives a warning.
+- Nobody else installed CloudNativePG. Three instances are offered only with three nodes that take pods. The page says whether they stand on three Proxmox nodes.
+
+Then it installs a new add-on, `databases`, with `backend/k8sbricks`, as a run: certificates, operator, wait, backup plugin, wait, addresses.
+
+- **Two charts** in the program, unchanged, under Apache-2.0, each with its SHA-256: `cloudnative-pg` 0.30.0 for the operator 1.31.0 of 10 December 2026, and `plugin-barman-cloud` 0.9.0 for the backup plugin 0.16.0. The plugin is needed because the operator loses its own way to back up into a bucket with 1.32, planned for March 2027.
+- **No cert-manager.** The plugin's chart wants it for two certificates. The run makes both itself, valid for ten years, and switches that part of the chart off. The operator trusts exactly the certificate that it finds in the Secret.
+- **Settings of the operator:** two replicas, because only the operator replaces a lost primary. Certificates last ten years. With the default of 90 days, the one that a tenant saved would stop working every three months. A new version of the operator can restart every database once, as 1.31 does. The page says so before.
+- PostgreSQL 17, 18 and 19 come as `standard` images on Debian 13, each with its digest in the program (now 17.12, 18.7 and 19.0). The provider chooses which are offered.
+- Uninstalling is refused while the cluster has any database, also one that is not ours. The kinds of the operator stay in the cluster, because deleting them would delete every database.
+
+**Sizes** have a name, processors and memory. What they cost comes from the three prices of `docs/tenant-costs.md`, for processors, memory and storage, which the provider sets on the page “Costs”. So there is one price and not two. Three instances cost three times as much. The form of a tenant asks `showback.Prices` for the three meters. It returns nothing while the tenant does not see costs. A size shows no price when that for processors or for memory is missing, because half a price misleads.
+
+**A grant** lets a vDC use a platform, with a limit for databases, processors, memory and storage. The last three count times the instances. The request locks the grant and counts the rows in PostgreSQL, so two requests cannot both take the last place. The limits of the vDC itself do not count databases, because nothing of them is in its pool. A lower limit takes nothing away.
+
+## How a machine reaches its database
+
+Each database has one address from the range of the platform, which stays as long as the database. Nothing of it stands in the network of the tenant. Two filters let in only what is on its list: `loadBalancerSourceRanges` of the Service, and a network policy at the pod.
+
+**A filter sees the address a packet arrives with.** That is the address of the machine only when nothing translates it on the way. So the provider says for each platform what is true for its network, and the tenant can only choose from that:
+
+| Choice of the tenant | Lets in | Needs |
+|---|---|---|
+| Public addresses of the vDC (`docs/public-addresses.md`) | each address alone | the public network has a route to the range, and back |
+| Networks of the vDC | their subnets | the provider routes them to the range **without** source NAT, and no other tenant has a subnet that overlaps |
+| Machines behind the shared address | the NAT addresses that the provider typed in, such as those of the nodes | nothing more |
+
+**The last one does not separate tenants.** Everybody behind the same NAT address passes the filter. ProxCloud measured this: with source NAT, the tenant's own subnet never matched, and only the address of the Proxmox node did. Then only the password and TLS protect a database. It is off until the provider turns it on, and the tenant reads this sentence before choosing it.
+
+**A subnet must be its tenant's alone**, because tenants choose their subnets themselves, and a filter sees only addresses.
+
+- A network can be chosen only while its subnet overlaps no subnet of another tenant in `vdc_subnets` and no NAT address of the platform. A NAT address inside a chosen network is refused as well.
+- While a database lets in a network, no other tenant gets one that overlaps it, also not when the provider makes it. The answer is 409 with “This range cannot be used here”, and names nobody.
+- Both checks run under the lock of `vdcnet.Alone`, so neither misses the other. An alert names overlaps that are there already, such as after an import.
+
+What else holds for all three:
+
+- ProxCenter cannot check routes. The page gives a line to try from a machine. A guest whose outbound traffic is blocked (`docs/guest-walls.md`) does not reach a database either.
+- With an empty list nobody gets in. Kubernetes takes an empty list as “everybody”, so the server never sends one. It sends an address that nobody has.
+- Other networks, such as an office, cannot be chosen. A database is not for the internet. Go through a machine of the vDC.
+- A public address or a network that a database lets in cannot be given back or deleted before it is off that list. Otherwise its next holder would get through. `vdc.Uses` says so to the packages that ask.
+
+## What is made in the cluster
+
+The request checks everything and stores the row and its run in one transaction. The run makes one namespace for each vDC, `pxc-db-` and random letters, and in it:
+
+| Object | For |
+|---|---|
+| Labels of Pod Security `restricted`, a quota from the grant, default requests | nothing runs as root, and no vDC takes more than its share. Each work writes them again |
+| Policy `closed` | no pod reaches or is reached by anything unless another policy says so |
+| Secret `store` | the keys of the bucket |
+| `db-…`: a `Cluster` of the operator | the database. No superuser, no login over the network without TLS (`hostnossl all all all reject`) |
+| `db-…-login`, `db-…-lb` | user and password, and the address. The Service has no port on the nodes, because the filter would not hold there |
+| `db-…` as policy | in: port 5432 from the list, the operator, the other instances. Out: names, the API server, the other instances, the bucket |
+| `db-…` as `ObjectStore` and `ScheduledBackup` | a folder of its own in the bucket, a backup each day at its own minute |
+
+- Everything has the label `app.kubernetes.io/managed-by: proxcenter`, and all of a database has `proxcenter.io/database` with its identifier. Name and identifier are stored before anything is made. The `uid` that Kubernetes gives is stored right after.
+- **Three instances** stand on three nodes, on three Proxmox nodes where there are as many. A write is confirmed when a second instance has it, as long as one is there. With one instance there is no rule that blocks emptying its node.
+- `max_connections` is 200 for every size, on purpose. PostgreSQL does not recover a backup with fewer connections than the source had.
+- The log that is kept for an instance that fell behind has a limit, a quarter of the disk. Without it, one lost instance fills the disk of the primary.
+- **What this does not stop:** all databases of a platform share its bucket and its keys, and whoever manages the cluster can read every Secret in it. A tenant never gets a kubeconfig, a shell or a superuser.
+
+## Changing one
+
+One work at a time, each a run of `backend/k8sruns` with steps. A second request gets 409.
+
+| Change | What happens |
+|---|---|
+| Who may connect | at once. An open connection goes on until it closes |
+| New password | the Secret changes, and the operator sets it within a minute. The old one works until then |
+| Storage | grows while the database runs. It never gets smaller |
+| Size, or a newer image of the same version | a restart. ProxCloud measured 20 to 30 seconds with one instance, and up to 14 with three |
+| One to three instances, or back | nothing restarts. Back means that a failure is an outage again |
+
+- **A full disk** stops PostgreSQL, and the operator then grows nothing by itself. So growing also enlarges the claims directly in that state, after checking that each one belongs to this database.
+- A newer image shows as “18.8 is there”. A person installs it. Nothing restarts by itself.
+- The password is 32 random letters and digits. It is in the cluster only, and not in our database.
+
+## Backups, restore and deletion
+
+- The provider sets for each platform how many days one can go back (7 at first). The log goes to the bucket all the time, so any moment in that window can be restored, up to about five minutes ago. Before the first backup is done, the page says “not protected yet”.
+- **A restore always makes a new database**, with a new address and a new password. The old one stays as it is. It has the same major version and at least as much storage. The tenant chooses a time, or the newest state. PostgreSQL fails when nothing was written after the chosen time. The run then says so, and to choose an earlier time or the newest state.
+- **The source of a restore** must be a database of the same vDC and the same platform. It can be `kept`. It is looked up together with the vDC of the path, inside the transaction that stores the new row. One of another vDC gets the same 404 as one that does not exist. Nothing else would stop it, because all databases of a platform share the bucket and its keys.
+- **Deleting** needs the name typed. The run takes a last backup, looks again at name, label and `uid`, deletes the database, waits until its volumes are gone, and names any that stay. What is written after the last backup can be lost, so the page says to stop the application first. When the last backup fails, the run stops, and the tenant can go on without it.
+- The backups of a deleted database stay for the time the provider set (14 days at first). It shows as `kept`, costs nothing, and can be restored. **The same deletion sent again changes nothing**, and answers with the `kept` database. So a client that lost the answer cannot wipe the only copy.
+- Removing the files for good is a route of its own. It wants the name and the stored `keptUntil`, which nobody knows before the database is `kept`. After that time the provider's page lists what can go, with a button for this route. Nothing is deleted by itself.
+
+## States
+
+`creating`, `restoring`, `ready`, `changing`, `degraded` (serves, but an instance is missing), `down`, `full`, `failed` (the work stopped, with its step), `deleting`, `kept`, `unknown` (the cluster does not answer) and `lost` (the object is gone, or has another `uid`). They are read from the cluster when somebody looks, and kept for 15 seconds. Nothing works in the background but the alerts, which only read. They go to the provider, and those about its own database to the tenant: down for ten minutes, disk over 85 percent, no backup for two days, a log that does not reach the bucket, and no room on the nodes. An overlap of subnets goes to the provider only.
+
+## Routes
+
+`V` is `/api/v1/vdcs/{id}/databases` and `A` is `/api/v1/admin/database-platforms`. Answers are in `data`. The POST that make a platform or a database know the key of `docs/safe-retries.md`.
+
+| Route | Who | |
+|---|---|---|
+| GET `V` | `database.view` | `{"offers": […], "databases": […]}` |
+| POST `V` | `database.manage` | `{"platform", "name", "version": "18", "size", "storageGb": 20, "instances": 1, "allowed": {…}, "from": {"database", "at"}}`. 202 with the database |
+| GET, PATCH `V/{database}` | view, manage | PATCH takes one of `allowed`, `size`, `storageGb`, `instances`, `image`. 202 |
+| DELETE `V/{database}?name=&without=lastBackup` | manage | 202. For one that is `kept` already: 200 with it, and nothing changes |
+| POST `V/{database}/password/show`, `/password/reset` | manage, only the tenant | `{"user", "password", "uri"}`, with `no-store` |
+| GET, POST `V/{database}/backups` | view, manage | `{"from", "to", "backups": [{"at", "state", "size", "problem"}]}` |
+| DELETE `V/{database}/backups?name=&keptUntil=` | manage | 202, and the files go for good. 409 when it is not `kept`, or `keptUntil` is not the stored one |
+| POST `V/{database}/continue` | manage | goes on with work that stopped |
+| GET, POST `A`, POST `A/check` | provider | the platforms. `check` takes the same body and only says what is wrong |
+| GET, PUT, DELETE `A/{id}` | provider | DELETE is refused while a database is there or kept, and leaves the add-on |
+| PUT, DELETE `A/{id}/grants/{vdcId}` | provider | `{"databases": 5, "vcpus": 16, "memoryMb": 65536, "storageGb": 500}`. DELETE is refused while the vDC has a database there, and takes its empty namespace away |
+| GET `A/{id}/databases/{database}` | provider | with the log of its work and its names in the cluster |
+| POST `A/{id}/databases/{database}/settle` | provider | `{"name", "as": "found"}` or `"gone"`, see below |
+
+```json
+{"id": "…", "name": "shop", "state": "ready", "problem": "", "version": "18.7", "newer": "", "size": {"name": "small", "vcpus": 1, "memoryMb": 2048}, "storageGb": 20, "instances": 1, "serving": 1, "host": "10.20.0.15", "port": 5432, "user": "app", "database": "app", "ca": "-----BEGIN CERTIFICATE-----…", "allowed": {"addresses": [{"id": "…", "address": "203.0.113.10"}], "networks": [], "shared": false}, "diskPercent": 41, "backups": {"from": "…", "last": "…", "problem": ""}, "restoredFrom": null, "keptUntil": null,
+ "work": {"title": "Make the database", "status": "done", "canContinue": false, "steps": [{"title": "Wait until it answers", "status": "done"}]}}
+```
+
+- `diskPercent` is left out when nobody could measure it. An offer has the versions, sizes, instances, limits, what is used, and which choices for `allowed` the platform has. A size has a price only when the tenant sees costs (`showback.Prices`).
+- `sslmode=verify-ca` with `ca` is what to use. Each database has an authority of its own, so this checks the server as well as `verify-full`, which not every driver can do with an address.
+
+## Who
+
+- Two new permissions in the category `database`, checked with `vdc.May`, so a role for this vDC alone counts too. `database.view`: Tenant Admin, Tenant Operator, Tenant Viewer. `database.manage`: Tenant Admin only, because it shows the password. A vDC of another tenant gives 404.
+- `{database}` is always looked up together with the `{id}` of the path: the vDC under `V`, the platform under `A`. So are the addresses and networks in `allowed`, together with the vDC. What belongs to another one gets the same 404 as what does not exist.
+- The provider can do the same for any vDC, except for the password: 403, also for a super admin. That is a rule and no wall, see above. Platforms need `admin.settings.view` to look and `admin.settings.vdcs` to change, both at the provider, and `k8s.manage` over the whole tenant, because keys of the bucket go into the cluster.
+- The names of the cluster, its nodes, namespaces, storage and bucket never reach a tenant. The tenant reads which step failed, in our words.
+- Every change is in the audit log of the tenant. A run belongs to the tenant of the vDC (`New.Tenant` in `backend/k8sruns`, see `docs/load-balancers.md`), also when the provider starts it. `Kind.Row` writes its end into that log, in our words and without the cluster. The words of Kubernetes stay in the lines of the run and in the log of the server, for the provider. The runs show only here: the routes under `k8s/runs` do not find them.
+- API tokens: the scopes `databases:read` and `databases:write`. Their entries are in `backend/apitoken/ours_databases.go`, for all routes under `V`. MCP gets the five tools that `docs/mcp.md` lists, and none for the password or for removing backups.
+
+## What is stored
+
+| Table in `20261226090000_databases.sql` | Holds | In the backup of the configuration |
+|---|---|---|
+| `database_platforms` | cluster, storage class, pool, bucket, versions, instances, days, NAT addresses, whether networks are routed | yes, when the cluster and the bucket are there |
+| `database_sizes`, `database_grants` | the sizes, and vDC with limits | yes |
+| `database_spaces` | vDC, platform, namespace, `uid` | no |
+| `databases` | vDC, tenant, platform, cluster, name, name in the cluster, `uid`, image, size, storage, instances, who may connect, source, run, first ready, kept until | no |
+
+The last two describe what is in a cluster now, like `k8s_machines`. An import of an older file would drop the rows of databases made since, and nobody would know their identifiers any more. For the same reason they have no foreign key to vDCs and platforms.
+
+Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the instances, from the first time it was ready until its deletion begins. They read our table and never a cluster.
+
+## When something goes wrong
+
+- **Every step looks first.** An object with our name and label is taken as made. One with the name and without the label stops the run, and is named. The writes set a whole object, so sending one again does no harm. When the server stops, the run shows as interrupted and waits for a person. When no node has room for the size, the run says so before it makes anything.
+- **Deleting** sends the stored `uid` along, so Kubernetes itself refuses another object with the same name. The volumes go because they belong to exactly that object. A volume that does not is never touched.
+- **`lost`:** etcd was set back, somebody deleted the object, or a restore of Velero made a new one. Nothing is changed or made again by itself, because an empty database in place of a lost one is the worst answer. The provider settles it with the name typed: take over the object with our label and its new `uid`, or say that it is gone. Then its backups are `kept`.
+- **A node is lost.** With three instances another one takes over, usually within two minutes, at the same address. With one, the database waits for its node, or starts on another when the storage is shared.
+
+## What other packages learn
+
+| Where | What |
+|---|---|
+| `backend/k8s` | `WriteSecret` keeps labels that it is given. Today it drops them, and the operator would miss a new password |
+| `backend/k8stargets` | a target of the provider for a call of a tenant, deleting a folder, and new keys in every namespace. While databases use a target, only its keys can change |
+| `backend/k8sbricks`, `backend/k8sbuild` | `HandsOut` returns all ranges, so no new worker gets an address of a database |
+| `backend/k8sclusters`, `backend/k8sprojects`, `backend/k8scharts` | a platform cluster cannot be removed, gets no projects, and its namespaces are protected |
+| `backend/vdc/uses.go` | three rows for `vdc.Uses`: of a `vdc`, its databases, also `kept` ones. Of a `network` and of an `address`, the databases that let it in. Those who delete or give back ask it before anything changes in Proxmox |
+| `backend/vdcnet` | no network of another tenant overlaps one that a database lets in: `create`, `createShared` and `createNetwork` |
+
+## The comparison with Node
+
+Nothing here sends anything to Proxmox, and no recorded route changes: making or deleting a network, and deleting a vDC or a cluster, only asks our database once more. `k8sviews-infra` has an explained difference at `body.versions` already, and the new field of `detection` is left out while no operator is there. The groundwork has explained the permissions and the scopes already. The reason `cbOurs` in `admin-config-backup` names three more tables.
+
+## Not proven
+
+- All of it was read in the source and documentation of CloudNativePG, its plugin, MetalLB and Kubernetes. It is built against a stand-in that plays the operator. No real cluster has run it.
+- That the address moves with the primary in time, and that both filters see the address of the client. `externalTrafficPolicy: Local` should do both. Kubernetes leaves it open whether a policy sees an address before or after it is translated. Whether the network of a cluster that ProxCenter did not build applies policies at all, the check cannot see. k3s does.
+- That the pods with the sidecar of the plugin pass `restricted`, how long a restart takes with the storage driver of Proxmox, and a growth of a full disk. `docs/final-test.md` gets: make, connect from an allowed and from a foreign machine, fill the disk, restore to a time, kill the node of a primary, delete, and look for volumes that stay. `backend/databases` joins the list to review.
+
+## Left out on purpose
+
+- More databases and users in one, PgBouncer, read addresses, extensions that need a superuser, settings of PostgreSQL, and a new major version in place: make a new database and copy the data.
+- MySQL and others. ProxCloud tried several, and advises against most of them. Also sizes that change by themselves, backups in the costs, and a bucket for each tenant: S3 has no common way to make users.
+- Taking over databases after our own database was lost. The labels in the cluster have what this would need.
+
+## Build order
+
+First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes and the second list for tokens, `ourPermissions`, `backend/once`, `vdc.May`, `vdc.Uses`, and runs of `backend/k8sruns` that their own package shows. This feature only adds its entries, rows and kinds there. The meters with `showback.Prices` come in an earlier stage too (`docs/tenant-costs.md`). Public addresses are built at the same time: only the choice of one in step 5 and `TestAddressInUse` wait for them.
+
+Tests are in `backend/databases` on `apitest` and `k8stest`, unless a package is named.
+
+1. **Shared parts.** `TestWriteSecretKeepsLabels` in `backend/k8s`, and `TestClearFolder` in `backend/k8stargets`: more than 1000 files, a prefix that is empty or too short, and a neighbor's folder that stays.
+2. **Stand-in.** `TestStandIn` in `backend/k8s/k8stest`: a deletion with a wrong `uid` is refused, what belongs to a deleted object goes, the bucket deletes, and `k8stest.Postgres` plays the operator with volumes, addresses, backups, a full disk and a failover.
+3. **Add-on.** Put both archives and their checksums in the program. `TestDatabasesAddOn` in `backend/k8sbricks`: install, again, foreign operator, no MetalLB, a stop between the two charts, uninstall while a database is there. `TestAllRanges`: a worker does not get an address of a database. Then `k8sviews-infra`, unchanged.
+4. **Platform and grants.** `TestPlatformCheck`: each line of “A platform”. `TestPlatformGuards` in `backend/k8sclusters` and `backend/k8sprojects`. `TestRoundTrip` in `backend/configbackup`, also without the cluster. `TestLastPlace`: 20 requests at once for the last place, and each kind of limit.
+5. **Objects.** `TestObjects` with stored examples of all that is sent. `TestNobodyIsNotEverybody`: an empty list. `TestAllowed`: an address and a network of another vDC, a network that is not routed, a shared address that is switched off. `TestSameSubnetOfAnotherTenant`, here and in `backend/vdcnet`: it is there before the choice, it is made afterwards in each of the three ways, both at once, a subnet that only overlaps, a NAT address, and the same tenant, who may.
+6. **Make.** `TestCreate` for one and three instances. `TestCreateGoesOn`: a stop after each step. `TestForeignObjects`: a namespace and a database with our name and without the label. `TestNoRoom`.
+7. **Who.** `TestWho`: each tenant role, a right on the pool of the vDC, a right on another connection, another tenant, the provider. Also a database of another vDC in each route under `V`, and one of another platform under `A`. `TestNothingLeaks`: names of cluster, node, namespace and bucket are in no answer or audit row of a tenant, also after a run that failed with words of Kubernetes, and `k8s/runs` has none of the runs. `TestRunsInTheLog`: the end of a run is in the log of the tenant, also when the provider started it. `TestPassword`: one audit row each, not in a log or a stored run, 403 for the provider.
+8. **Changes.** `TestChange`: each line of the table, two at once, less storage. `TestFullDisk`: only claims of this database grow.
+9. **Restore.** `TestRestore`: the newest state, a time, one outside the window, one after the last change, too little storage, a kept source, one on another platform, and one of another vDC, which gets the 404 of one that does not exist and leaves no row.
+10. **Delete.** `TestDelete`: another `uid`, a missing label, a volume of somebody else, a last backup that fails, one that goes without. `TestKept`: the first DELETE sent three times leaves the backups. Removing the backups is refused with another name, without `keptUntil`, with an old one, and while the database runs. Then `TestSettle`, `TestVDCWithDatabases`, `TestAddressInUse` in `backend/publicips` and `backend/vdcnet`, and `TestNewKeys` in `backend/k8stargets`.
+11. **Around it.** `TestCount` for the meters, `TestSizePrices` (costs that are off, a price that is missing), `TestAlerts` with an overlap of subnets, and the entries in `TestOwnEntries` and `TestOnceRoutes`. The rows in `backend/mcp`, `TestDatabasesPage` in `backend/portal` and `TestDatabasePlatformsPage` in `desktop/app` come in later stages. The first two call these routes with `Kit.Ask`. Then `docs/routes.md`, `docs/kubernetes-build.md`, `docs/final-test.md`, the table of charts and `CLAUDE.md`.

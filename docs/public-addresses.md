@@ -1,0 +1,214 @@
+# Public addresses for virtual datacenters
+
+A tenant takes a public address, puts it on one of its guests, takes it off again, puts it on another one, and gives it back. The provider says which addresses there are and how many each virtual datacenter (vDC) may have. The guest gets a second network card on the provider's public network, with exactly that address. Nothing is translated and nothing is installed on nodes. This is our own design, in `backend/publicips`. ProxCloud has a simpler form of it, and its notes about what went wrong on Proxmox VE 9.2 were read. No code is copied.
+
+## What a person sees
+
+**The provider** makes a pool: a cluster, a bridge or VNet with an optional VLAN, a network such as `203.0.113.0/24` with its gateway, the first and the last address for tenants, reserved addresses, and DNS servers. Then it lets vDCs use the pool, each with a limit. It sees who has which address, and who had it at any time before. A report of abuse asks for that.
+
+**The tenant** sees how many addresses it may have and those it has. It never sees how many the provider has left, only whether there is one.
+
+- **Take.** It gets the address it asked for. Without a wish it gets one of its own that rests, or else the lowest free one. The address is its own from then on and costs from then on, also while no guest uses it.
+- **Put on a guest.** The page first says what will happen, see “The way out”. Then the address is `attaching`, and `attached` within a minute.
+- **Open ports.** Nothing comes in until the tenant opens it: a protocol, ports, and from where.
+- **Take off** and **give back** are two steps. An address on a guest cannot be given back. Deleting the guest keeps the address, and the answer of the deletion says that it still costs.
+
+## Pools
+
+- **The network belongs to the pool alone.** It is refused while any vDC of the cluster shares the bridge, whatever the VLAN. On a bridge that knows VLANs, Proxmox gives a card without a tag every VLAN from 2 to 4094. A tenant on that bridge could then reach the public one from inside its guest. Such a site makes a bridge of its own for the public VLAN.
+- **No tenant may reach it with a network of its own.** A tenant chooses the VLANs of its networks itself, from the VLAN pools of its vDC (`vdc_vlan_pools`). So these are refused: a VLAN in a VLAN pool of any vDC on this bridge, whether or not a network uses it, a VLAN that a network of a vDC has there, and a pool without a VLAN on a bridge where a vDC has a VLAN pool. A VNet counts as the bridge and the VLAN behind it.
+- **The other way round**, `backend/vdcadmin` refuses to share the bridge of a pool with a vDC, a VLAN pool of a vDC that contains the VLAN of a public pool on that bridge, and any VLAN pool on the bridge of a public pool without a VLAN. Both sides check inside `vdcnet.Alone`, so neither slips past the other.
+- Also refused: a network of a vDC, and a VNet of an EVPN or VXLAN zone. EVPN answers ARP for its guests itself, and may not find an address that moved. Without a VLAN, the bridge may not be one where a node has its own address. The guests would stand beside the nodes.
+- **An address exists once.** The ranges of two pools may not overlap, also on different clusters.
+- Never given out: the gateway, the first and last address of the network, the reserved ones, those of nodes, and those the look found at a guest that did not get them from here.
+- **The look** reads the configurations of all guests with a card on this network, and for each such card also its set `ipfilter-netN`. Every single address of the pool in either counts as found. The machines of a balancer have no address in Proxmox, so only the set shows theirs. A guest whose configuration or set cannot be read makes the look fail. It runs when a pool is saved, every hour, and before an attachment when the last one is older than ten minutes. No address is taken from a pool whose last good look is older than a day. What somebody typed into a system by hand is not seen.
+- The page names the nodes that do not have the network. A guest that lands there does not start. Network, VLAN and gateway stay fixed while an address is taken. A range cannot leave out a taken address. A limit below what is used takes nothing away. IPv4 only.
+
+## The life of an address
+
+| State | Means | Next |
+|---|---|---|
+| `held` | the tenant has it, no guest has a card | attach, give back |
+| `attaching`, `detaching` | work goes on, waits, or was cut off | go on, or the other way |
+| `attached` | the card is there | detach |
+| `resting` | given back, nobody else gets it yet, and it still counts for the limit | free after 24 hours |
+
+- **Taking** asks no cluster. One transaction locks the pool and the grant, counts, and inserts. A unique index on the address is the last guard. The ledger of `backend/quota` is not needed: it lives in memory because Proxmox shows a new guest late, and here the row is the truth.
+- **What counts for the limit** is every address of the vDC, also those that rest and those of its balancers. So a full limit stays full until the rest is over, or the vDC takes the same address back. The refusal says when that is. Otherwise one vDC could take and give back until the whole pool rests, for free.
+- **Giving back** is refused while the address has a card, or while something else relies on it (“What still holds something”). Then it rests, because DNS records and neighbors still point to the old holder. The same vDC can take it back at once. The provider sets the hours for each pool, also to 0.
+- **The address keeps its MAC** while it is taken, on whichever guest it is, so routers need not learn a new one. The next holder gets another.
+
+## Putting it on a guest
+
+A guest has one public address at most. Two on two cards would answer through the wrong one. The steps:
+
+1. **Check.** The guest is in the vDC and is no template, has no lock and is not paused. It has an identity (`marked.Identity`), because without one nobody could prove later whose card it is. Its node has the network. The firewall of the cluster is on: a tenant cannot turn that on, so the answer says that the provider must.
+2. **Write down** the guest with its number and identity, the free card number and the MAC. From here on nobody else can have the address.
+3. **The wall.** `walls.Allow` gives the card this one address and switches the firewall of the guest on if it was off (`docs/guest-walls.md`). What the guest sends there from another address is dropped, also ARP.
+4. **The rules**, for this card only (`iface=net1`), with a comment that starts with `[pc-public]`: first a DROP for all that comes in, then above it what the tenant opened.
+5. **The card**, with the digest of the configuration. Its MAC is always sent, or Proxmox makes up a new one.
+6. **Read again.** The card with our MAC must be there. Then the identity is stored again, and also with each later change of a card through ProxCenter. That of a container is the list of its MACs, so from now on it includes ours.
+
+| Kind | What is sent for the card |
+|---|---|
+| Machine | one write: `net1=virtio=<mac>,bridge=vmbr1,tag=200,firewall=1`, `ipconfig1=ip=203.0.113.10/24,gw=203.0.113.1`, and `ipconfig0` without its `gw=` |
+| Container | two writes: `net0` without its `gw=`, then `net1=name=eth1,hwaddr=<mac>,bridge=vmbr1,tag=200,ip=203.0.113.10/24,gw=203.0.113.1,firewall=1`. The other order would delete the new way out |
+
+A guest that runs gets the card with `link_down=1`, and 15 seconds later without it, because the nodes take over firewall changes only every ten seconds. The DNS servers of the pool are written only when the guest has none.
+
+**Taking it off.** `walls.Revoke` empties the filter first, which stops the card at once, even if it stays. Then the card goes, and the private card gets its gateway back. When the card is in neither configuration of the guest, that of the next start and the one it runs with, our rules go, `walls.Revoke` clears up, and the address is `held`. A machine that cannot unplug a card keeps it until it was off. The address waits as `detaching`, and the page says so.
+
+## The way out
+
+A system has one usual way out. With a gateway on both cards, answers from the public address leave through the private network and are lost. ProxCloud has seen this. So the tenant chooses:
+
+- **`public`**, the usual choice: the public card gets the gateway, and the private card gives its up. The guest reaches the internet with its public address, and in the private network only its own subnet. Other subnets and a VPN behind the private gateway need routes that the tenant adds in the guest.
+- **`own`**: no gateway is written. The page shows the lines for Linux to paste, with a routing table of its own for what comes from this address. Nothing works from outside until somebody did that.
+
+What the page says before, as codes in `effects`:
+
+| Code | Said to the tenant |
+|---|---|
+| `NOW` | A running container uses the address at once. |
+| `RESTART` | The machine uses it after a restart from here. A reboot from inside is not enough, because cloud-init reads a disc that Proxmox makes at the start. |
+| `NEW_HOST_KEYS` | cloud-init will take the machine for a new one, because Proxmox makes its identifier from these settings. It makes new SSH host keys, and sets user, password and keys again. |
+| `BY_HAND` | The machine has no cloud-init drive. Type in the address, prefix, gateway, DNS servers and MAC shown here. |
+| `PRIVATE_WAY_GOES` | The private card gives up its gateway. After taking the address off, a running machine has no way out until its next restart. |
+| `PRIVATE_DHCP` | The private card gets a way out by DHCP. That cannot be taken away from here, so choose the way out in the guest. |
+| `FIREWALL_GOES_ON` | The firewall of the guest is switched on, with the list of what else wakes up. |
+
+Whether a machine has cloud-init inside, or whether it did its work, is not known. The page says “should work after the restart”, never “works”.
+
+## What comes in
+
+Up to 20 openings for each address: `tcp`, `udp` or `icmp`, ports, and a network or everybody. A change adds before it deletes. The openings follow the address to the next guest. Our rules go on top. Rules that were there before, such as “allow SSH” for the private network, do not open the public card. A rule that somebody puts above ours later counts first. If it is not limited to another card, the address shows it as `alsoOpen`. Zones (`docs/zones.md`) keep working on the other cards. For the public one, our rules decide.
+
+## No other way in
+
+The network of a pool is never among those a tenant may name (`guests.AllowedNetworks`), so creating, deploying and changing a card refuse it as today. These places need more. Each first asks the database whether the cluster has a pool, and does nothing new when it has none.
+
+| Route | With a pool |
+|---|---|
+| POST `vdcs/{id}/vnets` with type `vlan` | `pickVLAN` counts the VLANs of public pools as taken, also for the provider. |
+| PUT `config` | The public card and its `ipconfig` cannot be changed, deleted or reverted, and no change may bring a second gateway. This is checked on what is really sent, after the private addresses were worked out. `smbios1` of such a guest cannot be deleted or reverted, because it is the identity. |
+| `clone` | Proxmox copies the card with its address, its filter and its rules. When the task has ended, all of them are taken out of the copy, and its private card gets its gateway back: the one in our row of the source, or else that of its managed network. If neither is known, an alert says so. The order in `provisioning` is: public card, `ipam`, `walls`, `qos`, `ha`. `ha` is left out with an error when the public card or the wall failed, because it starts the copy. |
+| `restore` | The configuration in the backup is read before. If it has a public card that this very guest does not have now, Proxmox gets the request without `start`, and `live` is refused. After the task, also for a container and after warnings: the card, its filter and its rules go and the private card gets its gateway back as above, then the firewall of the cards, limits, addresses, `walls.Protect`, and last the start. The start is left out, with a line in the log and an alert, when the card could not be taken out or the wall failed. |
+| Rollback | Today a snapshot with a foreign network is refused. Now it passes when its public card is the one the guest has at this moment. Otherwise the refusal names the address. The provider is held to it too. |
+| `start`, `reboot` | A guest of a vDC with a public card that has no row here is not started. |
+| `template` | Refused while the guest has an address. |
+| `move-vdc`, `remote-migrate`, `handover` | Blocked with `PUBLIC_ADDRESS`: take it off first, because a pool belongs to one cluster. The address stays with the vDC it was taken for. |
+| `migrate` within the cluster | The card goes along. The check before it names a target without the network. |
+| Walls and firewall of the guest | The filter of the public card stays on, also for the provider, and our rules cannot be changed there. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets an empty list instead. |
+| Deletion of a vDC, a pool or a connection | Refused while addresses are taken, with their names. |
+
+## What still holds something
+
+Addresses, balancers, DNS zones and databases all have to say that a thing is still in use. They say it in one place, `backend/vdc/uses.go`: a list of queries like `uses` in `backend/connections/remove.go`, so it imports none of these packages. It is groundwork, and each feature adds its lines. `func Uses(ctx context.Context, db authz.Querier, of, id string) (map[string][]string, error)` answers with names by kind, and `of` is `vdc`, `network` or `address`. A lookup that fails is an error, never a “no”.
+
+- This feature adds one line for a vDC: the addresses that are taken, also those of balancers. Resting ones hold nothing. The same line for a connection goes into `uses` of `backend/connections`.
+- `remove` in `backend/vdcadmin` asks before anything else, because `checkEmpty` can already change the resource pool, and once more in the transaction that deletes the vDC. `remove` in `backend/vdcnet` asks before it deletes a network.
+- `backend/publicips` asks before it gives an address back, in the same transaction. `Release` does too. So an address that a database lets in stays until it is off that list.
+
+## Proof before cleaning up
+
+A job (lease `public-addresses`) reads every five minutes. It changes only our own rows and never a guest. An address loses its card only when one of these is proven:
+
+- **The guest is there and has no such card.** Its identity is the stored one, it has no lock, and both configurations were read.
+- **The number is free.** `/cluster/nextid?vmid=` says so, the cluster is quorate, all nodes are online, and it was the same ten minutes before.
+- **The number belongs to another guest now.** Its identity was read, is not empty, and `marked.Same` says that it differs. Both configurations were read, and neither has a card with our MAC or on the network of the pool.
+
+A guest with our MAC is never another guest: a container changes its identity when its private card is replaced. An empty identity, a list without the guest, a 403, a 595, a lock, or a number “outside the allowed range” prove nothing. Then the address stays where it is, and the page says why. The provider can settle it after a look at the cluster: that needs the address typed, and is in the audit log. The deletion of a guest frees nothing by itself. It only lets the job look sooner.
+
+The job also makes alerts of what does not fit: a public card without a row, an address that another guest uses too, a card without its wall or our last rule, a guest that left the vDC, and a card that is missing after a rollback. Each has a button for a person. Nothing is put right by itself.
+
+## When something goes wrong
+
+- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it surely was not, what was prepared goes, and the address is `held`.
+- When the server stops, the job looks. All there: `attached`. Nothing there: `held`. Something in between: the page shows it, and a person goes on or takes it off. A private gateway comes back only when its line is still the one we wrote. Otherwise it is named.
+
+## For balancers
+
+`backend/balancers` calls Go functions, because its machines belong to no person. They check no permission: the calling route has done that. Each writes its audit row in the same transaction as its rows.
+
+```go
+type Owner struct{ Kind, ID string }             // {"balancer", id}
+type Wish struct{ VDC, ID, Pool, IP, By string } // ID is one the tenant holds already
+type Machine struct{ Connection, Kind string; VMID int; Identity string }
+type Plug struct{ Way string; Open []Opening; Shared bool }
+func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error)
+func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p Plug) (card Card, err error)
+func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) error
+func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
+```
+
+- `Attach` does all steps from above and returns when they are done. Only the check differs, because balancers are in a pool of the provider. It does not ask whether the machine is in the vDC. It asks that the machine carries the identity its owner stored and is on the connection of the pool, and that the address belongs to this owner. Called again, it goes on, or changes only the openings. `Card` has its name and MAC, the address with its prefix, the gateway and the DNS servers.
+- **`Shared`** is for a pair where the address wanders. The card gets no address in Proxmox, and the filter of both machines allows it. Two machines of one owner at most, each with its own MAC. Their software sees to it that only one uses the address, and that answers leave by this card.
+- `Detach` also takes a machine that is gone, if that is proven as above. `Release` is refused while a machine has a card. An address that the tenant had before is `held` again, and one that `Take` chose rests.
+- The tenant's list shows such an address with the name of the balancer. It counts for the limit, and cannot be moved or given back there. The job never frees the card of an owner, and only makes the alerts. That about a guest that left the vDC is not made for such a card, and `held.Stray`, which finds public cards without a row, does not count it.
+
+## Routes
+
+| Method and path | Request | Answer |
+|---|---|---|
+| GET, POST `/api/v1/admin/public-ip-pools` | name, connectionId, network, vlan, cidr, gateway, first, last, reserved, dns, restHours | the pools with `used`, `free`, `missingOn`, `problem` |
+| GET, PUT, DELETE `…/{id}` | the same | the pool with its grants |
+| PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 4}` | the grant |
+| GET `…/{id}/addresses?ip=&at=` | | who has an address, or had it at a time |
+| POST `…/{id}/look`, POST `…/{id}/addresses/{ipId}/settle` | the second one: `{"address": "…"}` | what was found, and the address |
+| GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […]}`, or the new one |
+| GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}` | the address |
+| GET `…/{ipId}/plan?type=&vmid=&way=` | | `{"effects": ["RESTART", …], "wakes": […], "seen": "…"}`. It changes nothing: `walls.Look` says what `walls.Allow` would do |
+| POST `…/{ipId}/attach` | `{"type": "qemu", "vmid": 101, "way": "public", "open": […], "seen": "…"}` | 202 and the address |
+| POST `…/{ipId}/detach` | | 202 and the address |
+
+An address is `{"id", "address", "pool", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt"}` under `data`. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
+
+## Who
+
+- Two permissions in the category `sdn`: `publicip.view` and `publicip.manage`. Tenant Admin has both, Tenant Operator and Tenant Viewer the first. Attaching and detaching also need `vm.config.nic` on the guest, which `vm.config` includes. They do not need `vm.walls`.
+- They are checked with `func May(c *api.Call, permission, id string) (Place, error)` in `backend/vdc`, as those of balancers, DNS zones and databases are. It does what `may` in `backend/vdcnet` does, but asks with `authz.Resource{Kind: authz.KindConnection, ID: connection, Pool: pool}`. So a role for this vDC alone counts, which invitations and single sign-on store as a right on its pool. A vDC that does not exist is a 404, also for the provider. The recorded routes of `vdcnet` keep `may`.
+- An address and a pool are looked up together with the vDC of the path. One of another vDC gets the answer of one that does not exist. `plan` needs the same as attaching: `publicip.manage`, `vm.config.nic` on the guest, and the guest in the pool of this vDC. Any other number gets the answer of a guest that does not exist, before anything about it is read. Its `wakes` would show firewall rules of somebody else.
+- The provider can do the same for any vDC. Pools need `admin.settings.view` to look and `admin.settings.vdcs` to change, as vDCs do.
+- A tenant needs no right on the firewall for this. The openings are its rules. Who has `vm.firewall` (`docs/portal.md`) can write other rules of the guest, but never touch ours or write our mark.
+- API tokens: own entries as in `docs/mcp.md`, with the scopes `publicips:read` and `publicips:write`. Attaching and detaching by token also need `vms:write`. Their entries have `otherPermissions: ["vm.config.nic"]`, so the maker of the token is checked for that on each call too.
+
+## What is stored
+
+`20261226060000_public_ips.sql`, all times in UTC. All of it goes into the backup of the configuration, `public_ips` only where `busy`. After an import of an old backup the look is old, so nothing is given out before a new one. That one also finds the addresses of balancers that the file does not know.
+
+| Table | Holds |
+|---|---|
+| `public_ip_pools`, `public_ip_grants` | the pool with its last look and problem, and pool, vDC, limit |
+| `public_ips` | one row for each time an address was taken: pool, vDC, tenant and their names, owner, MAC, openings, taken and given back when and by whom, end of the rest, and `busy`. Unique on the address where `busy`. Rows that are over stay as history, as long as the usage history |
+| `public_ip_cards` | address, connection, number, kind, identity, card, MAC, state, way, what was taken from the guest, last seen, missing since, holder and beat. Unique on the address unless it has an owner |
+
+**Costs.** A meter as in `docs/tenant-costs.md`: `public-ip`, `Address-Hours`, `Networking`. `Count` returns every address that is taken and not given back, on a guest or not. Resting ones are free. Addresses of balancers count for the vDC too.
+
+## The comparison with Node
+
+Without a pool no recorded route sends anything new to Proxmox, and no answer or row changes. So the scenarios `guest-*`, `deployments`, `vdc-move*`, `vdc-network*`, `remote-migrate*`, `firewall-*`, `admin-vdc-*` and `connections-*` stay as they are, without a new `Step.Intended`. The groundwork already explains the permissions, with `ourPermissions` of `docs/tenant-costs.md`, and the scopes in `api-tokens`, see `docs/mcp.md`. The reason `cbOurs` in `admin-config-backup` names the new tables.
+
+## Not proven
+
+Read in the source of Proxmox, and still to be seen on a real cluster: that a card can be plugged with its cable out and then in, that a container takes the new way out while it runs, what cloud-init does with the second card in common images, that a restore and a clone bring the rules as described, and how fast routers find an address on another guest. `docs/final-test.md` gets a line for each.
+
+## Left out on purpose
+
+- IPv6, reverse DNS, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
+- Copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and no address.
+- Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
+
+## Build order
+
+First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
+
+1. **Stand-in.** `TestPublicStage` in `harness/lab`: new MACs in a clone, rules in a backup, the configuration a guest runs with, snapshots, resource pools, VNets, no quorum.
+2. **Pools.** `TestPoolRefusals`: each line of “Pools”. Then `TestVLANPoolOverPublicVLAN` in `backend/vdcnet` and `backend/vdcadmin`, `TestSharedBridgeOfPool` in `backend/vdcadmin`, `TestUsedByPools` in `backend/connections`, and `TestRoundTrip` in `backend/configbackup`.
+3. **The look, taking and giving back.** `TestLookFindsForeign`, also with a guest and a set that cannot be read, and with a balancer machine that has no row. `TestTakeOne`: 50 at once for the last address, two servers, a full limit, a rest, and a vDC with a limit of 1 that takes and gives back 300 times and never has more than one address busy. `TestWhoTakes`: each tenant role, a right only on the pool of the vDC, another tenant, an address of another vDC, the provider. Then `TestWhoHadIt`, and `TestVDCWithAddresses` in `backend/vdcadmin`: refused before anything changes in Proxmox.
+4. **Checks for other packages**, in the small package `backend/publicips/held`, which imports none of them. `TestStray`.
+5. **Attach.** `TestAttachMachine`, `TestAttachContainer` with the order of the writes and the identity after them, both with a guest that has no identity, and `TestClosedFirst`: after every single write nothing comes in by the card, and nothing leaves with another address.
+6. **The way out and openings.** `TestPlan`: each code, a caller without `vm.config.nic`, and a guest of another tenant, one outside the vDC and one that does not exist, which all get the same answer. `TestGatewayComesBack`. `TestOpen`: from outside, from elsewhere, beside an old rule, and beside a zone.
+7. **Trouble.** `TestLostAnswer` at each write, `TestStoppedServer` after each step, and `TestDetachWaits` for a machine that cannot unplug. Then `TestOwner`, with a balancer machine outside the pool of the vDC, and `TestShared`: balancers can start after this step.
+8. **No other way in.** One test for each line of that table, in its own package, for a tenant and the provider: `TestConfigKeepsPublicCard` with `smbios1`, `TestCloneLosesAddress`, where `ha` stays out when the card could not be taken out, `TestRestoreLosesAddress` with a guest that had `way=public`, `TestRollbackWithAddress`, `TestMoveWithAddress`, `TestPoolCardIsNotOpen` in `backend/walls`, and so on. Then the harness, unchanged.
+9. **Proof.** `TestJobFreesOnlyWhatIsProven`: every line of that section, a new guest with the old number, a container whose `net0` was deleted and added again, and a machine that lost its `smbios1`.
+10. **Meter, tokens, app and portal.** `TestCount`, `TestOwnEntries` in `backend/apitoken` with a maker who lost `vm.config`, the entries in `TestOnceRoutes`, and the rows in `backend/mcp`. `TestPublicAddressesPage` in `desktop/app` for pools and settling, and the page of `backend/portal` for tenants. Then `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`.

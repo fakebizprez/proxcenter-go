@@ -1,0 +1,211 @@
+# Guest walls
+
+Two protections of one guest, both with the firewall of Proxmox VE 9. Nothing is installed on nodes. This is our own design. ProxCloud solved some of it before, and its notes about mistakes were read, but no code is copied.
+
+- **Only its own addresses.** A network card can send only from the addresses that belong to it. So a guest cannot pass for another one, or for the gateway.
+- **Block outbound traffic.** A switch. The guest answers who calls it, but opens no connection itself, except to name servers and to what a person allows.
+
+Both are in the package `backend/walls`. Zones (`docs/zones.md`) filter what comes in and stay as they are.
+
+## What a person sees
+
+A guest has a page “Walls”, in the portal and in the app. It lists each card with the addresses it may use and where each comes from, the switch for outbound traffic, and what is wrong, if anything. A virtual datacenter (vDC) has a list of its guests: held, wide, not held, waiting, paused, or changed by hand. A guest that is not held has a button. It first shows every change and what else takes effect.
+
+## Which addresses a card may use
+
+ProxCenter manages the addresses of a network when its subnet has `ipam_enabled`, as in `ipam.ByBridge`. Walls look the subnet up with a query of their own that ignores `vdcs.enabled`, because the guests of a disabled vDC still run. The first line that fits counts:
+
+| Card | It may use |
+|---|---|
+| Any network, and a feature gave the card an address (a public address, a balancer) | exactly what it was given, also when this protection is off for the guest or the vDC. Nothing at all once that is taken back, until the card is gone |
+| Managed network, address known | that address: the one given out, or else the one in its configuration, if it is in the network and nobody else has it |
+| Managed network, address not known, such as `ip=dhcp` | the whole network without its gateway and without every address that another guest or a balancer has, also an extra one, and `0.0.0.0` to ask for a lease. The page says “wide” and not “held” |
+| Other network, or a managed one while the protection is off | everything, as before. On the network of a public pool nothing, see `docs/public-addresses.md` |
+
+- The last line is needed: the filter is an option of the whole guest, and a card without a list of its own then loses all IPv4.
+- **A wide list follows** when an address is given out. The address is taken out of all wide lists of the network before its new holder gets it. If that fails, it is not given out. A guest on a node that is off sends nothing, so its list may follow later.
+- **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
+- **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Other IPv6 stops, also the random link-local addresses that some systems choose.
+- **Containers** have no row in IPAM today. The address in their configuration counts, and is stored so that neither of the two gives it to a machine. Proxmox may always add that address by itself, so a list cannot take it away. Creating or changing a container with the gateway or the address of another guest is therefore refused with 409, where walls go on by themselves.
+
+## When it goes on by itself
+
+For each new guest with a card on a managed network of a vDC: created, cloned, deployed or restored, by the tenant or by the provider. The provider can switch this off for a vDC. That changes nothing for guests that have a wall.
+
+| Made by | The wall comes |
+|---|---|
+| Deployment | before the first start. If it fails, the machine is not started and the deployment says why |
+| Creation | when the task has ended |
+| Clone | after the copy has its own addresses, as the step `walls` in `provisioning` |
+| Restore | after the addresses are stored, also for containers. Where the server does the start itself (`docs/public-addresses.md`), that comes last, and not at all when the wall failed |
+
+The steps of a clone have a fixed order: the public card out of the copy (`docs/public-addresses.md`), `ipam`, `walls`, `qos`, `ha`. `ha` starts the guest. So it is left out with an error when the public card or the wall failed.
+
+- A guest that starts in the same request (`start=1`), or at once by hand, runs a few seconds without it.
+- A clone and a backup bring the firewall of the source with them, with its addresses. So a copy of a held guest is always looked at, also where walls are switched off. It loses the addresses of the source, and its extra ones. Blocked outbound traffic stays blocked.
+- **Nothing wakes up by itself.** If the firewall of the new guest is off, but has rules that are switched on, a policy, or `dhcp` or `ndp` set to 0, the wall does not go on. The guest is in the list with the reason.
+- **Guests that exist already** are only listed. A person puts the wall up.
+
+## Switching the firewall on must not cut off or open a guest
+
+The filter works only with the firewall on in the cluster, in the options of the guest and on the card. With it, the policy for what comes in counts, and without a setting that refuses everything.
+
+- The firewall of the guest was **off**: one change sets `enable=1`, `ipfilter=1` and `policy_in=ACCEPT`. What comes in stays open, as it was.
+- It was **on**: only `ipfilter=1` is written. No policy is touched.
+- `macfilter` is on unless somebody set it to 0. Then it is set to 1.
+- A card without `firewall=1` gets it. If the guest refuses what comes in, that card now refuses it too. The list of changes says so, and it is never done by itself.
+- What was switched on, and the value before, is written into the database first.
+
+Later somebody may switch the firewall of that guest on, and expect that the rest is refused. So `PUT /api/v1/firewall/vms/…` with `enable=1` and no policy takes our `policy_in=ACCEPT` away again, and from then on the policy is theirs.
+
+## Kept right
+
+- **A change of a card or an address** through ProxCenter: first the new addresses are added, then the configuration is written, then the old ones go. The new identity of the guest is stored together with the new lists. If the adding fails, the configuration is not changed.
+- An old address stays until the guest is off or was started after the change, because a running guest still uses it. It goes at once when another guest gets it.
+- **A move** to another vDC or cluster takes the wall along. **A deletion** removes the rows.
+- **A job** (lease `walls`, every five minutes) does the same for what changed elsewhere: in Proxmox, by a rollback, or in the settings of a network. It adds and takes away only entries, lists and rules with our mark, and only for guests with a wall. Options and cards that somebody switched off by hand stay so. The list shows it, and a person puts it right.
+- **The job widens nothing** because a network is no longer found. A card that has a list keeps it while its vDC is disabled or its subnet is not managed for the moment, and the page says so.
+- **A number taken over.** A machine whose identity (`marked.Identity`) is another one than stored is another guest. Its old row goes, and it counts as a guest that exists already. An empty identity proves nothing. For a container a different one alone proves nothing either, because it is only the MACs of its cards. There the row goes only when ProxCenter deleted the guest, or when the number was seen free in between. Otherwise the wall stays and is brought up to date, and the page says that the cards changed elsewhere. If nothing with our mark is left at the guest, the job only shows it.
+- **Nobody sheds a wall that way.** `PUT config` refuses to delete or revert `smbios1` of a guest with a wall (409), because that is the identity of a machine.
+- **After an import of the configuration** all rows of `guest_walls` get the state `paused`, beside `pauseReplication` in `backend/configbackup/engine.go`. The addresses in the file may be old, and the server may be a test copy. So this also happens when the file brings only `vdc_ipam_allocations`. The job then reads and lists the differences, and changes nothing until the provider has seen the list of a vDC and lets it go on. What a person does to one guest still runs. The machines of a balancer go on together with it.
+
+## Block outbound traffic
+
+`policy_out=DROP`, and these rules on top, all ACCEPT:
+
+- UDP and TCP port 53 to the name servers of the guest: those a person typed in, or else those of its configuration, of its network, or of its node, which Proxmox gives to a guest that sets none. If none can be found, the switch is refused until a person types them in or says that there are none.
+- What a person allowed: a network or an address, with protocol and ports. At most 30.
+
+How it behaves:
+
+- The rules come first, then the policy, so half a change never cuts a guest off from its name servers. Off goes the other way round: first the policy that was there before, then our rules. An ACCEPT that is left behind opens nothing then.
+- Rules that people wrote stay, and are asked after ours. What they allow still goes out, and the page counts them.
+- Connections that exist go on until they end. DHCP and neighbor discovery go on.
+- The switch is refused while the firewall of the cluster is off, because nothing would be blocked.
+
+## What it makes in Proxmox
+
+| Object | Name | Holds |
+|---|---|---|
+| IP set of the guest | `ipfilter-net0` and so on, a name Proxmox fixes | the addresses of the card |
+| Rules of the guest | | name servers and what is allowed |
+| Options of the guest | `enable`, `ipfilter`, `macfilter`, `policy_in`, `policy_out` | |
+
+The comments start with `[pc-wall]`. An IP set with such a name but without our mark was made by a person. That guest is left out as a whole, and the page says which set is in the way.
+
+A new set is filled under the name `pcw-net0` and then renamed. An empty set under the real name would cut the card off until the nodes read the next change. For the same reason a set changes entry by entry and is never made anew. To take it away, it is renamed first.
+
+Proxmox takes no entry with a prefix of 0. “Everything” is `0.0.0.0/1`, `128.0.0.0/1`, `::/1`, `8000::/1`, `fe80::/11` and `fea0::/11`. The last two are needed because Proxmox adds an exception for `fe80::/10`. A network without its gateway and the taken addresses is written as the smaller networks that are left. To take one more address out, the smaller networks go in first, and then the larger one goes.
+
+## What it relies on
+
+Read in December 2026 in the source of `pve-firewall` and `proxmox-firewall`, the older and the newer firewall of Proxmox. A node uses one of them. They differ, and both must work:
+
+- With a set but without the option, the older one filters and the newer one does not. So both are always there.
+- The newer one asks the filter before it lets DHCP through, so a guest that asks for a lease needs `0.0.0.0`.
+- The older one adds the link-local address, and the address of a container, to a set by itself. The newer one does so only when there is no set. So we write them ourselves.
+- ARP is filtered with the same set. The newer one also stops questions for an address that is not in it. So a virtual IP answers only after it was allowed.
+- Packets of connections that exist pass first. So a wall cuts nothing that is open, and refuses the next connection.
+- An unset `policy_in` refuses, and an unset `policy_out` lets through.
+
+**What it does not stop.** The newer firewall lets ICMP errors through before any filter, and packets that fit a known connection. A guest can still forge those. ProxCloud measured it in its lab. Closing it needs a program on each node, and is left out.
+
+## Zones and the firewall pages
+
+- Zones keep their group and last rule at the end. Our rules are on top and only about what goes out, so neither moves the other.
+- When a guest leaves a zone, zones switch off the firewall that they had switched on. For a guest with a wall they set `policy_in=ACCEPT` instead, and leave its cards filtered. It is then as open as before. This is the only exception to the rule of `docs/zones.md` that zones never touch `policy_in`.
+- For a guest with a wall, the pages and routes of the firewall refuse to switch off its firewall, that of a card, or `ipfilter` and `macfilter`, and to change `policy_out` while outbound traffic is blocked. The answer is 409 and says where to do it. `firewall.Walled` looks into the database for that.
+- A tenant with `vm.firewall` can neither touch a rule with a mark of ours nor write a comment that starts with `[pc-` (`docs/portal.md`). So it cannot make a rule that the job takes for its own.
+- Taking a wall away switches the firewall off only if we had switched it on, and the guest has no rule that is not ours. Otherwise it stays on, and the page says so.
+
+## Routes
+
+| Route | Who |
+|---|---|
+| `GET /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/walls` | `vm.view` on the guest |
+| `PUT` of the same | `vm.walls` on the guest |
+| `GET /api/v1/vdcs/{id}/walls` | who sees the vDC, with the guests they see. It asks Proxmox once |
+| `GET` and `PUT /api/v1/admin/vdcs/{id}/walls` | provider, `admin.settings.vdcs`: the same list, the switch `automatic`, and `resume` with the `seen` of the list, after an import |
+
+`PUT` takes `{"spoofing": {"on", "extra": [{"card", "address", "note"}]}, "outbound": {"blocked", "dns", "allowed": [{"to", "proto", "ports", "note"}]}, "seen"}`. A part that is missing stays as it is. `dns: null` follows the guest, and `[]` means none.
+
+Both answer how it is, `changes` in words, `wakes` for what else takes effect, and `seen`, a digest of all of it. If something wakes up, or an address stops that the running guest says it uses, `PUT` changes nothing and answers 409 `LOOK_FIRST` with the same fields. Sent again with that `seen`, it runs. If anything has changed since, it answers 409 again. So one click is a `GET` and a `PUT`. Several guests are several calls.
+
+- The list of a vDC asks `vdc.Own` and not `vdc.May`, because a right on one guest is enough to see that guest in it. A role for the pool of the vDC counts too.
+- One new permission, `vm.walls` in the category `vm`, for Tenant Admin and VM Admin. Tenant Operator and Tenant Viewer see walls with `vm.view`, so there is no right only for looking.
+- A tenant of vDCs can switch the first protection on, but not off (403), because it protects the others. The provider can switch it off for one guest, such as a router. A card with a public address stays held.
+- API tokens: the scope `walls:write`, and reading with the scopes that read a guest. The entries are in `backend/apitoken/ours_walls.go`, as `docs/mcp.md` says. The lists have no token.
+- Audit: category `firewall`, `walls.update` for the route, `walls.protect` for a new guest, `walls.follow` when the job changed something, `walls.automatic` for the switch of a vDC, `walls.resume` after an import.
+- The account of the connection needs `VM.Config.Network` in Proxmox.
+
+## What is stored
+
+Migration `20261226010000_walls.sql`. No column goes into an old table, because recorded rows would change.
+
+| Table | Holds |
+|---|---|
+| `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, the lists as last written, state, problem, times |
+| `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (a person, the container itself, a public address, a balancer), note |
+| `vdc_walls` | vDC, `automatic`. No row means on, so no vDC is forgotten |
+
+All three are in the section `tenants` of `backend/configbackup/tables.go`. After an import walls are paused, see “Kept right”. The addresses of a network go with its subnet. A wall holds nothing back, so it adds no kind to `vdc.Uses`.
+
+## For other features
+
+```go
+type Guest struct { Conn proxmox.Connection; Kind, Node string; VMID int }
+type For struct { Kind, ID string; Agreed bool } // who needs an address, and whether a person saw what wakes up
+
+func Protect(ctx context.Context, k *api.Kit, g Guest) (held bool, err error)
+func Look(ctx context.Context, k *api.Kit, g Guest, card string, who For, addresses ...netip.Prefix) (changes, wakes []string, seen string, err error)
+func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addresses ...netip.Prefix) error
+func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
+```
+
+- `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
+- `Look` says what `Allow` would do, and changes nothing. `seen` is the digest that a later call is compared with: the caller looks again right before `Allow`.
+- `Allow` stores the addresses and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.
+- Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it empties the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
+
+## When something goes wrong
+
+- Every step reads, changes one thing with the digest of Proxmox, and reads again. That is the loop of `backend/zones/steps.go`, moved to `backend/firewall` for both. It asks `proxmox.MaybeDone` after a failure, looks, and never sends the same change twice.
+- Nothing is undone after a failure. The order is chosen so that half a wall opens nothing and cuts nothing off. The row says what is missing, and the job goes on with it. A row whose guest never came goes after a day.
+- The row of a new guest is written with the plain pool, not with `Call.Tx`, right before Proxmox is asked. So the job finds it after a stop of the server, and it does not count as a change for `docs/safe-retries.md`. When Proxmox surely refused (`!proxmox.MaybeDone`), it is deleted together with the reserved addresses (`giveBack`). A row that the number has already is not touched until the new guest is made: it may belong to somebody else.
+- A guest on a node that is off waits. A guest without hotplug for its network gets the filter at its next start. Both show as “waiting”, not as held.
+
+## The comparison with Node
+
+- The scenarios of `harness/provision_*` make guests in vDCs. The only networks there with managed addresses are in `pvAcme`. This preparation gets a row in `vdc_walls` with `automatic = false`, as it already switches off the usage history. Then no recorded call, row or answer changes, and no step needs `Step.Intended`. Without that row, dozens of steps would need one, and each would hide real calls.
+- `vm.walls` and the scope change `rbac-reads`, `rbac-effective`, `TestSeed` and two steps of `api-tokens`. The groundwork explains that for all new features, with `ourPermissions` (`docs/tenant-costs.md`) and the second lists (`docs/mcp.md`). `admin-config-backup` names the new tables in its explanation.
+- `firewall-*`, `guest-*` and `vdc-move*` must stay equal without any new explanation. That is the proof that nothing happens where no wall is.
+
+## Not proven without a real cluster
+
+- That both firewalls do what was read, above all the renamed set, ARP, the six entries for “everything”, and a network that stands for a moment beside a smaller one inside it.
+- That a changed `firewall=1` on a running guest interrupts its network only for a moment.
+- What the installers of common systems do when they first ask for a lease that nobody answers.
+- `docs/final-test.md` gets a line for each.
+
+## Left out on purpose
+
+- Networks whose addresses ProxCenter does not manage, and IPv6 of managed ones.
+- Addresses behind a guest, such as a router. The provider switches the wall off for it.
+- Host names as allowed destinations: Proxmox filters by address. A log of what was refused, and rules for what comes in: zones and the firewall pages have those.
+- Copies that replication or a recovery makes on another cluster. They bring the wall of their backup, and are listed there like any guest.
+
+## Build order
+
+Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
+
+1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls, with ARP, DHCP and link-local. Every later test asks both.
+2. **The loop.** `TestChangeNeverRepeats` in `backend/firewall`, with the code moved from zones. The tests of zones stay as they are.
+3. **What a card may use.** `TestAddressesOfCard` in `backend/walls`: each line of the table above, a network without its gateway, a guest with DHCP beside a guest with an address and beside a balancer, a card of a balancer while the protection is off, a disabled vDC, a container with an address of another guest, IPv6.
+4. **Tables and reading.** `TestWhoSeesWalls`: each tenant role, a right on one guest, a role for the pool of the vDC, another tenant, a token. Then `TestRoundTrip` in `backend/configbackup`: the three tables, and `paused` after an import, also from a file without them.
+5. **Switch on and off.** `TestNothingCutOff`: guests with the firewall off, on and open, on and closed, with sleeping rules, with a card that is not filtered, with a set of a person, in a zone. After each single change `Verdict` and `Leaves` must allow what went through before. Then `TestLookFirst`, and `TestTenantCannotSwitchOff`.
+6. **New guests.** `TestNewGuestsAreHeld` in `backend/provision` and `backend/templates`: created, cloned from a held guest, restored, deployed, containers, an answer that is lost, a server that stops, a number that is taken. Then `TestCloneOrder`: a wall that fails leaves `ha` out. `TestCreateOnce` (`docs/safe-retries.md`) also runs on a network with walls: a refusal leaves no row and a free key. Then the row in `pvAcme`, and all of `provision_*`, `guest-*` and `firewall-*` unchanged.
+7. **Kept right.** `TestFollowsTheCard`: a new address, another network, a card that comes and goes, a restart, a refused change, and an address given out beside a wide guest. Then `TestJobTouchesOnlyOurs`, also with a vDC that is disabled, `TestNumberTakenOver`, also with a container whose cards changed elsewhere, `TestCannotShedWall` (a container whose only card is replaced, a machine without `smbios1`), `TestImportWritesNothing` and `TestMoveTakesTheWall`.
+8. **Extra addresses.** `TestExtraAddress`: the gateway, another network, one that is given out, one of a balancer, and both IPAM and `ipam/next-free` skip it and the address of a container. Then `TestAllowAndRevoke`: a card that is not there yet, a guest whose protection is off, an address without a guest number, something that wakes up, a `Look` that changes nothing, and nothing passes between the two calls of `Revoke`.
+9. **Outbound.** `TestBlockOutbound`: name servers from each place, rules of people that stay, a failure after each step, off again with everything as before. Then `TestOutboundNeedsTheCluster`.
+10. **Neighbors.** `TestLeaveZoneKeepsWall` in `backend/zones`, and `TestWalledOptions` in `backend/firewall`: 409 for what the wall needs, and `enable=1` that takes our policy away.
+11. **The vDC.** `TestAutomaticOff`, and `TestListOfVDC`, also with `resume` and an old `seen`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that.
