@@ -329,10 +329,10 @@ func TestRoles(t *testing.T) {
 func TestFirewall(t *testing.T) {
 	c, pve, id := signedIn(t)
 	ctx, w := t.Context(), Wall{Cluster: id}
-	if o, err := c.WallOptions(ctx, w); err != nil || o.On != "1" || o.In != "" {
+	if o, err := c.WallOptions(ctx, w); err != nil || o["enable"] != "1" || o["policy_in"] != "" {
 		t.Errorf("options %+v %v", o, err)
 	}
-	if g, err := c.Groups(ctx, id); err != nil || strings.Join(g, ",") != "webservers" {
+	if g, err := c.Groups(ctx, id); err != nil || len(g) != 1 || g[0].Name != "webservers" {
 		t.Errorf("groups %v %v", g, err)
 	}
 	rules, err := c.Rules(ctx, w)

@@ -2,6 +2,7 @@ package firewall
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -82,7 +83,11 @@ func changeRule(list func(*request) string, answer object) func(*request) error 
 		if err != nil {
 			return err
 		}
-		return r.change("PUT", at(list, r), ruleForm(in), http.StatusOK, answer)
+		form := ruleForm(in)
+		if in["digest"] != nil { // of the list the caller saw, which Node did not take
+			form.Add("digest", pveform.Text(in["digest"]))
+		}
+		return r.change("PUT", at(list, r), form, http.StatusOK, answer)
 	}
 }
 
@@ -111,5 +116,11 @@ func ruleForm(in loose.Object) proxmox.Form {
 }
 
 func removeRule(list func(*request) string, answer object) func(*request) error {
-	return func(r *request) error { return r.change("DELETE", at(list, r), nil, http.StatusOK, answer) }
+	return func(r *request) error {
+		path := at(list, r)
+		if digest := r.R.URL.Query().Get("digest"); digest != "" { // as above
+			path += "?digest=" + url.QueryEscape(digest)
+		}
+		return r.change("DELETE", path, nil, http.StatusOK, answer)
+	}
 }

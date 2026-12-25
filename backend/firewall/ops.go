@@ -86,6 +86,8 @@ var (
 	ruleTexts    = []string{"source", "dest", "proto", "dport", "sport", "macro", "iface", "log", "comment", "icmp-type"}
 	expectFields = []string{"type", "action", "source", "dest", "proto", "dport", "comment"}
 	optionNames  = []string{"enable", "policy_in", "policy_out", "log_level_in", "log_level_out"}
+	// switches are more options, each 0 or 1, that Node did not offer.
+	switches = map[string][]string{"host": {"nosmurfs", "tcpflags", "ndp"}, "guest": {"macfilter", "ipfilter", "dhcp", "ndp", "radv"}}
 
 	draftNode  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$`)
 	draftGroup = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{1,31}$`)
@@ -207,7 +209,7 @@ func readOperation(v any) (operation, error) {
 	case "rule.edit", "rule.delete", "rule.move":
 		return op, op.readPlace(in)
 	case "options.set":
-		op.options, err = readOptions(in["options"])
+		op.options, err = readOptions(in["options"], switches[s.kind])
 		return op, err
 	case "guest.enable":
 		if s.kind != "guest" {
@@ -318,7 +320,7 @@ func checkAction(kind, action any) error {
 	return nil
 }
 
-func readOptions(v any) (map[string]string, error) {
+func readOptions(v any, more []string) (map[string]string, error) {
 	in, ok := v.(object)
 	if !ok {
 		return nil, errors.New("options must be an object")
@@ -342,6 +344,16 @@ func readOptions(v any) (map[string]string, error) {
 			return nil, fmt.Errorf("options.%s is not a log level", key)
 		}
 		out[key] = text
+	}
+	for _, key := range more {
+		v, given := in[key]
+		if !given {
+			continue
+		}
+		if v != 0.0 && v != 1.0 {
+			return nil, fmt.Errorf("options.%s must be 0 or 1", key)
+		}
+		out[key] = loose.Text(v)
 	}
 	if len(out) == 0 {
 		return nil, errors.New("options is empty")

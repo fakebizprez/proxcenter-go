@@ -421,7 +421,7 @@ func (e *executor) setOptions(ctx context.Context, op operation) error {
 		return &stop{"DIGEST_CONFLICT", "The firewall options of this scope were changed in Proxmox since they were read"}
 	}
 	form := proxmox.Form{}
-	for _, name := range optionNames {
+	for _, name := range slices.Concat(optionNames, switches[op.scope.kind]) {
 		if v, given := op.options[name]; given {
 			form.Add(name, v)
 		}
