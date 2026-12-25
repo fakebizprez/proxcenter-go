@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -228,8 +227,9 @@ func TestDigestOrder(t *testing.T) {
 	first := g.see(t, conn)
 	a.body["/cluster/sdn/zones"] = `{"data":[{"state":"deleted","zone":"b"},{"zone":"a","pending":{"mtu":"1400","nodes":"pve2,pve1"},"state":"new"}]}`
 	a.body["/nodes"] = `{"data":[{"node":"pve2","status":"online"},{"node":"pve1"}]}`
-	if second := g.see(t, conn); !reflect.DeepEqual(first, second) || first.Digest == "" || len(first.Waiting) != 3 {
-		t.Errorf("another order:\n%+v\n%+v", first, second)
+	one, _ := json.Marshal(first)
+	if two, _ := json.Marshal(g.see(t, conn)); string(one) != string(two) || first.Digest == "" || len(first.Waiting) != 3 {
+		t.Errorf("another order:\n%s\n%s", one, two)
 	}
 }
 

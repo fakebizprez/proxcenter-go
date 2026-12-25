@@ -53,7 +53,7 @@ type Change struct {
 	Fields []Field `json:"fields,omitempty"`
 	Diff   string  `json:"diff,omitempty"`
 
-	zone string // of a network
+	next map[string]string // the fields once it is applied
 }
 
 // Field is a value that changes. It is nil where there is none.
@@ -321,7 +321,12 @@ func waiting(kind string, found []object) []Change {
 			}
 			return loose.Text(changes[key])
 		}
-		c := Change{Kind: kind, ID: read(names[kind][0]), State: state, zone: read(Zone)}
+		c := Change{Kind: kind, ID: read(names[kind][0]), State: state, next: map[string]string{}}
+		for _, from := range []object{o, changes} {
+			for key, v := range from {
+				c.next[key] = loose.Text(v)
+			}
+		}
 		switch kind {
 		case Subnet:
 			c.ID = cmp.Or(c.ID, read("id"))

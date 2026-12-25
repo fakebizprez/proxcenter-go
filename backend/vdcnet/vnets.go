@@ -298,7 +298,7 @@ func addVNet(c *api.Call) error {
 	if err != nil {
 		return mapped(err, addStatus)
 	}
-	return c.JSON(http.StatusCreated, data{n.full()})
+	return c.JSON(http.StatusCreated, w.changed(n.full()))
 }
 
 func addStatus(text string) int {
@@ -423,15 +423,20 @@ func (w networks) create(v target, in wishes, vni *int) (id, name string, pve cl
 		if tag, err = pve.pickVLAN(v, in.bridge, in.vlan); err != nil {
 			return "", "", pve, err
 		}
-		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
-			return "", "", pve, err
-		}
 	} else {
 		if v.zone == nil || *v.zone == "" {
 			return "", "", pve, problem("vDC has no SDN zone - VXLAN networks are unavailable on this vDC")
 		}
 		zone = *v.zone
 		if tag, err = pve.pickVNI(v, vni); err != nil {
+			return "", "", pve, err
+		}
+	}
+	if err := pve.clear(); err != nil {
+		return "", "", pve, err
+	}
+	if in.kind == "vlan" {
+		if zone, err = pve.vlanZone(v.connection, in.bridge); err != nil {
 			return "", "", pve, err
 		}
 	}
@@ -573,7 +578,10 @@ func (w networks) change(at place, ref string, description *string, firewall *bo
 		return nil, err
 	}
 	if firewall != nil {
-		pve.applyOrLog(n.PVEName)
+		// Proxmox uses the switch at once, so nothing of this waits when it is refused.
+		if err := pve.apply(); err != nil {
+			w.Log.Warn("cannot apply the network change of a cluster", "vnet", n.PVEName, "error", err)
+		}
 	}
 	return w.find(v.id, n.ID)
 }
@@ -587,14 +595,19 @@ func deleteVNet(c *api.Call) error {
 		return err
 	}
 	var used *inUse
-	err = changes(c).remove(p, c.Param("vnet"))
+	w := changes(c)
+	err = w.remove(p, c.Param("vnet"))
 	if errors.As(err, &used) {
 		return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": fmt.Sprintf("VNet in use by %d NIC(s)", used.count), "attachmentCount": used.count}}
 	}
 	if err != nil {
 		return mapped(err, changeStatus)
 	}
-	return c.JSON(http.StatusOK, map[string]bool{"success": true})
+	out := map[string]bool{"success": true}
+	if w.late.Load() {
+		out["notApplied"] = true
+	}
+	return c.JSON(http.StatusOK, out)
 }
 
 // inUse refuses to delete a network that guests still have a card on.
@@ -622,6 +635,9 @@ func (w networks) remove(at place, ref string) error {
 		return &inUse{count: count}
 	}
 	if err != nil {
+		return err
+	}
+	if err := pve.clear(); err != nil {
 		return err
 	}
 	if err := pve.deleteVNet(n.PVEName); err != nil {

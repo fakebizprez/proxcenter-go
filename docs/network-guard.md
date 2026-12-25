@@ -71,9 +71,13 @@ What somebody puts aside on the page "Networks" is not ours, although it went th
 
 Taking back a change of our own is never refused by the first look.
 
+**A stretched network** changes the zones of all its members when one comes or goes. So the first look also covers their clusters, and one that is paused refuses it. One that does not answer does not: its zone is named in `zoneSync` as before. The sync of a network finds out first which zones differ, and looks at the clusters of those.
+
+**An EVPN zone** is deleted only when it is empty on every cluster and none is paused. Both are checked for all clusters before the first deletion.
+
 **Deleting a vDC** has a fixed order in `remove`: first what the vDC still holds (`vdc.Uses` in `backend/vdc/uses.go`), then the look, then `checkEmpty`, then the bindings. `checkEmpty` is a check that writes: it takes guests that are gone out of the pool. So it comes after the look, and a paused cluster is named before the guests that are left. A vDC without a zone and without networks is not looked at, because nothing is applied for it.
 
-**Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the fields it compared as ours. A zone that waits to be deleted is not brought to an end this way any more.
+**Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the fields it compared as ours. A zone that waits to be deleted is not brought to an end this way any more. The sync of an EVPN zone compared what runs, and not what waits. So it applied a change that parted the zone from the database, and took a new zone for one that differs. It compares what will run now, as the zone of a vDC does.
 
 **Interfaces of a transport network** are written into the same `interfaces.new`. A node where a change waits already gets the action `error`, with the reason, and the others go on. After a node loads its network, the route waits for that task. Otherwise the look before the apply would find our own change there.
 

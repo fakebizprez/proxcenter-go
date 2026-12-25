@@ -84,7 +84,7 @@ func stage(t *testing.T) (networks, *[]string, map[string]bool) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	return networks{k, t.Context()}, &calls, fails
+	return working(t.Context(), k), &calls, fails
 }
 
 func (w networks) rows(t *testing.T) (n int) {

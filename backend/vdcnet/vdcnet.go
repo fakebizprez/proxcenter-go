@@ -3,7 +3,9 @@
 // and the ones the provider stretches over the clusters of a tenant.
 //
 // A network lives in Proxmox and in the database. A change is made in Proxmox
-// first, then written down, and undone in Proxmox when that fails.
+// first, then written down, and undone in Proxmox when that fails. Before the
+// first write and before each apply, backend/netguard looks whether somebody else
+// is changing the network of the cluster.
 package vdcnet
 
 import (
@@ -14,6 +16,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -127,7 +130,7 @@ func has(text string, parts ...string) bool {
 	return false
 }
 
-var sdnFailure = regexp.MustCompile(`^Failed to (create|update|delete) SDN`)
+var sdnFailure = regexp.MustCompile(`^Failed to (create|update|delete|read) SDN`)
 
 // networkStatus is for errors about a network that spans vDCs.
 func networkStatus(text string) int {
@@ -155,11 +158,30 @@ func duplicate(err error) bool {
 // a change, so that a caller who leaves does not stop one halfway.
 type networks struct {
 	*api.Kit
-	ctx context.Context
+	ctx  context.Context
+	late *atomic.Bool // whether a change was made that waits for a paused cluster
 }
 
-func reads(c *api.Call) networks   { return networks{c.Kit, c.Context()} }
-func changes(c *api.Call) networks { return networks{c.Kit, context.WithoutCancel(c.Context())} }
+func working(ctx context.Context, k *api.Kit) networks { return networks{k, ctx, new(atomic.Bool)} }
+
+func reads(c *api.Call) networks   { return working(c.Context(), c.Kit) }
+func changes(c *api.Call) networks { return working(context.WithoutCancel(c.Context()), c.Kit) }
+
+// held remembers a change that is made and could not be applied, because
+// somebody else is changing the network of the cluster.
+func (w networks) held(err error) {
+	if isPaused(err) {
+		w.late.Store(true)
+	}
+}
+
+// changed is the answer to a change. It says when a cluster does not use it yet.
+type changed struct {
+	Data       any  `json:"data"`
+	NotApplied bool `json:"notApplied,omitempty"`
+}
+
+func (w networks) changed(v any) changed { return changed{v, w.late.Load()} }
 
 // Go refuses what it cannot check, where Node takes silence for free or unused.
 var (

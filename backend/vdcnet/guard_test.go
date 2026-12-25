@@ -1,0 +1,329 @@
+package vdcnet
+
+import (
+	"errors"
+	"fmt"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
+	"github.com/fakebizprez/proxcenter-go/harness/lab"
+)
+
+type row = map[string]any
+
+// grounds are two clusters that keep their networks as Proxmox does. The tenant
+// acme has the vDC v1 on the near one and v2 on the far one. Both have a zone of
+// their own and are in one EVPN zone.
+type grounds struct {
+	*testing.T
+	w         networks
+	near, far *lab.Cluster
+}
+
+func ground(t *testing.T) *grounds {
+	t.Helper()
+	k := apitest.New(t)
+	g := &grounds{T: t, w: working(t.Context(), k), near: lab.New(t, "near1", nil), far: lab.New(t, "far1", nil)}
+	for id, c := range map[string]*lab.Cluster{"c1": g.near, "c2": g.far} {
+		apitest.Connect(t, k, id, c.URL, lab.Token)
+		own := map[string]string{"c1": "za", "c2": "zb"}[id]
+		c.Stage("zones", own, row{"type": "vxlan", "peers": "127.0.0.1"})
+		c.Stage("controllers", "ec1", row{"type": "evpn", "asn": 65000, "peers": "10.0.0.1"})
+		c.Stage("zones", "evz", row{"type": "evpn", "controller": "ec1", "vrf-vxlan": 7000})
+		c.Settle()
+	}
+	apitest.Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now())`,
+		`INSERT INTO sdn_evpn_zones (id, name, zone_name, vrf_vxlan, vni_start, vni_end) VALUES ('ez', 'Shared', 'evz', 7000, 7001, 7009)`,
+		`INSERT INTO sdn_evpn_zone_members (id, zone_id, connection_id, controller) VALUES ('m1', 'ez', 'c1', 'ec1'), ('m2', 'ez', 'c2', 'ec1')`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, evpn_zone_id) VALUES ('v1', 'acme', 'c1', 'A', 'a', 'a', 'za', 'ez'), ('v2', 'acme', 'c2', 'B', 'b', 'b', 'zb', 'ez')`,
+		`INSERT INTO vdc_vlan_pools (id, vdc_id, bridge, range_start, range_end) VALUES ('p', 'v1', 'vmbr0', 100, 109)`)
+	return g
+}
+
+// book writes down everything of the networks in the database.
+func (g *grounds) book() string {
+	g.Helper()
+	var out string
+	if err := g.w.DB.QueryRow(g.w.ctx, `SELECT concat_ws(E'\n', (SELECT json_agg(x ORDER BY x.id) FROM vdc_vnets x), (SELECT json_agg(x ORDER BY x.id) FROM vdc_subnets x), (SELECT json_agg(x ORDER BY x.id) FROM tenant_networks x),
+		(SELECT json_agg(x ORDER BY x.id) FROM tenant_network_members x), (SELECT json_agg(x ORDER BY x.id) FROM sdn_evpn_zones x), (SELECT json_agg(x ORDER BY x.id) FROM sdn_evpn_zone_members x), (SELECT json_agg(x ORDER BY x.id) FROM sdn_vlan_zones x))`).Scan(&out); err != nil {
+		g.Fatal(err)
+	}
+	return out
+}
+
+func (g *grounds) one(sql string) (out string) {
+	g.Helper()
+	if err := g.w.DB.QueryRow(g.w.ctx, sql).Scan(&out); err != nil {
+		g.Fatalf("%s: %v", sql, err)
+	}
+	return out
+}
+
+// stretched writes down a network over several clusters that no vDC carries yet.
+func (g *grounds) stretched() {
+	g.Helper()
+	if _, err := g.ask(createNetwork, `{"tenantId": "acme", "name": "long", "subnet": {"cidr": "10.0.0.0/24", "gateway": "10.0.0.1"}}`, ""); err != nil {
+		g.Fatal(err)
+	}
+}
+
+func (g *grounds) long() string {
+	g.Helper()
+	return g.one(`SELECT id FROM tenant_networks WHERE name = 'long'`)
+}
+
+// ask calls a route and returns its answer.
+func (g *grounds) ask(do func(*api.Call) error, body, query string, params ...string) (string, error) {
+	c := apitest.Call(g.T, g.w.Kit, body, params...)
+	c.R.URL = &url.URL{Path: "/", RawQuery: query}
+	err := do(c)
+	return c.W.(*httptest.ResponseRecorder).Body.String(), err
+}
+
+func (g *grounds) changes() []string { return append(g.near.Changes(), g.far.Changes()...) }
+
+// waits lists what waits on both clusters.
+func (g *grounds) waits() []string {
+	g.Helper()
+	out := []string{}
+	for _, id := range []string{"c1", "c2"} {
+		conn, err := g.w.pve(id)
+		if err != nil {
+			g.Fatal(err)
+		}
+		l, err := netguard.Of(g.w.Kit).Look(g.w.ctx, conn)
+		if err != nil {
+			g.Fatal(err)
+		}
+		for _, c := range append(l.Waiting, l.Ours...) {
+			out = append(out, id+" "+c.Kind+" "+c.ID+" "+c.State)
+		}
+	}
+	return out
+}
+
+const (
+	foreign = "zones" // a zone that somebody else makes
+	theirs  = "lab"
+)
+
+var acme1 = place{vdc: "v1", tenant: "acme"}
+
+// deed is a change with the clusters it touches.
+type deed struct {
+	name  string
+	near  bool
+	far   bool
+	do    func(*grounds) error
+	first func(*grounds) // makes the need for it
+}
+
+func act(do func(*api.Call) error, body, query string, params ...string) func(*grounds) error {
+	return func(g *grounds) error {
+		for i, p := range params {
+			if strings.HasPrefix(p, "SELECT") {
+				params[i] = g.one(p)
+			}
+		}
+		if strings.Contains(body, "SELECT") {
+			from := strings.Index(body, "SELECT")
+			to := from + strings.Index(body[from:], ";")
+			body = body[:from] + g.one(body[from:to]) + body[to+1:]
+		}
+		_, err := g.ask(do, body, query, params...)
+		return err
+	}
+}
+
+// deeds are all changes that put something aside, in an order in which each
+// works when nobody else is changing the network.
+var deeds = []deed{
+	{name: "add a network", near: true, do: func(g *grounds) error {
+		_, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan", firewall: true})
+		return err
+	}},
+	{name: "add a VLAN network", near: true, do: func(g *grounds) error {
+		_, err := g.w.add(acme1, wishes{name: "lan", kind: "vlan", bridge: "vmbr0"})
+		return err
+	}},
+	{name: "give a network another number", near: true, do: act(renumber, `{"vdcVnetId": "SELECT id FROM vdc_vnets WHERE display_name = 'web';"}`, "")},
+	{name: "delete a network", near: true, do: func(g *grounds) error { return g.w.remove(acme1, "web") }},
+	{name: "add a shared network", near: true, far: true, do: func(g *grounds) error {
+		_, err := g.w.add(acme1, wishes{name: "wide", kind: "evpn", allVDCs: true})
+		return err
+	}},
+	{name: "take a shared network from one vDC", near: true, do: func(g *grounds) error { return g.w.remove(acme1, "wide") }},
+	{name: "spread a shared network", near: true, far: true, do: func(g *grounds) error {
+		zone, err := g.w.shared(acme1)
+		if err != nil {
+			return err
+		}
+		_, err = g.w.spread(zone, zone.Networks[0], []string{"v1"}) // from the far one to the near one
+		return err
+	}},
+	{name: "stretch a network to a first vDC", near: true, do: func(g *grounds) error {
+		_, err := g.w.addMember(g.long(), "v1")
+		return err
+	}},
+	{name: "stretch it to a second vDC", near: true, far: true, do: act(join, `{"vdcId": "v2"}`, "", "id", `SELECT id FROM tenant_networks WHERE name = 'long'`)},
+	{name: "sync the zones", near: true, far: true, do: act(syncZones, "", "", "id", `SELECT id FROM tenant_networks WHERE name = 'long'`), first: func(g *grounds) {
+		apitest.Exec(g.T, g.w.Kit, `UPDATE vdcs SET vxlan_mtu = 1400`) // so both zones differ
+	}},
+	{name: "take a stretched network away", near: true, far: true, do: act(leave, "", "vdcId=v2", "id", `SELECT id FROM tenant_networks WHERE name = 'long'`)},
+	{name: "make an EVPN zone", near: true, far: true, do: act(createZone, `{"name": "Two", "zoneName": "ev2", "vrfVxlan": 8000, "vniStart": 8001, "vniEnd": 8009, "members": [
+		{"connectionId": "c1", "controller": {"mode": "existing", "name": "ec1"}}, {"connectionId": "c2", "controller": {"mode": "create", "name": "ec2", "asn": 65001, "peers": "10.0.0.2"}}]}`, "")},
+	{name: "take a zone from a cluster", far: true, do: act(shrinkZone, "", "connectionId=c2", "id", `SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`)},
+	{name: "add a cluster to a zone", far: true, do: act(extendZone, `{"connectionId": "c2", "controller": {"mode": "existing", "name": "ec2"}}`, "", "id", `SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`)},
+	{name: "make a zone again that is gone", far: true, do: act(resyncZone, `{"connectionId": "c2"}`, "", "id", `SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`), first: func(g *grounds) {
+		g.far.Stage("zones", "ev2", nil)
+		g.far.Settle()
+	}},
+	{name: "delete an EVPN zone", near: true, far: true, do: act(deleteZone, "", "", "id", `SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`)},
+}
+
+// While somebody else changes the network of a cluster, nothing is written there,
+// and nothing on any other cluster of the same change.
+func TestPaused(t *testing.T) {
+	g := ground(t)
+	g.stretched()
+	for _, d := range deeds {
+		if d.first != nil {
+			d.first(g)
+		}
+		for id, c := range map[string]*lab.Cluster{"c1": g.near, "c2": g.far} {
+			if id == "c1" && !d.near || id == "c2" && !d.far {
+				continue
+			}
+			g.changes()
+			c.Stage(foreign, theirs, row{"type": "simple"})
+			before := g.book()
+			err := d.do(g)
+			var paused *netguard.Paused
+			if !errors.As(err, &paused) || paused.Late || paused.Connection != id {
+				t.Errorf("%s while %s is paused: %v", d.name, id, err)
+			}
+			if got := g.changes(); len(got) != 0 {
+				t.Errorf("%s while %s is paused: %q", d.name, id, got)
+			}
+			if now := g.book(); now != before {
+				t.Errorf("%s while %s is paused changed the database:\n%s\n%s", d.name, id, before, now)
+			}
+			c.Stage(foreign, theirs, nil)
+		}
+		// The same is done when nobody is in the way.
+		if err := d.do(g); err != nil {
+			t.Fatalf("%s: %v", d.name, err)
+		}
+		if got := g.changes(); !slices.Contains(got, "PUT /cluster/sdn") {
+			t.Errorf("%s was not applied: %q", d.name, got)
+		}
+		if got := g.waits(); len(got) != 0 {
+			t.Errorf("%s leaves something behind: %q", d.name, got)
+		}
+	}
+}
+
+// What needs no apply goes on while a cluster is paused.
+func TestNotPaused(t *testing.T) {
+	g := ground(t)
+	if _, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan"}); err != nil {
+		t.Fatal(err)
+	}
+	g.changes()
+	g.near.Stage(foreign, theirs, row{"type": "simple"})
+	on := true
+	if _, err := g.w.change(acme1, "web", nil, &on, nil, false); err != nil {
+		t.Errorf("the firewall of a network: %v", err)
+	}
+	if got := g.changes(); len(got) != 1 || !strings.HasSuffix(got[0], "/firewall/options enable=1") {
+		t.Errorf("the firewall of a network: %q", got)
+	}
+	text := "x"
+	if _, err := g.w.change(acme1, "web", &text, nil, nil, false); err != nil {
+		t.Errorf("the description of a network: %v", err)
+	}
+	// A vDC on the other cluster has nothing to do with it.
+	if _, err := g.w.add(place{vdc: "v2", tenant: "acme"}, wishes{name: "own", kind: "vxlan"}); err != nil {
+		t.Errorf("on another cluster: %v", err)
+	}
+}
+
+// Whoever cannot be asked is not paused, and nothing is changed either.
+func TestClusterThatDoesNotSay(t *testing.T) {
+	g := ground(t)
+	g.near.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if path == "/cluster/sdn/route-maps/entries" {
+			return &lab.Trouble{Status: 500, Message: "got timeout"}
+		}
+		return nil
+	}
+	before := g.book()
+	_, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan"})
+	var paused *netguard.Paused
+	if text, ok := words(err); !ok || !strings.Contains(text, "got timeout") || errors.As(err, &paused) {
+		t.Errorf("%v", err)
+	}
+	if got := g.changes(); len(got) != 0 || g.book() != before {
+		t.Errorf("something was changed: %q", got)
+	}
+}
+
+// A cluster of a stretched network that is down is named for its zone, as before.
+func TestStretchBesideDeadCluster(t *testing.T) {
+	g := ground(t)
+	g.stretched()
+	id := g.long()
+	if _, err := g.w.addMember(id, "v2"); err != nil {
+		t.Fatal(err)
+	}
+	g.far.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Away: true} }
+	m, err := g.w.addMember(id, "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := fmt.Sprint(m.Zones); !strings.Contains(got, "cannot read the node addresses") {
+		t.Errorf("%s", got)
+	}
+}
+
+// A zone that waits and is what the database wants is ours, whoever put it
+// aside. One that waits to be deleted is not brought to its end.
+func TestResync(t *testing.T) {
+	g := ground(t)
+	apitest.Exec(t, g.w.Kit, `UPDATE sdn_evpn_zones SET mtu = 1400`)
+	sync := func() error {
+		_, err := g.ask(resyncZone, `{"connectionId": "c1"}`, "", "id", "ez")
+		return err
+	}
+	g.near.Stage("zones", "evz", row{"mtu": 1400})
+	if err := sync(); err != nil {
+		t.Errorf("a change by hand that is right: %v", err)
+	}
+	if got := g.changes(); !slices.Equal(got, []string{"PUT /cluster/sdn"}) {
+		t.Errorf("a change by hand that is right: %q", got)
+	}
+
+	g.near.Stage("zones", "evz", row{"mtu": 1500})
+	if err := sync(); err == nil || isPaused(err) || !strings.Contains(err.Error(), "MTU 1500") {
+		t.Errorf("a change by hand that parts the zone from the database: %v", err)
+	}
+	apitest.Exec(t, g.w.Kit, `UPDATE sdn_evpn_zones SET mtu = 1450`)
+	g.near.Stage("zones", "evz", row{"mtu": 1450, "exitnodes": "near1"})
+	if err := sync(); !isPaused(err) {
+		t.Errorf("with a field nobody compared: %v", err)
+	}
+	g.near.Stage("zones", "evz", nil)
+	if err := sync(); !isPaused(err) {
+		t.Errorf("a zone that waits to be deleted: %v", err)
+	}
+	if got := g.changes(); len(got) != 0 {
+		t.Errorf("%q", got)
+	}
+}

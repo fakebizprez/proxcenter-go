@@ -8,7 +8,6 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -224,33 +223,26 @@ func (g *Guard) known(ctx context.Context, connection string, c Change) (known b
 	if c.State != isNew {
 		return false, nil
 	}
-	is := map[string]string{}
-	for _, f := range c.Fields {
-		if f.To != nil {
-			is[f.Name] = *f.To
-		}
-	}
 	number := func(key string) int {
-		n, ok := loose.Whole(is[key])
-		if !ok || is[key] != strconv.Itoa(n) {
-			return -1
+		if n, ok := loose.Whole(c.next[key]); ok && c.next[key] != "" {
+			return n
 		}
-		return n
+		return -1
 	}
 	find := func(sql string, args ...any) error {
 		return g.kit.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM `+sql+`)`, append([]any{connection, c.ID}, args...)...).Scan(&known)
 	}
-	switch c.Kind + " " + is["type"] {
+	switch c.Kind + " " + c.next["type"] {
 	case "zone vxlan":
 		err = find(`vdcs WHERE connection_id = $1 AND sdn_zone_name = $2`)
 	case "zone vlan":
-		err = find(`sdn_vlan_zones WHERE connection_id = $1 AND zone_name = $2 AND bridge = $3`, is["bridge"])
+		err = find(`sdn_vlan_zones WHERE connection_id = $1 AND zone_name = $2 AND bridge = $3`, c.next["bridge"])
 	case "zone evpn":
 		err = find(`sdn_evpn_zone_members m JOIN sdn_evpn_zones z ON z.id = m.zone_id WHERE m.connection_id = $1 AND z.zone_name = $2 AND z.vrf_vxlan = $3`, number("vrf-vxlan"))
 	case "controller evpn":
 		err = find(`sdn_evpn_zone_members WHERE connection_id = $1 AND controller = $2 AND controller_created`)
 	case "vnet vnet":
-		err = find(`vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE v.connection_id = $1 AND n.pve_name = $2 AND coalesce(n.zone_name, v.sdn_zone_name) = $3 AND n.vxlan_tag = $4`, is[Zone], number("tag"))
+		err = find(`vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE v.connection_id = $1 AND n.pve_name = $2 AND coalesce(n.zone_name, v.sdn_zone_name) = $3 AND n.vxlan_tag = $4`, c.next[Zone], number("tag"))
 	}
 	return known, err
 }

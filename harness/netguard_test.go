@@ -21,30 +21,40 @@ func looked(s Step, places ...string) Step {
 	return s
 }
 
+// ngNotSent leaves out the apply, and the wait for it, of a step where Go does not
+// apply.
+func ngNotSent(s Step) Step {
+	s.Rewrites = append(s.Rewrites, &Rewrite{Place: "proxmox", Drop: true, Why: "A node of the cluster is on and does not answer, so Go does not apply. See docs/network-guard.md.",
+		Match: regexp.MustCompile(`"method":"PUT","path":"/api2/json/cluster/sdn"|/tasks/[^"]*reloadnetworkall[^"]*/status"`)})
+	return s
+}
+
 // ngSettled gives the lists of the stand-in the same objects without a state, as
 // they are after an apply. Node did not look at the state before it applied.
 func ngSettled(calls ...string) func(testing.TB, *Side) {
-	return func(_ testing.TB, s *Side) {
-		for _, call := range calls {
-			rows, _ := s.PVE.Data(call).(list)
-			out := list{}
-			for _, r := range rows {
-				row := obj{}
-				for key, v := range r.(obj) {
-					row[key] = v
-				}
-				if row["state"] == "deleted" {
-					continue
-				}
-				changes, _ := row["pending"].(obj)
-				for key, v := range changes {
-					row[key] = v
-				}
-				delete(row, "state")
-				delete(row, "pending")
-				out = append(out, row)
+	return func(_ testing.TB, s *Side) { ngSettle(s.PVE, calls...) }
+}
+
+func ngSettle(p *PVE, calls ...string) {
+	for _, call := range calls {
+		rows, _ := p.Data(call).(list)
+		out := list{}
+		for _, r := range rows {
+			row := obj{}
+			for key, v := range r.(obj) {
+				row[key] = v
 			}
-			s.PVE.Answer(call, out)
+			if row["state"] == "deleted" {
+				continue
+			}
+			changes, _ := row["pending"].(obj)
+			for key, v := range changes {
+				row[key] = v
+			}
+			delete(row, "state")
+			delete(row, "pending")
+			out = append(out, row)
 		}
+		p.Answer(call, out)
 	}
 }

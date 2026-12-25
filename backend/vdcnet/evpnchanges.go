@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
@@ -360,11 +361,7 @@ func (p cluster) applyZone() *notApplied {
 		return nil
 	}
 	p.Log.Warn("cannot apply the change of an EVPN zone", "cluster", p.name, "error", err)
-	text, ok := words(err)
-	if !ok {
-		text = "Server error"
-	}
-	return &notApplied{p.name, text}
+	return &notApplied{p.name, reason(err)}
 }
 
 // carry makes the zone on more clusters and writes them down. Every cluster is
@@ -375,6 +372,15 @@ func (w networks) carry(z evpnRow, wishes []memberWish, write func(pgx.Tx) error
 		jobs = append(jobs, func() (err error) { plans[i], err = w.plan(z, m); return err })
 	}
 	if err := together(jobs...); err != nil {
+		return nil, err
+	}
+	var touched []cluster
+	for _, p := range plans {
+		if p.changes() {
+			touched = append(touched, p.pve)
+		}
+	}
+	if err := w.clear(touched...); err != nil {
 		return nil, err
 	}
 	undo := func(made []evpnPlan) {
@@ -406,12 +412,16 @@ func (w networks) carry(z evpnRow, wishes []memberWish, write func(pgx.Tx) error
 	return plans, err
 }
 
+// changes reports whether a cluster gets anything new. One that ran it all
+// before needs nothing.
+func (p evpnPlan) changes() bool { return !p.adopt || p.controller.create }
+
 // applyPlans makes the clusters that were changed use the change, and returns
-// those that could not. A cluster that ran it all before needs nothing.
+// those that could not.
 func applyPlans(plans []evpnPlan) []notApplied {
 	results, jobs := make([]*notApplied, len(plans)), []func() error{}
 	for i, p := range plans {
-		if !p.adopt || p.controller.create {
+		if p.changes() {
 			jobs = append(jobs, func() error { results[i] = p.pve.applyZone(); return nil })
 		}
 	}
@@ -610,37 +620,48 @@ func (w networks) attachedVDCs(z evpnRow, connection, where string) error {
 	return nil
 }
 
-// removeZone takes a zone away from one cluster. It is deleted there when
-// ProxCenter made it and it is empty, and left alone when it was adopted. The
-// controller always stays, because other zones may use it.
-func (w networks) removeZone(z evpnRow, connection string) (*notApplied, error) {
-	m, err := z.member(connection)
-	if err != nil {
-		return nil, err
-	}
-	if err := w.attachedVDCs(z, connection, " of this cluster"); err != nil {
-		return nil, err
-	}
-	var late *notApplied
-	if !m.Adopted {
-		pve, err := w.pveCluster(connection)
+// removeZone takes a zone away from clusters, once it may go from all of them. It
+// is deleted there when ProxCenter made it and it is empty, and left alone when it
+// was adopted. The controller always stays, because other zones may use it.
+func (w networks) removeZone(z evpnRow, members []evpnMember) ([]notApplied, error) {
+	late, clusters, touched := []notApplied{}, make([]cluster, len(members)), []cluster{}
+	for i, m := range members {
+		if err := w.attachedVDCs(z, m.Connection, " of this cluster"); err != nil {
+			return late, err
+		}
+		if m.Adopted {
+			continue
+		}
+		pve, err := w.pveCluster(m.Connection)
 		if err != nil {
-			return nil, err
+			return late, err
 		}
 		count, err := pve.vnetCount(z.Zone)
 		if err != nil {
-			return nil, err
+			return late, err
 		}
 		if count > 0 {
-			return nil, evpnf(`zone "%s" still holds %d VNet(s) on cluster "%s".`, z.Zone, count, pve.name)
+			return late, evpnf(`zone "%s" still holds %d VNet(s) on cluster "%s".`, z.Zone, count, pve.name)
 		}
-		if err := pve.deleteEVPNZone(z.Zone); err != nil {
-			return nil, err
-		}
-		late = pve.applyZone()
+		clusters[i], touched = pve, append(touched, pve)
 	}
-	_, err = w.DB.Exec(w.ctx, `DELETE FROM sdn_evpn_zone_members WHERE id = $1`, m.ID)
-	return late, err
+	if err := w.clear(touched...); err != nil {
+		return late, err
+	}
+	for i, m := range members {
+		if !m.Adopted {
+			if err := clusters[i].deleteEVPNZone(z.Zone); err != nil {
+				return late, err
+			}
+			if one := clusters[i].applyZone(); one != nil {
+				late = append(late, *one)
+			}
+		}
+		if _, err := w.DB.Exec(w.ctx, `DELETE FROM sdn_evpn_zone_members WHERE id = $1`, m.ID); err != nil {
+			return late, err
+		}
+	}
+	return late, nil
 }
 
 func shrinkZone(c *api.Call) error {
@@ -650,19 +671,19 @@ func shrinkZone(c *api.Call) error {
 	}
 	w := changes(c)
 	var z evpnRow
-	var one *notApplied
+	var late []notApplied
 	err := w.alone(func() (err error) {
-		if z, err = w.evpnRow(c.Param("id")); err == nil {
-			one, err = w.removeZone(z, connection)
+		if z, err = w.evpnRow(c.Param("id")); err != nil {
+			return err
+		}
+		m, err := z.member(connection)
+		if err == nil {
+			late, err = w.removeZone(z, []evpnMember{m})
 		}
 		return err
 	})
 	if err != nil {
 		return err
-	}
-	late := []notApplied{}
-	if one != nil {
-		late = append(late, *one)
 	}
 	if z, err = w.evpnRow(z.ID); err != nil {
 		return err
@@ -676,7 +697,7 @@ func shrinkZone(c *api.Call) error {
 func deleteZone(c *api.Call) error {
 	w := changes(c)
 	var z evpnRow
-	late := []notApplied{}
+	var late []notApplied
 	err := w.alone(func() (err error) {
 		if z, err = w.evpnRow(c.Param("id")); err != nil {
 			return err
@@ -688,14 +709,8 @@ func deleteZone(c *api.Call) error {
 		if z.Networks > 0 {
 			return evpnf(`"%s" still holds %d network(s) of tenants. Delete them first.`, z.Name, z.Networks)
 		}
-		for _, m := range z.Members {
-			one, err := w.removeZone(z, m.Connection)
-			if err != nil {
-				return err
-			}
-			if one != nil {
-				late = append(late, *one)
-			}
+		if late, err = w.removeZone(z, z.Members); err != nil {
+			return err
 		}
 		_, err = c.DB.Exec(w.ctx, `DELETE FROM sdn_evpn_zones WHERE id = $1`, z.ID)
 		return err
@@ -741,6 +756,13 @@ func resyncZone(c *api.Call) error {
 	if before.State != "ok" {
 		pve, err := w.pveCluster(connection)
 		if err != nil {
+			return err
+		}
+		if before.State == "pending" {
+			// It is what the database wants, so it is ours whoever put it aside.
+			netguard.Of(c.Kit).Claim(pve.conn, netguard.Zone, z.Zone, "vrf-vxlan", "controller", "mtu")
+		}
+		if err := pve.clear(); err != nil {
 			return err
 		}
 		if before.State == "missing" {

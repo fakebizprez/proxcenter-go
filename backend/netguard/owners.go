@@ -75,7 +75,7 @@ func (g *Guard) name(ctx context.Context, conn proxmox.Connection, lists ...[]Ch
 			if !ok && c.Kind == Zone {
 				by, ok = zones[c.ID]
 			} else if !ok {
-				by, ok = zones[c.zone]
+				by, ok = zones[c.next[Zone]]
 			}
 			if ok {
 				l[i].Owner = &by

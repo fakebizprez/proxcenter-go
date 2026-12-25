@@ -263,6 +263,9 @@ func (w networks) createShared(v target, in wishes, zone sharedZone, name string
 	if in.description != nil && *in.description != "" {
 		description = in.description
 	}
+	if err := w.clearAt(clusters); err != nil {
+		return "", err
+	}
 	err = w.tx(func(tx pgx.Tx) error {
 		if _, err := tx.Exec(w.ctx, `INSERT INTO tenant_networks (id, tenant_id, name, description, pve_name, vni, mtu, evpn_zone_id, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())`,
 			id, v.tenant, name, description, pveName, vni, mtu, zone.id, in.createdBy); err != nil {
@@ -335,7 +338,7 @@ func spreadShared(c *api.Call) error {
 	if err != nil {
 		return mapped(err, spreadStatus)
 	}
-	return c.JSON(http.StatusOK, data{map[string][]string{"vdcIds": carriers}})
+	return c.JSON(http.StatusOK, w.changed(map[string][]string{"vdcIds": carriers}))
 }
 
 func spreadStatus(text string) int {
@@ -353,7 +356,7 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 	if len(targets) == 0 {
 		return nil, problem("Tenant network: a network must stay on at least one vDC. Delete it instead.")
 	}
-	var carriers, added []string
+	var carriers, added, touched []string
 	for _, t := range targets {
 		carriers = append(carriers, t.ID)
 		if !slices.Contains(n.VDCs, t.ID) {
@@ -361,7 +364,16 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 				return nil, err
 			}
 			added = append(added, t.ID)
+			touched = append(touched, t.connection)
 		}
+	}
+	for _, v := range zone.VDCs {
+		if slices.Contains(n.VDCs, v.ID) && !slices.Contains(carriers, v.ID) {
+			touched = append(touched, v.connection)
+		}
+	}
+	if err := w.clearAt(touched); err != nil {
+		return nil, err
 	}
 	for _, id := range added {
 		if _, err := w.addMember(n.ID, id); err != nil {
