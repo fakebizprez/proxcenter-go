@@ -56,4 +56,4 @@ After a lost answer the server looks in the task list of the node for the task o
 - To change or run one: `automation.manage` over the whole tenant and `vm.migrate` on both clusters.
 - A tenant that owns clusters has plans between its own ones. Tenants with virtual datacenters have none.
 
-Deleting a plan leaves its copies and backups, unless asked to delete them too. Then the plan stays until all of them are gone.
+Deleting a plan leaves its copies and backups, unless asked to delete them too. Then the plan stays until all of them are gone. A machine that took over is no copy any more and always stays, but the backups of its guest go too. The same holds for a guest that leaves a plan. What it leaves behind belongs to nobody then: when the guest comes back, it starts with a new copy, and the old one is never deleted by ProxCenter.

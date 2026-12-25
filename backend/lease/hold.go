@@ -12,9 +12,13 @@ import (
 )
 
 const (
-	beatEvery = 20 * time.Second
 	// Stale is how old a beat is when nobody works on the row any more.
 	Stale = 2 * time.Minute
+)
+
+// Tests shorten them.
+var (
+	beatEvery = 20 * time.Second
 	// quiet is how long the database may be away. It is well below Stale, so that
 	// the work ends before another process takes the row for interrupted.
 	quiet = 80 * time.Second
@@ -47,7 +51,10 @@ func Hold(ctx context.Context, db *pgxpool.Pool, table, id, holder string) (held
 				return
 			case <-t.C:
 			}
-			mine, err := Beat(held, db, table, id, holder)
+			// A connection may hang instead of failing.
+			at, end := context.WithTimeout(held, beatEvery)
+			mine, err := Beat(at, db, table, id, holder)
+			end()
 			if err == nil && mine {
 				last = time.Now()
 			}

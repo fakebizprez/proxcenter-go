@@ -408,7 +408,10 @@ func (w *warm) provision() error {
 			return err
 		}
 		if slices.Contains(readsZeros, d.kind) {
-			w.node.sh("blkdiscard "+q(d.target.device)+" 2>/dev/null || true", 0)
+			// A discard that goes on would empty what the copy writes.
+			if r := w.node.sh("blkdiscard "+q(d.target.device)+" 2>/dev/null || true", timeFor(d.size)); !r.Success {
+				return fmt.Errorf("Nobody knows whether %s is still being emptied, so nothing is copied to it: %s", d.target.id, said(r))
+			}
 		} else if err := z.disk(i, d.target.device, d.size); err != nil {
 			return err
 		}

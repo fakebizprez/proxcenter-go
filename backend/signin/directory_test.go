@@ -3,6 +3,7 @@ package signin
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -85,6 +86,13 @@ func TestDirectory(t *testing.T) {
 	}
 	if _, err := in("eve", ""); err == nil {
 		t.Error("an empty password signs in")
+	}
+	apitest.Exec(t, k, `UPDATE ldap_config SET require_group = true, allowed_groups = '[]'`)
+	if _, err := in("eve", "eve-secret"); err == nil || !strings.Contains(err.Error(), "authorized group") {
+		t.Errorf("a group is needed, and none is named: %v", err)
+	}
+	if no := (*api.Refusal)(nil); !errors.As(saveLDAP(apitest.Call(t, k, `{"enabled":true,"url":"ldaps://x.example.test","base_dn":"dc=x","require_group":true,"allowed_groups":[" "]}`)), &no) || !strings.Contains(fmt.Sprint(no), "allowed group") {
+		t.Errorf("a group is needed, and none is named, but that is stored: %v", no)
 	}
 	apitest.Exec(t, k, `UPDATE ldap_config SET require_group = true, allowed_groups = '["Admins"]'`)
 	if _, err := in("eve", "eve-secret"); err == nil || !strings.Contains(err.Error(), "authorized group") {

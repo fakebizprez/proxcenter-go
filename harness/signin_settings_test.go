@@ -175,6 +175,8 @@ func signinSSOMapping() []Step {
 	}
 }
 
+const needsGroup = "The list of allowed groups is no list, so it is empty, and a group is required. Node saves that and then lets everybody in. Go refuses it, and the settings stay as they were."
+
 func signinLDAPSettings() []Step {
 	const path = "/api/v1/auth/ldap"
 	const pem = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----"
@@ -200,8 +202,9 @@ func signinLDAPSettings() []Step {
 		siGet("the defaults", "admin", path, 200),
 		put("save everything", "root", path, full, 200),
 		siGet("everything", "admin", path, 200),
-		put("save without the password", "root", path, with2(full, "bind_password", "", "group_role_mapping", obj{"b": "role_viewer", "a": "role_operator"}, "allowed_groups", "a"), 200),
-		siGet("without the password", "admin", path, 200),
+		intended(put("save without the password", "root", path, with2(full, "bind_password", "", "group_role_mapping", obj{"b": "role_viewer", "a": "role_operator"}, "allowed_groups", "a"), 200),
+			map[string]string{"status": needsGroup, "body": needsGroup, "database": needsGroup}),
+		intended(siGet("without the password", "admin", path, 200), map[string]string{"body.data.allowed_groups": needsGroup, "body.data.group_role_mapping": needsGroup}),
 		after(siGet("an old mapping", "admin", path, 200), query(`UPDATE ldap_config SET group_role_mapping = '{"zz": "viewer", "b": "role_operator"}', allowed_groups = '{}', default_role = NULL, group_attribute = NULL`)),
 		post("a method it does not have", "admin", path, obj{}, 405),
 		superOnly(put("save as an administrator", "admin", path, full, 200)),

@@ -207,8 +207,10 @@ type membership struct {
 	Allowed   []string
 }
 
+// lets reports whether somebody may sign in. Without a list of groups nobody may,
+// when one is needed.
 func (p membership) lets(e entry) bool {
-	return !p.NeedGroup || len(p.Allowed) == 0 || slices.ContainsFunc(p.Allowed, func(g string) bool { return strings.TrimSpace(g) != "" && e.in(g) })
+	return !p.NeedGroup || slices.ContainsFunc(p.Allowed, func(g string) bool { return strings.TrimSpace(g) != "" && e.in(g) })
 }
 
 // role returns the role of the first row that fits, or the default one.

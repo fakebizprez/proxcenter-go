@@ -40,6 +40,10 @@
 //   - A cancellation waits until converted disks are written back. Node stops in
 //     the middle and keeps the half-written volume as a whole copy.
 //   - The target of a warm migration is never removed once it was started.
+//   - A cold migration turns its source off only after every check of the source
+//     and the node. Node turns it off first, and leaves it off when a check fails.
+//   - A start or a deletion counts once its task has ended well. Node takes its
+//     beginning for that.
 package engine
 
 import (
@@ -71,6 +75,7 @@ type Engine struct {
 
 	mu      sync.Mutex
 	jobs    map[string]*job
+	commons map[string]*common
 	sources map[string]string // machines that a warm migration of this server reads, and why
 	ended   bool
 	running sync.WaitGroup
@@ -85,7 +90,7 @@ func Register(k *api.Kit) {
 }
 
 func newEngine(k *api.Kit) *Engine {
-	e := &Engine{Kit: k, instance: k.Getenv("PROXCENTER_INSTANCE_ID"), started: time.Now(), jobs: map[string]*job{}, sources: map[string]string{}}
+	e := &Engine{Kit: k, instance: k.Getenv("PROXCENTER_INSTANCE_ID"), started: time.Now(), jobs: map[string]*job{}, commons: map[string]*common{}, sources: map[string]string{}}
 	if e.instance == "" {
 		e.instance, _ = os.Hostname()
 	}

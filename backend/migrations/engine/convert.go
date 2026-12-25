@@ -396,7 +396,7 @@ func hintFor(output, roots string) string {
 const inspectionFailed = "No root device found in this operating system image|inspection could not detect the source guest"
 
 const (
-	stagedTime    = 4 * time.Hour
+	stagedTime    = 24 * time.Hour
 	customizeTime = 10 * time.Minute
 	driversISO    = "/usr/share/virtio-win/virtio-win.iso"
 )
@@ -409,17 +409,20 @@ func (n *node) prepareWindows(folder, temp string) {
 	if disk := n.read("find " + q(folder) + ` -name "*-sda" -type f | head -1`); disk != "" {
 		if r := n.sh("which virt-customize && test -f "+driversISO+" && echo ok", 0); r.Success && strings.HasSuffix(strings.TrimSpace(r.Output), "ok") {
 			n.log(info, "Injecting virtio-win-guest-tools.exe for firstboot installation...")
-			at := q(temp + "/virtio-mount-" + n.id)
+			at, start := q(temp+"/virtio-mount-"+n.id), time.Now()
 			r := n.sh(strings.Join([]string{
 				"mkdir -p " + at, "mount -o loop,ro " + driversISO + " " + at, "test -f " + at + "/virtio-win-guest-tools.exe",
 				"virt-customize -a " + q(disk) + " --copy-in " + at + `/virtio-win-guest-tools.exe:/Windows/Temp/ --firstboot-command 'C:\Windows\Temp\virtio-win-guest-tools.exe /S /v"/qn REBOOT=ReallySuppress"'`,
 				"umount " + at, "rmdir " + at,
-			}, " && "), 0)
+			}, " && "), customizeTime)
 			if r.Success {
 				n.log(success, "Guest tools injected (will install silently on first boot)")
 			} else {
 				n.sh("umount "+at+" 2>/dev/null; rmdir "+at+" 2>/dev/null", 0)
 				n.log(warn, "Guest tools injection failed (non-blocking): %s", cmp.Or(r.Error, r.Output[:min(len(r.Output), 200)]))
+				if time.Since(start) >= customizeTime {
+					return // it may still write to the disk
+				}
 			}
 		} else {
 			n.log(warn, "virt-customize or virtio-win ISO not available, skipping guest tools injection")

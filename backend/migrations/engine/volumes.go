@@ -215,7 +215,7 @@ func (n *node) free(v *volume) {
 
 const (
 	adoptTime  = time.Minute
-	importTime = 4 * time.Hour
+	importTime = 24 * time.Hour
 )
 
 var importedAs = []*regexp.Regexp{

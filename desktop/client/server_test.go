@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 )
@@ -51,6 +52,13 @@ func TestServer(t *testing.T) {
 	https.Order.Domains = []string{"not a domain"}
 	if err := c.SetHTTPS(ctx, https); err == nil {
 		t.Error("a wrong domain is stored")
+	}
+	// The server makes its first certificate while it starts.
+	for range 100 {
+		if first, err := c.Certificates(ctx); err != nil || len(first) == 1 {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 	must(c.MakeCertificate(ctx))
 	certs, err := c.Certificates(ctx)

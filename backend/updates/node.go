@@ -341,6 +341,14 @@ func (j *job) where(ctx context.Context, vmid string) (string, error) {
 	return "", nil
 }
 
+// stands reports whether a node has a guest, also one that is off.
+func (j *job) stands(ctx context.Context, node string, g guest) (bool, error) {
+	rows, err := get[[]tenant.Row](ctx, j.runner, j.conn, "/cluster/resources?type=vm")
+	return slices.ContainsFunc(rows, func(row tenant.Row) bool {
+		return loose.Text(row["vmid"]) == g.VMID && row["type"] == g.Kind && row["node"] == node
+	}), err
+}
+
 func (j *job) move(ctx context.Context, n *stop, g guest) error {
 	var err error
 	if g.ID, err = j.identity(ctx, n.Name, g); err != nil {
@@ -660,6 +668,16 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 		at, err := j.where(ctx, g.VMID)
 		if err != nil {
 			return "", err
+		}
+		if at == "" {
+			here, err := j.stands(ctx, n.Name, g)
+			if err != nil {
+				return "", err
+			}
+			if !here {
+				j.say(ctx, n.Name, "%s is not on this node any more, so it is not started.", called(g.Name, g.VMID))
+				at = n.Name
+			}
 		}
 		if at == "" {
 			now, err := j.identity(ctx, n.Name, g)

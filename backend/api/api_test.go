@@ -352,7 +352,7 @@ func TestTagsOfAnotherTenant(t *testing.T) {
 	asked := 0
 	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		asked++
-		_, _ = w.Write([]byte(`{"data":[{"node":"n","type":"qemu","vmid":100,"tags":"prod"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"node":"n","type":"qemu","vmid":1234567,"tags":"prod"}]}`))
 	}))
 	t.Cleanup(cluster.Close)
 	sealed, err := k.Keys.Encrypt("root@pam!t=secret")
@@ -375,7 +375,7 @@ func TestTagsOfAnotherTenant(t *testing.T) {
 	}
 	user := principal.Principal{Kind: principal.Session, UserID: "u1", Tenant: "acme", Connections: principal.Connections{All: true}}
 	may := func(connection string) int {
-		return status(call(t, k, user).Can("connection.view", authz.VM(connection, "n", "qemu", "100")))
+		return status(call(t, k, user).Can("connection.view", authz.VM(connection, "n", "qemu", "1234567")))
 	}
 	if got := may("of-default"); got != 403 || asked != 0 {
 		t.Errorf("the cluster of another tenant: %d, asked %d times", got, asked)

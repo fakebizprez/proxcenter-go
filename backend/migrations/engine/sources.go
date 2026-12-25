@@ -256,14 +256,24 @@ func (c *v2v) askHyperV(share, name string) (attached []string, known bool, err 
 }
 
 func (c *v2v) mountShare(host, share string) error {
+	at := c.commonOf("share " + c.want.Target + " " + c.want.Node)
+	err := at.enter(func() (bool, error) { return c.mount(host, share) })
+	if err == nil {
+		c.share = at
+	}
+	return err
+}
+
+// mount mounts the share, unless it is mounted already. ours says that it did.
+func (c *v2v) mount(host, share string) (ours bool, err error) {
 	from := "//" + host + "/" + share
 	if c.node.read("mountpoint -q "+hypervShare+" && echo mounted || echo not_mounted") == "mounted" {
 		// Another migration, or the operator, mounted it.
 		if is := c.node.read("findmnt -rn -o SOURCE " + hypervShare); is != "" && !strings.EqualFold(is, strings.ReplaceAll(from, " ", `\x20`)) {
-			return fmt.Errorf("%s on the node shows %s, not %s. Unmount it once nothing uses it, and try again.", hypervShare, is, from)
+			return false, fmt.Errorf("%s on the node shows %s, not %s. Unmount it once nothing uses it, and try again.", hypervShare, is, from)
 		}
 		c.log(info, "Hyper-V SMB share already mounted at %s", hypervShare)
-		return nil
+		return false, nil
 	}
 	c.log(info, "Mounting Hyper-V SMB share %s...", from)
 	if !c.node.has("mount.cifs") {
@@ -272,11 +282,10 @@ func (c *v2v) mountShare(host, share string) error {
 	}
 	// mount.cifs reads the password from its input.
 	if r := c.node.feed(fmt.Sprintf("mkdir -p %[1]s && PASSWD_FD=0 mount -t cifs //%[2]s/%[3]s %[1]s -o username=%[4]s,file_mode=0777,dir_mode=0777", hypervShare, q(host), q(share), q(c.source.User)), c.source.Password+"\n"); !r.Success {
-		return errors.New("Failed to mount Hyper-V share: " + said(r))
+		return false, errors.New("Failed to mount Hyper-V share: " + said(r))
 	}
-	c.shared = true
 	c.log(success, "Hyper-V SMB share mounted at %s", hypervShare)
-	return nil
+	return true, nil
 }
 
 // findDisks finds disks on the share, by their names when they are elsewhere.
@@ -441,9 +450,9 @@ func (c *v2v) fetchImage(i, n int, d hypervisors.PrismDisk) error {
 // converterSSH is what lets virt-v2v sign in at an ESXi host. It takes only
 // keys, so a host with a password gets one for this run.
 type converterSSH struct {
-	vmx   string // path of the machine on the host
-	key   string // the public key on the host, or ""
-	known bool   // the host is among those the node knows
+	vmx   string  // path of the machine on the host
+	key   string  // the public key on the host, or ""
+	known *common // the host among those the node knows, while this run needs it
 	agent bool
 }
 
@@ -484,11 +493,17 @@ func (e *esxi) admitConverter() error {
 
 	// nbdkit, with which virt-v2v reads, looks only at the file of root.
 	e.sh("mkdir -p /root/.ssh && chmod 700 /root/.ssh", 0)
-	e.forgetHost(0)
-	if r := e.feed("umask 077; cat >> /root/.ssh/known_hosts", e.keys); !r.Success {
-		return fmt.Errorf("Failed to seed /root/.ssh/known_hosts: %s. Required for nbdkit (virt-v2v's SSH disk transport) to verify the remote host.", said(r))
+	known := e.node.commonOf("host " + e.node.want.Target + " " + e.node.want.Node + " " + e.at22())
+	if err := known.enter(func() (bool, error) {
+		e.forgetHost(0)
+		if r := e.feed("umask 077; cat >> /root/.ssh/known_hosts", e.keys); !r.Success {
+			return false, fmt.Errorf("Failed to seed /root/.ssh/known_hosts: %s. Required for nbdkit (virt-v2v's SSH disk transport) to verify the remote host.", said(r))
+		}
+		return true, nil
+	}); err != nil {
+		return err
 	}
-	e.converts.known = true
+	e.converts.known = known
 	r := e.sh("ssh-agent -a "+q(e.socket()+".sock"), 0)
 	if !r.Success {
 		return errors.New("Failed to start ssh-agent: " + said(r))
@@ -595,8 +610,9 @@ func (e *esxi) forget() (left []string) {
 			failed("ssh-agent files", r)
 		}
 	}
-	if e.converts.known {
-		e.forgetHost(forgetTime)
+	if e.converts.known != nil {
+		e.converts.known.leave(func() { e.forgetHost(forgetTime) })
+		e.converts.known = nil
 	}
 	return left
 }

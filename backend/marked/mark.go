@@ -172,17 +172,22 @@ func Ties(kind string, config map[string]any) (out []string) {
 	return out
 }
 
-// rawMount returns a folder of the node that a container mounts by a setting of
-// LXC itself, which Proxmox does not let anybody change from outside.
-func rawMount(config map[string]any) string {
+// Raw returns a setting that goes past Proxmox and may give a machine a folder, a
+// device or a network of its node: options for QEMU, or a mount or network of LXC
+// itself. Proxmox lets nobody change these from outside.
+func Raw(config map[string]any) string {
+	if args := strings.TrimSpace(loose.Text(config["args"])); args != "" {
+		return "args: " + args
+	}
 	rows, _ := config["lxc"].([]any)
 	for _, row := range rows {
 		pair, _ := row.([]any)
-		if len(pair) != 2 || loose.Text(pair[0]) != "lxc.mount.entry" {
+		if len(pair) != 2 {
 			continue
 		}
-		if from, _, _ := strings.Cut(strings.TrimSpace(loose.Text(pair[1])), " "); strings.HasPrefix(from, "/") && !strings.HasPrefix(from, "/dev/") {
-			return from
+		key, value := loose.Text(pair[0]), strings.TrimSpace(loose.Text(pair[1]))
+		if from, _, _ := strings.Cut(value, " "); strings.HasPrefix(key, "lxc.net.") || key == "lxc.mount.entry" && strings.HasPrefix(from, "/") && !strings.HasPrefix(from, "/dev/") {
+			return key + ": " + value
 		}
 	}
 	return ""

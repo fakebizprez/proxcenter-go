@@ -167,7 +167,7 @@ func enWinLab(l *enLab) {
 func enVCenter() []Step {
 	l := newENLab()
 	split := []any{"nfcConcurrency", 1, "disks", list{obj{"index": 1, "targetStorage": "files", "ssd": true}}}
-	return enRules(slices.Concat(enExports("nutanix"), enSilent(enAdded), enNames()), enVC(l),
+	return enRules(append(slices.Concat(enExports("nutanix"), enSilent(enAdded), enNames()), enEnded()), enVC(l),
 		enRun(l, "a Linux to block storage", enOne, nil, []any{"startAfterMigration", true, "vlanTag", 7}, nil),
 		enRun(l, "a Linux to file storage", enOne, nil, enFiles("tempStorage", "/mnt/big"), nil),
 		enRun(l, "a Windows with two disks on two storages", enTwo, enWinProps, split, enWinLab),
@@ -212,7 +212,7 @@ func enVCenterUndoes() []Step {
 	converts := func(name, log string) Step {
 		return enRun(l, name, enOne, nil, nil, func(l *enLab) { l.v2v.log, l.exits["v2v.exit"] = log, "1" }).enWith(enGone())
 	}
-	return enRules(slices.Concat(enExports("v2v-home", "nutanix"), enSilent(enAdded), enNames()), enVC(l),
+	return enRules(append(slices.Concat(enExports("v2v-home", "nutanix"), enSilent(enAdded), enNames()), enEnded()), enVC(l),
 		shell("a node that does not answer", nil, "echo ok", SSHReply{Error: "down", Code: 1}),
 		shell("without virt-v2v", nil, "which virt-v2v", SSHReply{Code: 1}),
 		enRun(l, "an export that is refused", enOne, nil, nil, func(l *enLab) { l.faults["ExportVm"] = hyFault("The machine is on", "InvalidPowerState") }),
@@ -369,7 +369,7 @@ func enNutanix() []Step {
 	three := func(l *enLab) { l.v2v.files = []string{"web-sda", "web-sdb", "web-sdc"} }
 	stays := run("while a disk of Nutanix is downloaded", "nx-1", nil, func(l *enLab) { l.stays = "disk-0" })
 	stays.Wait, stays.Save = l.untilStays, map[string]string{"job": "data.jobId"}
-	return enRules(append(append(enExports("v2v-home"), enNames()...), &Rewrite{Place: "ssh", Match: regexp.MustCompile(`\nsilent\nfail\n`), With: "\nsilent\n", Why: "Go notices that Prism Central answers with an error. Node takes the page of the error for the disk."}), enCold(l, hyPrism, hySource("nx", "nutanix", "", "{{prism}}", true)),
+	return enRules(append(append(append(enExports("v2v-home"), enNames()...), &Rewrite{Place: "ssh", Match: regexp.MustCompile(`\nsilent\nfail\n`), With: "\nsilent\n", Why: "Go notices that Prism Central answers with an error. Node takes the page of the error for the disk."}), enEnded()), enCold(l, hyPrism, hySource("nx", "nutanix", "", "{{prism}}", true)),
 		run("a machine of Nutanix", "nx-1", nil, three),
 		run("a machine of Nutanix to file storage", "nx-1", enFiles("startAfterMigration", true), three),
 		run("a machine of Nutanix without disks", "nx-2", nil, nil).enWith(enNoFolder()),

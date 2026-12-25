@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -48,8 +49,8 @@ type v2v struct {
 	host   *esxi // an ESXi host that virt-v2v reads
 	images []string
 	prism  hypervisors.Prism
-	folder string // with downloaded images
-	shared bool   // this run mounted the share
+	folder string  // with downloaded images
+	share  *common // the mounted share, while this run uses it
 
 	snapshots []string // of the source, made by this run
 	off       bool     // the source was powered off for the cutover
@@ -504,6 +505,17 @@ func (c *v2v) slot(i int) string {
 	return "scsi" + strconv.Itoa(i)
 }
 
+var lettered = regexp.MustCompile(`-sd([a-z]+)$`)
+
+// byLetters puts the disk sdaa after sdz.
+func byLetters(a, b string) int {
+	x, y := first(lettered, a), first(lettered, b)
+	if x == "" || y == "" {
+		return 0
+	}
+	return cmp.Or(cmp.Compare(len(x), len(y)), strings.Compare(x, y))
+}
+
 func (c *v2v) importDisks() error {
 	if c.convert {
 		c.log(info, "Listing converted disk files...")
@@ -514,11 +526,15 @@ func (c *v2v) importDisks() error {
 	if len(files) == 0 {
 		return errors.New("virt-v2v produced no disk files. Check virt-v2v output for errors.")
 	}
+	slices.SortStableFunc(files, byLetters)
 	c.log(info, "Found %d disk file(s): %s", len(files), strings.Join(files, ", "))
 	checks := c.checkSettings()
 	disks, excluded, err := c.match(files)
 	if err != nil {
 		return err
+	}
+	if n := max(len(c.disks), len(c.files)); len(files) < n {
+		return fmt.Errorf("The source VM has %d disks, but only %d came out of the conversion (%s). Nothing was imported.", n, len(files), strings.Join(files, ", "))
 	}
 	for _, i := range excluded {
 		c.log(info, "[Disk %d/%d] Excluded in the migration options: %s is not imported", i+1, len(files), files[i])
@@ -631,9 +647,11 @@ func (c *v2v) finish(name string) error {
 	if c.direct {
 		left = append(left, c.remove("rm -rf "+q(c.work))...)
 	}
-	if c.shared {
-		c.log(info, "Unmounting Hyper-V SMB share...")
-		left = append(left, c.remove("umount "+hypervShare)...)
+	if c.share != nil {
+		c.share.leave(func() {
+			c.log(info, "Unmounting Hyper-V SMB share...")
+			left = append(left, c.remove("umount "+hypervShare)...)
+		})
 	}
 	if c.folder != "" {
 		left = append(left, c.remove("rm -rf "+q(c.folder))...)
@@ -679,8 +697,8 @@ func (c *v2v) undo() {
 		if c.folder != "" {
 			left = append(left, c.remove("rm -rf "+q(c.folder))...)
 		}
-		if c.shared {
-			left = append(left, c.remove("umount "+hypervShare)...)
+		if c.share != nil {
+			c.share.leave(func() { left = append(left, c.remove("umount "+hypervShare)...) })
 		}
 		c.tellLeft(left)
 	}

@@ -59,7 +59,7 @@ func enFiles(more ...any) []any { return append([]any{"targetStorage", "files"},
 func enHTTPS() []Step {
 	l := newENLab()
 	split := list{obj{"index": 1, "targetStorage": "files", "ssd": true}}
-	return enRules(append(enSessions(), enReadsTwice()), enCold(l),
+	return enRules(append(append(enSessions(), enReadsTwice()), enEnded(), enChecksFirst()), enCold(l),
 		enRun(l, "to block and file storage", enTwo, enOn, []any{"disks", split, "startAfterMigration", true, "vlanTag", 7, "convertGuest", false}, nil),
 		enRun(l, "a Windows with UEFI and a TPM", enOne, []string{"config.guestId", enWindows, "config.guestFullName", "Microsoft Windows Server 2019 (64-bit)", "config.firmware", "efi",
 			"config.hardware.device", strings.Replace(enProps("", enOne)["config.hardware.device"], "</val>", `<VirtualDevice xsi:type="VirtualTPM"><key>11000</key></VirtualDevice></val>`, 1)}, []any{"convertGuest", false}, nil),
@@ -82,11 +82,12 @@ func enUndoes() []Step {
 	refused := func(name, call, message string) Step {
 		return enRun(l, name, enOne, nil, nil, func(l *enLab) { l.refuse = map[string]any{call: PVERefusal{500, message}} })
 	}
-	return enRules(append(enSessions(), enReadsTwice()), enCold(l),
+	return enRules(append(append(enSessions(), enReadsTwice()), enEnded(), enChecksFirst()), enCold(l),
 		enRun(l, "a machine that is gone", enOne, nil, []any{"sourceVmId", "vm-gone"}, nil),
 		enRun(l, "a machine that cannot be powered off", enOne, enOn, nil, func(l *enLab) {
 			l.faults["PowerOffVM_Task"] = hyFault("The host is busy", "InvalidState")
-		}),
+		}).enWith(enDrop("ssh", `^(echo ok|which sshpass)`, enFirst), enDrop("proxmox", `"path":"/api2/json/nodes/pve1/storage/local-lvm/status"`, enFirst),
+			enDrop("database.migration_jobs.added.logs", `"msg":"(Testing SSH to|SSH connectivity OK|sshpass available|Transfer mode: |Using /tmp as temp|Target storage )`, enFirst)),
 		enRun(l, "a disk on vSAN", []string{"[vsanDatastore] web/web.vmdk"}, nil, nil, nil),
 		shell("a node that does not answer", nil, "echo ok", SSHReply{Error: "down", Code: 1}),
 		refused("no room", "GET /storage/local-lvm/status", "no such storage"),
@@ -125,7 +126,7 @@ func enStops() []Step {
 	stays := func(name, part string, body ...any) Step {
 		return enStays(l, enRun(l, name, enOne, nil, body, func(l *enLab) { l.stays = part })).enWith(enSession())
 	}
-	return enRules(append(enSessions(), enReadsTwice()), enCold(l),
+	return enRules(append(append(enSessions(), enReadsTwice()), enEnded()), enCold(l),
 		stays("while a disk is streamed", "ctrl0"), enStopped("cancel the stream", nil),
 		stays("while a disk is downloaded", "disk0", enFiles()...), enStopped("cancel the download", nil),
 		stays("until the server stops", "ctrl0"),
@@ -149,7 +150,7 @@ func enSSHFS() []Step {
 		return func(l *enLab) { l.shell = map[string]SSHReply{part: answer} }
 	}
 	stays := enStays(l, run("while a disk is converted", enOne, enFiles(), func(l *enLab) { l.stays = "sshfs0" })).enWith(enSession())
-	return enRules([]*Rewrite{enReadsTwice()}, enCold(l),
+	return enRules(append([]*Rewrite{enReadsTwice()}, enEnded()), enCold(l),
 		run("to block and file storage over sshfs", enTwo, []any{"disks", list{obj{"index": 1, "targetStorage": "files"}}}, nil),
 		run("from descriptors", enOne, nil, with("-flat.vmdk' && echo EXISTS", SSHReply{Output: "MISSING\n"})),
 		run("without a file of the disk", enOne, nil, with("test -f ", SSHReply{Output: "MISSING\n"})),
@@ -183,7 +184,7 @@ func enLive() []Step {
 		return enRun(l, name, disks, enOn, append([]any{"migrationType", "live", "transferMode", "auto"}, body...), change)
 	}
 	stays := enStays(l, run("while a clone is streamed", enOne, nil, func(l *enLab) { l.stays = "ctrl0" }))
-	return enRules(enOwnSnapshot(), enCold(l),
+	return enRules(append(enOwnSnapshot(), enEnded()), enCold(l),
 		run("live to block and file storage", enTwo, []any{"disks", list{obj{"index": 1, "targetStorage": "files"}}, "startAfterMigration", true}, nil),
 		run("a snapshot that fails", enOne, nil, func(l *enLab) {
 			l.faults["CreateSnapshot_Task"] = hyFault("The disk is independent", "SnapshotFault")
@@ -215,9 +216,9 @@ func enBoot() []Step {
 	}
 	const offline = "Nothing boots, so the disks are copied while the machine is off. Go then sets how it boots, as after any copy. Node leaves that out."
 	copied := []*Rewrite{enDrop("proxmox", `"body":\{"boot":\["order=`, offline), enDrop("database.migration_jobs.added.logs", `"msg":"(Configuring VM \(boot order|VM configuration complete)`, offline)}
-	return enRules([]*Rewrite{enDrop("ssh", `^test -f '\S+ 1 of [^']+>-ds2/`, "Go makes sure that the node sees every disk before a machine boots from them. Node looks at the first alone."),
+	return enRules(append([]*Rewrite{enDrop("ssh", `^test -f '\S+ 1 of [^']+>-ds2/`, "Go makes sure that the node sees every disk before a machine boots from them. Node looks at the first alone."),
 		enDrop("ssh", `^\(set -C; : > '.*&& echo NEW$`, "Go never writes over an image that is there already. Node does not look."),
-		{Place: "ssh", Match: regexp.MustCompile(`^echo 'info block(-jobs)?' \| qm monitor 500 2>&1$`), With: "<look at the disks>", Why: "Go makes sure at the end that each disk moved to its new place. Node looks whether its job is gone, which it also is after a failure."}}, enCold(l),
+		{Place: "ssh", Match: regexp.MustCompile(`^echo 'info block(-jobs)?' \| qm monitor 500 2>&1$`), With: "<look at the disks>", Why: "Go makes sure at the end that each disk moved to its new place. Node looks whether its job is gone, which it also is after a failure."}}, enEnded(), enChecksFirst()), enCold(l),
 		run("boot from the source", enTwo, enOn, []any{"disks", list{obj{"index": 1, "targetStorage": "files"}}}, nil),
 		run("boot a machine with UEFI", enTwo, []string{"config.firmware", "efi"}, enFiles(), nil),
 		run("boot through qemu-nbd", enOne, nil, nil, func(l *enLab) {

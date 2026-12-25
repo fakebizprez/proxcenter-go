@@ -99,7 +99,7 @@ func (j *job) finished(task string, within time.Duration) error {
 			if lost++; lost >= mostLost || j.ctx.Err() != nil {
 				return err
 			}
-		case s.Status == "stopped" && s.Exit == "OK":
+		case s.Status == "stopped" && (s.Exit == "OK" || strings.HasPrefix(s.Exit, "WARNINGS:")):
 			return nil
 		case s.Status == "stopped":
 			return &taskFailed{cmp.Or(s.Exit, "unknown error")}
@@ -261,19 +261,23 @@ func (j *job) destroy() {
 	}
 }
 
-// remove deletes a machine of the target. note says which disks were kept.
-func (j *job) remove(vmid int) (note string, err error) {
-	return j.removeWith(vmid, func(_ string, err error) error { return err })
+// ended waits for the task that a change started. The answer says only that it
+// began.
+func (j *job) ended(task string, err error) error {
+	if err == nil && task != "" && task != "null" {
+		err = j.finished(task, taskTime)
+	}
+	return err
 }
 
-// removeWith is remove, and lets a function wait for the task.
-func (j *job) removeWith(vmid int, finish func(task string, err error) error) (note string, err error) {
+// remove deletes a machine of the target. note says which disks were kept.
+func (j *job) remove(vmid int) (note string, err error) {
 	options := "?purge=1"
 	all, keeps := guests.Unreferenced(j.call(), j.conn, "qemu", j.want.Node, strconv.Itoa(vmid))
 	if all {
 		options += "&destroy-unreferenced-disks=1"
 	}
-	if err := finish(j.change(http.MethodDelete, fmt.Sprintf("%s/qemu/%d%s", j.onNode(), vmid, options), nil, 0)); err != nil {
+	if err := j.ended(j.change(http.MethodDelete, fmt.Sprintf("%s/qemu/%d%s", j.onNode(), vmid, options), nil, 0)); err != nil {
 		return "", err
 	}
 	switch {
@@ -298,7 +302,7 @@ func (j *job) removeVolumes(copies bool) {
 // start starts the target machine. The migration is complete without it, so a
 // failure is only told.
 func (j *job) start(done string) bool {
-	if _, err := j.change(http.MethodPost, j.onMachine()+"/status/start", nil, 0); err != nil {
+	if err := j.ended(j.change(http.MethodPost, j.onMachine()+"/status/start", nil, 0)); err != nil {
 		j.log(warn, "Migration complete, but VM %d could not be started: %s. Its disks are attached and consistent: start it from Proxmox (node %s).", j.vmid, err, j.want.Node)
 		return false
 	}

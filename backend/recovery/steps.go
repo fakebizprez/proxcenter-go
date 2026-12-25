@@ -45,6 +45,7 @@ type detail struct {
 	Board   string `json:"board,omitempty"`
 	Copy    string `json:"copy,omitempty"` // the run of replication that made it
 	Proof   string `json:"proof,omitempty"`
+	Wait    int    `json:"wait,omitempty"`   // seconds
 	Anyway  bool   `json:"anyway,omitempty"` // a person passed over the check of the source
 
 	// How a source was before it was switched off. Seen says that this is known.
@@ -93,7 +94,7 @@ func stepsOf(p plan, kind string, pause bool, copies map[int]replication.Copy) (
 		}
 		if g.Wait > 0 && i < len(p.Groups)-1 {
 			add("wait", fmt.Sprintf("Wait %d seconds after “%s”", g.Wait, g.Name), 0)
-			out[len(out)-1].Detail.Name = g.Name
+			out[len(out)-1].Detail.Name, out[len(out)-1].Detail.Wait = g.Name, g.Wait
 		}
 	}
 	switch kind {
@@ -130,7 +131,7 @@ func (r run) find(kind string, vmid int) *step {
 func (e *engine) do(ctx context.Context, r run, s *step) error {
 	switch s.Kind {
 	case "wait":
-		return pauseFor(ctx, r.waitOf(s.Detail.Name))
+		return pauseFor(ctx, time.Duration(s.Detail.Wait)*time.Second)
 	case "stop":
 		return e.stop(ctx, r, s)
 	case "copy":
@@ -153,15 +154,6 @@ func (e *engine) do(ctx context.Context, r run, s *step) error {
 		return e.back(ctx, r, s)
 	}
 	return errors.New("This version does not know the step “" + s.Kind + "”")
-}
-
-func (r run) waitOf(group string) time.Duration {
-	for _, g := range r.plan.Groups {
-		if g.Name == group {
-			return time.Duration(g.Wait) * time.Second
-		}
-	}
-	return 0
 }
 
 func pauseFor(ctx context.Context, d time.Duration) error {
@@ -480,6 +472,9 @@ func (e *engine) clone(ctx context.Context, r run, s *step) error {
 
 // closed makes sure that a clone cannot reach anybody.
 func (r run) closed(config object) error {
+	if raw := marked.Raw(config); raw != "" {
+		return errors.New("The clone has the setting “" + raw + "”, so it was not started")
+	}
 	for _, kind := range []string{"qemu", "lxc"} {
 		if ties := marked.Ties(kind, config); len(ties) > 0 {
 			return errors.New("The clone still uses " + ties[0] + " of its node, so it was not started")

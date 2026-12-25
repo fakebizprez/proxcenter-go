@@ -109,6 +109,9 @@ func saveLDAP(c *api.Call) error {
 			}
 		}
 	}
+	if f.on("require_group") && len(allowed) == 0 {
+		return bad("Requiring a group needs at least one allowed group")
+	}
 	address, base, password := f.text("url", ""), f.text("base_dn", ""), f.text("bind_password", "")
 	args := []any{
 		now(), f.on("enabled"), address, pointer(f.text("bind_dn", "")), base, f.text("user_filter", userFilter), f.text("email_attribute", "mail"), f.text("name_attribute", "cn"),

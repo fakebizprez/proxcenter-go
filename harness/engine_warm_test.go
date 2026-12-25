@@ -52,7 +52,7 @@ func enShell(pairs ...any) func(*enLab) {
 
 func enWarmDirect() []Step {
 	l := newENLab()
-	return enRules(append(enWarmRules(), enWarmMerge(), enWarmLines(enWarmZeros)), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge(), enWarmLines(enWarmZeros)), enEnded()), enWarmAt(l, "esxi"),
 		enWarmRun(l, "a Linux", enTwo, nil, []any{"startAfterMigration", true, "vlanTag", 7}, nil),
 		enWarmRun(l, "a Windows with UEFI and a TPM", enTwo, append([]string{"config.changeTrackingEnabled", "false", "config.hardware.device", enWarmTPM}, enWarmWinProps...), []any{"targetStorage", "san", "convertDisksToQcow2", true}, enWarmWin(nil)),
 		enWarmRun(l, "a Windows that cannot be converted", enTwo, append([]string{"config.changeTrackingEnabled", "false"}, enWarmWinProps...), []any{"hardware", obj{"scsihw": "virtio-scsi-pci"}, "nics", list{obj{"index": 0, "bridge": "vmbr0", "model": "virtio"}}, "disks", list{obj{"index": 0, "bus": "scsi"}}}, func(l *enLab) {
@@ -69,7 +69,7 @@ func enWarmDirect() []Step {
 
 func enWarmVCenter() []Step {
 	l := newENLab()
-	return enRules(append(enWarmRules(), enWarmMerge(), enWarmLines(enWarmZeros)), enWarmAt(l, "vc"),
+	return enRules(append(append(enWarmRules(), enWarmMerge(), enWarmLines(enWarmZeros)), enEnded()), enWarmAt(l, "vc"),
 		enWarmRun(l, "a Linux through the tagged adapter", enOne, nil, nil, nil),
 		enWarmRun(l, "through another adapter", enOne, []string{"runtime.consolidationNeeded", "true"}, []any{"copyVmk", "vmk0", "disks", list{obj{"index": 0, "ssd": true, "targetStorage": "san"}}}, enShell("zero-error", SSHReply{Output: "blkdiscard-refused: BLKZEROOUT not supported\nzero-mode: stream\n67108864 bytes copied, 0.900 s\n"})),
 		enWarmRun(l, "a Windows whose drivers are unknown", enOne, enWarmWinProps, []any{"macPolicy", "regenerate"}, enWarmWin(func(l *enLab) {
@@ -80,7 +80,7 @@ func enWarmVCenter() []Step {
 
 func enWarmChecksum() []Step {
 	l := newENLab()
-	return enRules(append(enWarmRules(), enWarmLines(enWarmZeros), enWarmLines(enWarmScans)), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmLines(enWarmZeros), enWarmLines(enWarmScans)), enEnded()), enWarmAt(l, "esxi"),
 		enWarmRun(l, "a machine with a snapshot", enTwo, []string{"snapshot", `<val xsi:type="VirtualMachineSnapshotInfo"><rootSnapshotList><snapshot type="VirtualMachineSnapshot">snapshot-8</snapshot><name>mine</name></rootSnapshotList></val>`}, nil, nil),
 		enWarmRun(l, "an old machine", enOne, []string{"config.version", "vmx-04"}, []any{"targetStorage", "san"}, nil),
 		enWarmRun(l, "without room to convert", enOne, []string{"config.version", "vmx-04"}, nil, enShell("for d in /var/tmp /tmp", SSHReply{Output: "v2v-space=/var/tmp,1048576,/\nv2v-space=/tmp,8589934592,/tmp\n"})),
@@ -136,7 +136,7 @@ func enWarmUndoes() []Step {
 		enUntilQuiet(t, s)
 		tnSQL(`UPDATE migration_jobs SET status = 'failed' WHERE id = 'runs1'`)(t, s)
 	}
-	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge()), enEnded()), enWarmAt(l, "esxi"),
 		readers.enWith(enKept()...),
 		enWarmRun(l, "a machine that cannot be created", enOne, off, nil, func(l *enLab) {
 			l.refuse = map[string]any{"POST /nodes/pve1/qemu": PVERefusal{500, "storage is full"}}
@@ -184,7 +184,7 @@ func enWarmDecisions() []Step {
 		l.faults["ShutdownGuest"] = hyFault("The attempted operation cannot be performed in the current state.", "InvalidState")
 	}
 	const waits = `current_step = 'awaiting_power_off'`
-	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge()), enEnded()), enWarmAt(l, "esxi"),
 		until(enWarmRun(l, "a downtime that no cutover meets", enOne, nil, []any{"downtimeBudgetSec", 30}, nil), `status = 'awaiting_cutover'`),
 		enCutover("cut over all the same", obj{}),
 		until(enWarmRun(l, "a guest that does not shut down", enOne, nil, nil, busy), waits),
@@ -208,7 +208,7 @@ func enCutover(name string, body any) Step {
 
 func enWarmManual() []Step {
 	l := newENLab()
-	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge()), enEnded()), enWarmAt(l, "esxi"),
 		enManual(l, "until the operator says so", nil, nil),
 		enCutover("cut over at once", obj{"convertGuest": false}),
 		enManual(l, "through another copy", nil, nil),
@@ -304,7 +304,7 @@ func enWarmStops() []Step {
 			enOver(enQuiet)(t, s)
 		})
 	}
-	return enRules(append(append(enWarmRules(), enWarmMerge()), enOverlays("ssh", "proxmox", enOverlaysNow, "body.data.testState.overlays")...), enWarmAt(l, "esxi"),
+	return enRules(append(append(append(enWarmRules(), enWarmMerge()), enOverlays("ssh", "proxmox", enOverlaysNow, "body.data.testState.overlays")...), enEnded()), enWarmAt(l, "esxi"),
 		stays("while a disk is copied"),
 		tnSend("cancel the copy", "admin", "POST", mgOne("{{job}}", "/cancel"), nil, 200).enWait(enQuiet),
 		enStays(l, enWarmRun(l, "while a guest is converted", enOne, nil, nil, func(l *enLab) { l.stays = "/exit" })),

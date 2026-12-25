@@ -95,6 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | An ordinary administrator can prolong a grant with network identity permissions, which only a super admin may give. | Closed in `backend/rbac`. |
 | The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac` and `backend/authz`: each kind of scope has one form, and a stored one of another form gives nothing. |
 | A sign-in with the old password that is still running undoes a reset of the password. | Closed in `backend/signin`: the sign-in fails. |
+| Requiring a group for sign-in through the directory lets everybody in when the list of groups is empty. | Closed in `backend/signin`: the setting needs a group, and without one nobody gets in. |
 | Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
 | A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |
 | Someone with `admin.tenants` can give a new member a role with permissions they do not hold, and change a protected user. | Closed in `backend/tenants`, which now uses the rules of `backend/rbac`. |

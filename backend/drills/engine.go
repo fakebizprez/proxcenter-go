@@ -421,6 +421,9 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 		if kind != "" && !marked.Same(board, marked.Identity(config)) {
 			continue
 		}
+		if loose.Text(config["template"]) == "1" {
+			return b, nil, errors.New("It is a template, which never starts, so a drill cannot prove its backup")
+		}
 		t.name = cmp.Or(t.name, loose.Text(cmp.Or(config["name"], config["hostname"], any(strconv.Itoa(t.vmid)))))
 		return b, config, nil
 	}
@@ -489,7 +492,7 @@ func (e *engine) clean(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		if task != "" {
+		if task != "" && state != "there" { // that is written after its end
 			if runs, err := marked.Runs(ctx, e.kit.Proxmox, to, node, task); err != nil {
 				return fmt.Errorf("The task that made machine %d cannot be read: %w", number, err)
 			} else if runs {

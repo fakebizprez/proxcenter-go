@@ -395,6 +395,8 @@ func (r run) current() *step {
 	return nil
 }
 
+var errElsewhere = api.Refuse(http.StatusConflict, "The run is at another step by now. Look at it again")
+
 // take gives a run that waits to this server and lets f change its steps first.
 func (e *engine) take(c *api.Call, r run, f func(tx pgx.Tx) error) error {
 	return c.Tx(func(tx pgx.Tx) error {
@@ -404,6 +406,15 @@ func (e *engine) take(c *api.Call, r run, f func(tx pgx.Tx) error) error {
 		}
 		if tag.RowsAffected() == 0 {
 			return api.Refuse(http.StatusConflict, "This run does not wait for anybody")
+		}
+		if s := r.current(); s != nil { // it may have gone on since it was read
+			var status string
+			if err := tx.QueryRow(c.Context(), `SELECT status FROM site_steps WHERE run_id = $1 AND position = $2`, r.ID, s.Position).Scan(&status); err != nil {
+				return err
+			}
+			if status != s.Status {
+				return errElsewhere
+			}
 		}
 		return f(tx)
 	})
@@ -417,6 +428,7 @@ func (e *engine) goOn(c *api.Call) error {
 	var in struct {
 		Do   string `json:"do"`
 		Once bool   `json:"once"` // only this step
+		Step *int   `json:"step"` // the position of the step that the person sees
 	}
 	if err := json.NewDecoder(c.R.Body).Decode(&in); err != nil {
 		return bad("The request is not in the right form")
@@ -424,6 +436,12 @@ func (e *engine) goOn(c *api.Call) error {
 	s := r.current()
 	if s == nil && in.Do != "go" && in.Do != "" {
 		return api.Refuse(http.StatusConflict, "This run has no step left")
+	}
+	if (in.Do == "anyway" || in.Do == "leave") && in.Step == nil {
+		return bad("Say which step this is for")
+	}
+	if in.Step != nil && s != nil && *in.Step != s.Position {
+		return errElsewhere
 	}
 	set := func(tx pgx.Tx, status string, position int) error {
 		_, err := tx.Exec(c.Context(), `UPDATE site_steps SET status = $3, error = NULL WHERE run_id = $1 AND position = $2`, r.ID, position, status)

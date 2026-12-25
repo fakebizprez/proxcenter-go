@@ -3,6 +3,8 @@ package engine
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -11,6 +13,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/hypervisors"
+	"github.com/fakebizprez/proxcenter-go/backend/migrations"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/harness"
@@ -320,6 +323,159 @@ func TestTestWithoutMark(t *testing.T) {
 		removed = nil
 		if err := j.removeTest(501, files); err != nil || len(removed) != 1 {
 			t.Errorf("the files of a test that is gone: %v, removed %q", err, removed)
+		}
+		return nil
+	})
+}
+
+const readyNode = "v2v-in-place\nvirtio-win\nsrvany\nnbd-chain\nv2v-version=2.7.1\nv2v-probed\nv2v-knows=2k25\nv2v-space=/var/tmp,53687091200,/\n"
+
+// The answer to the start of the write-back is lost.
+func TestCommitAnswerLost(t *testing.T) {
+	k, e := quiet(t)
+	j := ready(t, k, e)
+	j.run(func(j *job) error {
+		launches, begun := 0, ""
+		onNode(t, k, j, func(command string) harness.SSHReply {
+			switch {
+			case command == migrations.ConversionProbe:
+				return harness.SSHReply{Output: readyNode}
+			case strings.HasPrefix(command, "nohup bash -c "):
+				if launches++; launches == 2 {
+					return harness.SSHReply{Code: 255}
+				}
+				return harness.SSHReply{Output: "4242\n"}
+			case strings.Contains(command, "/commit.log"):
+				return harness.SSHReply{Output: begun, Code: map[bool]uint32{true: 255}[begun == ""]}
+			case strings.Contains(command, "/commit-exit"):
+				return harness.SSHReply{Output: "ok\n"}
+			case strings.Contains(command, "/exit"):
+				return harness.SSHReply{Output: "0\n"}
+			case strings.Contains(command, "/v2v.log"):
+				return harness.SSHReply{Output: `{"message":"This guest has virtio drivers installed.","type":"message"}` + "\n"}
+			}
+			return harness.SSHReply{}
+		})
+		for _, tc := range []struct {
+			begun  string
+			ok, no bool
+		}{{"BEGUN\n", true, false}, {"NOT\n", false, false}, {"", false, true}} {
+			launches, begun = 0, tc.begun
+			o, err := j.node.convert(warmGuest{name: "web"}, []string{"/dev/pve/vm-500-disk-0"}, nil, func() error { return nil })
+			if o.ok != tc.ok || o.written || (err != nil) != tc.no {
+				t.Errorf("the node says %q: %+v %v", tc.begun, o, err)
+			}
+		}
+		return nil
+	})
+}
+
+// Proxmox answers a start with a task, and only its end says whether it worked.
+func TestStartIsAwaited(t *testing.T) {
+	k, e := quiet(t)
+	j := ready(t, k, e)
+	exit := "OK"
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			_, _ = w.Write([]byte(`{"data":"UPID:pve1:1:1:1:qmstart:500:root@pam:"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"status":"stopped","exitstatus":"` + exit + `"}}`))
+	}))
+	t.Cleanup(cluster.Close)
+	apitest.Connect(t, k, "pve", cluster.URL, "root@pam!t=x")
+	j.run(func(j *job) error {
+		var err error
+		if j.conn, err = k.Loader.PVE(t.Context(), proxmox.System("default"), "pve"); err != nil {
+			t.Fatal(err)
+		}
+		j.vmid, j.want.Node = 500, "pve1"
+		for _, tc := range []struct {
+			exit string
+			runs bool
+		}{{"OK", true}, {"WARNINGS: 1", true}, {"start failed: not enough memory", false}} {
+			if exit = tc.exit; j.start("started") != tc.runs {
+				t.Errorf("%s: it does not say %t", exit, tc.runs)
+			}
+		}
+		return nil
+	})
+}
+
+// The last job cleans up, and only what a job made.
+func TestCommon(t *testing.T) {
+	_, e := quiet(t)
+	c, made, cleaned := e.commonOf("share"), 0, 0
+	enter := func(ours bool) {
+		if err := c.enter(func() (bool, error) { made++; return ours, nil }); err != nil {
+			t.Error(err)
+		}
+	}
+	leave := func() { c.leave(func() { cleaned++ }) }
+	enter(true)
+	enter(true)
+	leave()
+	if made != 1 || cleaned != 0 {
+		t.Errorf("one still uses it: made %d, cleaned %d", made, cleaned)
+	}
+	leave()
+	if cleaned != 1 {
+		t.Error("the last one does not clean up")
+	}
+	enter(false) // the operator mounted it
+	leave()
+	if made != 2 || cleaned != 1 {
+		t.Errorf("made %d, cleaned %d", made, cleaned)
+	}
+	if err := c.enter(func() (bool, error) { return false, http.ErrAbortHandler }); err == nil || c.users != 0 {
+		t.Errorf("a failure counts as a user: %v", err)
+	}
+	if e.commonOf("share") != c || e.commonOf("other") == c {
+		t.Error("the names are mixed up")
+	}
+}
+
+func TestManyDisks(t *testing.T) {
+	for i, want := range map[int]string{0: "a", 25: "z", 26: "aa", 27: "ab", 51: "az", 52: "ba", 701: "zz", 702: "aaa"} {
+		if got := diskLetters(i); got != want {
+			t.Errorf("disk %d is %s, not %s", i, got, want)
+		}
+	}
+	var disks, files []string
+	for i := range 30 {
+		disks, files = append(disks, "/d/"+strconv.Itoa(i)), append(files, "web-sd"+diskLetters(i))
+	}
+	for _, text := range []string{domain("web", 1024, 1, disks), warmGuest{name: "web"}.domain("/d", 30, false)} {
+		for i := range 30 {
+			if n := strings.Count(text, "sd"+diskLetters(i)+"'") + strings.Count(text, "sd"+diskLetters(i)+`"`); n != 1 {
+				t.Errorf("disk %d is there %d times", i, n)
+			}
+		}
+	}
+	sorted := slices.Sorted(slices.Values(files))
+	slices.SortStableFunc(sorted, byLetters)
+	if !slices.Equal(sorted, files) {
+		t.Errorf("the disks are in the order %v", sorted)
+	}
+}
+
+// A cold migration that cannot work leaves the machine on.
+func TestRefusedBeforePowerOff(t *testing.T) {
+	k, e := quiet(t)
+	j := ready(t, k, e)
+	j.run(func(j *job) error {
+		// It has no session at the source, so to turn the machine off would panic.
+		c := &cold{job: j, m: &hypervisors.Machine{Power: "poweredOn"}, esx: &esxi{}, disks: []hypervisors.Disk{{Datastore: "vsanDatastore", Path: "web/web.vmdk"}}}
+		if err := c.checkSource(); err == nil || !strings.Contains(err.Error(), "vSAN") {
+			t.Errorf("a disk on vSAN: %v", err)
+		}
+		c.disks[0].Datastore, c.boot = "ds1", true
+		if err := c.checkSource(); err == nil || !strings.Contains(err.Error(), "SSH") {
+			t.Errorf("a boot without SSH: %v", err)
+		}
+		c.boot = false
+		if err := c.checkSource(); err != nil {
+			t.Errorf("a machine that can be copied: %v", err)
 		}
 		return nil
 	})

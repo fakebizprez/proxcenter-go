@@ -539,6 +539,19 @@ func enRemovedItself() []*Rewrite {
 	}
 }
 
+// enEnded is for runs that start or delete a machine.
+func enEnded() *Rewrite {
+	return enDrop("proxmox", `"path":"/api2/json/nodes/pve1/tasks/UPID[^"]*/status"`, "Go waits until the task that starts or deletes a machine has ended, and says so when it failed. Node takes its beginning for success.")
+}
+
+const enFirst = "Go checks the node before it turns the source off."
+
+// enChecksFirst is for cold migrations of a machine that runs.
+func enChecksFirst() *Rewrite {
+	return enDrop("database.migration_jobs.added.logs", `"msg":"(VM is powered on - powering off|Source VM powered off"|VM was already powered off|Cannot power off via API|VM powered off manually|VM still running after 120s|Warning: VM has \d+ snapshot)`,
+		"Go turns the source off only after it has checked the source and the node, so these lines come later. Node turns it off first, and leaves it off when a check fails.")
+}
+
 // enWith adds an intended difference to one step.
 func (s Step) enWith(rules ...*Rewrite) Step {
 	s.Rewrites = append(slices.Clone(s.Rewrites), rules...)

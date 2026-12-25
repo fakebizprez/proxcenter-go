@@ -109,10 +109,23 @@ func (s *stage) rest(id string) run {
 
 func (s *stage) goOn(id, body string) run {
 	s.Helper()
-	if err := s.e.goOn(apitest.Call(s.T, s.k, body, "id", id)); err != nil {
+	if err := s.decide(id, body); err != nil {
 		s.Fatal(err)
 	}
 	return s.rest(id)
+}
+
+// decide sends a decision about the step that a run is at.
+func (s *stage) decide(id, body string) error {
+	s.Helper()
+	r, err := load(s.Context(), s.k.DB, id)
+	if err != nil {
+		s.Fatal(err)
+	}
+	if at := r.current(); at != nil && body != `{}` {
+		body = strings.Replace(body, "{", fmt.Sprintf(`{"step":%d,`, at.Position), 1)
+	}
+	return s.e.goOn(apitest.Call(s.T, s.k, body, "id", id))
 }
 
 func (s *stage) end(id string) run {
@@ -396,7 +409,7 @@ func TestEmergency(t *testing.T) {
 	if r.Status != "waiting" || r.current().Kind != "away" || !strings.Contains(text(r.Error), "running on the source") || len(s.from.Changes()) > 2 {
 		t.Fatalf("with a source that runs: %v", r)
 	}
-	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"go"}`, "id", r.ID)); err != nil {
+	if err := s.decide(r.ID, `{"do":"go"}`); err != nil {
 		t.Fatal(err)
 	}
 	if r = s.rest(r.ID); r.Status != "waiting" || r.current().Kind != "away" {
@@ -441,11 +454,11 @@ func TestEmergencyAnyway(t *testing.T) {
 	if a := r.find("away", 100); a.Status != "done" || !strings.Contains(a.Detail.Note, "all the same") || r.current().Kind != "away" || *r.current().VMID != 101 {
 		t.Errorf("anyway: %v", r)
 	}
-	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"leave"}`, "id", r.ID)); err != nil {
+	if err := s.decide(r.ID, `{"do":"leave"}`); err != nil {
 		t.Fatal(err)
 	}
 	r = s.rest(r.ID)
-	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"anyway"}`, "id", r.ID)); err == nil {
+	if err := s.decide(r.ID, `{"do":"anyway"}`); err == nil {
 		t.Errorf("anyway for another step: %v", r)
 	}
 }
@@ -507,10 +520,10 @@ func TestStopAfterTheLastStep(t *testing.T) {
 		t.Fatalf("the run is %v", r)
 	}
 	apitest.Exec(t, s.k, `UPDATE site_runs SET status = 'interrupted', finished_at = NULL WHERE id = '`+id+`'`)
-	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"leave"}`, "id", id)); err == nil {
+	if err := s.decide(id, `{"do":"leave"}`); err == nil {
 		t.Error("a step was left out, and there is none")
 	}
-	if err := s.e.goOn(apitest.Call(t, s.k, `{}`, "id", id)); err != nil {
+	if err := s.decide(id, `{}`); err != nil {
 		t.Fatal(err)
 	}
 	if r := s.rest(id); r.Status != "done" {
@@ -544,7 +557,7 @@ func TestMoveInterrupted(t *testing.T) {
 		if r.Status == "done" {
 			break
 		}
-		if err := s.e.goOn(apitest.Call(t, s.k, `{}`, "id", id)); err != nil {
+		if err := s.decide(id, `{}`); err != nil {
 			t.Fatal(err, r)
 		}
 	}
@@ -573,7 +586,7 @@ func TestOneRun(t *testing.T) {
 	conflict("a deletion", remove(apitest.Call(t, s.k, "", "id", s.planID)))
 	conflict("a pause of a run that waits", s.e.pause(apitest.Call(t, s.k, "", "id", r.ID)))
 	s.end(r.ID)
-	conflict("going on after the end", s.e.goOn(apitest.Call(t, s.k, `{}`, "id", r.ID)))
+	conflict("going on after the end", s.decide(r.ID, `{}`))
 	if err := remove(apitest.Call(t, s.k, "", "id", s.planID)); err != nil {
 		t.Error(err)
 	}
@@ -889,5 +902,59 @@ func TestRefusedStart(t *testing.T) {
 	r = s.goOn(r.ID, `{"do":"leave"}`)
 	if aside := r.find("aside", 100); aside == nil || aside.Status != "skipped" {
 		t.Errorf("the source of a copy that never ran is switched off: %v", r)
+	}
+}
+
+// A decision is for the step that the person saw.
+func TestDecisionForAnotherStep(t *testing.T) {
+	s := standing(t)
+	r := s.rest(s.begin(`{"kind":"emergency","confirm":"Site"}`))
+	seen := r.current().Position // the check of 100
+	r = s.goOn(r.ID, `{"do":"leave"}`)
+	if r.Status != "waiting" || *r.current().VMID != 101 {
+		t.Fatalf("%v", r)
+	}
+	for _, do := range []string{"anyway", "leave", "go"} {
+		err := s.e.goOn(apitest.Call(t, s.k, fmt.Sprintf(`{"do":%q,"step":%d}`, do, seen), "id", r.ID))
+		if no := (*api.Refusal)(nil); !errors.As(err, &no) || no.Status != 409 {
+			t.Errorf("%s for a step that is over: %v", do, err)
+		}
+	}
+	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"anyway"}`, "id", r.ID)); err == nil {
+		t.Error("a decision for no step")
+	}
+	if n := r.find("claim", 101).Detail.Machine; n != 0 {
+		t.Errorf("machine %d took over beside its source", n)
+	}
+}
+
+func TestWaitOfTheRightGroup(t *testing.T) {
+	p := plan{Groups: []group{{Name: "Servers", Guests: []int{100}, Wait: 10}, {Name: "Servers", Guests: []int{101}, Wait: 300}, {Name: "Web", Guests: []int{102}}}}
+	var waits []int
+	for _, s := range stepsOf(p, rehearsal, false, nil) {
+		if s.Kind == "wait" {
+			waits = append(waits, s.Detail.Wait)
+		}
+	}
+	if !slices.Equal(waits, []int{10, 300}) {
+		t.Errorf("the waits are %v", waits)
+	}
+}
+
+// Options for QEMU go past Proxmox, so a clone with them never starts.
+func TestCloneWithRawOptions(t *testing.T) {
+	s := standing(t)
+	copies, err := replication.Copies(t.Context(), s.k.DB, "default", "a", "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.to.Change(copies[100].Number, func(g *lab.Guest) { g.Config["args"] = "-virtfs local,path=/srv,mount_tag=x" })
+	started := false
+	s.to.Trouble = func(m, path string, _ url.Values) *lab.Trouble {
+		started = started || m == "POST" && strings.Contains(path, "/qemu/") && strings.HasSuffix(path, "/status/start")
+		return nil
+	}
+	if r := s.rest(s.begin(`{"kind":"rehearsal"}`)); r.Status != "failed" || started {
+		t.Errorf("it started: %v\n%v", started, r)
 	}
 }

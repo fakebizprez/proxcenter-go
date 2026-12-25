@@ -13,7 +13,7 @@ ProxCenter kept the settings of an LDAP directory, but only its closed service a
 ## Afterwards
 
 - A wrong password counts against the account, an unknown name only against the address of the user, and trouble with the directory against nobody. The user always reads the same words. The log and the audit log have the reason.
-- When only some groups are allowed, someone outside of them is refused before any account is made.
+- When only some groups are allowed, someone outside of them is refused before any account is made. This setting needs at least one group. Without any, nobody signs in through the directory.
 - The address of the entry finds the account, or a new account is made in the provider's tenant. An account of a tenant's own identity provider is never taken over, and neither is a service account.
 - The directory owns the account from then on. Its local password is deleted, unless it is meant for emergencies or belongs to the last super admin who has one.
 - Someone with a second factor has to enter its code here too, before anything about the account changes.

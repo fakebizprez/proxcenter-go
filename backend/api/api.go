@@ -24,6 +24,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -440,7 +441,7 @@ func (c *Call) guestDetails(on authz.Resource) (authz.Resource, error) {
 		return on, err
 	}
 	for _, g := range guests {
-		if fmt.Sprintf("%v:%v:%v", g["node"], g["type"], g["vmid"]) == rest {
+		if fmt.Sprintf("%v:%v:%s", g["node"], g["type"], loose.Text(g["vmid"])) == rest {
 			on.Tags = tenant.Tags(g["tags"])
 			on.Pool, _ = g["pool"].(string)
 		}

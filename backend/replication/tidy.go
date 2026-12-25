@@ -128,7 +128,7 @@ func (e *engine) dropMachine(ctx context.Context, p plan, r rest) error {
 	if err != nil {
 		return err
 	}
-	if r.Restore != "" {
+	if r.Restore != "" && r.Status != "done" { // a run that is done saw its end
 		if runs, err := marked.Runs(ctx, e.kit.Proxmox, to, r.Node, r.Restore); err != nil {
 			return fmt.Errorf("The task that made machine %d cannot be read: %w", r.Number, err)
 		} else if runs {

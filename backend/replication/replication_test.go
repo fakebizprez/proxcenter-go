@@ -416,8 +416,9 @@ func TestDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.pass()
-	if got := s.to.Numbers(); len(s.plan().Guests) != 0 || len(got) != 0 {
-		t.Errorf("after a guest left with its copies there are %v", got)
+	// The copy that was left behind at first belongs to nobody, and stays.
+	if got := s.to.Numbers(); len(s.plan().Guests) != 0 || !slices.Equal(got, []int{90000}) || len(s.vault.Archives()) != 1 {
+		t.Errorf("after a guest left with its copies there are %v, and %d backups", got, len(s.vault.Archives()))
 	}
 }
 
@@ -713,5 +714,55 @@ func TestRecoveryStartsMeanwhile(t *testing.T) {
 	})
 	if no := (*api.Refusal)(nil); !errors.As(err, &no) || no.Status != http.StatusConflict {
 		t.Errorf("the guest left: %v", err)
+	}
+}
+
+// The backups of a guest that moved go with its plan, and its machine stays.
+func TestDeleteAfterMove(t *testing.T) {
+	for _, whole := range []bool{true, false} {
+		s := ready(t)
+		s.copy()
+		copies, err := Copies(t.Context(), s.k.DB, "default", "a", "b")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Give(t.Context(), s.k.DB, copies[100], "sr"); err != nil {
+			t.Fatal(err)
+		}
+		if whole {
+			c := apitest.Call(t, s.k, "", "id", s.planID)
+			c.R.URL.RawQuery = "copies=1"
+			err = s.e.remove(c)
+		} else {
+			err = change(apitest.Call(t, s.k, strings.Replace(strings.Replace(body, "[100]", "[]", 1), "{", `{"drop":true,`, 1), "id", s.planID))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.pass()
+		if len(s.vault.Archives()) != 0 || !slices.Equal(s.to.Numbers(), []int{90000}) {
+			t.Errorf("the whole plan %v: %d backups stay, and there are %v", whole, len(s.vault.Archives()), s.to.Numbers())
+		}
+	}
+}
+
+// The task that made an older copy cannot be read any more.
+func TestOlderCopyGoes(t *testing.T) {
+	s := ready(t)
+	s.copy()
+	var task string
+	if err := s.k.DB.QueryRow(t.Context(), `SELECT restore_task FROM replication_runs`).Scan(&task); err != nil {
+		t.Fatal(err)
+	}
+	s.to.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if strings.Contains(path, "/tasks/"+task+"/") {
+			return &lab.Trouble{Status: 500, Message: "broken"}
+		}
+		return nil
+	}
+	s.copy()
+	s.pass()
+	if got := s.to.Numbers(); !slices.Equal(got, []int{90001}) {
+		t.Errorf("there are %v", got)
 	}
 }

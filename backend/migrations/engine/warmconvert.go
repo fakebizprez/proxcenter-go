@@ -88,7 +88,7 @@ func (g warmGuest) domain(folder string, disks int, devices bool) string {
 		} else {
 			list += `<disk type="file" device="disk"><driver name="qemu" type="qcow2"/><source file="` + escape(fmt.Sprintf("%s/disk%d.qcow2", folder, i)) + `"/>`
 		}
-		list += fmt.Sprintf(`<target dev="sd%c" bus="scsi"/></disk>`, 'a'+i%26)
+		list += fmt.Sprintf(`<target dev="sd%s" bus="scsi"/></disk>`, diskLetters(i))
 	}
 	name := g.name
 	if name == "" {
@@ -334,13 +334,15 @@ const (
 	inPlaceEvery = 3 * time.Second
 	commitEvery  = time.Second
 	commitNote   = 5 * time.Minute
+	commitLooks  = 5
 )
 
 var commitFailed = regexp.MustCompile(`^failed (\d+)$`)
 
 // convert converts a guest on devices of the node. With overlays it leaves the
 // result there and never writes to the devices: that is a test. stop says when
-// the run must end. An error is always that of stop.
+// the run must end. An error is that of stop, or says that nobody knows whether
+// the node still writes to the devices.
 func (n *node) convert(g warmGuest, devices, overlays []string, stop func() error) (o outcome, err error) {
 	test, say, id := overlays != nil, "Guest conversion: ", n.id
 	if test {
@@ -449,7 +451,23 @@ func (n *node) convert(g warmGuest, devices, overlays []string, stop func() erro
 		return o, err
 	}
 	if err := launch(commitScript(folder, len(devices))); err != nil {
-		return outcome{why: "the converted disks could not be written back: " + err.Error()}, nil
+		// The node may do it although the answer was lost.
+		state := ""
+		for range commitLooks {
+			if n.wait(inPlaceEvery) != nil {
+				return o, n.ctx.Err()
+			}
+			if state = n.read("[ -e " + q(folder+"/commit.log") + " ] && echo BEGUN || echo NOT"); state == "BEGUN" {
+				break
+			}
+		}
+		switch state {
+		case "BEGUN":
+		case "NOT":
+			return outcome{why: "the converted disks could not be written back: " + err.Error()}, nil
+		default:
+			return outcome{}, fmt.Errorf("nobody knows whether the converted disks are being written back, so the guest is not started: %w", err)
+		}
 	}
 	// Half a disk is worth nothing, so a cancellation waits for the end of this.
 	begun := time.Now()

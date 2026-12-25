@@ -588,8 +588,21 @@ func (e *engine) fill(ctx context.Context, p plan, by *string, at time.Time) (in
 	if err != nil {
 		return 0, fmt.Errorf("The backups on %s cannot be read: %w", p.Storage, err)
 	}
+	rows, err := proxmox.Get[[]object](ctx, e.kit.Proxmox, conn, "/cluster/resources?type=vm")
+	if err != nil {
+		return 0, fmt.Errorf("The guests cannot be read: %w", err)
+	}
+	templates := map[int]bool{} // which never start
+	for _, row := range rows {
+		if n, _ := loose.Whole(row["vmid"]); row["template"] == 1.0 {
+			templates[n] = true
+		}
+	}
 	var vmids []int
 	for _, b := range backups {
+		if templates[b.vmid] {
+			continue
+		}
 		if (p.Guests == nil || slices.Contains(p.Guests, b.vmid)) && !slices.Contains(vmids, b.vmid) {
 			vmids = append(vmids, b.vmid)
 		}
@@ -599,11 +612,11 @@ func (e *engine) fill(ctx context.Context, p plan, by *string, at time.Time) (in
 			vmids = append(vmids, vmid)
 		}
 	}
-	rows, err := e.kit.DB.Query(ctx, `SELECT vmid FROM unnest($1::int[]) vmid ORDER BY (SELECT max(finished_at) FROM drills d WHERE d.connection_id = $2 AND d.vmid = vmid.vmid AND d.status IN ('done', 'failed')) NULLS FIRST, vmid`, vmids, p.Connection)
+	ordered, err := e.kit.DB.Query(ctx, `SELECT vmid FROM unnest($1::int[]) vmid ORDER BY (SELECT max(finished_at) FROM drills d WHERE d.connection_id = $2 AND d.vmid = vmid.vmid AND d.status IN ('done', 'failed')) NULLS FIRST, vmid`, vmids, p.Connection)
 	if err != nil {
 		return 0, err
 	}
-	if vmids, err = pgx.CollectRows(rows, pgx.RowTo[int]); err != nil {
+	if vmids, err = pgx.CollectRows(ordered, pgx.RowTo[int]); err != nil {
 		return 0, err
 	}
 	if p.AtOnce > 0 && len(vmids) > p.AtOnce {

@@ -33,7 +33,7 @@ Backups that begin during the restart fail, and Proxmox tries them at their next
 - The run stops where it is, says why, and touches no other node. The node stays as it is, for instance in maintenance.
 - **Continue** goes on with the step that failed. Each step first looks at how things are, so nothing is done twice: a guest that has left is not moved again, and a node that has restarted does not restart again.
 - **Stop** lets the node in work finish, and starts no other.
-- **End** is for a run that stands still. It takes back what the run did to its node: `noout`, maintenance, and the guests that were moved or shut down. It never takes back updates. When the node is off, this is not possible. The run can then be closed as it is, and says what is left to do by hand.
+- **End** is for a run that stands still. It takes back what the run did to its node: `noout`, maintenance, and the guests that were moved or shut down. It never takes back updates. When the node is off, this is not possible. The run can then be closed as it is, and says what is left to do by hand. When taking back fails, Continue tries it again, and installs nothing any more. A guest that was deleted or moved meanwhile is left out.
 - When the server stops, the run is marked as interrupted, and waits for somebody to continue it. It never goes on by itself.
 
 What a run set is written down before it is done, and only that is ever taken back. A guest is brought back only when it still runs where the run put it.

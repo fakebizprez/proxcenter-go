@@ -193,13 +193,22 @@ func (c Choices) fromGuest(g *guest) machine {
 	return m
 }
 
+// diskLetters names a disk as Linux does: a to z, and then aa, ab and so on.
+func diskLetters(i int) string {
+	out := ""
+	for ; i >= 0; i = i/26 - 1 {
+		out = string(rune('a'+i%26)) + out
+	}
+	return out
+}
+
 // domain describes downloaded disks to virt-v2v, which takes several disks of
 // one machine only in this form.
 func domain(name string, memory, cpus int, disks []string) string {
 	text := fmt.Sprintf("<domain type='kvm'>\n  <name>%s</name>\n  <memory unit='MiB'>%d</memory>\n  <vcpu>%d</vcpu>\n  <os>\n    <type arch='x86_64'>hvm</type>\n    <boot dev='hd'/>\n  </os>\n  <devices>\n",
 		xmlText.Replace(cmp.Or(name, "proxcenter-v2v-vm")), max(128, memory), max(1, cpus))
-	for i, d := range disks[:min(len(disks), 26)] {
-		text += fmt.Sprintf("    <disk type='file' device='disk'>\n      <driver name='qemu' type='vmdk'/>\n      <source file='%s'/>\n      <target dev='sd%c' bus='scsi'/>\n    </disk>\n", xmlText.Replace(d), 'a'+i)
+	for i, d := range disks {
+		text += fmt.Sprintf("    <disk type='file' device='disk'>\n      <driver name='qemu' type='vmdk'/>\n      <source file='%s'/>\n      <target dev='sd%s' bus='scsi'/>\n    </disk>\n", xmlText.Replace(d), diskLetters(i))
 	}
 	return text + "  </devices>\n</domain>\n"
 }

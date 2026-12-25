@@ -39,7 +39,7 @@ func (p *enPool) warmSteps() []Step {
 func enWarmXen() []Step {
 	p := newENPool()
 	windows := enXenShell()
-	return enRules(append(enWarmXenRules(), enWarmLines(enWarmZeros)), p.warmSteps(),
+	return enRules(append(append(enWarmXenRules(), enWarmLines(enWarmZeros)), enEnded()), p.warmSteps(),
 		p.warmly("a Linux of a pool", "xen", []any{"startAfterMigration", true, "vlanTag", 7}, func(p *enPool) { p.disks = 2 }),
 		p.warmly("a Windows of a pool", "xen", []any{"targetStorage", "san"}, func(p *enPool) {
 			windows(p)
@@ -67,7 +67,7 @@ func enWarmXenUndoes() []Step {
 	shell := func(name string, pairs ...any) Step {
 		return p.warmly(name, "xen", nil, func(p *enPool) { enShell(pairs...)(p.enLab) })
 	}
-	return enRules(enWarmXenRules(), p.warmSteps(),
+	return enRules(append(enWarmXenRules(), enEnded()), p.warmSteps(),
 		p.warmly("a machine without disks", "xen", nil, func(p *enPool) { p.disks = 0 }),
 		p.warmly("to file storage", "xen", []any{"targetStorage", "files"}, nil),
 		p.warmly("an old pool", "xen", nil, func(p *enPool) {
@@ -102,7 +102,7 @@ func enWarmXenStops() []Step {
 	}
 	files := obj{"storage": "files", "maxSec": 3600}
 	const runs = `test_state->>'phase' = 'running' AND test_state->'overlayBytes' IS NOT NULL`
-	return enRules(append(enWarmXenRules(), enOverlays("ssh", "proxmox", enOverlaysNow, enOverlaysBefore)...), p.warmSteps(),
+	return enRules(append(append(enWarmXenRules(), enOverlays("ssh", "proxmox", enOverlaysNow, enOverlaysBefore)...), enEnded()), p.warmSteps(),
 		stays("while a disk is copied"),
 		tnSend("cancel the copy", "admin", "POST", mgOne("{{job}}", "/cancel"), nil, 200).enWait(enQuiet),
 		p.warmly("a Windows that waits", "xen", []any{"cutoverMode", "manual"}, func(p *enPool) {

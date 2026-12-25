@@ -159,10 +159,13 @@ func (c *cold) run() error {
 	if err := c.readSource(); err != nil {
 		return err
 	}
-	if err := c.readySource(); err != nil {
+	if err := c.checkSource(); err != nil {
 		return err
 	}
 	if err := c.readyNode(); err != nil {
+		return err
+	}
+	if err := c.stopSource(); err != nil {
 		return err
 	}
 	if err := c.makeMachine(); err != nil {
@@ -240,28 +243,13 @@ func (c *cold) bytes() (sum int64) {
 	return sum
 }
 
-// readySource powers the machine off, unless it stays on while it is copied.
-func (c *cold) readySource() error {
+// checkSource refuses what cannot be copied. The machine still runs then.
+func (c *cold) checkSource() error {
 	if c.boot && !c.esx.enabled {
 		return errors.New("SSHFS Boot migration requires SSH to be configured on the ESXi connection.")
 	}
-	if c.m.Power == "poweredOn" {
-		switch {
-		case c.live:
-			c.log(info, "VM is running - live migration will clone disks on ESXi via vmkfstools, then transfer (minimal downtime)")
-		case c.boot:
-			c.log(warn, "VM is powered on - powering off for SSHFS Boot migration (VM will boot on Proxmox from remote disks within seconds)...")
-		default:
-			c.log(warn, "VM is powered on - powering off for offline migration...")
-		}
-		if !c.live {
-			if err := c.powerOff(); err != nil {
-				return err
-			}
-		}
-	}
-	if c.m.Snapshots > 0 && !c.live {
-		c.log(warn, "Warning: VM has %d snapshot(s). Disk data will be from current state.", c.m.Snapshots)
+	if c.live && c.m.Power == "poweredOn" {
+		c.log(info, "VM is running - live migration will clone disks on ESXi via vmkfstools, then transfer (minimal downtime)")
 	}
 	var vsan []string
 	for _, d := range c.disks {
@@ -274,6 +262,28 @@ func (c *cold) readySource() error {
 	}
 	if vsan != nil {
 		return fmt.Errorf("Source VM has disks on vSAN (%s). A cold migration cannot read them through a direct ESXi connection: vSAN keeps no -flat.vmdk file, and the descriptor points at vsan:// URIs that neither qemu-img nor the HTTPS datastore endpoint can resolve. Two ways forward: run a warm migration, which reads through VDDK and handles vSAN on this same ESXi connection, or add a vCenter connection that manages this host and migrate from there.", strings.Join(vsan, ", "))
+	}
+	return c.check()
+}
+
+// stopSource powers the machine off, unless it stays on while it is copied. It
+// comes after every check, because nothing turns the machine on again.
+func (c *cold) stopSource() error {
+	if c.live {
+		return nil
+	}
+	if c.m.Power == "poweredOn" {
+		if c.boot {
+			c.log(warn, "VM is powered on - powering off for SSHFS Boot migration (VM will boot on Proxmox from remote disks within seconds)...")
+		} else {
+			c.log(warn, "VM is powered on - powering off for offline migration...")
+		}
+		if err := c.powerOff(); err != nil {
+			return err
+		}
+	}
+	if c.m.Snapshots > 0 {
+		c.log(warn, "Warning: VM has %d snapshot(s). Disk data will be from current state.", c.m.Snapshots)
 	}
 	return c.check()
 }
@@ -731,8 +741,6 @@ func (c *cold) download(i int, d hypervisors.Disk) error {
 	return nil
 }
 
-const convertRawTime = 4 * time.Hour
-
 // convert turns a downloaded disk into an image of the storage.
 func (c *cold) convert(i int) error {
 	at, p := c.file(i), c.place(i)
@@ -741,7 +749,7 @@ func (c *cold) convert(i int) error {
 	if err := c.set("transferring", fields{"current_step": fmt.Sprintf("converting_disk_%d", i+1)}); err != nil {
 		return err
 	}
-	r := c.node.sh(fmt.Sprintf(`qemu-img convert -f raw -O %s "%s.vmdk" "%s" 2>&1 && echo CONVERT_OK`, p.format, at, image), convertRawTime)
+	r := c.node.sh(fmt.Sprintf(`qemu-img convert -f raw -O %s "%s.vmdk" "%s" 2>&1 && echo CONVERT_OK`, p.format, at, image), timeFor(c.disks[i].Size))
 	if !r.Success || !strings.Contains(r.Output, "CONVERT_OK") {
 		c.node.sh(`rm -f "`+at+`.vmdk" "`+image+`"`, 0)
 		return errors.New("Conversion failed: " + said(r))
@@ -899,10 +907,7 @@ func (c *cold) blockFromMount(i int, d hypervisors.Disk, v *volume) error {
 	return nil
 }
 
-const (
-	liveSnapshot = "proxcenter-live-mig"
-	cloneTime    = time.Hour
-)
+const liveSnapshot = "proxcenter-live-mig"
 
 // copyLive copies a machine that runs: the host clones each disk behind a
 // snapshot, and the clone is copied. Then the machine is powered off.
@@ -1042,7 +1047,7 @@ func (c *cold) clone(i int, d hypervisors.Disk, clone, flat string) (begun bool,
 		return false, err
 	}
 	start := time.Now()
-	code, err := c.node.follow(program{pid: pid, exit: at + ".exit", files: files, every: 5 * time.Second, limit: cloneTime, late: "vmkfstools clone timed out (1h)", first: true, look: func() error {
+	code, err := c.node.follow(program{pid: pid, exit: at + ".exit", files: files, every: 5 * time.Second, limit: timeFor(d.Size), late: "vmkfstools clone timed out", first: true, look: func() error {
 		bytes := c.node.bytesIn(setup + " && " + c.esx.onHost(ssh, "stat -c %s "+q(flat)+" 2>/dev/null || echo 0") + " 2>/dev/null")
 		if bytes == 0 {
 			return nil

@@ -248,20 +248,33 @@ func (j *job) finish(err error) {
 	case err != nil:
 		status, problem, over = failed, sentence(err.Error()), false
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(j.runner.ctx), 10*time.Second)
-	defer cancel()
-	tag, err := j.DB.Exec(ctx, `UPDATE cluster_runs SET status = $3, problem = $4, ending = ending AND $3 = 'interrupted', finished_at = CASE WHEN $5 THEN $6::timestamp END, touched_at = $6::timestamp
-		WHERE id = $1 AND owner = $2 AND status = 'running'`, j.ID, j.owner, status, problem, over, time.Now().UTC())
-	if err != nil {
+	ctx := context.WithoutCancel(j.runner.ctx)
+	// While the end is not stored, nobody can go on with the run.
+	mine, err := j.close(ctx, status, problem, over)
+	for err != nil {
 		j.Log.Error("cannot store how a run ended", "run", j.ID, "error", err)
-		return
+		select {
+		case <-j.runner.ctx.Done():
+			return // the next start marks it as interrupted
+		case <-time.After(j.pace.look):
+		}
+		mine, err = j.close(ctx, status, problem, over)
 	}
-	if tag.RowsAffected() == 0 {
+	if !mine {
 		return // it is not ours any more
 	}
 	j.say(ctx, "", map[string]string{
 		done: map[bool]string{true: "The server is done.", false: "All nodes are done."}[j.Kind == backup], ended: "The run has ended.", waiting: "Waiting. " + problem, failed: "Stopped. " + problem, interrupted: problem,
 	}[status])
+}
+
+// close writes how a run ended. Taking back that failed goes on as that.
+func (j *job) close(ctx context.Context, status, problem string, over bool) (mine bool, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	tag, err := j.DB.Exec(ctx, `UPDATE cluster_runs SET status = $3, problem = $4, ending = ending AND $3 IN ('interrupted', 'failed'), finished_at = CASE WHEN $5 THEN $6::timestamp END, touched_at = $6::timestamp
+		WHERE id = $1 AND owner = $2 AND status = 'running'`, j.ID, j.owner, status, problem, over, time.Now().UTC())
+	return err == nil && tag.RowsAffected() == 1, err
 }
 
 // sentence makes an error readable as one.

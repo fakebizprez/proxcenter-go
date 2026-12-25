@@ -246,3 +246,62 @@ func TestIdentity(t *testing.T) {
 		}
 	}
 }
+
+// Options for QEMU and raw settings of LXC can lead to the node or a network.
+func TestRaw(t *testing.T) {
+	lxc := func(key, value string) map[string]any {
+		return map[string]any{"lxc": []any{[]any{key, value}}}
+	}
+	for name, tc := range map[string]struct {
+		config map[string]any
+		tied   bool
+	}{
+		"nothing":            {map[string]any{"name": "web"}, false},
+		"a folder of QEMU":   {map[string]any{"args": "-virtfs local,path=/srv/data,mount_tag=x"}, true},
+		"empty options":      {map[string]any{"args": " "}, false},
+		"a mount of LXC":     {lxc("lxc.mount.entry", "/srv/data srv none bind 0 0"), true},
+		"a device of LXC":    {lxc("lxc.mount.entry", "/dev/net/tun dev/net/tun none bind 0 0"), false},
+		"a network of LXC":   {lxc("lxc.net.0.type", "veth"), true},
+		"a harmless setting": {lxc("lxc.cgroup2.cpu.weight", "50"), false},
+	} {
+		if got := Raw(tc.config); (got != "") != tc.tied {
+			t.Errorf("%s: %q", name, got)
+		}
+	}
+	k, c, _, m := started(t)
+	c.Put(9000, lab.Guest{Kind: "qemu", Config: map[string]any{"description": mark.Notes("", ""), "args": "-netdev user,id=n"}})
+	if _, err := m.Untie(t.Context(), k.Proxmox); err == nil || !strings.Contains(err.Error(), "not started") {
+		t.Errorf("untied: %v", err)
+	}
+}
+
+// A plan may give a guest more time to shut down than other changes get.
+func TestSlowShutdown(t *testing.T) {
+	k, c, _, m := started(t)
+	defer func(d time.Duration) { shortTask = d }(shortTask)
+	shortTask = 20 * time.Millisecond
+	down := make(chan struct{})
+	c.Put(9000, lab.Guest{Kind: "qemu", Status: "running", Config: config("")})
+	c.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/status/shutdown") {
+			return &lab.Trouble{Until: down}
+		}
+		return nil
+	}
+	time.AfterFunc(300*time.Millisecond, func() { close(down) })
+	if err := m.ShutDown(t.Context(), k.Proxmox, time.Minute); err != nil {
+		t.Errorf("it had time: %v", err)
+	}
+}
+
+// Proxmox forgets the log of a task that is long over.
+func TestForgottenTask(t *testing.T) {
+	k, c, _, m := started(t)
+	if runs, err := Runs(t.Context(), k.Proxmox, m.Conn, "pve1", "UPID:pve1:00000001:00000002:00000003:qmrestore:9000:root@pam:"); runs || err != nil {
+		t.Errorf("a task that is forgotten: %v %v", runs, err)
+	}
+	c.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Away: true} }
+	if _, err := Runs(t.Context(), k.Proxmox, m.Conn, "pve1", "UPID:pve1:00000001:00000002:00000003:qmrestore:9000:root@pam:"); err == nil {
+		t.Error("a cluster that does not answer counts as an end")
+	}
+}

@@ -516,7 +516,9 @@ func change(c *api.Call) error {
 			return err
 		}
 		if w.Drop {
-			if _, err := tx.Exec(c.Context(), `UPDATE replication_guests SET state = 'leaving' WHERE plan_id = $1 AND vmid = ANY($2) AND state <> 'moved'`, p.ID, gone); err != nil {
+			// A machine that took over is no copy any more, so only the backups of a
+			// guest that moved go.
+			if _, err := tx.Exec(c.Context(), `UPDATE replication_guests SET state = 'leaving' WHERE plan_id = $1 AND vmid = ANY($2)`, p.ID, gone); err != nil {
 				return err
 			}
 		}
@@ -528,6 +530,12 @@ func change(c *api.Call) error {
 		}
 		if !w.Drop { // nobody would clean up after a copy that is being made
 			if err := idle(c.Context(), tx, p.ID, gone); err != nil {
+				return err
+			}
+			// What stays belongs to nobody now. A guest that comes back starts anew,
+			// and must not replace it.
+			if _, err := tx.Exec(c.Context(), `UPDATE replication_runs SET machine_state = CASE machine_state WHEN 'there' THEN 'given' ELSE machine_state END,
+				archive_state = CASE archive_state WHEN 'there' THEN 'given' ELSE archive_state END WHERE plan_id = $1 AND vmid = ANY($2) AND status = 'done'`, p.ID, gone); err != nil {
 				return err
 			}
 		}
@@ -595,9 +603,6 @@ func (e *engine) remove(c *api.Call) error {
 				return err
 			}
 			if _, err := tx.Exec(c.Context(), `DELETE FROM replication_runs WHERE plan_id = $1 AND status = 'queued'`, p.ID); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(c.Context(), `DELETE FROM replication_guests WHERE plan_id = $1 AND state = 'moved'`, p.ID); err != nil {
 				return err
 			}
 			_, err := tx.Exec(c.Context(), `UPDATE replication_guests SET state = 'leaving' WHERE plan_id = $1`, p.ID)

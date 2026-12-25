@@ -724,8 +724,9 @@ func TestRestart(t *testing.T) {
 	s.expect(s.settled(one.ID), failed, "Node pve1 is offline, so nothing can be taken back", "")
 	// Somebody starts it by hand. It does not restart again.
 	s.nodes["pve1"].online, s.nodes["pve1"].booted, s.nodes["pve1"].kernel = true, time.Now(), false
+	// To continue takes the run back again, and does not go on with it.
 	s.press(s.r.resume, one.ID, "")
-	s.expect(s.settled(one.ID), done, "", "no noout pve1, no maintenance pve1")
+	s.expect(s.settled(one.ID), ended, "", "no noout pve1, no maintenance pve1")
 
 	// The disks of the node are needed.
 	s.safe = false
@@ -946,5 +947,45 @@ func TestRights(t *testing.T) {
 	}
 	if !refused(halt(as("see", "", "id", "foreign"))) {
 		t.Error("somebody who may only look stops a run")
+	}
+}
+
+// Somebody deletes a guest while its node is empty. The others still come back.
+func TestDeletedGuest(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].tied = true
+	s.guests["104"] = &machine{name: "mail", kind: "qemu", node: "pve1", runs: true, tied: true}
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			delete(s.guests, "100")
+		}
+		return nil
+	}
+	one := s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true,"back":true}`))
+	if one.Status != done || !s.guests["104"].runs || s.guests["101"].node != "pve1" {
+		t.Errorf("%s %q: mail runs %v, dns is on %s", one.Status, one.Problem, s.guests["104"].runs, s.guests["101"].node)
+	}
+}
+
+// The database is away when a run ends. Its end is stored once it is back.
+func TestEndIsStoredLater(t *testing.T) {
+	s := newStage(t)
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			if _, err := s.k.DB.Exec(context.Background(), `ALTER TABLE cluster_runs RENAME TO away`); err != nil {
+				t.Error(err)
+			}
+			time.AfterFunc(300*time.Millisecond, func() {
+				if _, err := s.k.DB.Exec(context.Background(), `ALTER TABLE away RENAME TO cluster_runs`); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		return nil
+	}
+	id := s.start(`{"connection":"c","kind":"update","nodes":["pve1"]}`)
+	time.Sleep(time.Second)
+	if one := s.settled(id); one.Status != failed || !strings.Contains(one.Problem, "cannot be stored") {
+		t.Errorf("the run is %s: %s", one.Status, one.Problem)
 	}
 }

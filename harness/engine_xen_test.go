@@ -42,7 +42,7 @@ func enXen() []Step {
 			}
 		}
 	}
-	return enRules(enXenRules(), p.steps(),
+	return enRules(append(enXenRules(), enEnded()), p.steps(),
 		p.from("a Linux of a pool", "xen", []any{"startAfterMigration", true, "vlanTag", 7}, disks(2, nil)),
 		p.from("a Linux of a pool to file storage", "xen", enFiles("tempStorage", "/mnt/big/"), disks(2, obj{"HVM_boot_params": obj{"firmware": "uefi"}, "snapshots": list{"OpaqueRef:s1"}, "VTPMs": list{"OpaqueRef:t1"}})),
 		p.from("a Windows of a pool", "xen", nil, func(p *enPool) { enXenShell()(p); p.disks = 2 }),
@@ -64,7 +64,7 @@ func enXenUndoes() []Step {
 	refused := func(name, call, message string) Step {
 		return p.from(name, "xen", nil, func(p *enPool) { p.refuse = map[string]any{call: PVERefusal{500, message}} })
 	}
-	return enRules(enXenRules(), p.steps(),
+	return enRules(append(enXenRules(), enEnded()), p.steps(),
 		p.from("a pool that refuses the password", "xen", nil, func(p *enPool) {
 			p.broken["session.login_with_password"] = list{"SESSION_AUTHENTICATION_FAILED", "root", "Authentication failure"}
 		}),
@@ -102,7 +102,7 @@ func enXenStops() []Step {
 		s.Wait, s.Save = p.untilStays, map[string]string{"job": "data.jobId"}
 		return s
 	}
-	return enRules(enXenRules(), p.steps(),
+	return enRules(append(enXenRules(), enEnded()), p.steps(),
 		stays("while a disk is downloaded"),
 		enStopped("cancel the download", nil).enWith(&Rewrite{Place: "database.migration_jobs.added.logs", Match: regexp.MustCompile(`"level":"error","msg":"Migration failed: Migration cancelled"`), With: `"level":"warn","msg":"Migration cancelled"`, Why: enCancelled}),
 		stays("until the server stops"),

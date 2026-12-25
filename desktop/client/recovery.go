@@ -147,9 +147,10 @@ func (c *Client) Recovery(ctx context.Context, run string) (RecoveryRun, error) 
 	return read[RecoveryRun](ctx, c, recoveryRuns+"/"+url.PathEscape(run))
 }
 
-// GoOn continues a run. do is go, leave or anyway. once does only this step.
-func (c *Client) GoOn(ctx context.Context, run, do string, once bool) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, recoveryRuns+"/"+url.PathEscape(run)+"/continue", map[string]any{"do": do, "once": once})
+// GoOn continues a run at a step. do is go, leave or anyway. once does only this
+// step.
+func (c *Client) GoOn(ctx context.Context, run string, step int, do string, once bool) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, recoveryRuns+"/"+url.PathEscape(run)+"/continue", map[string]any{"do": do, "once": once, "step": step})
 	return err
 }
 

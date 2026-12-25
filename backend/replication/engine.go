@@ -124,7 +124,7 @@ func (e *engine) pass(ctx context.Context, at time.Time) error {
 	}
 	if at.Sub(e.cleaned) > 24*time.Hour {
 		if _, err := e.kit.DB.Exec(ctx, `DELETE FROM replication_runs r WHERE r.finished_at < $1 AND NOT EXISTS (SELECT 1 FROM replication_guests g WHERE g.plan_id = r.plan_id AND g.vmid = r.vmid
-			AND (g.copy_id = r.id OR r.machine_state NOT IN ('none', 'gone', 'given') OR r.archive_state NOT IN ('none', 'gone')))`, at.Add(-keepRuns)); err != nil {
+			AND (g.copy_id = r.id OR r.machine_state NOT IN ('none', 'gone', 'given') OR r.archive_state NOT IN ('none', 'gone', 'given')))`, at.Add(-keepRuns)); err != nil {
 			return fmt.Errorf("delete the old runs: %w", err)
 		}
 		e.cleaned = at

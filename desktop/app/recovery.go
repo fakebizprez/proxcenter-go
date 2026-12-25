@@ -198,8 +198,11 @@ func (a *App) recoveryRun(p client.RecoveryPlan, id string, back func()) {
 	}
 	q := questions()
 	do := func(done string, f func(context.Context, *client.Client) error) { a.change(done, f, l.again) }
-	goOn := func(what string, once bool) {
-		do("The run goes on", func(ctx context.Context, c *client.Client) error { return c.GoOn(ctx, id, what, once) })
+	goOn := func(at *client.RecoveryStep, what string, once bool) {
+		if at == nil {
+			return
+		}
+		do("The run goes on", func(ctx context.Context, c *client.Client) error { return c.GoOn(ctx, id, at.Position, what, once) })
 	}
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back").OnClick(back)
@@ -241,8 +244,8 @@ func (a *App) recoveryRun(p client.RecoveryPlan, id string, back func()) {
 				return "Try again and go on"
 			}
 			return "Go on"
-		}).Disabled(func() bool { return step() == nil }).OnClick(func() { goOn("go", false) })
-		ui.Button("Only the next step").Disabled(func() bool { v := step(); return v == nil || v.Kind == "look" }).OnClick(func() { goOn("go", true) })
+		}).Disabled(func() bool { return step() == nil }).OnClick(func() { goOn(ui.Untrack(step), "go", false) })
+		ui.Button("Only the next step").Disabled(func() bool { v := step(); return v == nil || v.Kind == "look" }).OnClick(func() { goOn(ui.Untrack(step), "go", true) })
 		ui.Button("Leave this out").Disabled(func() bool { v := step(); return v == nil || v.Kind == "look" }).OnClick(func() {
 			v := ui.Untrack(step)
 			if v == nil {
@@ -255,11 +258,12 @@ func (a *App) recoveryRun(p client.RecoveryPlan, id string, back func()) {
 			case "prove", "aside", "back", "wait":
 				text = "Only this step is left out."
 			}
-			q.ask("Leave out “"+v.Title+"”?", text, func() { goOn("leave", false) })
+			q.ask("Leave out “"+v.Title+"”?", text, func() { goOn(v, "leave", false) })
 		})
 		ui.Show(func() bool { v := step(); return v != nil && v.Kind == "away" && v.Status == "failed" }, func() {
 			ui.Button("Start it all the same").OnClick(func() {
-				q.ask("Start the copy although the guest runs?", "Both then write different data and answer under the same address. Nobody can join the two again, so one side is lost. Do this only if the old machine must not matter any more.", func() { goOn("anyway", false) })
+				v := ui.Untrack(step)
+				q.ask("Start the copy although the guest runs?", "Both then write different data and answer under the same address. Nobody can join the two again, so one side is lost. Do this only if the old machine must not matter any more.", func() { goOn(v, "anyway", false) })
 			})
 		})
 		ui.Box().Style(push)

@@ -32,7 +32,6 @@ import (
 const (
 	bootTime    = 8 * time.Second
 	mirrorEvery = 2 * time.Second
-	mirrorTime  = 2 * time.Hour
 	// A mirror that is complete for this long is finished with the machine
 	// paused, because one that writes on may never be done by itself.
 	pauseAfter = time.Minute
@@ -463,8 +462,8 @@ func (r *remote) goOver(all []mirror) error {
 		if err := r.sleep(mirrorEvery); err != nil {
 			return cancel(err)
 		}
-		if time.Since(start) > mirrorTime {
-			return cancel(errors.New("drive-mirror timed out after 2 hours"))
+		if time.Since(start) > timeFor(size) {
+			return cancel(fmt.Errorf("drive-mirror timed out after %.0f hours", timeFor(size).Hours()))
 		}
 		jobs, ok := r.monitor("info block-jobs")
 		if !ok {

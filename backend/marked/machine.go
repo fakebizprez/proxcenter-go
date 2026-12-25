@@ -24,10 +24,9 @@ var (
 	Agile = 3 * time.Minute // how much longer a guest agent may take than the machine
 )
 
-const (
-	longTask  = 24 * time.Hour // a backup or a restore
-	shortTask = 15 * time.Minute
-)
+const longTask = 24 * time.Hour // a backup or a restore
+
+var shortTask = 15 * time.Minute
 
 // ErrForeign means that the machine with the number is not the one the server
 // made. It was left alone.
@@ -158,6 +157,9 @@ func Runs(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, node,
 		node = on
 	}
 	state, err := proxmox.Get[object](ctx, p, conn, "/nodes/"+proxmox.Escape(node)+"/tasks/"+proxmox.Escape(task)+"/status")
+	if err != nil && !proxmox.MaybeDone(err) && strings.Contains(err.Error(), "no such task") {
+		return false, nil // Proxmox forgets only what is over
+	}
 	return state["status"] == "running", err
 }
 
@@ -376,8 +378,8 @@ func (m *Machine) Untie(ctx context.Context, p *proxmox.Client) ([]string, error
 	if err != nil {
 		return nil, err
 	}
-	if folder := rawMount(config); folder != "" {
-		return nil, fmt.Errorf("Machine %d mounts the folder %s of its node by a setting that can only be changed on the node, so it was not started", m.Number, folder)
+	if raw := Raw(config); raw != "" {
+		return nil, fmt.Errorf("Machine %d has the setting “%s”, which may tie it to its node or a network and can only be changed on the node, so it was not started", m.Number, raw)
 	}
 	ties := Ties(m.Kind, config)
 	return ties, m.Write(ctx, p, proxmox.Form{{"delete", strings.Join(ties, ",")}}, func(config object) bool { return len(Ties(m.Kind, config)) == 0 })
@@ -426,7 +428,7 @@ func (m Machine) State(ctx context.Context, p *proxmox.Client) (string, error) {
 }
 
 // power sends a power action and waits until the machine has the state.
-func (m Machine) power(ctx context.Context, p *proxmox.Client, action, want string, form proxmox.Form) error {
+func (m Machine) power(ctx context.Context, p *proxmox.Client, action, want string, form proxmox.Form, within time.Duration) error {
 	state, err := m.State(ctx, p)
 	if err != nil || state == want {
 		return err
@@ -436,7 +438,7 @@ func (m Machine) power(ctx context.Context, p *proxmox.Client, action, want stri
 		return failed
 	}
 	if failed == nil {
-		failed = p.WaitForTask(ctx, m.Conn, m.Node, task, proxmox.TaskWait{Timeout: shortTask, Interval: Every, AcceptWarnings: true})
+		failed = p.WaitForTask(ctx, m.Conn, m.Node, task, proxmox.TaskWait{Timeout: within, Interval: Every, AcceptWarnings: true})
 	}
 	// The state counts, whatever the task says. Proxmox needs a moment to show it.
 	for range 3 {
@@ -458,12 +460,12 @@ func (m Machine) power(ctx context.Context, p *proxmox.Client, action, want stri
 // Start starts the machine and returns once it runs. The caller has made sure
 // that it is the right one.
 func (m Machine) Start(ctx context.Context, p *proxmox.Client) error {
-	return m.power(ctx, p, "start", "running", proxmox.Form{})
+	return m.power(ctx, p, "start", "running", proxmox.Form{}, shortTask)
 }
 
 // ShutDown asks the system of the machine to stop, and never forces it.
 func (m Machine) ShutDown(ctx context.Context, p *proxmox.Client, patience time.Duration) error {
-	return m.power(ctx, p, "shutdown", "stopped", proxmox.Form{{"timeout", strconv.Itoa(int(patience.Seconds()))}, {"forceStop", "0"}})
+	return m.power(ctx, p, "shutdown", "stopped", proxmox.Form{{"timeout", strconv.Itoa(int(patience.Seconds()))}, {"forceStop", "0"}}, patience+time.Minute)
 }
 
 // How a machine showed that it runs.
@@ -539,7 +541,7 @@ func (m *Machine) Remove(ctx context.Context, p *proxmox.Client, mayStop bool) e
 		if !mayStop {
 			return fmt.Errorf("Machine %d is %s, so it was not deleted", m.Number, state)
 		}
-		if err := m.power(ctx, p, "stop", "stopped", proxmox.Form{}); err != nil {
+		if err := m.power(ctx, p, "stop", "stopped", proxmox.Form{}, shortTask); err != nil {
 			return err
 		}
 		if config, err = m.Own(ctx, p); err != nil || config == nil {

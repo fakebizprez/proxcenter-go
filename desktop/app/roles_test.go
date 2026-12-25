@@ -44,6 +44,7 @@ func TestRolesForCustomers(t *testing.T) {
 	w.fill("Name", "First line")
 	w.click("Your help desk")
 	w.click("Chosen customers")
+	w.until("Reading…", false)
 	w.click("Save")
 	w.until("Choose at least one customer", true)
 	w.until("Globex", true)

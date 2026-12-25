@@ -447,18 +447,12 @@ func (j *job) removeTest(vmid int, overlays []string) error {
 		j.removeOverlays(overlays)
 		return nil
 	}
-	finish := func(task string, err error) error {
-		if err == nil && task != "" && task != "null" {
-			err = j.finished(task, taskTime)
-		}
-		return err
-	}
 	if s, err := proxmox.Get[object](j.ctx, j.Proxmox, j.conn, at+"/status/current"); err != nil || s["status"] != "stopped" {
-		if err := finish(j.change(http.MethodPost, at+"/status/stop", nil, 0)); err != nil {
+		if err := j.ended(j.change(http.MethodPost, at+"/status/stop", nil, 0)); err != nil {
 			return err
 		}
 	}
-	if _, err := j.removeWith(vmid, finish); err != nil {
+	if _, err := j.remove(vmid); err != nil {
 		return err
 	}
 	j.removeOverlays(overlays)

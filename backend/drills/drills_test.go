@@ -489,3 +489,23 @@ func TestRights(t *testing.T) {
 		}
 	}
 }
+
+// A template never starts, so a drill says nothing about its backup.
+func TestTemplate(t *testing.T) {
+	s := standing(t)
+	golden := map[string]any{"name": "golden", "template": 1, "smbios1": "uuid=cccc", "scsi0": "disks:base-900-disk-0,size=4G"}
+	s.lab.Put(900, lab.Guest{Kind: "qemu", Config: golden})
+	s.vault.Add(lab.Archive{Kind: "qemu", VMID: 900, Time: 3000, Config: golden})
+	if d := s.drill(900); d.Machine != nil || !strings.Contains(say(d.Error), "template") {
+		t.Errorf("the drill of a template: %+v %s", d, say(d.Error))
+	}
+	answer[struct{ ID string }](t, createPlan, apitest.Call(t, s.k, `{"name":"All",`+where+`,"schedule":{"at":"02:30"},"enabled":true}`))
+	apitest.Exec(t, s.k, `UPDATE drill_plans SET settle = 0, next_at = now() AT TIME ZONE 'UTC' - interval '1 minute'`, `DELETE FROM drills`)
+	s.pass()
+	s.pass()
+	for _, d := range answer[[]drill](t, list, apitest.Call(t, s.k, "")) {
+		if d.VMID == 900 {
+			t.Error("a plan has a drill of a template")
+		}
+	}
+}

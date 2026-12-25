@@ -88,6 +88,7 @@ func TestImagesPage(t *testing.T) {
 	w.click("New blueprint")
 	w.until("A password is never kept here.", true)
 	w.fill("Name", "Web server")
+	w.until("Reading…", false)
 	w.choose("Image", "house")
 	w.fill("Network", "vmbr0")
 	w.fill("SSH keys", "ssh-ed25519 AAAA ada")
