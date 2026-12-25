@@ -88,7 +88,7 @@ The row is inserted before the route runs. Of two requests with one key, one ins
 
 The error of the route alone cannot decide this. A clone returns an error when its audit row cannot be written, but the copy is already being made. And a lookup that got no answer looks like a lost change to `proxmox.MaybeDone`. So the server notes what was sent:
 
-- **Proxmox.** The client tells the request about each call other than a GET that was done, or for which `proxmox.MaybeDone` is true. A refusal, or 595 from a proxy, does not count. `proxmox.OnChange` puts the listener into the context.
+- **Proxmox.** The client tells the request about each call other than a GET that was done, or for which `proxmox.MaybeDone` is true. A refusal, or 595 from a proxy, does not count. `proxmox.OnChange` puts the listener into the context. Uploads and other streams go around it, so a route with them calls `once.Changed` itself.
 - **The database.** `Call.Tx` tells it when a transaction was committed, or when the answer to the commit was lost.
 - **Everything else**, such as Kubernetes, SSH, a DNS server or mail: the route calls `once.Changed` before it sends.
 - A route that has surely put everything back calls `once.PutBack`.
