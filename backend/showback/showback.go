@@ -28,7 +28,14 @@ func Register(k *api.Kit) {
 		"GET": {Do: readSettings},
 		"PUT": {Do: saveSettings, Audit: &audit.Route{Category: "settings", ResourceType: "vdc_showback_settings"}},
 	})
+	k.Path("/api/v1/admin/showback/tenants", map[string]api.Route{"GET": {Do: listTenants}})
+	k.Path("/api/v1/admin/showback/tenants/{tenantId}", map[string]api.Route{
+		"PUT": {Do: saveTenant, Audit: &audit.Route{Category: "settings", ResourceType: "tenant_costs", ResourceParam: "tenantId"}},
+	})
 }
+
+// clock tells the time. Tests set it.
+var clock = time.Now
 
 type data struct {
 	Data any `json:"data"`
@@ -120,7 +127,7 @@ func value(c *api.Call, span timespan, hourly bool) ([]charge, []string, setting
 		}
 	}
 	v := &valuator{settings: s, from: span.from, to: span.to, usual: time.Duration(sampling.IntervalMinutes) * time.Minute, hourly: hourly}
-	if now := time.Now(); now.Before(v.to) {
+	if now := clock(); now.Before(v.to) {
 		v.to = now
 	}
 	rows, err := c.DB.Query(c.Context(), `SELECT vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms, used_storage_by_storage, interval_minutes
@@ -154,7 +161,7 @@ func readReport(c *api.Call) error {
 	if err := mayRead(c); err != nil {
 		return err
 	}
-	span, err := parseTimespan(c.R.URL.Query(), time.Now())
+	span, err := parseTimespan(c.R.URL.Query(), clock())
 	if err != nil {
 		return err
 	}
@@ -179,7 +186,7 @@ func export(c *api.Call) error {
 		return err
 	}
 	q := c.R.URL.Query()
-	span, err := parseTimespan(q, time.Now())
+	span, err := parseTimespan(q, clock())
 	if err != nil {
 		return err
 	}
