@@ -3,9 +3,11 @@ package servertest
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http/httptest"
 	"os"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,6 +22,29 @@ import (
 const SetupToken = "setup-token"
 
 const appSecret = "unit-secret"
+
+// journal writes the log of a server into its test. What the server follows on its
+// own, such as a move, may log once more after the test, and testing panics then.
+type journal struct {
+	sync.Mutex
+	to io.Writer
+}
+
+func (j *journal) Write(p []byte) (int, error) {
+	j.Lock()
+	defer j.Unlock()
+	return j.to.Write(p)
+}
+
+func output(t testing.TB) io.Writer {
+	j := &journal{to: t.Output()}
+	t.Cleanup(func() {
+		j.Lock()
+		defer j.Unlock()
+		j.to = io.Discard
+	})
+	return j
+}
 
 // Start starts a new server behind HTTPS, with a certificate nobody vouches
 // for and without users.
@@ -42,7 +67,7 @@ func startKit(t testing.TB, ready func(*api.Kit)) (*httptest.Server, *api.Kit) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
 	env := map[string]string{"APP_SECRET": appSecret, "NEXTAUTH_SECRET": appSecret, "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String(), "APP_URL": "https://" + out.Listener.Addr().String()}
-	log := slog.New(slog.NewTextHandler(t.Output(), nil))
+	log := slog.New(slog.NewTextHandler(output(t), nil))
 	db := pgtest.New(t)
 	if err := seed.Run(t.Context(), db); err != nil {
 		t.Fatal(err)

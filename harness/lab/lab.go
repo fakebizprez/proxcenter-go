@@ -98,6 +98,8 @@ type Cluster struct {
 	URL string
 	// Trouble is asked before each call.
 	Trouble func(method, path string, form url.Values) *Trouble
+	// Changed is called after each change that was not refused.
+	Changed func(call string)
 
 	mu      sync.Mutex
 	nodes   []string
@@ -108,6 +110,8 @@ type Cluster struct {
 	tasks   map[string]obj
 	calls   []string
 	made    int
+	fire    fire
+	down    map[string]bool
 	tb      testing.TB
 }
 
@@ -147,6 +151,7 @@ func (c *Cluster) Drop(vmid int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.guests, vmid)
+	delete(c.fire.guests, vmid)
 }
 
 // Guest returns a guest, or nil.
@@ -242,6 +247,9 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer = c.do(r.Method, strings.Split(strings.Trim(path, "/"), "/"), form, trouble)
 		c.mu.Unlock()
+		if _, no := answer.(refusal); !no && r.Method != http.MethodGet && c.Changed != nil {
+			c.Changed(r.Method + " " + path + " " + form.Encode())
+		}
 	}
 	if trouble.Lost {
 		panic(http.ErrAbortHandler)
@@ -250,6 +258,10 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if no, ok := answer.(refusal); ok {
 		w.WriteHeader(no.status)
 		_ = json.NewEncoder(w).Encode(obj{"data": nil, "message": no.message})
+		return
+	}
+	if t, ok := answer.(total); ok {
+		_ = json.NewEncoder(w).Encode(obj{"data": t.rows, "total": t.n})
 		return
 	}
 	_ = json.NewEncoder(w).Encode(obj{"data": answer})
@@ -294,6 +306,9 @@ func (c *Cluster) resources(kind string) []any {
 		if g.Status == "running" {
 			row["uptime"], row["mem"] = 600, 1<<29
 		}
+		if c.down[g.Node] {
+			row["status"] = "unknown"
+		}
 		if on(g.Config["template"]) {
 			row["template"] = 1
 		}
@@ -306,7 +321,11 @@ func (c *Cluster) resources(kind string) []any {
 		return out
 	}
 	for _, n := range c.nodes {
-		out = append(out, obj{"id": "node/" + n, "type": "node", "node": n, "status": "online", "maxcpu": 16, "maxmem": 64 << 30, "cpu": 0.1, "mem": 16 << 30, "uptime": 864000})
+		state := "online"
+		if c.down[n] {
+			state = "offline"
+		}
+		out = append(out, obj{"id": "node/" + n, "type": "node", "node": n, "status": state, "maxcpu": 16, "maxmem": 64 << 30, "cpu": 0.1, "mem": 16 << 30, "uptime": 864000})
 		for _, s := range c.stores() {
 			out = append(out, obj{"id": "storage/" + n + "/" + s["storage"].(string), "type": "storage", "node": n, "storage": s["storage"], "status": "available", "plugintype": s["type"], "content": s["content"], "shared": s["shared"], "disk": 1 << 30, "maxdisk": 100 << 30})
 		}
@@ -356,12 +375,19 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		if at(1) == "" {
 			out := []any{}
 			for _, n := range c.nodes {
-				out = append(out, obj{"node": n, "id": "node/" + n, "type": "node", "status": "online", "cpu": 0.1, "maxcpu": 16, "mem": 16 << 30, "maxmem": 64 << 30, "uptime": 864000})
+				state := "online"
+				if c.down[n] {
+					state = "offline"
+				}
+				out = append(out, obj{"node": n, "id": "node/" + n, "type": "node", "status": state, "cpu": 0.1, "maxcpu": 16, "mem": 16 << 30, "maxmem": 64 << 30, "uptime": 864000})
 			}
 			return out
 		}
 		if !slices.Contains(c.nodes, at(1)) {
 			return refuse(500, "no such cluster node '%s'", at(1))
+		}
+		if c.down[at(1)] {
+			return refuse(595, "No route to host")
 		}
 		return c.node(method, at(1), path[2:], form, trouble)
 	}
@@ -369,6 +395,9 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 }
 
 func (c *Cluster) cluster(method string, path []string, form url.Values) any {
+	if len(path) > 2 && path[1] == "firewall" {
+		return c.firewall(method, path[2:], form)
+	}
 	switch call := method + " " + strings.Join(path[1:], "/"); {
 	case call == "GET resources":
 		return c.resources(form.Get("type"))
@@ -409,6 +438,13 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 func (c *Cluster) node(method, node string, path []string, form url.Values, trouble Trouble) any {
 	call := method + " " + strings.Join(path, "/")
 	switch {
+	case call == "GET firewall/log":
+		return c.fire.log(node, form)
+	case len(path) > 3 && (path[0] == "qemu" || path[0] == "lxc") && path[2] == "firewall":
+		// Proxmox reads the file of the number, on every node, and does not look
+		// whether there is such a guest.
+		vmid, _ := strconv.Atoi(path[1])
+		return c.guestWall(method, vmid, path[3:], form)
 	case call == "GET status":
 		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
 	case call == "GET network":
@@ -575,6 +611,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
+		delete(config, addressKey)
 		if text, ok := config["description"].(string); ok {
 			config["description"] = strings.TrimRight(text, "\n") + "\n"
 		}
@@ -609,6 +646,15 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 			trouble.Exit = "VM quit/powerdown failed - got timeout"
 		}
 		return still(prefix+"shutdown", func() { g.Status = "stopped" })
+	case "GET agent/network-get-interfaces", "GET interfaces":
+		cards, _ := g.Config[addressKey].([]any)
+		if g.Status != "running" || g.Silent {
+			return refuse(500, "QEMU guest agent is not running")
+		}
+		if g.Kind == "qemu" {
+			return obj{"result": cards}
+		}
+		return cards
 	case "POST agent/ping":
 		if g.Status != "running" || g.Silent || !strings.HasPrefix(fmt.Sprint(g.Config["agent"]), "1") && !strings.Contains(fmt.Sprint(g.Config["agent"]), "enabled=1") {
 			return refuse(500, "QEMU guest agent is not running")
@@ -626,6 +672,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
+			c.fire.copy(vmid, to)
 			for key := range form {
 				if key != "newid" && key != "full" {
 					n.Config[key] = form.Get(key)
@@ -647,7 +694,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		case c.ha[sid] != "":
 			return refuse(500, "unable to remove VM %d - used in HA resources and purge parameter not set.", vmid)
 		}
-		return still(prefix+"destroy", func() { delete(c.guests, vmid) })
+		return still(prefix+"destroy", func() { delete(c.guests, vmid); delete(c.fire.guests, vmid) })
 	}
 	return refuse(501, "Method '%s %s' not implemented", method, path)
 }

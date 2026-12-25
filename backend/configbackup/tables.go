@@ -48,7 +48,7 @@ var sections = []section{
 	{"catalog", plain("custom_images", "blueprints", "catalog_grants")},
 	{"monitoring", plain("alert_rules", "alert_rule_owners", "alert_silences", "event_rules", "notification_channels", "report_schedules", "report_mailings", "compliance_profiles", "compliance_profile_checks", "compliance_risk_acceptances", "broadcast_messages", "sla_policies", "sla_maintenance_windows")},
 	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents",
-		"replication_plans", "replication_guests", "site_plans", "drill_plans", "card_places")},
+		"replication_plans", "replication_guests", "site_plans", "drill_plans", "card_places", "zones", "zone_rules", "zone_guests")},
 	{"general", append([]table{{name: "settings", exported: "key NOT IN ('syslog_orchestrator_cursor', 'templates.catalog.status', 'templates.catalog.builds')"}},
 		plain("uploaded_assets", "tls_certificates", "DashboardLayout", "user_preferences", "favorites")...)},
 }
