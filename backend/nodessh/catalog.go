@@ -50,6 +50,11 @@ func (op Op) migration() bool {
 	return slices.Contains([]Op{OpMigrateVMware, OpMigrateV2V, OpMigrateXCPng, OpMigrateWarm, OpMigrateCommon}, op)
 }
 
+// Operations of our own, which Node does not know. Each has the exact commands.
+const OpPackages Op = "node.packages"
+
+var own = map[Op][]string{OpPackages: {PackagesCommand}}
+
 // catalog.json is a copy of legacy/frontend/src/lib/ssh/catalog/ssh-catalog.json.
 //
 //go:embed catalog.json
@@ -69,6 +74,11 @@ var catalog = sync.OnceValue(func() map[Op][]*regexp.Regexp {
 		out[op] = nil
 		for _, s := range spec.Shapes {
 			out[op] = append(out[op], regexp.MustCompile("^(?:"+s.Pattern+")$"))
+		}
+	}
+	for op, lines := range own {
+		for _, line := range lines {
+			out[op] = append(out[op], regexp.MustCompile("^(?:"+regexp.QuoteMeta(line)+")$"))
 		}
 	}
 	return out

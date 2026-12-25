@@ -136,9 +136,16 @@ func TestKubeSafety(t *testing.T) {
 	w.fill("Registries", "registry.example.test, docker.io/library")
 	w.picture("k8s-registries-rule")
 	w.click("Save")
-	w.until("Reports", true)
-	if p, err := w.app.client.KubePolicies(t.Context(), id); err != nil || !p.Settings.Rules["allowed-registries"].Enabled {
-		t.Errorf("the rules are %+v %v", p.Settings, err)
+	// The word for this state is also a page in the sidebar, so ask the server.
+	for end := time.Now().Add(20 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		w.Frame()
+		p, err := w.app.client.KubePolicies(t.Context(), id)
+		if err == nil && p.Settings.Rules["allowed-registries"].Enabled {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("the rules are %+v %v", p.Settings, err)
+		}
 	}
 	// One Kyverno is not enough to refuse what it cannot check.
 	w.click("Refuse what cannot be checked")

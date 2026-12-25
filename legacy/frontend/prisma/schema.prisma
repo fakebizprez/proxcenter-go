@@ -118,6 +118,7 @@ model Connection {
   changeObjects ChangeObject[]
   changeSeen ChangeSeen[]
   changeLog ChangeLog[]
+  weaknessNodes WeaknessNode[]
 
 }
 
@@ -2988,4 +2989,21 @@ model ChangeLog {
   @@index([connectionId, at])
   @@index([at])
   @@map("change_log")
+}
+
+/// Known weaknesses of nodes, written by the Go server. See docs/weaknesses.md
+/// of the rewrite.
+model WeaknessNode {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  node         String
+  at           DateTime
+  release      String     @default("")
+  packages     Int        @default(0)
+  unjudged     Int        @default(0)
+  problem      String     @default("")
+  found        Json
+
+  @@id([connectionId, node])
+  @@map("weakness_nodes")
 }

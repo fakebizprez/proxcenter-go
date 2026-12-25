@@ -81,6 +81,11 @@ func ScreenshotCommand(vmid string) (string, error) {
 		AsRoot("base64 -w0 "+file), nil
 }
 
+// PackagesCommand prints the name of the machine, the release of Debian, and a
+// line for each package: its state, name, source and the version of the source.
+// It only reads, and needs no root.
+const PackagesCommand = `hostname -s; . /etc/os-release; echo "$VERSION_CODENAME"; dpkg-query -W -f='${db:Status-Abbrev}|${Package}|${source:Package}|${source:Version}\n'`
+
 // RebootCommand reboots the node one second after the session has closed.
 func RebootCommand() string {
 	return "nohup bash -c 'sleep 1 && " + AsRoot("reboot") + "' > /dev/null 2>&1 &"
