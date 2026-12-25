@@ -285,6 +285,13 @@ func (a *App) whatElse(id string) {
 					ui.Text(o.Cluster).Style(muted, single)
 				})
 			}
+			for _, f := range v.Found {
+				noted(func() {
+					ui.Text(clock(f.At)).Style(muted, s.Width(115))
+					ui.Text(kindName(f.Kind) + " " + subject(f) + ": " + inShort(f)).Style(push)
+					ui.Text(cmp.Or(strings.Join(f.Who, ", "), f.Cluster)).Style(muted, single)
+				})
+			}
 			for _, d := range v.Changes {
 				noted(func() {
 					ui.Text(clock(d.At)).Style(muted, s.Width(115))
@@ -298,8 +305,8 @@ func (a *App) whatElse(id string) {
 			}
 			switch {
 			case v.Hidden:
-				ui.Text("Changes show only to those who may read the audit log.").Style(muted)
-			case len(v.Outages)+len(v.Changes) == 0:
+				ui.Text("What people did in this program shows only to those who may read the audit log.").Style(muted)
+			case len(v.Outages)+len(v.Changes)+len(v.Found) == 0:
 				ui.Text("Nothing was down and nobody changed anything.").Style(muted)
 			}
 		})

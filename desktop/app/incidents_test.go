@@ -12,6 +12,7 @@ func TestIncidentsPage(t *testing.T) {
 		`INSERT INTO frontend_alerts (id, tenant_id, fingerprint, severity, message, source, first_seen_at, last_seen_at, updated_at) VALUES
 			('a1', 'default', 'rule:r:' || $1 || ':node:pve2', 'crit', 'pve2 does not answer', 'lab', now() AT TIME ZONE 'UTC' - interval '3 hours', now() AT TIME ZONE 'UTC', now()),
 			('a2', 'default', 'rule:r:' || $1 || ':guest:200', 'warn', 'dns is stopped', 'lab', now() AT TIME ZONE 'UTC' - interval '2 hours', now() AT TIME ZONE 'UTC', now())`,
+		`INSERT INTO change_log (connection_id, at, since, kind, object, name, action, fields, who) VALUES ($1, now() AT TIME ZONE 'UTC' - interval '4 hours', now() AT TIME ZONE 'UTC' - interval '250 minutes', 'options', '', 'Datacenter', 'changed', '[{"key":"migration","before":"","after":"insecure"}]', '{}')`,
 		`INSERT INTO uptime_objects (connection_id, kind, object, state, name, type, node, tags) VALUES ($1, 'node', 'pve2', 'down', 'pve2', '', '', '{}')`,
 		`INSERT INTO uptime_states (connection_id, kind, object, since, state, node) VALUES ($1, 'node', 'pve2', now() AT TIME ZONE 'UTC' - interval '9 days', 'up', ''), ($1, 'node', 'pve2', now() AT TIME ZONE 'UTC' - interval '185 minutes', 'down', '')`,
 		`INSERT INTO uptime_seen (connection_id, from_at, to_at) VALUES ($1, now() AT TIME ZONE 'UTC' - interval '9 days', now() AT TIME ZONE 'UTC')`,
@@ -33,6 +34,7 @@ func TestIncidentsPage(t *testing.T) {
 	w.click("Open it")
 	w.until("The incident was opened.", true)
 	w.until("The node pve2 was down for 3 h 5 min and still is", true)
+	w.until("Options Datacenter: migration set to insecure", true)
 	w.click("Add an alert")
 	w.until("dns is stopped", true)
 	w.click("dns is stopped")

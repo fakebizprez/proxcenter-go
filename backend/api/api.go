@@ -537,6 +537,39 @@ func (c *Call) ProviderAdmin(permission string) error {
 // NotIaaS refuses a tenant that only has virtual datacenters.
 func (c *Call) NotIaaS() error { return c.Tenants.DenyIaaS(c.Context(), c.TenantCaller()) }
 
+// WholeClusters returns the Proxmox VE connections of the caller's tenant where
+// the caller holds a permission for the whole connection: names by id. It
+// refuses a tenant that only has virtual datacenters, and who holds the
+// permission nowhere.
+func (c *Call) WholeClusters(permission string) (map[string]string, error) {
+	if err := c.NotIaaS(); err != nil {
+		return nil, err
+	}
+	if _, err := c.Scope(permission); err != nil {
+		return nil, err
+	}
+	infra, err := c.Infra()
+	if err != nil {
+		return nil, err
+	}
+	rows, err := c.DB.Query(c.Context(), `SELECT id, name FROM "Connection" WHERE type = 'pve'`)
+	if err != nil {
+		return nil, fmt.Errorf("list the clusters: %w", err)
+	}
+	mine, every := infra.Connections()
+	out := map[string]string{}
+	var id, name string
+	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error {
+		if (every || mine.Has(id)) && c.Can(permission, authz.Connection(id)) == nil {
+			out[id] = name
+		}
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("list the clusters: %w", err)
+	}
+	return out, nil
+}
+
 // PVE loads a Proxmox VE connection the tenant may use. The caller must check
 // the permission first.
 func (c *Call) PVE(id string) (proxmox.Connection, error) {

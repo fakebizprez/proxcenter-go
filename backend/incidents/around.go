@@ -3,6 +3,7 @@ package incidents
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -11,7 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/changelog"
 	"github.com/fakebizprez/proxcenter-go/backend/uptime"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -57,10 +58,18 @@ func around(c *api.Call) error {
 	if err != nil {
 		return fmt.Errorf("read the alerts of an incident: %w", err)
 	}
-	out := map[string]any{"from": from, "to": to, "outages": []outage{}, "changes": []deed{}, "changesHidden": false}
-	if c.NotIaaS() == nil {
-		if out["outages"], err = outages(c, alerts, from, to); err != nil {
+	out := map[string]any{"from": from, "to": to, "outages": []outage{}, "changes": []deed{}, "changesHidden": false, "found": []changelog.Change{}}
+	names, err := c.WholeClusters("connection.view")
+	if err != nil && !api.IsRefusal(err) {
+		return err
+	}
+	if len(names) > 0 {
+		names = about(names, alerts)
+		if out["outages"], err = outages(c, names, from, to); err != nil {
 			return fmt.Errorf("read what was down: %w", err)
+		}
+		if out["found"], err = changelog.Find(c.Context(), c.Kit, names, from, to, "", "", 0, most); err != nil {
+			return err
 		}
 	}
 	if c.CanGlobally("admin.audit") != nil {
@@ -80,42 +89,25 @@ func around(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": out})
 }
 
-// outages looks at the clusters that the alerts are about, or at all of the
-// tenant when none says so. Only those that the caller sees whole count.
-func outages(c *api.Call, alerts []alert, from, to time.Time) ([]outage, error) {
-	infra, err := c.Infra()
-	if err != nil {
-		return nil, err
-	}
-	rows, err := c.DB.Query(c.Context(), `SELECT id, name FROM "Connection" WHERE type = 'pve'`)
-	if err != nil {
-		return nil, err
-	}
-	names := map[string]string{}
-	var id, name string
-	mine, every := infra.Connections()
-	if _, err := pgx.ForEachRow(rows, []any{&id, &name}, func() error {
-		if (every || mine.Has(id)) && c.Can("connection.view", authz.Connection(id)) == nil {
-			names[id] = name
-		}
-		return nil
-	}); err != nil {
-		return nil, err
-	}
-	var about, all []string
-	for id := range names {
-		all = append(all, id)
+// about keeps the clusters that the alerts are about, or all when none says so.
+func about(names map[string]string, alerts []alert) map[string]string {
+	out := map[string]string{}
+	for id, name := range names {
 		if slices.ContainsFunc(alerts, func(a alert) bool {
 			p := strings.Split(a.Fingerprint, ":")
 			return len(p) > 2 && p[0] == "rule" && p[2] == id
 		}) {
-			about = append(about, id)
+			out[id] = name
 		}
 	}
-	if len(about) == 0 {
-		about = all
+	if len(out) == 0 {
+		return names
 	}
-	objects, err := uptime.Objects(c.Context(), c.Kit, about, []string{uptime.Cluster, uptime.Node, uptime.Guest})
+	return out
+}
+
+func outages(c *api.Call, names map[string]string, from, to time.Time) ([]outage, error) {
+	objects, err := uptime.Objects(c.Context(), c.Kit, slices.Collect(maps.Keys(names)), []string{uptime.Cluster, uptime.Node, uptime.Guest})
 	if err != nil {
 		return nil, err
 	}
