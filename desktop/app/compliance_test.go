@@ -81,7 +81,7 @@ func TestCompliancePage(t *testing.T) {
 	})
 	t.Setenv("PROXCENTER_REPORTING_URL", "")
 	w.click("Save a report")
-	w.until("this server cannot make PDF files", true)
+	w.until("This server cannot make PDF files", true)
 
 	w.click("Selections")
 	w.until("No selections. Every check counts.", true)
@@ -126,10 +126,16 @@ func TestCompliancePage(t *testing.T) {
 	w.until("Enable 2FA on your own account", true)
 	w.click("Super administrators need a second factor")
 	w.instead("Shortest password", "14")
+	w.click("Delete older entries of the audit log for good")
 	w.picture("compliance-rules")
 	w.click("Save the rules")
+	w.until("The server deletes every entry older than 400 days for good", true)
+	if r, err := c.SignInRules(t.Context()); err != nil || r.PasswordLength == 14 || r.AuditCleanup {
+		t.Errorf("saved without an answer: %+v %v", r, err)
+	}
+	w.click("Go on")
 	w.until("The rules are saved", true)
-	if r, err := c.SignInRules(t.Context()); err != nil || r.PasswordLength != 14 || r.AuditDays != 400 || r.SecondFactor {
+	if r, err := c.SignInRules(t.Context()); err != nil || r.PasswordLength != 14 || r.AuditDays != 400 || !r.AuditCleanup || r.SecondFactor {
 		t.Errorf("rules %+v %v", r, err)
 	}
 
@@ -149,4 +155,26 @@ func TestCompliancePage(t *testing.T) {
 	bob := customer(t, c, tenantCalled(t, c, "Acme"), "bob@example.test", "role_tenant_viewer")
 	bob.click("Compliance")
 	bob.until("Ask an administrator for “admin.compliance”.", true)
+}
+
+// A tenant with clusters of its own has the page, but not the rules of the
+// whole server.
+func TestComplianceOfTenant(t *testing.T) {
+	_, c, _, _ := ada(t, `INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('role_tenant_admin', 'admin.compliance') ON CONFLICT DO NOTHING`)
+	if err := c.SaveTenant(t.Context(), client.Tenant{Name: "Acme", Slug: "acme", Kind: client.OwnClusters}); err != nil {
+		t.Fatal(err)
+	}
+	bob := customer(t, c, tenantCalled(t, c, "Acme"), "bob@example.test", "role_tenant_admin")
+	bob.click("Compliance")
+	bob.until("There is no cluster to check.", true)
+	bob.click("Sign-in rules")
+	bob.until("The provider of this server sets the rules for passwords and signing in.", true)
+	bob.until("Shortest password", false)
+	bob.instead("Guests read at once", "7")
+	bob.click("Save the rules")
+	bob.until("The rules are saved", true)
+	bob.picture("compliance-tenant")
+	if r, err := c.SignInRules(t.Context()); err != nil || r.AtOnce == 7 {
+		t.Errorf("the provider reads %+v %v", r, err)
+	}
 }

@@ -152,11 +152,8 @@ func (a *App) hardening(t client.Audited, node string, show *ui.Signal[int]) (ag
 			}
 			return k.Details
 		}
-		ui.Table(rows, id, []ui.TableColumn{{Title: "Result", Width: 110}, {Title: "Check", MinWidth: 220}, {Title: "Part", Width: 120}, {Title: "Importance", Width: 90}, {Title: "Found", MinWidth: 220}}, func(k client.Check, col int) {
-			text := ui.Text([...]string{checkResults[k.Status], k.Name, checkGroups[k.Group], upper(k.Severity), found(k)}[col]).Style(single)
-			if col == 0 && k.Status == client.Failed {
-				text.Style(warning)
-			}
+		ui.Table(rows, id, []ui.TableColumn{{Title: "Result", Width: 110}, {Title: "Check", MinWidth: 220}, {Title: "Part", Width: 120}, {Title: "Importance", Width: 110}, {Title: "Found", MinWidth: 220}}, func(k client.Check, col int) {
+			ui.Text([...]string{checkResults[k.Status], k.Name, checkGroups[k.Group], upper(k.Severity), found(k)}[col]).Style(single)
 		}).Select(chosen).RowLabel(func(k client.Check) string { return k.Name }).Label("Checks").Style(s.Grow(1))
 		ui.DynamicOn(chosen.Get, func(which string) {
 			k := pick(v.Checks, id, which)
@@ -165,7 +162,7 @@ func (a *App) hardening(t client.Audited, node string, show *ui.Signal[int]) (ag
 			}
 			ui.Divider()
 			ui.Row().Style(bar).Children(func() {
-				ui.Text(k.Name).Style(s.FontWeight(s.Bold), push)
+				ui.Text(k.Name).Style(s.FontWeight(s.Bold))
 				switch k.Status {
 				case client.Failed, client.Warned:
 					ui.Button("Accept the risk").OnClick(func() { accepting.Set(k) })
@@ -495,7 +492,9 @@ func (a *App) signInRules() {
 	})
 	t := a.user.Peek().Tenant
 	ours := t == "" || t == client.Provider
+	q := questions()
 	settled(l, func(r client.SignInRules) {
+		was := r
 		type number struct {
 			label, hint string
 			to          *int
@@ -538,7 +537,14 @@ func (a *App) signInRules() {
 				}
 				r.KeepMinutes, _ = strconv.Atoi(keep.Peek())
 				next := r
-				a.change("The rules are saved", func(ctx context.Context, c *client.Client) error { return c.SetSignInRules(ctx, next) }, l.again)
+				save := func() {
+					a.change("The rules are saved", func(ctx context.Context, c *client.Client) error { return c.SetSignInRules(ctx, next) }, l.again)
+				}
+				if next.AuditCleanup && (!was.AuditCleanup || next.AuditDays < was.AuditDays) {
+					q.ask("Delete old entries of the audit log?", fmt.Sprintf("The server deletes every entry older than %d days for good, within the hour and from then on. Nobody can see any more who did what before that.", next.AuditDays), save)
+					return
+				}
+				save()
 			})
 		})
 		ui.ScrollView().Label("Rules").Style(s.Grow(1)).Children(func() {

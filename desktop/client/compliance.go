@@ -242,7 +242,7 @@ func (c *Client) Report(ctx context.Context, t Audited, framework string) (name 
 	for wait := 100 * time.Millisecond; r.Status == "running"; wait = min(2*wait, 3*time.Second) {
 		select {
 		case <-ctx.Done():
-			return "", nil, errors.New("the report takes too long")
+			return "", nil, &Error{Message: "The report takes too long."}
 		case <-time.After(wait):
 		}
 		if r, err = read[report](ctx, c, path); err != nil {
@@ -251,7 +251,7 @@ func (c *Client) Report(ctx context.Context, t Audited, framework string) (name 
 	}
 	switch {
 	case r.Status != "done" && r.Error == "PDF renderer not configured (PROXCENTER_REPORTING_URL unset)":
-		return "", nil, errors.New("this server cannot make PDF files. Its administrator must run the report service and set PROXCENTER_REPORTING_URL")
+		return "", nil, &Error{Message: "This server cannot make PDF files. Its administrator must run the report service and set PROXCENTER_REPORTING_URL."}
 	case r.Status != "done":
 		return "", nil, unreadable(&Error{Message: r.Error})
 	}
