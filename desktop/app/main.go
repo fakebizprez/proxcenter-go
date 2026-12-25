@@ -73,6 +73,7 @@ var native = []page{
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
 	{in: copies, id: "backups", title: "Backup servers", view: (*App).backups},
 	{in: copies, id: "jobs", title: "Backup jobs", view: (*App).jobs},
+	{in: copies, id: "uncovered", title: "Without a backup", view: (*App).uncovered},
 	{in: happens, id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{in: happens, id: "events", title: "Events", view: (*App).events},
 	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},

@@ -19,27 +19,31 @@ func (a *App) users() {
 	opened := ui.NewSignal("") // whose roles show
 	var who client.Account
 	ui.DynamicOn(opened.Get, func(id string) {
-		if id != "" {
-			a.roles(who, func() { opened.Set("") })
-		} else {
+		switch id {
+		case "":
 			a.accounts(func(v client.Account) {
 				who = v
 				opened.Set(v.ID)
-			})
+			}, func() { opened.Set("sessions") })
+		case "sessions":
+			a.signedIn(func() { opened.Set("") })
+		default:
+			a.roles(who, func() { opened.Set("") })
 		}
 	})
 }
 
-func (a *App) accounts(open func(client.Account)) {
+func (a *App) accounts(open func(client.Account), sessions func()) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Account, error) { return c.Accounts(ctx) })
 	q := questions()
-	chosen, adding, password := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Account{})
+	chosen, adding, password, demanding := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Account{}), ui.NewSignal(client.Account{})
 	id := func(v client.Account) string { return v.ID }
 	current := ui.NewMemoFunc(func() *client.Account { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	me := a.user.Peek().ID
 	ui.Row().Style(bar).Children(func() {
 		ui.Text("Users").Style(title)
 		ui.Box().Style(push)
+		ui.Button("Who is signed in").OnClick(sessions)
 		ui.Button("Add a user").OnClick(func() { adding.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
@@ -67,6 +71,7 @@ func (a *App) accounts(open func(client.Account)) {
 			{"Set password", func(v client.Account) bool { return v.Provider == "credentials" && other(v) }, password.Set},
 			{"Sign out everywhere", func(v client.Account) bool { return v.Sessions > 0 && other(v) }, ask("Sign % out everywhere?", "They have to sign in again. Their kubectl access ends too.",
 				do("is signed out", func(ctx context.Context, c *client.Client, id string) error { return c.EndSessions(ctx, id) }))},
+			{"Demand second factor", func(v client.Account) bool { return !v.Factor && other(v) }, demanding.Set},
 			{"Remove second factor", func(v client.Account) bool { return v.Factor && other(v) }, ask("Remove the second factor of %?", "Their password alone is then enough to sign in, until they set one up again.",
 				do("has no second factor", func(ctx context.Context, c *client.Client, id string) error { return c.RemoveFactor(ctx, id) }))},
 			{"Delete", other, ask("Delete %?", "The account and its roles are gone for good.",
@@ -116,6 +121,22 @@ func (a *App) accounts(open func(client.Account)) {
 			ui.PrimaryButton("Add").Disabled(func() bool { return !ready() }).OnClick(add)
 		})
 	})
+	ui.DialogFor(demanding, func(v client.Account, panel ui.Element) {
+		panel.Label("Demand a second factor").Style(s.Width(420))
+		ui.Text("Demand a second factor from " + called(v)).Style(title)
+		ui.Text("They are signed out everywhere, and must set one up when they sign in again. You can also take back an earlier demand.")
+		set := func(on bool, done string) func() {
+			return func() {
+				demanding.Set(client.Account{})
+				do(done, func(ctx context.Context, c *client.Client, id string) error { return c.DemandFactor(ctx, id, on) })(v)
+			}
+		}
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { demanding.Set(client.Account{}) })
+			ui.Button("Take it back").OnClick(set(false, "needs no second factor"))
+			ui.PrimaryButton("Demand it").OnClick(set(true, "must set up a second factor"))
+		})
+	})
 	ui.DialogFor(password, func(v client.Account, panel ui.Element) {
 		panel.Label("Set password").Style(s.Width(380))
 		secret := ui.NewSignal("")
@@ -134,6 +155,38 @@ func (a *App) accounts(open func(client.Account)) {
 			ui.PrimaryButton("Set it").Disabled(func() bool { return len(secret.Get()) < leastPassword }).OnClick(set)
 		})
 	})
+}
+
+// signedIn lists the sessions of everyone.
+func (a *App) signedIn(back func()) {
+	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.SignedIn, error) { return c.AllSessions(ctx) })
+	id := func(v client.SignedIn) string { return v.ID }
+	chosen, q := ui.NewSignal(""), questions()
+	current := ui.NewMemoFunc(func() *client.SignedIn { return pick(l.list.Get(), id, chosen.Get()) }, nil)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Back").OnClick(back)
+		ui.Text("Who is signed in").Style(title, push)
+		ui.Button("Sign out").Label("End the session").Disabled(func() bool { v := current.Get(); return v == nil || v.Here }).OnClick(func() {
+			v := *current.Peek()
+			q.ask("Sign “"+v.Email+"” out there?", "Only this session ends. Their personal kubectl access ends too.", func() {
+				a.change("The session is over", func(ctx context.Context, c *client.Client) error { return c.EndAny(ctx, v.ID) }, l.again)
+			})
+		})
+		ui.Button("Sign everyone out").OnClick(func() {
+			q.ask("Sign everyone out?", "All sessions on this server end, also yours, and all personal kubectl access. Everyone has to sign in again.", func() {
+				a.change("Everyone is signed out", func(ctx context.Context, c *client.Client) error { return c.EndAll(ctx) }, func() { a.leave("Everyone is signed out. Sign in again.") })
+			})
+		})
+		ui.Button("Refresh").OnClick(l.again)
+	})
+	l.shows("Nobody.")
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "User", MinWidth: 190}, {Title: "Tenant", Width: 130}, {Title: "With", MinWidth: 150}, {Title: "From", Width: 130}, {Title: "Since", Width: 150}, {Title: "Last seen", Width: 150}}, func(v client.SignedIn, col int) {
+		with := strings.TrimSuffix(cmp.Or(v.Browser, "another program")+" on "+v.System, " on ")
+		if v.Here {
+			with = "this app"
+		}
+		ui.Text([...]string{v.Email, v.Tenant, with, v.IP, clock(v.Since), clock(v.Last)}[col]).Style(single)
+	}).Select(chosen).RowLabel(func(v client.SignedIn) string { return v.Email }).Label("Sessions").Style(s.Grow(1))
 }
 
 // leastPassword is how long the server wants a password to be.

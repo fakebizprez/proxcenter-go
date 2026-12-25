@@ -262,3 +262,37 @@ func (c *Client) RemoveHelper(ctx context.Context, id string) error {
 	_, err := Send[struct{}](ctx, c, http.MethodDelete, helpers+"/"+url.PathEscape(id), nil)
 	return err
 }
+
+// DemandFactor makes a user set up a second factor at the next sign-in, or takes
+// that back. Demanding it ends the sessions of someone who has none.
+func (c *Client) DemandFactor(ctx context.Context, id string, demand bool) error {
+	what := "clear-requirement"
+	if demand {
+		what = "require"
+	}
+	return c.tell(ctx, http.MethodPost, "/api/v1/admin/users/"+url.PathEscape(id)+"/2fa/"+what, nil)
+}
+
+// SignedIn is a session of anyone.
+type SignedIn struct {
+	Session
+	Email  string `json:"userEmail"`
+	Tenant string `json:"tenantName"`
+}
+
+const everySession = "/api/v1/admin/sessions"
+
+// AllSessions lists who is signed in, on the whole server.
+func (c *Client) AllSessions(ctx context.Context) ([]SignedIn, error) {
+	return read[[]SignedIn](ctx, c, everySession)
+}
+
+// EndAny ends one session, and the kubectl access of its user.
+func (c *Client) EndAny(ctx context.Context, id string) error {
+	return c.tell(ctx, http.MethodDelete, everySession+"/"+url.PathEscape(id), nil)
+}
+
+// EndAll signs everyone out, the caller too.
+func (c *Client) EndAll(ctx context.Context) error {
+	return c.tell(ctx, http.MethodDelete, everySession, nil)
+}
