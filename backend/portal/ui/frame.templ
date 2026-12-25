@@ -1,0 +1,88 @@
+package ui
+
+// Frame is what stays the same on every page of somebody who is signed in: the
+// name of the provider, the choice of a virtual datacenter, the menu and the own
+// account. Its contents are a Head and then Parts.
+type Frame struct {
+	Title   string // of the page, for the tab
+	Brand   Brand
+	Look    Look    // empty follows the system
+	Home    string  // where the name of the provider leads
+	Menu    []Group // only what the person may use
+	Here    string  // the address of the entry that this page belongs to
+	Places  Places
+	Tenant  string // its name
+	Account string // the address of the own account
+	Person  string // the e-mail address of who is signed in
+}
+
+// Group is a part of the menu. The first one mostly has no title.
+type Group struct {
+	Title string
+	Links []Link
+}
+
+// Link leads to another page.
+type Link struct{ Word, To string }
+
+// Places is the choice of a virtual datacenter. It shows only when there are
+// several. The form sends the chosen one as "vdc".
+type Places struct {
+	Post Post
+	List []Option
+	Here string // the value of the one that is open
+}
+
+templ (f Frame) With() {
+	@document(f.Title, f.Brand, f.Look) {
+		<a class="skip" href="#main">Skip the menu</a>
+		<div class="frame">
+			<header class="mast">
+				<a class="brand" href={ f.Home }>
+					@f.Brand.sign()
+				</a>
+				<div class="where">
+					if len(f.Places.List) > 1 {
+						@f.Places.html()
+					}
+					<span class="of">{ f.Tenant }</span>
+				</div>
+				<a class="button menu-button" href="#menu">Menu</a>
+				<a class="plain button who" href={ f.Account }>Account<span class="hidden">{ ": " + f.Person }</span></a>
+			</header>
+			<nav class="menu" id="menu" aria-label="Main">
+				for _, group := range f.Menu {
+					if group.Title != "" {
+						<h2>{ group.Title }</h2>
+					}
+					<ul>
+						for _, link := range group.Links {
+							<li>
+								<a
+									href={ link.To }
+									if link.To == f.Here {
+										aria-current="page"
+									}
+								>{ link.Word }</a>
+							</li>
+						}
+					</ul>
+				}
+			</nav>
+			<main id="main">
+				{ children... }
+			</main>
+		</div>
+	}
+}
+
+templ (p Places) html() {
+	<form method="post" action={ p.Post.To }>
+		@p.Post.hidden()
+		<label class="hidden" for="vdc">Virtual datacenter</label>
+		<select id="vdc" name="vdc">
+			@options(p.List, p.Here)
+		</select>
+		<button class="plain">Go</button>
+	</form>
+}

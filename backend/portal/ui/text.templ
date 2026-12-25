@@ -1,0 +1,70 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Text is words without any markup, for places that take a part, such as a cell
+// of a Table or a Fact.
+type Text string
+
+// Render implements templ.Component.
+func (t Text) Render(ctx context.Context, w io.Writer) error { return t.html().Render(ctx, w) }
+
+templ (t Text) html() {
+	{ string(t) }
+}
+
+// Mono shows an address, the name of a network card, a key or a code, in the
+// typeface that keeps 0 and O apart. Several stand below each other.
+templ Mono(lines ...string) {
+	if len(lines) == 1 {
+		<span class={ mono(lines[0]) }>{ lines[0] }</span>
+	} else {
+		<span>
+			for i, line := range lines {
+				if i > 0 {
+					<br/>
+				}
+				<span class={ mono(line) }>{ line }</span>
+			}
+		</span>
+	}
+}
+
+// mono keeps short codes in one line. An address that breaks in the middle is
+// easily read as another one, but a long key has to break somewhere.
+func mono(code string) string {
+	if len(code) > 20 {
+		return "mono"
+	}
+	return "mono whole"
+}
+
+// Name is the first cell of a row in a Table: what the row is about, as a link to
+// its page. under is a quiet line below it, and may be empty.
+templ Name(to, name, under string) {
+	if under == "" {
+		@nameOnly(to, name)
+	} else {
+		<span>
+			@nameOnly(to, name)
+			<span class="quiet">{ under }</span>
+		</span>
+	}
+}
+
+templ nameOnly(to, name string) {
+	if to == "" {
+		<span class="name">{ name }</span>
+	} else {
+		<a class="name" href={ to }>{ name }</a>
+	}
+}
+
+// Unknown stands where a figure or a word could not be read. Never show 0 or
+// nothing instead.
+templ Unknown() {
+	<span class="quiet">not known</span>
+}

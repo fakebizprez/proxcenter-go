@@ -1,0 +1,120 @@
+package sample
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+// parts has every part of ui in every form.
+templ parts(brand ui.Brand) {
+	@branded(brand, "Parts", "").With() {
+		@ui.Head{
+			Title: "Every part of the portal",
+			Back:  ui.Link{Word: "Overview", To: address + "overview"},
+			Under: []templ.Component{ui.State(ui.On, "Running"), ui.Text("a line of facts"), ui.Mono("2001:db8::10")},
+			Acts:  []ui.Button{{Word: "Usual"}, {Word: "Main", Look: ui.Main}, {Word: "Danger", Look: ui.Danger}, {Word: "Plain", Look: ui.Plain}},
+		}
+		@ui.Note{Title: "Something is going on.", Text: "This is a note of the usual kind."}
+		@ui.Note{Kind: ui.On, New: true, Title: "Something was started."}
+		@ui.Note{Kind: ui.Care, Title: "Something needs a look."}.With() {
+			<p>It has a paragraph with <a href={ address + "overview" }>a link</a>.</p>
+			<p>And another one.</p>
+		}
+		@ui.Note{Kind: ui.Wrong, New: true, Title: "Something did not work.", Text: "Nobody knows whether this was done. Look at the tasks before you try again."}
+		@ui.Part{Title: "States", Under: "A shape, a word and then a color."}.With() {
+			@ui.Facts{
+				{Name: "On", Is: ui.State(ui.On, "Running")},
+				{Name: "Off", Is: ui.State(ui.Off, "Off")},
+				{Name: "Busy", Is: ui.State(ui.Busy, "Starting")},
+				{Name: "Care", Is: ui.State(ui.Care, "Open")},
+				{Name: "Wrong", Is: ui.State(ui.Wrong, "Locked by a backup")},
+				{Name: "Nobody knows", Is: ui.Unknown()},
+				{Name: "Escaped", Is: ui.Text(`<script>alert("no")</script>`)},
+			}
+		}
+		@ui.Part{Title: "Limits"}.With() {
+			@ui.Limits{
+				{Name: "Nothing yet", Used: "0", Of: "8 cores", Share: 0},
+				{Name: "Plenty of room", Used: "2.7", Of: "8 GiB", Share: 2.7 / 8},
+				{Name: "Nearly full", Used: "7", Of: "8 GiB", Share: 7. / 8},
+				{Name: "Full", Used: "20", Of: "20", Share: 1},
+				{Name: "Over the limit", Used: "24", Of: "20", Share: 24. / 20},
+				{Name: "Nothing allowed", Used: "0", Of: "0", Share: nothing / nothing},
+				{Name: "Without a limit", Used: "12"},
+				{Name: "Not read", Of: "20"},
+			}
+		}
+		@ui.Part{Title: "A graph", Under: "Two days were not read, and the last ones are expected."}.With() {
+			@ui.Graph{Label: "Costs for each day of a week", Days: []ui.Day{
+				{Value: 4, Says: "Monday: €4"}, {Unknown: true}, {Unknown: true}, {Value: 6, Says: "Thursday: €6"}, {Value: 0, Says: "Friday: nothing"}, {Value: 5, Expected: true}, {Value: 5, Expected: true},
+			}}
+		}
+		@ui.Part{Title: "A list", Acts: []ui.Button{{Word: "Add one", To: address + "new"}, {Word: "Refresh", Post: post("refresh")}}}.With() {
+			@ui.Table{
+				Caption: "What it cost in November",
+				Columns: []ui.Column{{Name: "What"}, {Name: "Address", Mono: true}, {Name: "State"}, {Name: "Hours", Number: true}, {Name: "Costs", Number: true}},
+				Rows: []ui.Row{
+					{Of: "web-01", Acts: []ui.Button{{Word: "Open", To: address + "web-01"}, {Word: "Stop", Post: post("web-01/stop")}}, Cells: []templ.Component{ui.Name(address+"web-01", "web-01", "with a line below"), ui.Text("10.20.0.11"), ui.State(ui.On, "Running"), ui.Text("720"), ui.Text("€31.20")}},
+					{Of: "a-machine-with-a-very-long-name-that-has-to-break-somewhere", Cells: []templ.Component{ui.Name("", "a-machine-with-a-very-long-name-that-has-to-break-somewhere", "is gone, so it has no link"), nil, ui.Unknown(), ui.Unknown(), ui.Text("€4.10")}},
+				},
+				Sum: []templ.Component{ui.Text("Together"), nil, nil, nil, ui.Text("€35.30")},
+			}
+			@ui.Pages{From: 51, To: 100, Of: 230, Before: address + "parts?page=1", After: address + "parts?page=3"}
+		}
+		@ui.Part{Title: "Nothing there"}.With() {
+			@ui.Empty{Title: "No keys yet", Text: "A key lets a program do what you may do. Make one for each program.", Do: ui.Button{Word: "Make a key", To: address + "keys/new"}}
+		}
+		@ui.Part{Title: "Copy", Under: "The button shows when the script is there."}.With() {
+			<p>
+				@ui.Mono("pc_lO0I1_Zm9yIHRlc3Rz")
+				@ui.Copy{Text: "pc_lO0I1_Zm9yIHRlc3Rz", Of: "the key"}
+			</p>
+		}
+		@ui.Part{Title: "Steps of work"}.With() {
+			@ui.Steps{
+				{Is: ui.On, Word: "Done", What: "Reserve an address"},
+				{Is: ui.Wrong, Word: "Failed", What: "Make the first machine", Under: "The storage is full. Nothing was left behind."},
+				{Is: ui.Busy, Word: "Runs", What: "Make the second machine"},
+				{Is: ui.Off, Word: "Waits", What: "Join them"},
+			}
+		}
+		@ui.Part{Title: "A form", Under: "After a refusal, as it was typed."}.With() {
+			@ui.Form{Post: post("form"), Wrong: "The name is taken.", Do: ui.Button{Word: "Make the network"}, Beside: ui.Link{Word: "Leave it", To: address + "networks"}}.With() {
+				@ui.Field{Name: "name", Label: "Name", Value: "front", Required: true, Longest: 32, Hint: "Up to 32 letters.", Error: "There is a network with this name."}
+				@ui.Field{Name: "secret", Label: "Secret", Value: "never shown", Secret: true, Error: "This is too short. It needs 12 characters."}
+				@ui.Field{Name: "key", Label: "Private key", Value: "never shown", Secret: true, Lines: 3}
+				@ui.Field{Name: "keys", Label: "SSH keys", Value: "ssh-ed25519 AAAA\nssh-ed25519 BBBB", Lines: 4, Hint: "One in each line."}
+				@ui.Field{Name: "zone", Label: "Where", Value: "b", Options: []ui.Option{{Value: "a", Word: "Berlin"}, {Value: "b", Word: "Zürich"}}, Error: "Choose another place."}
+				@ui.Pick{Name: "image", Label: "Image", Hint: "What the machine starts with.", Choices: []ui.Choice{
+					{Value: "debian", Word: "Debian 13", Under: "Small, and supported until 2030.", Right: "2 GiB", Chosen: true},
+					{Value: "ubuntu", Word: "Ubuntu 26.04", Right: "3 GiB"},
+				}}
+				@ui.Pick{Name: "allow", Label: "It may", Many: true, Error: "Choose at least one.", Choices: []ui.Choice{
+					{Value: "in", Word: "Take calls", Chosen: true}, {Value: "out", Word: "Call others"},
+				}}
+				@ui.Pick{Name: "backup", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Back it up every night", Under: "It costs €0.10 for each GiB and month."}}}
+			}
+		}
+		@ui.Dialog{ID: "ask", Title: "Delete web-01?", Close: "Keep it"}.With() {
+			@ui.Changes{{Is: ui.Text("web-01 and its disk are deleted."), Sign: ui.Goes}, {Is: ui.Text("Its 3 backups stay.")}}
+			@ui.Form{Post: post("web-01/delete"), Do: ui.Button{Word: "Delete web-01", Look: ui.Danger}}.With() {
+				@ui.Field{ID: "ask-name", Name: "name", Label: "Name", Hint: "Type web-01 to go on."}
+			}
+		}
+	}
+}
+
+var nothing float64
+
+// remove asks before a machine is deleted, after somebody typed another name.
+templ remove() {
+	@frame("Delete web-01", "machines").With() {
+		@ui.Question{
+			Title:    "Delete web-01?",
+			Back:     ui.Link{Word: "web-01", To: address + "machines/web-01"},
+			Changes:  ui.Changes{{Is: ui.Text("web-01 is deleted, with its disk of 80 GiB and 2 snapshots."), Sign: ui.Goes}, {Is: ui.Text("Its 3 backups stay.")}},
+			Post:     post("machines/web-01/delete"),
+			Do:       ui.Button{Word: "Delete web-01", Look: ui.Danger},
+			Leave:    ui.Link{Word: "Keep it", To: address + "machines/web-01"},
+			Name:     "web-01",
+			Mistyped: true,
+		}.With()
+	}
+}

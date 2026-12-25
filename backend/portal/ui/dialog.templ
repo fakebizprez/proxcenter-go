@@ -1,0 +1,27 @@
+package ui
+
+// Dialog asks the same as the page of a Question, on top of the page somebody is
+// on. It needs a script to open it, so there is always such a page too, and the
+// button leads there. Its contents are Changes and a Form.
+type Dialog struct {
+	ID    string
+	Title string
+	Close string // the button that only closes it, "Close" when empty
+}
+
+func (d Dialog) close() string {
+	if d.Close == "" {
+		return "Close"
+	}
+	return d.Close
+}
+
+templ (d Dialog) With() {
+	<dialog id={ d.ID } aria-labelledby={ d.ID + "-t" }>
+		<div class="form">
+			<h2 id={ d.ID + "-t" }>{ d.Title }</h2>
+			{ children... }
+			<form method="dialog"><button>{ d.close() }</button></form>
+		</div>
+	</dialog>
+}

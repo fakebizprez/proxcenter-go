@@ -1,0 +1,50 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Note tells something that is not part of the page's usual contents: what was
+// started, what needs a look, what went wrong. Its kind is On for good news, Care,
+// or Wrong, and Busy for everything else. More than a sentence goes into With,
+// as paragraphs.
+type Note struct {
+	Kind  Kind
+	Title string // what happened or what is the matter
+	Text  string // what a person can do
+	New   bool   // it answers what somebody just did, so a screen reader says it at once
+}
+
+// Render implements templ.Component.
+func (n Note) Render(ctx context.Context, w io.Writer) error { return n.With().Render(ctx, w) }
+
+func (n Note) class() string {
+	switch n.Kind {
+	case On:
+		return "note good"
+	case Care:
+		return "note care"
+	case Wrong:
+		return "note wrong"
+	}
+	return "note"
+}
+
+templ (n Note) With() {
+	<div
+		class={ n.class() }
+		if n.New && n.Kind == Wrong {
+			role="alert"
+		} else if n.New {
+			role="status"
+		}
+	>
+		@info()
+		<strong>{ n.Title }</strong>
+		if n.Text != "" {
+			<p>{ n.Text }</p>
+		}
+		{ children... }
+	</div>
+}

@@ -21,6 +21,8 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
 
+The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
+
 ## Moved to Go
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.

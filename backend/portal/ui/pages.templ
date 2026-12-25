@@ -1,0 +1,41 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"io"
+)
+
+// Pages leads through a list that is longer than one page. It stands below the
+// Table, and shows nothing when everything is on this page.
+type Pages struct {
+	Before string // the address of the page before this one, if there is one
+	After  string // and of the next one
+	From   int    // the number of the first entry shown, from 1
+	To     int    // and of the last one
+	Of     int    // how many there are, 0 when nobody knows
+}
+
+// Render implements templ.Component.
+func (p Pages) Render(ctx context.Context, w io.Writer) error { return p.html().Render(ctx, w) }
+
+func (p Pages) where() string {
+	if p.Of == 0 {
+		return fmt.Sprintf("%d to %d", p.From, p.To)
+	}
+	return fmt.Sprintf("%d to %d of %d", p.From, p.To, p.Of)
+}
+
+templ (p Pages) html() {
+	if p.Before != "" || p.After != "" {
+		<nav class="send" aria-label="Pages of the list">
+			if p.Before != "" {
+				<a class="button" rel="prev" href={ p.Before }>Previous</a>
+			}
+			<span class="quiet">{ p.where() }</span>
+			if p.After != "" {
+				<a class="button" rel="next" href={ p.After }>Next</a>
+			}
+		</nav>
+	}
+}

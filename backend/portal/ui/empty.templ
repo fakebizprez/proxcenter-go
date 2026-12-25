@@ -1,0 +1,29 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Empty stands where a list would be when there is nothing in it yet. It says
+// what such a thing is good for, and offers to make the first one.
+type Empty struct {
+	Title string // "No snapshots yet"
+	Text  string
+	Do    Button // leave it out when the person may not, or when it stands beside the title
+}
+
+// Render implements templ.Component.
+func (e Empty) Render(ctx context.Context, w io.Writer) error { return e.html().Render(ctx, w) }
+
+templ (e Empty) html() {
+	<div class="empty">
+		<h2>{ e.Title }</h2>
+		if e.Text != "" {
+			<p>{ e.Text }</p>
+		}
+		if e.Do.Word != "" {
+			@e.Do
+		}
+	</div>
+}

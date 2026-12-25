@@ -1,0 +1,89 @@
+package ui
+
+import (
+	"context"
+	"io"
+	"math"
+	"strconv"
+)
+
+// Limits shows how much is used of what somebody may have, as rulers side by
+// side. The color changes near the limit, but the figures say it too.
+type Limits []Limit
+
+// Limit is one of them. The words are yours, so that they fit: "58" of "64 GiB".
+type Limit struct {
+	Name  string
+	Used  string  // empty when it could not be read
+	Of    string  // empty when there is no limit
+	Share float64 // used divided by the limit
+}
+
+// near is where a limit begins to be worth a look, and full where nothing fits
+// any more.
+const near, full = .85, 1
+
+// Render implements templ.Component.
+func (l Limits) Render(ctx context.Context, w io.Writer) error { return l.html().Render(ctx, w) }
+
+func (l Limit) class() string {
+	switch {
+	case l.Share < near:
+		return "ruler"
+	case l.Share < full:
+		return "ruler near"
+	}
+	return "ruler full" // also when nothing is allowed, and the share is no number
+}
+
+func (l Limit) width() string {
+	if l.Share < full {
+		return percent(100 * l.Share)
+	}
+	return percent(100)
+}
+
+// percent writes a length for a drawing. It is an attribute there and no style,
+// which the policy of the pages would stop.
+func percent(part float64) string {
+	return strconv.FormatFloat(math.Round(100*min(max(part, 0), 100))/100, 'f', -1, 64) + "%"
+}
+
+templ (l Limits) html() {
+	<div class="limits">
+		for _, limit := range l {
+			@limit.html()
+		}
+	</div>
+}
+
+templ (l Limit) html() {
+	<div class="limit">
+		<div class="what">
+			<b>{ l.Name }</b>
+			<span class="num">
+				switch {
+					case l.Used == "":
+						@Unknown()
+					case l.Of == "":
+						{ l.Used } <span class="quiet">without a limit</span>
+					default:
+						{ l.Used } <span class="quiet">of { l.Of }</span>
+				}
+			</span>
+		</div>
+		if l.Used != "" && l.Of != "" {
+			<svg class={ l.class() } aria-hidden="true">
+				<rect class="ground" y="3" width="100%" height="8"></rect>
+				<rect class="used" y="3" width={ l.width() } height="8"></rect>
+				for x := 0; x <= 100; x += 10 {
+					if x%50 == 0 {
+						<line class="tick" x1={ percent(float64(x)) } x2={ percent(float64(x)) } y1="0" y2="17"></line>
+					} else {
+						<line class="tick" x1={ percent(float64(x)) } x2={ percent(float64(x)) } y1="11" y2="15"></line>
+					}
+				}
+			</svg>
+		}
+	</div>
+}
