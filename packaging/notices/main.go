@@ -22,7 +22,7 @@ type module struct {
 	Main               bool
 }
 
-var license = regexp.MustCompile(`(?i)^(licen[sc]e|copying|notice|patents)([-.].*)?$|\.license$`)
+var license = regexp.MustCompile(`(?i)^(licen[sc]e|copying|notice|patents|ofl)([-.].*)?$|\.license$`)
 
 func main() {
 	log.SetFlags(0)
@@ -32,7 +32,7 @@ func main() {
 }
 
 func write(w io.Writer, programs []string) error {
-	list := exec.Command("go", append([]string{"list", "-deps", "-json=Dir,Module"}, programs...)...)
+	list := exec.Command("go", append([]string{"list", "-deps", "-json=Dir,EmbedFiles,Module"}, programs...)...)
 	list.Stderr = os.Stderr
 	out, err := list.Output()
 	if err != nil {
@@ -41,8 +41,9 @@ func write(w io.Writer, programs []string) error {
 	folders := map[string]string{} // of a license, to what it is about
 	for d := json.NewDecoder(strings.NewReader(string(out))); ; {
 		var p struct {
-			Dir    string
-			Module *module
+			Dir        string
+			EmbedFiles []string
+			Module     *module
 		}
 		if err := d.Decode(&p); errors.Is(err, io.EOF) {
 			break
@@ -53,6 +54,9 @@ func write(w io.Writer, programs []string) error {
 		case m == nil: // the standard library, whose license is the one of Go
 		case m.Main:
 			folders[p.Dir] = "Part of ProxCenter" // files taken from others lie beside their license
+			for _, f := range p.EmbedFiles {
+				folders[filepath.Dir(filepath.Join(p.Dir, f))] = "Part of ProxCenter"
+			}
 		default:
 			folders[m.Dir] = m.Path + " " + m.Version
 			if p.Dir != m.Dir { // a folder may have a license of its own
