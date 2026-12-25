@@ -380,7 +380,7 @@ func (a *App) batches() {
 				ui.Button("Refresh").OnClick(l.again)
 			})
 			l.shows("No machines have come over together yet. Choose several on the page Other machines.")
-			ui.Table(l.list, key, []ui.TableColumn{{Title: "Begun", Width: 140}, {Title: "From", MinWidth: 140}, {Title: "To", MinWidth: 140}, {Title: "State", Width: 100}, {Title: "Machines", Width: 90, Align: s.End}, {Title: "How far", MinWidth: 240}, {Title: "At once", Width: 80, Align: s.End}}, func(b client.MigrationBatch, col int) {
+			ui.Table(l.list, key, []ui.TableColumn{{Title: "Begun", Width: 135}, {Title: "From", MinWidth: 110}, {Title: "To", MinWidth: 110}, {Title: "State", Width: 90}, {Title: "Machines", Width: 85, Align: s.End}, {Title: "How far", MinWidth: 200}, {Title: "At once", Width: 75, Align: s.End}}, func(b client.MigrationBatch, col int) {
 				ui.Text(func() string {
 					return [...]string{clock(b.Created), name(b.Source), name(b.Target), named(batchStates, b.Status), itoa(b.Total), tally(b.Counts), itoa(b.AtOnce)}[col]
 				}).Style(single)

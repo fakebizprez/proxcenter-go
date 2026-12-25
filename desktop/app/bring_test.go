@@ -266,7 +266,7 @@ func TestBringSeveral(t *testing.T) {
 func TestBatchPage(t *testing.T) {
 	w := movers(t)
 	esx := w.esxi()
-	if _, err := w.db.Exec(t.Context(), `INSERT INTO migration_batches (id, source_connection_id, target_connection_id, concurrency, status, created_by, updated_at) VALUES ('later', $1, $2, 2, 'paused', (SELECT id FROM users), now())`, esx.ID, w.cluster); err != nil {
+	if _, err := w.db.Exec(t.Context(), `INSERT INTO migration_batches (id, source_connection_id, target_connection_id, concurrency, status, created_by, created_at, updated_at) VALUES ('later', $1, $2, 2, 'paused', (SELECT id FROM users), now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')`, esx.ID, w.cluster); err != nil {
 		t.Fatal(err)
 	}
 	for id, v := range map[string]map[string]string{
