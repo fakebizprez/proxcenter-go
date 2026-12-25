@@ -185,12 +185,12 @@ func rolePicker(role *ui.Signal[string], roles []client.Role) {
 
 func (a *App) ssoSettings() {
 	type state struct {
-		client.SSO
+		client.ProviderSSO
 		roles []client.Role
 	}
 	q := questions()
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]state, error) {
-		v, err := c.SSO(ctx)
+		v, err := c.ProviderSSO(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -204,8 +204,8 @@ func (a *App) ssoSettings() {
 		email, group, role := text(v.EmailClaim), text(v.GroupClaim), text(v.Role)
 		newcomers, local, force, checked, all, need, every := yes(v.Newcomers), yes(v.Local), yes(v.Force), yes(v.NeedChecked), yes(v.AllChecked), yes(v.NeedGroup), yes(v.Strategy == client.AllRows)
 		rows := newGroupRoles(v.Mapping)
-		typed := func() client.SSO {
-			out := v.SSO
+		typed := func() client.ProviderSSO {
+			out := v.ProviderSSO
 			out.On, out.Name, out.Issuer, out.ClientID, out.Secret, out.Scopes = on.Peek(), strings.TrimSpace(name.Peek()), strings.TrimSpace(issuer.Peek()), strings.TrimSpace(id.Peek()), secret.Peek(), scopes.Peek()
 			out.EmailClaim, out.GroupClaim, out.Role = email.Peek(), group.Peek(), role.Peek()
 			out.Newcomers, out.Local, out.Force, out.NeedChecked, out.AllChecked, out.NeedGroup = newcomers.Peek(), local.Peek(), force.Peek(), checked.Peek(), all.Peek(), need.Peek()
@@ -239,13 +239,13 @@ func (a *App) ssoSettings() {
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Ask the provider").OnClick(func() {
 				at := typed()
-				a.change("The provider answers. Only a real sign-in shows whether the client ID and the secret are right.", func(ctx context.Context, c *client.Client) error { return c.TrySSO(ctx, at) }, nil)
+				a.change("The provider answers. Only a real sign-in shows whether the client ID and the secret are right.", func(ctx context.Context, c *client.Client) error { return c.TryProviderSSO(ctx, at) }, nil)
 			})
 			ui.Box().Style(push)
 			ui.PrimaryButton("Save").OnClick(func() {
 				at := typed()
 				save := func() {
-					a.change("The settings of single sign-on are saved", func(ctx context.Context, c *client.Client) error { return c.SetSSO(ctx, at) }, l.again)
+					a.change("The settings of single sign-on are saved", func(ctx context.Context, c *client.Client) error { return c.SetProviderSSO(ctx, at) }, l.again)
 				}
 				if at.On && !at.Local && v.Local {
 					q.ask("Hide the sign-in with a ProxCenter account?", "Nobody can sign in when the identity provider is down or these settings are wrong. Sign in through the provider once before you do this.", save)
@@ -268,7 +268,7 @@ type groupRow struct {
 	group, role, place *ui.Signal[string]
 }
 
-func newGroupRoles(rows []client.GroupRole) *groupRoles {
+func newGroupRoles(rows []client.MappedGroup) *groupRoles {
 	g := &groupRoles{rows: ui.NewSignalFunc([]groupRow(nil), nil)}
 	for _, r := range rows {
 		g.add(r)
@@ -278,7 +278,7 @@ func newGroupRoles(rows []client.GroupRole) *groupRoles {
 
 const between = "/" // no id has one
 
-func (g *groupRoles) add(r client.GroupRole) {
+func (g *groupRoles) add(r client.MappedGroup) {
 	g.next++
 	at := cmp.Or(r.Tenant, "default")
 	if r.VDC != "" {
@@ -288,17 +288,17 @@ func (g *groupRoles) add(r client.GroupRole) {
 }
 
 // read returns the rows that name a group.
-func (g *groupRoles) read() []client.GroupRole {
-	out := []client.GroupRole{}
+func (g *groupRoles) read() []client.MappedGroup {
+	out := []client.MappedGroup{}
 	for _, r := range g.rows.Peek() {
 		tenant, vdc, _ := strings.Cut(r.place.Peek(), between)
-		out = append(out, client.GroupRole{Group: strings.TrimSpace(r.group.Peek()), Tenant: tenant, VDC: vdc, Role: r.role.Peek()})
+		out = append(out, client.MappedGroup{Group: strings.TrimSpace(r.group.Peek()), Tenant: tenant, VDC: vdc, Role: r.role.Peek()})
 	}
 	return client.Trim(out)
 }
 
 // view shows the rows. places is nil when a role can only hold in one place.
-func (g *groupRoles) view(roles []client.Role, places []client.Place, explain string) {
+func (g *groupRoles) view(roles []client.Role, places []client.WhereMapped, explain string) {
 	ui.Text(explain).Style(muted)
 	ids, names := []string{}, map[string]string{client.EveryTenant: "Every tenant the role is meant for"}
 	for _, p := range places {
@@ -337,7 +337,7 @@ func (g *groupRoles) view(roles []client.Role, places []client.Place, explain st
 			if len(roles) > 0 && !slices.ContainsFunc(roles, func(r client.Role) bool { return r.ID == role }) {
 				role = roles[0].ID
 			}
-			g.add(client.GroupRole{Role: role})
+			g.add(client.MappedGroup{Role: role})
 		})
 	})
 }

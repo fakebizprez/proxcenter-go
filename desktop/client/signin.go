@@ -9,9 +9,9 @@ import (
 	"slices"
 )
 
-// GroupRole gives everyone in a group a role. Tenant and VDC say where, and
+// MappedGroup gives everyone in a group a role. Tenant and VDC say where, and
 // only single sign-on knows them.
-type GroupRole struct {
+type MappedGroup struct {
 	Group  string `json:"group"`
 	Tenant string `json:"tenant,omitempty"`
 	VDC    string `json:"vdc,omitempty"`
@@ -22,14 +22,14 @@ type GroupRole struct {
 const EveryTenant = "*"
 
 // groupRoles is a mapping, which the server sends as JSON inside of a text.
-type groupRoles []GroupRole
+type groupRoles []MappedGroup
 
 func (g *groupRoles) UnmarshalJSON(raw []byte) error {
 	var text string
 	if err := json.Unmarshal(raw, &text); err != nil {
 		return err
 	}
-	return json.Unmarshal([]byte(text), (*[]GroupRole)(g))
+	return json.Unmarshal([]byte(text), (*[]MappedGroup)(g))
 }
 
 // Directory is the LDAP directory whose users may sign in.
@@ -50,7 +50,7 @@ type Directory struct {
 	Allowed        []string `json:"allowed_groups"`
 	Role           string   `json:"default_role"`
 
-	Mapping []GroupRole `json:"-"`
+	Mapping []MappedGroup `json:"-"`
 }
 
 const ldapPath = "/api/v1/auth/ldap"
@@ -69,7 +69,7 @@ func (c *Client) Directory(ctx context.Context) (Directory, error) {
 func (d Directory) body(user string) any {
 	return struct {
 		Directory
-		Mapping []GroupRole `json:"group_role_mapping"`
+		Mapping []MappedGroup `json:"group_role_mapping"`
 		User    string      `json:"test_username,omitempty"`
 	}{d, d.Mapping, user}
 }
@@ -104,11 +104,11 @@ func (c *Client) TryDirectory(ctx context.Context, d Directory, user string) (*F
 	return a.User, err
 }
 
-// Place is a tenant, or a virtual datacenter of one.
-type Place struct{ Tenant, VDC, Name string }
+// WhereMapped is a tenant, or a virtual datacenter of one.
+type WhereMapped struct{ Tenant, VDC, Name string }
 
-// SSO is the identity provider whose users may sign in.
-type SSO struct {
+// ProviderSSO is the identity provider whose users may sign in.
+type ProviderSSO struct {
 	On          bool        `json:"enabled"`
 	Name        string      `json:"provider_name"`
 	Issuer      string      `json:"issuer_url"`
@@ -124,12 +124,12 @@ type SSO struct {
 	NeedChecked bool        `json:"require_verified_email"`
 	AllChecked  bool        `json:"idp_verifies_email"` // the provider checks addresses but does not say so
 	NeedGroup   bool        `json:"require_group"`
-	Mapping     []GroupRole `json:"group_role_mapping"`
+	Mapping     []MappedGroup `json:"group_role_mapping"`
 	Strategy    string      `json:"group_mapping_strategy"`
 
 	HasSecret bool    `json:"-"`
 	Back      string  `json:"-"` // the address to enter at the provider
-	Places    []Place `json:"-"`
+	Places    []WhereMapped `json:"-"`
 
 	settings map[string]any // as the server gave them, so that nothing gets lost
 }
@@ -139,13 +139,13 @@ const AllRows = "cumulative"
 
 const oidcPath = "/api/v1/auth/oidc"
 
-// SSO reads the settings of single sign-on.
-func (c *Client) SSO(ctx context.Context) (out SSO, err error) {
+// ProviderSSO reads the settings of single sign-on.
+func (c *Client) ProviderSSO(ctx context.Context) (out ProviderSSO, err error) {
 	raw, err := read[json.RawMessage](ctx, c, oidcPath)
 	if err != nil {
 		return out, err
 	}
-	type plain SSO
+	type plain ProviderSSO
 	var v struct {
 		plain
 		Mapping groupRoles `json:"group_role_mapping"`
@@ -164,20 +164,20 @@ func (c *Client) SSO(ctx context.Context) (out SSO, err error) {
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return out, err
 	}
-	out = SSO(v.plain)
+	out = ProviderSSO(v.plain)
 	out.Mapping, out.HasSecret, out.Back = v.Mapping, v.Secret, v.Origin+"/api/auth/callback/oidc"
 	for _, t := range v.Tenants {
-		out.Places = append(out.Places, Place{Tenant: t.ID, Name: t.Name})
+		out.Places = append(out.Places, WhereMapped{Tenant: t.ID, Name: t.Name})
 		for _, d := range v.VDCs {
 			if d.Tenant == t.ID {
-				out.Places = append(out.Places, Place{Tenant: t.ID, VDC: d.ID, Name: t.Name + ", " + d.Name})
+				out.Places = append(out.Places, WhereMapped{Tenant: t.ID, VDC: d.ID, Name: t.Name + ", " + d.Name})
 			}
 		}
 	}
 	return out, json.Unmarshal(raw, &out.settings)
 }
 
-func (v SSO) body() (map[string]any, error) {
+func (v ProviderSSO) body() (map[string]any, error) {
 	if v.settings == nil {
 		return nil, errors.New("the settings of single sign-on were not read")
 	}
@@ -189,8 +189,8 @@ func (v SSO) body() (map[string]any, error) {
 	return body, json.Unmarshal(raw, &body)
 }
 
-// SetSSO saves the settings of single sign-on. v comes from SSO.
-func (c *Client) SetSSO(ctx context.Context, v SSO) error {
+// SetProviderSSO saves the settings of single sign-on. v comes from ProviderSSO.
+func (c *Client) SetProviderSSO(ctx context.Context, v ProviderSSO) error {
 	body, err := v.body()
 	if err != nil {
 		return err
@@ -199,10 +199,10 @@ func (c *Client) SetSSO(ctx context.Context, v SSO) error {
 	return err
 }
 
-// TrySSO asks the identity provider how to sign in there. The settings need not
+// TryProviderSSO asks the identity provider how to sign in there. The settings need not
 // be saved. It does not check the client ID and its secret, which only a real
 // sign-in does.
-func (c *Client) TrySSO(ctx context.Context, v SSO) error {
+func (c *Client) TryProviderSSO(ctx context.Context, v ProviderSSO) error {
 	body, err := v.body()
 	if err != nil {
 		return err
@@ -218,6 +218,6 @@ func (c *Client) TrySSO(ctx context.Context, v SSO) error {
 }
 
 // Trim takes the rows without a group out of a mapping.
-func Trim(rows []GroupRole) []GroupRole {
-	return slices.DeleteFunc(slices.Clone(rows), func(r GroupRole) bool { return r.Group == "" || r.Role == "" })
+func Trim(rows []MappedGroup) []MappedGroup {
+	return slices.DeleteFunc(slices.Clone(rows), func(r MappedGroup) bool { return r.Group == "" || r.Role == "" })
 }

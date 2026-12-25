@@ -31,7 +31,7 @@ func TestSignInSettings(t *testing.T) {
 		t.Errorf("a new server has %+v", d)
 	}
 	d.On, d.Address, d.Account, d.Password, d.Base, d.CA = true, people.Address(), "cn=reader,dc=example,dc=test", "read", "dc=example,dc=test", ca
-	d.Mapping, d.NeedGroup, d.Allowed = []GroupRole{{Group: "Admins", Role: "role_operator"}}, true, []string{"Admins"}
+	d.Mapping, d.NeedGroup, d.Allowed = []MappedGroup{{Group: "Admins", Role: "role_operator"}}, true, []string{"Admins"}
 	found, err := c.TryDirectory(ctx, d, "eve")
 	if err != nil || found == nil || found.Email != "eve@example.test" || !found.Allowed || found.Role != "role_operator" || len(found.Groups) != 1 {
 		t.Errorf("found %+v %v", found, err)
@@ -64,23 +64,23 @@ func TestSignInSettings(t *testing.T) {
 		t.Error("an operator changes who may sign in")
 	}
 
-	v, err := c.SSO(ctx)
+	v, err := c.ProviderSSO(ctx)
 	must(err)
-	if v.On || !v.Local || v.HasSecret || v.Back == "" || !slices.Contains(v.Places, Place{Tenant: "default", Name: v.Places[0].Name}) {
+	if v.On || !v.Local || v.HasSecret || v.Back == "" || !slices.Contains(v.Places, WhereMapped{Tenant: "default", Name: v.Places[0].Name}) {
 		t.Errorf("a new server has %+v", v)
 	}
 	v.On, v.Name, v.Issuer, v.ClientID, v.Secret = true, "Work", "http://127.0.0.1:1", "proxcenter", "sso-secret"
-	v.Mapping, v.NeedGroup, v.Strategy = []GroupRole{{Group: "ops", Tenant: "default", Role: "role_operator"}}, true, AllRows
-	must(c.SetSSO(ctx, v))
-	again, err := c.SSO(ctx)
+	v.Mapping, v.NeedGroup, v.Strategy = []MappedGroup{{Group: "ops", Tenant: "default", Role: "role_operator"}}, true, AllRows
+	must(c.SetProviderSSO(ctx, v))
+	again, err := c.ProviderSSO(ctx)
 	must(err)
 	if !again.On || again.Name != "Work" || !again.HasSecret || again.Secret != "" || !again.NeedGroup || again.Strategy != AllRows || !slices.Equal(again.Mapping, v.Mapping) {
 		t.Errorf("stored %+v", again)
 	}
-	if err := c.TrySSO(ctx, again); err == nil {
+	if err := c.TryProviderSSO(ctx, again); err == nil {
 		t.Error("a provider that is not there answers")
 	}
-	if err := c.SetSSO(ctx, SSO{}); err == nil {
+	if err := c.SetProviderSSO(ctx, ProviderSSO{}); err == nil {
 		t.Error("settings that were never read are saved")
 	}
 }

@@ -17,7 +17,7 @@ func TestSignInPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.CA, d.Address, d.Base = ca, people.Address(), "dc=example,dc=test"
-	d.Mapping = []client.GroupRole{{Group: "Others", Role: "role_viewer"}}
+	d.Mapping = []client.MappedGroup{{Group: "Others", Role: "role_viewer"}}
 	if err := c.SetDirectory(t.Context(), d); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestSignInPage(t *testing.T) {
 	w.click("Offer to sign in with an account of ProxCenter")
 	w.click("Save")
 	w.until("The settings of single sign-on are saved", true)
-	v, err := c.SSO(t.Context())
+	v, err := c.ProviderSSO(t.Context())
 	if err != nil || !v.On || !v.Local || !v.HasSecret || len(v.Mapping) != 1 || v.Mapping[0].Group != "ops" || v.Mapping[0].Tenant != "default" {
 		t.Errorf("stored %+v %v", v, err)
 	}
