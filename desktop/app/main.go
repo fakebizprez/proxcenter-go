@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strconv"
@@ -217,7 +218,7 @@ func (a *App) overview() {
 }
 
 var guestColumns = []ui.TableColumn{
-	{Title: "ID", Width: 70, Sortable: true, Align: s.End}, {Title: "Name", MinWidth: 130, Sortable: true}, {Title: "Kind", Width: 85, Sortable: true}, {Title: "State", Width: 90, Sortable: true},
+	{Title: "ID", Width: 70, Sortable: true, Align: s.End}, {Title: "Name", MinWidth: 130, Sortable: true}, {Title: "Tags", Width: 100}, {Title: "Kind", Width: 85, Sortable: true}, {Title: "State", Width: 90, Sortable: true},
 	{Title: "Cluster", Width: 110, Sortable: true}, {Title: "Node", Width: 90, Sortable: true}, {Title: "CPU", Width: 75, Sortable: true, Align: s.End},
 	{Title: "Memory", Width: 140, Sortable: true, Align: s.End}, {Title: "Up", Width: 85, Sortable: true, Align: s.End},
 }
@@ -268,9 +269,15 @@ func (a *App) guests() {
 func (a *App) guestList() {
 	order := ui.NewSignal(ui.SortOrder{Column: "Name"})
 	chosen := ui.NewSignal([2]string{})
+	only := ui.NewSignal(false)
+	marks := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Favorite, error) { return c.Favorites(ctx) })
 	shown := ui.NewMemoFunc(func() []Row {
-		search := a.search.Get()
-		rows := slices.DeleteFunc(guestsOf(a.inventory.Get()), func(r Row) bool { return !finds(r, search) })
+		search, few, marked := a.search.Get(), only.Get(), marks.list.Get()
+		rows := guestsOf(a.inventory.Get())
+		for i, r := range rows {
+			rows[i].Marked = slices.ContainsFunc(marked, func(f client.Favorite) bool { return f.Is(r.ref()) })
+		}
+		rows = slices.DeleteFunc(rows, func(r Row) bool { return !finds(r, search) || few && !r.Marked })
 		sortGuests(rows, order.Get())
 		return rows
 	}, nil)
@@ -289,10 +296,19 @@ func (a *App) guestList() {
 	a.creating(creating)
 	a.head("Guests", func() {
 		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
+		ui.Checkbox(only, "Only favorites")
 		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
 		ui.Button("New guest").OnClick(func() { creating.Set(true) })
 	})
 	details := func(r Row) { a.opened.Set(r.key()) }
+	mark := func(r Row) {
+		if !r.Marked {
+			a.change("“"+r.Name+"” is a favorite", func(ctx context.Context, c *client.Client) error { return c.Mark(ctx, r.ref(), r.Name) }, marks.again)
+			return
+		}
+		all := slices.DeleteFunc(slices.Clone(marks.list.Peek()), func(f client.Favorite) bool { return !f.Is(r.ref()) })
+		a.change("“"+r.Name+"” is no favorite any more", func(ctx context.Context, c *client.Client) error { return c.Unmark(ctx, all) }, marks.again)
+	}
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Details").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
 			if r := current.Peek(); r != nil {
@@ -306,9 +322,19 @@ func (a *App) guestList() {
 				}
 			})
 		}
+		ui.Button(func() string {
+			if r := current.Get(); r != nil && r.Marked {
+				return "No favorite"
+			}
+			return "Favorite"
+		}).Disabled(func() bool { return current.Get() == nil }).OnClick(func() { mark(*current.Peek()) })
 	})
 	table := ui.Table(shown, Row.key, guestColumns, func(r Row, col int) {
-		ui.Text([...]string{itoa(r.VMID), r.Name, kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
+		name := r.Name
+		if r.Marked {
+			name = "★ " + name
+		}
+		ui.Text([...]string{itoa(r.VMID), name, strings.Join(tags(r.Guest), ", "), kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
 	}).Sort(order).Select(chosen).OnActivate(details).RowLabel(func(r Row) string { return r.Name }).Label("Guests")
 	table.CellMenu(func(m *ui.Menu, r Row, _ int) {
 		m.Item("Details").OnClick(func() { details(r) })

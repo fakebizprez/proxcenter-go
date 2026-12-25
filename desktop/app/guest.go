@@ -106,6 +106,7 @@ func (a *App) config(r Row, ref func() client.Ref) {
 		fields := []*field{
 			{key: called, label: "Name", was: now(called, "")}, {key: "cores", label: "Processors", was: now("cores", "1")},
 			{key: "memory", label: "Memory in MB", was: now("memory", "512")}, {key: "onboot", label: "", was: now("onboot", "0")},
+			{key: "tags", label: "Tags, with a space between them", was: strings.Join(tags(client.Guest{Tags: now("tags", "")}), " ")},
 		}
 		if sockets != "1" {
 			fields[1].label = "Processors in each of " + sockets + " sockets"
@@ -133,6 +134,10 @@ func (a *App) config(r Row, ref func() client.Ref) {
 				}
 				out[f.key] = n
 			}
+			if had, wanted := fields[4].was, strings.Join(tags(client.Guest{Tags: fields[4].text.Get()}), " "); wanted != had {
+				// The server keeps the tags that somebody else has added since.
+				out["tags"], out["baseTags"] = strings.ReplaceAll(wanted, " ", ";"), strings.ReplaceAll(had, " ", ";")
+			}
 			if on := map[bool]string{true: "1", false: "0"}[start.Get()]; on != fields[3].was {
 				out["onboot"] = on
 			}
@@ -147,7 +152,7 @@ func (a *App) config(r Row, ref func() client.Ref) {
 			a.change(r.Name+" is changed", func(ctx context.Context, c *client.Client) error { return c.Change(ctx, ref(), settings) }, l.again)
 		}
 		ui.Text("Change “" + r.Name + "”").Style(title)
-		for _, f := range fields[:3] {
+		for _, f := range append(slices.Clone(fields[:3]), fields[4]) {
 			ui.Field(f.label, func() { ui.TextInput(f.text).OnSubmit(save) })
 		}
 		ui.Checkbox(start, "Start it together with its node")

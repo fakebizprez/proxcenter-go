@@ -449,6 +449,7 @@ var said = map[string]string{
 type Row struct {
 	client.Guest
 	Cluster, ClusterName string
+	Marked               bool // a favorite of the user, in the list of guests
 }
 
 // key names a row in the whole inventory.
@@ -468,7 +469,7 @@ func guestsOf(inv *client.Inventory) (out []Row) {
 				if g.Node == "" {
 					g.Node = n.Name
 				}
-				out = append(out, Row{g, c.ID, c.Name})
+				out = append(out, Row{Guest: g, Cluster: c.ID, ClusterName: c.Name})
 			}
 		}
 	}
