@@ -353,7 +353,7 @@ func TestBatches(t *testing.T) {
 		}
 	}
 	b, err := c.Batch(ctx, id, nil)
-	if err != nil || b.Total != 2 || b.Counts.Failed != 2 || b.Jobs[1].Node != "pve2" || b.Jobs[0].Lines == 0 {
+	if err != nil || b.Total != 2 || b.Counts.Failed != 2 || b.Way != Offline || b.Jobs[1].Chosen.Way != Offline || b.Jobs[1].Node != "pve2" || b.Jobs[0].Lines == 0 {
 		t.Errorf("a batch %+v %v", b, err)
 	}
 

@@ -65,7 +65,7 @@ type Migration struct {
 	Log   []LogLine `json:"logs"`
 	First int       `json:"logOffset"` // how many lines come before Log
 	Lines int       `json:"logCount"`  // of the whole log
-	// These two are only in a batch, where Chosen is empty.
+	// These two are only in a batch, where Chosen has only the way.
 	Cutover  string `json:"cutoverMode"`
 	Interval int    `json:"syncIntervalSec"`
 }
@@ -440,6 +440,7 @@ type MigrationBatch struct {
 	Total   int         `json:"total"`
 	Counts  Tally       `json:"counts"`
 	Jobs    []Migration `json:"jobs"`
+	Way     string      `json:"-"` // of all its migrations
 }
 
 // Open reports whether a batch still starts machines, or can.
@@ -464,11 +465,25 @@ func (c *Client) Batch(ctx context.Context, id string, last *MigrationBatch) (Mi
 		path += "?logsAfter=" + strings.Join(seen, ",")
 	}
 	b, err := read[MigrationBatch](ctx, c, path)
+	if err != nil {
+		return b, err
+	}
+	// The server tells the way only with a single migration.
+	if last != nil {
+		b.Way = last.Way
+	}
+	if b.Way == "" && len(b.Jobs) > 0 {
+		one, err := c.Migration(ctx, b.Jobs[0].ID, b.Jobs[0].Lines)
+		if err != nil {
+			return b, err
+		}
+		b.Way = one.Chosen.Way
+	}
 	for i := range b.Jobs {
-		b.Jobs[i].Log = nil
+		b.Jobs[i].Log, b.Jobs[i].Chosen.Way = nil, b.Way
 	}
 	b.Total = len(b.Jobs)
-	return b, err
+	return b, nil
 }
 
 // PauseBatch starts no more machines. Those on their way go on.

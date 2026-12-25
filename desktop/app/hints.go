@@ -164,7 +164,7 @@ func hinting(all []hint) {
 					ui.Text(h.todo).Style(muted)
 				}
 				if h.fix != "" {
-					ui.Button(h.fix).OnClick(h.do)
+					ui.Row().Style(s.Padding(4, 0)).Children(func() { ui.Button(h.fix).OnClick(h.do) })
 				}
 			})
 		})

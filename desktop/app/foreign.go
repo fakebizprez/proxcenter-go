@@ -93,7 +93,7 @@ func (a *App) foreignList(v client.Connection, all []client.Connection, from *ui
 	open := func(m client.Foreign) bool { j := last(m); return j != nil && !j.Over() }
 	ui.Row().Style(bar).Children(func() {
 		ui.Text("Other machines").Style(title)
-		ui.Box().Style(push)
+		ui.Text("You can choose several at once.").Style(muted, push, single)
 		ui.SelectNamed(from, func() (ids []string) {
 			for _, v := range all {
 				ids = append(ids, v.ID)

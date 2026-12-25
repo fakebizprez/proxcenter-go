@@ -106,9 +106,9 @@ func (v *several) key() string {
 // known groups what is odd about the machines, so that a remark about many of
 // them shows once.
 func (v *several) known() (out []hint) {
-	names, el10 := map[hintText][]string{}, false
+	names, el10 := map[hintText][]string{}, map[string]bool{} // by node
 	for _, m := range v.taken() {
-		el10 = el10 || m.EL10
+		el10[v.nodeOf(m)] = el10[v.nodeOf(m)] || m.EL10
 		for _, h := range standing(v.from, detailOf(m), v.way.Get(), v.convert.Get()) {
 			t := hintText{h.text, h.todo}
 			if names[t] == nil {
@@ -128,7 +128,7 @@ func (v *several) known() (out []hint) {
 		kind = strings.TrimSpace(v.other.Get())
 	}
 	for _, node := range v.nodes() {
-		out = append(out, cpuHint(kind, el10, node, v.ground.Get().levels)...)
+		out = append(out, cpuHint(kind, el10[node], node, v.ground.Get().levels)...)
 	}
 	return out
 }
@@ -403,9 +403,7 @@ func (a *App) batch(id string, back func()) {
 	b, q, chosen, pacing, spacing := l.now, questions(), ui.NewSet[string](), ui.NewSignal(false), ui.NewSignal(false)
 	jobs := ui.NewMemoFunc(func() []client.Migration { return b().Jobs }, nil)
 	key := func(m client.Migration) string { return m.ID }
-	warm := func() bool {
-		return slices.ContainsFunc(jobs.Get(), func(m client.Migration) bool { return m.Chosen.Way == client.Warm })
-	}
+	warm := func() bool { return b().Way == client.Warm }
 	ready := func() (out []client.Migration) {
 		for _, m := range jobs.Get() {
 			if m.Ready() && (chosen.Len() == 0 || chosen.Has(m.ID)) {
@@ -462,7 +460,7 @@ func (a *App) batch(id string, back func()) {
 			})
 		})
 		ui.Button("Cancel those that wait").Disabled(func() bool { return waiting() == 0 }).OnClick(func() {
-			q.ask("Cancel "+many(ui.Untrack(waiting), "machine")+" that wait?", "They stay at the source, and nothing of them was copied. Those on their way go on.", func() {
+			q.ask("Cancel those that wait?", "This cancels "+many(ui.Untrack(waiting), "machine")+" of which nothing was copied yet, and leaves them at the source. Those on their way go on.", func() {
 				a.reach("cancelled", func(ctx context.Context, c *client.Client) (n int, _ []client.Unreached, err error) {
 					n, err = c.CancelWaiting(ctx, id)
 					return n, nil, err

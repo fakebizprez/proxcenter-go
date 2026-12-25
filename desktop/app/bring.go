@@ -18,9 +18,15 @@ import (
 // cannot write to.
 var inFiles = []string{"dir", "nfs", "cifs", "glusterfs", "btrfs", "cephfs"}
 
+// offered is a storage as one node sees it.
+type offered struct {
+	name, kind string
+	free       float64
+}
+
 // ground is what a node offers to a machine that comes to it.
 type ground struct {
-	storages []client.Storage
+	storages []offered
 	bridges  []string
 	maps     []client.NetworkMap // stored for this source and cluster
 	levels   []client.CPULevel
@@ -71,22 +77,22 @@ func (w *wishes) converting() bool {
 }
 
 // usable lists the storages that the way can write to, the emptiest first.
-func (w *wishes) usable() []client.Storage {
-	out := slices.DeleteFunc(slices.Clone(w.ground.Get().storages), func(v client.Storage) bool { return w.warm() && slices.Contains(inFiles, v.Type) })
-	slices.SortStableFunc(out, func(a, b client.Storage) int { return cmp.Compare(b.Total-b.Used, a.Total-a.Used) })
+func (w *wishes) usable() []offered {
+	out := slices.DeleteFunc(slices.Clone(w.ground.Get().storages), func(v offered) bool { return w.warm() && slices.Contains(inFiles, v.kind) })
+	slices.SortStableFunc(out, func(a, b offered) int { return cmp.Compare(b.free, a.free) })
 	return out
 }
 
 func (w *wishes) storageNames() (out []client.Named) {
 	for _, v := range w.usable() {
-		out = append(out, client.Named{ID: v.Name, Name: v.Name + ", " + size(v.Total-v.Used) + " free"})
+		out = append(out, client.Named{ID: v.name, Name: v.name + ", " + size(v.free) + " free"})
 	}
 	return out
 }
 
 func (w *wishes) onFiles() bool {
-	v := pick(w.ground.Get().storages, func(v client.Storage) string { return v.Name }, w.storage.Get())
-	return v != nil && slices.Contains(inFiles, v.Type)
+	v := pick(w.ground.Get().storages, func(v offered) string { return v.name }, w.storage.Get())
+	return v != nil && slices.Contains(inFiles, v.kind)
 }
 
 // survey reads what the chosen node offers, each time another is chosen.
@@ -98,9 +104,19 @@ func (w *wishes) survey() {
 			if err != nil {
 				return g, err
 			}
+			way, names := client.Way{Target: at[0], Node: at[1]}, map[string]float64{}
 			for _, v := range all {
-				if v.On(at[0], at[1]) && slices.Contains(v.Content, client.Disks) && !slices.ContainsFunc(g.storages, func(o client.Storage) bool { return o.Name == v.Name }) {
-					g.storages = append(g.storages, v)
+				if v.On(at[0], at[1]) && slices.Contains(v.Content, client.Disks) {
+					names[v.Name] = 0
+				}
+			}
+			if len(names) > 0 { // the list counts what all nodes have together
+				rooms, err := c.Rooms(ctx, way, names)
+				if err != nil {
+					return g, err
+				}
+				for _, r := range rooms {
+					g.storages = append(g.storages, offered{r.Storage, r.Kind, r.Free})
 				}
 			}
 			note := func(what string, err error) {
@@ -119,7 +135,6 @@ func (w *wishes) survey() {
 				g.maps, err = c.NetworkMaps(ctx, w.from.ID, at[0])
 				note("the stored networks", err)
 			}
-			way := client.Way{Target: at[0], Node: at[1]}
 			g.levels, err = c.CPULevels(ctx, way)
 			note("the processors", err)
 			if t, err := c.NodeTools(ctx, way, 0, ""); err == nil {
@@ -127,7 +142,7 @@ func (w *wishes) survey() {
 			}
 			return g, nil
 		})
-		l.failed()
+		ui.Show(func() bool { return l.problem.Get() != "" }, func() { ui.Text(l.problem).Style(warning, s.Padding(8, 12)) })
 		ui.WatchFunc(l.list.Get, func(got, _ []ground) {
 			if len(got) > 0 {
 				w.ground.Set(got[0])
@@ -165,7 +180,8 @@ func (w *wishes) plan() (p client.MigrationPlan, problem string) {
 		}
 	}
 	say(at[1] == "", "No node is up.")
-	say(p.Storage == "", "Choose where its disks go. "+map[bool]string{true: "A warm migration needs a storage with block devices, such as LVM, ZFS or Ceph.", false: ""}[p.Way == client.Warm])
+	say(p.Storage == "" && w.ground.Get().storages == nil, "Looking at what the node offers…")
+	say(p.Storage == "", "Choose where the disks go. "+map[bool]string{true: "A warm migration needs a storage with block devices, such as LVM, ZFS or Ceph.", false: ""}[p.Way == client.Warm])
 	var ok bool
 	p.VLAN, ok = tagOf(w.vlan.Get())
 	say(!ok, "A VLAN is a number from 1 to 4094.")
@@ -224,12 +240,9 @@ func (w *wishes) placeView(label string) {
 		ui.Checkbox(w.qcow2, "Rewrite the disks as qcow2 at the end")
 		ui.Text("This storage takes snapshots only of qcow2. Rewriting can take hours, needs the room twice, and the machine can run meanwhile.").Style(muted)
 	})
-	ui.Text(func() string {
-		if all := w.ground.Get().missing; len(all) > 0 {
-			return "Not everything could be read: " + strings.Join(all, ", ")
-		}
-		return ""
-	}).Style(warning)
+	ui.Show(func() bool { return len(w.ground.Get().missing) > 0 }, func() {
+		ui.Text(func() string { return "Not everything could be read: " + strings.Join(w.ground.Get().missing, ", ") }).Style(warning)
+	})
 }
 
 func (w *wishes) bridges() (out []client.Named) {
@@ -620,7 +633,7 @@ func (a *App) goTo(page, id string) {
 // settle fits the choices for single disks and cards to what a node offers.
 func (o *one) settle(g ground) {
 	for _, d := range o.disks {
-		if at := d.storage.Peek(); at != together && !slices.ContainsFunc(g.storages, func(v client.Storage) bool { return v.Name == at }) {
+		if at := d.storage.Peek(); at != together && !slices.ContainsFunc(g.storages, func(v offered) bool { return v.name == at }) {
 			d.storage.Set(together)
 		}
 	}

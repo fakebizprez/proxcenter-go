@@ -76,6 +76,8 @@ func (s *Shell) reply(command string) harness.SSHReply {
 		return out("ok\n")
 	case strings.HasPrefix(command, "hostname"):
 		return out("pve1\n")
+	case strings.Contains(command, "/etc/pve/nodes/*/qemu-server/*.conf"): // the addresses of all cards
+		return out("/etc/pve/nodes/pve1/qemu-server/100.conf:net0: virtio=BC:24:11:00:00:01,bridge=vmbr0\n")
 	case strings.HasPrefix(command, "find /mnt/hyperv"):
 		return out("/mnt/hyperv/cafe/cafe.vhdx\n")
 	case strings.Contains(command, "echo RUNNING"):
