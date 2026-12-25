@@ -51,14 +51,7 @@ func (a *App) sharing(everyone bool, g *client.Grants) (view func(), read func()
 			if !chosen {
 				return
 			}
-			l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Tenant, error) {
-				all, err := c.Tenants(ctx)
-				return slices.DeleteFunc(all, func(t client.Tenant) bool { return t.Kind == "" }), err
-			})
-			l.shows("There are no customers yet.")
-			ui.For(l.list, func(t client.Tenant) string { return t.ID }, func(t client.Tenant) {
-				ticked(given, t.ID, t.Name)
-			})
+			a.customers(given, func(client.Tenant) bool { return true })
 		})
 	}
 	read = func() (bool, *client.Grants) {
@@ -68,6 +61,18 @@ func (a *App) sharing(everyone bool, g *client.Grants) (view func(), read func()
 		return who.Peek() == 1, &client.Grants{}
 	}
 	return view, read
+}
+
+// customers are boxes for the customers that may be chosen.
+func (a *App) customers(chosen *ui.Signal[[]string], may func(client.Tenant) bool) {
+	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Tenant, error) {
+		all, err := c.Tenants(ctx)
+		return slices.DeleteFunc(all, func(t client.Tenant) bool { return t.Kind == "" || !may(t) }), err
+	})
+	l.shows("There are no customers yet.")
+	ui.For(l.list, func(t client.Tenant) string { return t.ID }, func(t client.Tenant) {
+		ticked(chosen, t.ID, t.Name)
+	})
 }
 
 // ticked is a box that puts something into a list or takes it out.

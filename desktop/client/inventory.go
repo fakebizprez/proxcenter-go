@@ -34,6 +34,9 @@ type Cluster struct {
 	IsCluster  bool    `json:"isCluster"`
 	CephHealth *string `json:"cephHealth"`
 	Nodes      []Node  `json:"nodes"`
+	Pools      []struct {
+		ID string `json:"poolid"`
+	} `json:"pools"`
 }
 
 // Node is a host of a cluster.

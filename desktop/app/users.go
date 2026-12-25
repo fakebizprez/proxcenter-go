@@ -3,7 +3,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -175,9 +177,13 @@ func (a *App) roles(v client.Account, back func()) {
 	}).Select(chosen).RowLabel(func(v client.Assignment) string { return v.Role.Name }).Label("Roles").Style(s.Grow(1))
 
 	ui.Dialog(giving, func(panel ui.Element) {
-		panel.Label("Give a role").Style(s.Width(420))
-		role, where := ui.NewSignal(""), ui.NewSignal(client.AsRole)
-		all := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Role, error) { return c.Roles(ctx) })
+		panel.Label("Give a role").Style(s.Width(460))
+		role, where := ui.NewSignal(""), ui.NewSignal(client.Hold{Kind: client.AsRole})
+		limited, until := ui.NewSignal(false), ui.NewSignal(time.Now().AddDate(0, 1, 0))
+		all := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Role, error) {
+			list, err := c.Roles(ctx)
+			return slices.DeleteFunc(list, func(r client.Role) bool { return r.Audience == client.ForDesk }), err
+		})
 		ui.Text("Give a role").Style(title)
 		all.shows("No roles.")
 		ui.ScrollView().Style(s.Height(220), s.Width(s.Fill)).Children(func() {
@@ -185,50 +191,29 @@ func (a *App) roles(v client.Account, back func()) {
 				ui.For(all.list, func(r client.Role) string { return r.ID }, func(r client.Role) { ui.Radio(role, r.ID, r.Name) })
 			}).Label("Role")
 		})
-		ui.Text("It holds").Style(muted)
-		ui.RadioGroup(func() {
-			ui.Radio(where, client.AsRole, "Where the role says")
-			ui.Radio(where, client.Everywhere, "Everywhere")
-			if inv := a.inventory.Peek(); inv != nil {
-				for _, c := range inv.Clusters {
-					ui.Radio(where, c.ID, "In the cluster "+c.Name)
-				}
-			}
-		}).Label("It holds")
+		a.place("It holds", where, client.Named{ID: client.AsRole, Name: "Where the role says"}, client.Named{ID: client.Everywhere, Name: "Everywhere"})
+		ui.Checkbox(limited, "Only until a day")
+		ui.Show(limited.Get, func() { ui.Field("Until", func() { ui.DateInput(until) }) })
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { giving.Set(false) })
-			ui.PrimaryButton("Give it").Disabled(func() bool { return role.Get() == "" }).OnClick(func() {
-				role, scope, target := role.Peek(), where.Peek(), ""
-				if scope != client.AsRole && scope != client.Everywhere {
-					scope, target = client.OneCluster, scope
-				}
+			ui.PrimaryButton("Give it").Disabled(func() bool { return role.Get() == "" || !placed(where.Get()) }).OnClick(func() {
+				g := client.Grant{User: v.ID, Role: role.Peek(), Scope: where.Peek().Kind, Target: where.Peek().Target, Until: day(limited, until)}
 				giving.Set(false)
-				a.change(called(v)+" has the role", func(ctx context.Context, c *client.Client) error { return c.GiveRole(ctx, v.ID, role, scope, target) }, l.again)
+				a.change(called(v)+" has the role", func(ctx context.Context, c *client.Client) error { return c.Give(ctx, g) }, l.again)
 			})
 		})
 	})
 }
 
-var scopeNames = map[string]string{
-	"node": "On the node ", "vm": "For the guest ", "tag": "For guests tagged ", "pool": "In the pool ", "storage": "On the storage ", "k8s_cluster": "In the Kubernetes cluster ", "k8s_project": "In the Kubernetes project ",
+// day is the end of the chosen day, or nil when there is no end.
+func day(limited *ui.Signal[bool], on *ui.Signal[time.Time]) *time.Time {
+	if !limited.Peek() {
+		return nil
+	}
+	y, m, d := on.Peek().Date()
+	return new(time.Date(y, m, d, 23, 59, 59, 0, time.Local))
 }
 
-// holds says where a role holds.
 func (a *App) holds(v client.Assignment) string {
-	switch v.Scope {
-	case client.Everywhere:
-		return "Everywhere"
-	case client.AsRole:
-		return "Where the role says"
-	case client.OneCluster:
-		if inv := a.inventory.Get(); inv != nil {
-			for _, c := range inv.Clusters {
-				if c.ID == v.Target {
-					return "In the cluster " + c.Name
-				}
-			}
-		}
-		return "In the cluster " + v.Target
-	}
-	return cmp.Or(scopeNames[v.Scope], v.Scope+" ") + v.Target
+	return a.where(client.Hold{Kind: v.Scope, Target: v.Target})
 }

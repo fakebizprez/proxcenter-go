@@ -2,6 +2,8 @@ package client
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -65,13 +67,35 @@ func (c *Client) RemoveFactor(ctx context.Context, id string) error {
 
 // Role is a set of rights.
 type Role struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Description string  `json:"description"`
-	System      bool    `json:"is_system"`
-	Users       int     `json:"user_count"`
-	Audience    string  `json:"audience"` // tenant or service_desk when tenants get it too
-	Rights      []Right `json:"permissions"`
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	System      bool     `json:"is_system"`
+	Users       int      `json:"user_count"`
+	Audience    string   `json:"audience"` // one of those below, or "" for a role of one tenant
+	Everyone    bool     `json:"publish_all"`
+	Tenants     []string `json:"published_tenants"` // the customers it is for, unless it is for all
+	Holds       []Hold   `json:"default_scopes"`    // where it holds unless who gives it says so; none for everywhere
+	Rights      []Right  `json:"permissions"`
+}
+
+// Who a role of the provider is for.
+const (
+	ForProvider = "provider"     // its own people, for its own things
+	ForDesk     = "service_desk" // its own people, in the tenants of customers
+	ForTenants  = "tenant"       // customers, who give it to their people
+)
+
+// Hold is a place where a role holds.
+type Hold struct {
+	Kind   string `json:"scopeType"`
+	Target string `json:"scopeTarget"`
+}
+
+// Lost says how many people lose a role in a tenant.
+type Lost struct {
+	Tenant string `json:"tenant_name"`
+	Count  int    `json:"count"`
 }
 
 // Right is one thing a role allows.
@@ -89,12 +113,47 @@ func (c *Client) Rights(ctx context.Context) ([]Right, error) {
 
 // SaveRole makes a role, or changes the one with the id.
 func (c *Client) SaveRole(ctx context.Context, id, name, description string, rights []string) error {
+	return c.saveRole(ctx, id, map[string]any{"name": name, "description": description, "permissions": rights})
+}
+
+func (c *Client) saveRole(ctx context.Context, id string, body map[string]any) error {
 	method, path := http.MethodPost, "/api/v1/rbac/roles"
 	if id != "" {
 		method, path = http.MethodPatch, path+"/"+url.PathEscape(id)
 	}
-	_, err := Send[struct{}](ctx, c, method, path, map[string]any{"name": name, "description": description, "permissions": rights})
+	_, err := Send[struct{}](ctx, c, method, path, body)
 	return err
+}
+
+// DefineRole makes or changes a role with who it is for. When customers lose
+// it, the server first tells how many people that is, and changes nothing
+// until sure is set.
+func (c *Client) DefineRole(ctx context.Context, r Role, sure bool) (lost []Lost, err error) {
+	rights := make([]string, len(r.Rights))
+	for i, v := range r.Rights {
+		rights[i] = v.ID
+	}
+	body := map[string]any{"name": r.Name, "description": r.Description, "permissions": rights, "default_scopes": append([]Hold{}, r.Holds...)}
+	if r.Audience != "" {
+		body["audience"] = r.Audience
+		if r.Audience != ForProvider {
+			body["publish_all"], body["published_tenants"] = r.Everyone, append([]string{}, r.Tenants...)
+		}
+	}
+	if sure {
+		body["confirm_revoke"] = true
+	}
+	err = c.saveRole(ctx, r.ID, body)
+	var refused *Error
+	if errors.As(err, &refused) && refused.Code == "REVOKE_CONFIRMATION_REQUIRED" {
+		var by struct {
+			Revoked []Lost `json:"revoked"`
+		}
+		if json.Unmarshal(refused.Body, &by) == nil && len(by.Revoked) > 0 {
+			return by.Revoked, nil
+		}
+	}
+	return nil, err
 }
 
 // DeleteRole deletes a role that nobody has.
@@ -113,6 +172,11 @@ const (
 	Everywhere = "global"
 	AsRole     = "inherit"    // where the role itself says
 	OneCluster = "connection" // named by its id
+	OneNode    = "node"       // cluster:node
+	OneGuest   = "vm"         // cluster:node:kind:id
+	OneTag     = "tag"
+	OnePool    = "pool"
+	OneStorage = "storage" // cluster:storage
 )
 
 // Assignment is a role someone has.
@@ -130,18 +194,71 @@ func (c *Client) Assignments(ctx context.Context, id string) ([]Assignment, erro
 	return read[[]Assignment](ctx, c, "/api/v1/rbac/assignments?user_id="+url.QueryEscape(id))
 }
 
+// Grant is a role that is given to a user.
+type Grant struct {
+	User   string     `json:"user_id"`
+	Role   string     `json:"role_id"`
+	Scope  string     `json:"scope_type"`
+	Target string     `json:"scope_target,omitempty"`
+	Tenant string     `json:"tenant_id,omitempty"` // "" for the one that is open
+	Until  *time.Time `json:"expires_at,omitempty"`
+}
+
 // GiveRole gives a user a role.
 func (c *Client) GiveRole(ctx context.Context, id, role, scope, target string) error {
-	body := map[string]any{"user_id": id, "role_id": role, "scope_type": scope}
-	if target != "" {
-		body["scope_target"] = target
-	}
-	_, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/rbac/assignments", body)
+	return c.Give(ctx, Grant{User: id, Role: role, Scope: scope, Target: target})
+}
+
+// Give gives a user a role.
+func (c *Client) Give(ctx context.Context, g Grant) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/rbac/assignments", g)
 	return err
 }
 
 // TakeRole takes a role away again.
 func (c *Client) TakeRole(ctx context.Context, assignment string) error {
 	_, err := Send[struct{}](ctx, c, http.MethodDelete, "/api/v1/rbac/assignments/"+url.PathEscape(assignment), nil)
+	return err
+}
+
+// Helper is someone of the provider who has one role in the tenants of many
+// customers.
+type Helper struct {
+	ID   string `json:"id"`
+	User struct {
+		ID    string `json:"id"`
+		Email string `json:"email"`
+		Name  string `json:"name"`
+	} `json:"user"`
+	Role     Role       `json:"role"`
+	Everyone bool       `json:"all_tenants"` // all customers the role is for, also later ones
+	Tenants  []string   `json:"tenant_ids"`
+	Reached  []Named    `json:"tenants"` // where it holds now
+	Until    *time.Time `json:"expires_at"`
+}
+
+const helpers = "/api/v1/rbac/service-desk-assignments"
+
+// Helpers lists the people of the help desk.
+func (c *Client) Helpers(ctx context.Context) ([]Helper, error) {
+	return read[[]Helper](ctx, c, helpers)
+}
+
+// SaveHelper gives a user a role of the help desk, or changes where and how long
+// they have it.
+func (c *Client) SaveHelper(ctx context.Context, h Helper) error {
+	method, path, body := http.MethodPost, helpers, map[string]any{"all_tenants": h.Everyone, "tenant_ids": append([]string{}, h.Tenants...), "expires_at": h.Until}
+	if h.ID != "" {
+		method, path = http.MethodPatch, path+"/"+url.PathEscape(h.ID)
+	} else {
+		body["user_id"], body["role_id"] = h.User.ID, h.Role.ID
+	}
+	_, err := Send[struct{}](ctx, c, method, path, body)
+	return err
+}
+
+// RemoveHelper takes a role of the help desk away.
+func (c *Client) RemoveHelper(ctx context.Context, id string) error {
+	_, err := Send[struct{}](ctx, c, http.MethodDelete, helpers+"/"+url.PathEscape(id), nil)
 	return err
 }
