@@ -103,10 +103,12 @@ The network of a pool is never among those a tenant may name (`guests.AllowedNet
 
 ## What still holds something
 
-Addresses, balancers, DNS zones and databases all have to say that a thing is still in use. They say it in one place, `backend/vdc/uses.go`: a list of queries like `uses` in `backend/connections/remove.go`, so it imports none of these packages. It is groundwork, and each feature adds its lines. `func Uses(ctx context.Context, db authz.Querier, of, id string) (map[string][]string, error)` answers with names by kind, and `of` is `vdc`, `network` or `address`. A lookup that fails is an error, never a “no”.
+Addresses, balancers, DNS zones and databases all have to say that a thing is still in use. They say it in one place, `backend/vdc/uses.go`: queries like those of `uses` in `backend/connections/remove.go`, so it imports none of these packages. It is groundwork, and starts without any query. `func Uses(ctx context.Context, db authz.Querier, of, id string) (map[string][]string, error)` answers with names by kind, and `of` is `vdc`, `network` or `address`. A lookup that fails is an error, never a “no”. `Free` takes the same and refuses with 409 `IN_USE`, with the names in the text and by kind in `uses`.
 
+- **A feature adds a query with `vdc.Holds(of, kind, sql)`**, in an `init` of a file of its own in `backend/vdc`, such as `uses_balancers.go`. No shared file changes, and a test of `backend/vdcadmin` knows every kind. `$1` is the id of the row in `vdcs`, `vdc_vnets` or `public_ips`, and the query returns one name for each thing.
+- What is stored for a vDC is stored in a transaction that locks its row, as a foreign key does, or `SELECT … FOR KEY SHARE`. The deletion locks the row before it asks for the last time. So it waits for what is being stored, and finds it. The deletion of a network does not lock: its row goes after Proxmox has deleted it, as today.
 - This feature adds one line for a vDC: the addresses that are taken, also those of balancers. Resting ones hold nothing. The same line for a connection goes into `uses` of `backend/connections`.
-- `remove` in `backend/vdcadmin` asks before anything else, because `checkEmpty` can already change the resource pool, and once more in the transaction that deletes the vDC. `remove` in `backend/vdcnet` asks before it deletes a network.
+- `remove` in `backend/vdcadmin` asks before anything else, because `checkEmpty` can already change the resource pool, and once more in the transaction that deletes the vDC. In `backend/vdcnet`, `remove` asks before it deletes a network, and so do `removeMember` and `spread`, which take a shared or stretched one away from a vDC.
 - `backend/publicips` asks before it gives an address back, in the same transaction. `Release` does too. So an address that a database lets in stays until it is off that list.
 
 ## Proof before cleaning up

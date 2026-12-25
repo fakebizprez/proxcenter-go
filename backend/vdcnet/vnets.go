@@ -613,6 +613,9 @@ func (w networks) remove(at place, ref string) error {
 	if n.network != nil {
 		return w.removeShared(n.network.ID, v.id)
 	}
+	if err := vdc.Free(w.ctx, w.DB, "network", n.ID); err != nil {
+		return err
+	}
 	pve, err := w.cluster(v.connection)
 	if err != nil {
 		return err

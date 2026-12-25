@@ -1,8 +1,10 @@
 package k8s
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -122,5 +124,54 @@ func TestReadCredential(t *testing.T) {
 		if _, err := Contexts(text); err == nil || err.Error() != want {
 			t.Errorf("%.10s: %v", text, err)
 		}
+	}
+}
+
+// An operator finds a Secret by its labels. Whose it is, is not for the caller to say.
+func TestWriteSecretKeepsLabels(t *testing.T) {
+	local(t)
+	const at = "/api/v1/namespaces/n/secrets"
+	var there Object
+	var sent []string
+	_, c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			if there == nil {
+				w.WriteHeader(http.StatusNotFound)
+			}
+			_ = json.NewEncoder(w).Encode(there)
+			return
+		}
+		var got Object
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		labels, _ := json.Marshal(At(got, "metadata", "labels"))
+		sent = append(sent, r.Method+" "+r.URL.Path+" "+string(labels))
+		_ = json.NewEncoder(w).Encode(got)
+	})
+	secret := Object{"metadata": Object{"name": "s", "namespace": "n", "labels": Object{"cnpg.io/reload": "true", ManagedBy: "somebody"}}, "stringData": Object{"a": "b"}}
+	before := Clone(secret)
+	expect := func(what string, wantCreated bool, want string) {
+		t.Helper()
+		sent = nil
+		if created, err := c.WriteSecret(t.Context(), secret); err != nil || created != wantCreated {
+			t.Errorf("%s: %v, %v", what, created, err)
+		}
+		if len(sent) != 1 || sent[0] != want {
+			t.Errorf("%s: sent %q", what, sent)
+		}
+	}
+	const both = ` {"app.kubernetes.io/managed-by":"proxcenter","cnpg.io/reload":"true"}`
+	expect("a new one", true, "POST "+at+both)
+	there = Object{"metadata": Object{"name": "s", "labels": Object{ManagedBy: "proxcenter", "old": "x"}, "resourceVersion": "5"}}
+	expect("one that is there", false, "PUT "+at+"/s"+both)
+	if !reflect.DeepEqual(secret, before) {
+		t.Errorf("the secret of the caller was changed: %v", secret)
+	}
+	delete(Map(secret, "metadata"), "labels")
+	expect("one without labels", false, "PUT "+at+`/s {"app.kubernetes.io/managed-by":"proxcenter"}`)
+
+	there = Object{"metadata": Object{"name": "s", "labels": Object{"cnpg.io/reload": "true"}}}
+	sent = nil
+	if _, err := c.WriteSecret(t.Context(), secret); err != ErrNotOurs || len(sent) != 0 {
+		t.Errorf("one of somebody else: %v, sent %q", err, sent)
 	}
 }

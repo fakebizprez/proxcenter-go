@@ -1,11 +1,13 @@
 package vdc
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -22,32 +24,43 @@ const (
 	gonePlace = `SELECT vdc_id, vdc_name, tenant_id, connection_id, pve_pool_name, '{}'::text[], true FROM vdc_usage_history WHERE vdc_id = $1 ORDER BY sampled_at DESC LIMIT 1`
 )
 
-// Own returns the vDC of the request, when it belongs to the caller's tenant
-// and one of the caller's grants reaches it. Node takes a grant on any object
-// for some routes, and every grant when it cannot look them up.
-func Own(c *api.Call) (Place, error) { return own(c, livePlace) }
+var errNoVDC = api.Refuse(http.StatusNotFound, "vDC not found")
 
-func own(c *api.Call, queries ...string) (Place, error) {
-	if _, err := c.Scope("vm.view"); err != nil {
-		return Place{}, err
-	}
-	var found []Place
-	for _, q := range queries {
-		rows, err := c.DB.Query(c.Context(), q, c.Param("id"))
+// ByID finds a vDC, also one that was deleted: then it is as the last usage sample
+// has it. It checks no right.
+func ByID(ctx context.Context, db authz.Querier, id string) (Place, error) {
+	for _, q := range []string{livePlace, gonePlace} {
+		rows, err := db.Query(ctx, q, id)
 		if err != nil {
 			return Place{}, err
 		}
-		if found, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Place]); err != nil {
+		found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Place])
+		if err != nil {
 			return Place{}, err
 		}
 		if len(found) > 0 {
-			break
+			return found[0], nil
 		}
 	}
-	if len(found) == 0 {
-		return Place{}, api.Refuse(http.StatusNotFound, "vDC not found")
+	return Place{}, errNoVDC
+}
+
+// Own returns the vDC of the request, when it belongs to the caller's tenant
+// and one of the caller's grants reaches it. Node takes a grant on any object
+// for some routes, and every grant when it cannot look them up.
+func Own(c *api.Call) (Place, error) { return own(c, false) }
+
+func own(c *api.Call, alsoGone bool) (Place, error) {
+	if _, err := c.Scope("vm.view"); err != nil {
+		return Place{}, err
 	}
-	p := found[0]
+	p, err := ByID(c.Context(), c.DB, c.Param("id"))
+	if err == nil && p.Gone && !alsoGone {
+		err = errNoVDC
+	}
+	if err != nil {
+		return Place{}, err
+	}
 	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
 		return p, err
 	}
@@ -63,6 +76,27 @@ func own(c *api.Call, queries ...string) (Place, error) {
 		if !tenant.ShowsVDC(g.ScopesFor("vm.view"), p.Connection, p.Pool, p.Nodes) {
 			return p, hidden
 		}
+	}
+	return p, nil
+}
+
+// May returns a vDC on which the caller holds a permission: over the whole tenant,
+// on its connection or on its pool. A right on one node or guest is not enough. The
+// provider may work on every vDC. One of another tenant gets the answer of one that
+// does not exist, and so does one that was deleted.
+func May(c *api.Call, permission, id string) (Place, error) {
+	if err := c.Tenants.CheckTenant(c.Context(), c.TenantCaller()); err != nil {
+		return Place{}, err
+	}
+	p, err := ByID(c.Context(), c.DB, id)
+	if err == nil && (p.Gone || c.Caller.Tenant != authz.DefaultTenant && c.Caller.Tenant != p.Tenant) {
+		err = errNoVDC
+	}
+	if err == nil {
+		err = c.Can(permission, authz.Resource{Kind: authz.KindConnection, ID: p.Connection, Pool: p.Pool})
+	}
+	if err != nil {
+		return Place{}, err
 	}
 	return p, nil
 }

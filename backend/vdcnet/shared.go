@@ -10,6 +10,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
 // sharedZone is what a tenant has in the EVPN zone that connects its vDCs on
@@ -361,6 +362,20 @@ func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]s
 				return nil, err
 			}
 			added = append(added, t.ID)
+		}
+	}
+	// Before the first change, so that a refusal leaves everything as it was.
+	rows, err := w.DB.Query(w.ctx, `SELECT vnet_id FROM tenant_network_members WHERE tenant_network_id = $1 AND vdc_id <> ALL ($2) ORDER BY vdc_id`, n.ID, carriers)
+	if err != nil {
+		return nil, err
+	}
+	leaving, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range leaving {
+		if err := vdc.Free(w.ctx, w.DB, "network", id); err != nil {
+			return nil, err
 		}
 	}
 	for _, id := range added {

@@ -174,11 +174,20 @@ Three meters: `database-vcpu`, `database-ram` and `database-storage`, times the 
 | Where | What |
 |---|---|
 | `backend/k8s` | `WriteSecret` keeps labels that it is given. Today it drops them, and the operator would miss a new password |
-| `backend/k8stargets` | a target of the provider for a call of a tenant, deleting a folder, and new keys in every namespace. While databases use a target, only its keys can change |
+| `backend/k8stargets` | a target of the provider for a call of a tenant (`OfProvider`), deleting a folder (`ClearFolder`), and new keys in every namespace. While databases use a target, only its keys can change |
 | `backend/k8sbricks`, `backend/k8sbuild` | `HandsOut` returns all ranges, so no new worker gets an address of a database |
 | `backend/k8sclusters`, `backend/k8sprojects`, `backend/k8scharts` | a platform cluster cannot be removed, gets no projects, and its namespaces are protected |
 | `backend/vdc/uses.go` | three rows for `vdc.Uses`: of a `vdc`, its databases, also `kept` ones. Of a `network` and of an `address`, the databases that let it in. Those who delete or give back ask it before anything changes in Proxmox |
 | `backend/vdcnet` | no network of another tenant overlaps one that a database lets in: `create`, `createShared` and `createNetwork` |
+
+**`OfProvider(c, db, id)`** checks no right, so the id comes from a row of ours and never from a request. Such a target may be anywhere the provider may go. Its name, its place and the codes of a failed call are not for the tenant.
+
+**`ClearFolder(ctx, c, folder)`** deletes every file below `Inside(folder)`, eight at a time, and says how many are surely gone. It can be called again after any failure.
+
+- `folder` is the part below the folder of the target. Its last name needs at least 10 characters and must be one that the server made with random letters. An empty or half name would stand for the files of others, so it is refused before the bucket is asked.
+- Nothing is deleted when the bucket lists a file outside the folder, or one with `.` or `..` in its way.
+- When files are still there afterwards, or new ones came, the code is `not_empty`. The database must be gone before.
+- A bucket that keeps old versions hides the files and keeps them until its own rules delete them. The provider's page says so, because nobody can see it from here.
 
 ## The comparison with Node
 

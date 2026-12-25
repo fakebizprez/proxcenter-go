@@ -100,8 +100,8 @@ func checkEmpty(ctx context.Context, k *api.Kit, conn proxmox.Connection, v vdc.
 	return nil
 }
 
-// remove deletes a vDC. Its row goes last, so that a deletion that failed can be
-// repeated: what is already gone from Proxmox is fine.
+// remove deletes a vDC that nothing needs any more. Its row goes last, so that a
+// deletion that failed can be repeated: what is already gone from Proxmox is fine.
 func remove(c *api.Call) error {
 	ctx := context.WithoutCancel(c.Context())
 	var (
@@ -112,6 +112,10 @@ func remove(c *api.Call) error {
 	if err := vdcnet.Alone(ctx, c.Kit, func() error {
 		v, err := find(c)
 		if err != nil {
+			return err
+		}
+		// First of all, because checkEmpty already changes the pool.
+		if err := vdc.Free(ctx, c.DB, "vdc", v.ID); err != nil {
 			return err
 		}
 		if pve, err = vdcnet.Open(ctx, c.Kit, v.Connection); err != nil {
@@ -192,8 +196,15 @@ func clearCluster(ctx context.Context, k *api.Kit, pve vdcnet.Cluster, v vdc.Det
 }
 
 // forget deletes the row of a vDC, and with it all that belongs to it, and the
-// grants its tenant had on parts of the cluster.
+// grants its tenant had on parts of the cluster. It looks once more whether
+// something needs the vDC, and the lock makes it wait for what is being stored.
 func forget(ctx context.Context, tx pgx.Tx, v vdc.Details) error {
+	if _, err := tx.Exec(ctx, `SELECT FROM vdcs WHERE id = $1 FOR UPDATE`, v.ID); err != nil {
+		return err
+	}
+	if err := vdc.Free(ctx, tx, "vdc", v.ID); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM rbac_user_roles WHERE tenant_id = $1 AND tenant_id <> 'default' AND (scope_type = 'connection' AND scope_target = $2
 		OR scope_type = 'node' AND scope_target IN (SELECT $2 || ':' || node_name FROM vdc_nodes WHERE vdc_id = $3)
 		OR scope_type = 'vm' AND starts_with(scope_target, $2 || ':') OR scope_type = 'pool' AND scope_target = $4)`, v.TenantID, v.Connection, v.ID, v.Pool); err != nil {

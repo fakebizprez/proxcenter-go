@@ -14,6 +14,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/vdcnet"
 )
 
@@ -460,4 +461,50 @@ func TestSyncGone(t *testing.T) {
 		t.Errorf("synced: %v", err)
 	}
 	expect(t, "sync", s)
+}
+
+// A feature that keeps a vDC, as the tests of this package play it.
+func init() {
+	vdc.Holds("vdc", "testThings", `SELECT value #>> '{}' FROM settings WHERE key = 'test.holds.' || $1`)
+}
+
+// While something still needs a vDC, nothing of it changes, also not in Proxmox. What
+// comes while the deletion is at work keeps it too.
+func TestDeleteInUse(t *testing.T) {
+	k, s := stage(t)
+	const hold = `INSERT INTO settings (key, tenant_id, value) VALUES ('test.holds.v1', 'default', '"203.0.113.10"')`
+	apitest.Exec(t, k, theVDC, hold)
+	// A guest that is gone would be taken out of the pool.
+	s.answer("GET /pools/p1", map[string]any{"members": []any{map[string]any{"type": "qemu", "vmid": 100}}})
+	try := func() error { return remove(apitest.Call(t, k, "", "id", "v1")) }
+	inUse := func(what string, err error) {
+		t.Helper()
+		var r *api.Refusal
+		if !errors.As(err, &r) || r.Status != http.StatusConflict {
+			t.Fatalf("%s: %v", what, err)
+		}
+		if raw, _ := json.Marshal(r.Body); !strings.Contains(string(raw), `"uses":{"testThings":["203.0.113.10"]}`) {
+			t.Errorf("%s: %s", what, raw)
+		}
+		if count(t, k, "vdcs") != 1 {
+			t.Fatalf("%s: the vDC was forgotten", what)
+		}
+	}
+	inUse("in use", try())
+	expect(t, "in use", s)
+
+	apitest.Exec(t, k, `DELETE FROM settings`)
+	s.answer("DELETE /pools/p1", func() any { apitest.Exec(t, k, hold); return nil })
+	inUse("in use since the first look", try())
+	expect(t, "in use since the first look", s, "PUT /pools/p1", "DELETE /cluster/sdn/zones/za", "DELETE /pools/p1", "PUT /cluster/sdn")
+
+	// Something is being stored for the vDC while its last transaction begins.
+	apitest.Exec(t, k, `DELETE FROM settings`)
+	s.answer("DELETE /pools/p1", nil)
+	inUse("in use at the last moment", apitest.Behind(t, k, []string{`SELECT FROM vdcs WHERE id = 'v1' FOR KEY SHARE`, hold}, try))
+
+	apitest.Exec(t, k, `DELETE FROM settings`)
+	if err := try(); err != nil || count(t, k, "vdcs") != 0 {
+		t.Errorf("nothing needs it any more: %v", err)
+	}
 }
