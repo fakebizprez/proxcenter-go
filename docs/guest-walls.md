@@ -22,10 +22,12 @@ ProxCenter manages the addresses of a network when its subnet has `ipam_enabled`
 | Managed network, address not known, such as `ip=dhcp` | the whole network without its gateway and without every address that another guest or a balancer has, also an extra one, and `0.0.0.0` to ask for a lease. The page says “wide” and not “held” |
 | Other network, or a managed one while the protection is off | everything, as before. On the network of a public pool nothing, see `docs/public-addresses.md` |
 
+- **Given out** is an address whose row in `vdc_ipam_allocations` has the cluster, the number and the hardware address of the card. The hardware address alone proves nothing, because a tenant can choose it, also that of a balancer.
+- An address in the configuration does not count when it is the gateway, the first or the last one of the network, outside of it, or of somebody else. The page then says so, and why.
 - The last line is needed: the filter is an option of the whole guest, and a card without a list of its own then loses all IPv4.
 - **A wide list follows** when an address is given out. The address is taken out of all wide lists of the network before its new holder gets it. If that fails, it is not given out. A guest on a node that is off sends nothing, so its list may follow later.
-- **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
-- **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Other IPv6 stops, also the random link-local addresses that some systems choose.
+- **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. Two guests share one only when a person allowed it to both. One that later goes to somebody else counts no more, and the page says so. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
+- **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Both must be single addresses that nobody else needs, and no link-local ones, because such a one may be that of a router. Other IPv6 stops, also the random link-local addresses that some systems choose.
 - **Containers** have no row in IPAM today. The address in their configuration counts, and is stored so that neither of the two gives it to a machine. Proxmox may always add that address by itself, so a list cannot take it away. Creating or changing a container with the gateway or the address of another guest is therefore refused with 409, where walls go on by themselves.
 
 ## When it goes on by itself
@@ -148,7 +150,7 @@ Migration `20261226010000_walls.sql`. No column goes into an old table, because 
 | Table | Holds |
 |---|---|
 | `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, the lists as last written, state, problem, times |
-| `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (a person, the container itself, a public address, a balancer), note |
+| `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (`person`, `container` for its own, `public-address`, `balancer`, and the id), note. After `Revoke` the row stays without an address until the card is gone, so that the card stays stopped |
 | `vdc_walls` | vDC, `automatic`. No row means on, so no vDC is forgotten |
 
 All three are in the section `tenants` of `backend/configbackup/tables.go`. After an import walls are paused, see “Kept right”. The addresses of a network go with its subnet. A wall holds nothing back, so it adds no kind to `vdc.Uses`.
@@ -168,7 +170,7 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 - `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
 - `Look` says what `Allow` would do, and changes nothing. `seen` is the digest that a later call is compared with: the caller looks again right before `Allow`.
 - `Allow` stores the addresses and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.
-- Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it empties the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
+- Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it leaves only `255.255.255.255` in the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
 
 ## When something goes wrong
 
