@@ -175,6 +175,8 @@ Left out on purpose: a list of keys, a route to free one, and a server that wait
 
 All of this is groundwork, and is built before the features, as are `Kit.Ask`, `May` of `backend/vdc` and the own kinds of `backend/k8sruns` (`docs/self-service.md`). A feature finds `Once` in `api.Route`. It sets it on its routes, adds them to the list of step 9, and tests them in its own package.
 
+**State:** steps 1 to 9 are built, except that `Start` of `backend/k8sruns` in step 3 is changed together with the own kinds of that package. Step 10 comes with the app.
+
 No recording changes, and no step needs `Step.Intended`: the harness sends no such header.
 
 1. `proxmox.OnChange`. `TestOnChange` in `backend/proxmox`: a GET, a refusal and 595 say nothing. A change that was done, lost or answered with 596 says so once.

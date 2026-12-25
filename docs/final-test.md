@@ -24,6 +24,8 @@ Read these files in this order. The first ones can do the most harm.
 | Takes over the database of an existing ProxCenter | `backend/migrate` |
 | Sends reports by e-mail with the rights of their owner | `backend/reports`, `Kit.Acting` in `backend/api` |
 | Lets a second server take over, and tells the app its address | `backend/standby`, see `docs/standby.md` |
+| Decides whether a request that is sent again may run, and keeps its answer for a day | `backend/once`, `backend/api/once.go`, see `docs/safe-retries.md` |
+| Sends requests to routes from inside the program, with the cookie or the token of the caller | `backend/api/ask.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -32,7 +34,7 @@ The rules of the comparison itself changed too: the log of `harness/` shows each
 Start with a cluster that holds only test guests.
 
 1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
-2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container.
+2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
