@@ -227,7 +227,7 @@ func parseHistoryQuery(q url.Values, now time.Time) (historyQuery, error) {
 // history answers with what a vDC of the caller's tenant used. The samples of a
 // deleted one stay until their time is over.
 func history(c *api.Call) error {
-	v, err := own(c, livePlace, gonePlace)
+	v, err := own(c, true)
 	if err != nil {
 		return err
 	}

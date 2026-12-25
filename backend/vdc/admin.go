@@ -1,10 +1,6 @@
 package vdc
 
 import (
-	"net/http"
-
-	"github.com/jackc/pgx/v5"
-
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
 
@@ -16,7 +12,7 @@ func Refresh(c *api.Call, v Details) (Details, error) {
 	}
 	found, err := List(c.Context(), c.DB, `v.id = $1`, v.ID)
 	if err == nil && len(found) == 0 {
-		err = api.Refuse(http.StatusNotFound, "vDC not found")
+		err = errNoVDC
 	}
 	if err != nil {
 		return v, err
@@ -30,15 +26,9 @@ func (d Details) Counted() bool { return d.counted != nil }
 // AnyHistory answers with the usage history of any vDC, also one that was
 // deleted. The caller must be an administrator of the provider.
 func AnyHistory(c *api.Call) error {
-	for _, q := range []string{livePlace, gonePlace} {
-		rows, _ := c.DB.Query(c.Context(), q, c.Param("id"))
-		found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Place])
-		if err != nil {
-			return err
-		}
-		if len(found) > 0 {
-			return answerHistory(c, found[0])
-		}
+	p, err := ByID(c.Context(), c.DB, c.Param("id"))
+	if err != nil {
+		return err
 	}
-	return api.Refuse(http.StatusNotFound, "vDC not found")
+	return answerHistory(c, p)
 }
