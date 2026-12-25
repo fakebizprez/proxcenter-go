@@ -75,12 +75,34 @@ type Guest struct {
 	// Silent says that its guest agent does not answer. Dies says that it stops
 	// right after its start. Stubborn says that it does not shut down.
 	Silent, Dies, Stubborn bool
+	// Since is when it was started. One that runs without it has been up for ten
+	// minutes, whenever somebody asks.
+	Since time.Time
 }
 
 func (g *Guest) copy() *Guest {
 	own := *g
 	own.Config = maps.Clone(g.Config)
 	return &own
+}
+
+// boot starts a guest.
+func (g *Guest) boot() {
+	g.Status, g.Since = "running", time.Now()
+	if g.Dies {
+		g.Status = "stopped"
+	}
+}
+
+// uptime is how long it runs, in seconds.
+func (g *Guest) uptime() int {
+	switch {
+	case g.Status != "running":
+		return 0
+	case g.Since.IsZero():
+		return 600
+	}
+	return int(time.Since(g.Since).Seconds())
 }
 
 // Trouble is what goes wrong with a call.
@@ -302,9 +324,9 @@ func (c *Cluster) resources(kind string) []any {
 	out := []any{}
 	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
 		g := c.guests[id]
-		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": 1 << 30, "maxcpu": 1, "maxdisk": 4 << 30, "uptime": 0, "template": 0}
+		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": 1 << 30, "maxcpu": 1, "maxdisk": 4 << 30, "uptime": g.uptime(), "template": 0}
 		if g.Status == "running" {
-			row["uptime"], row["mem"] = 600, 1<<29
+			row["mem"] = 1 << 29
 		}
 		if c.down[g.Node] {
 			row["status"] = "unknown"
@@ -566,8 +588,11 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 	if kind == "lxc" {
 		name = form.Get("ostemplate")
 	}
-	if name == "" || kind == "lxc" && form.Get("restore") != "1" {
-		return refuse(501, "this stand-in only restores")
+	switch {
+	case name == "" && kind == "qemu":
+		return c.create(node, vmid, form, trouble)
+	case name == "" || kind == "lxc" && form.Get("restore") != "1":
+		return refuse(501, "this stand-in makes no containers, and only restores them")
 	}
 	if form.Get("force") != "" {
 		c.tb.Errorf("a restore over an existing guest was asked for")
@@ -627,18 +652,14 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		}
 		return nil
 	case "GET status/current":
-		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name()}
+		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime()}
 	case "GET snapshot":
 		return []any{obj{"name": "current"}}
 	case "POST status/start":
 		if g.Config["lock"] != nil {
 			return refuse(500, "VM is locked (%v)", g.Config["lock"])
 		}
-		return still(prefix+"start", func() {
-			if g.Status = "running"; g.Dies {
-				g.Status = "stopped"
-			}
-		})
+		return still(prefix+"start", g.boot)
 	case "POST status/stop":
 		return still(prefix+"stop", func() { g.Status = "stopped" })
 	case "POST status/shutdown":

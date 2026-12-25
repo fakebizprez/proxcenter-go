@@ -99,14 +99,17 @@ Proxmox takes no entry with a prefix of 0. “Everything” is `0.0.0.0/1`, `128
 
 ## What it relies on
 
-Read in December 2026 in the source of `pve-firewall` and `proxmox-firewall`, the older and the newer firewall of Proxmox. A node uses one of them. They differ, and both must work:
+Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewall` 1.2.7, the older and the newer firewall of Proxmox. A node uses one of them. They differ, and both must work. So must the older one before its version 6.0.8 of November 2026, read at 6.0.6, because most nodes still have that:
 
 - With a set but without the option, the older one filters and the newer one does not. So both are always there.
 - The newer one asks the filter before it lets DHCP through, so a guest that asks for a lease needs `0.0.0.0`.
 - The older one adds the link-local address, and the address of a container, to a set by itself. The newer one does so only when there is no set. So we write them ourselves.
-- ARP is filtered with the same set. The newer one also stops questions for an address that is not in it. So a virtual IP answers only after it was allowed.
+- ARP is filtered with the same set, by the address that the sender tells. So a virtual IP answers only after it was allowed. The newer one also has a rule against questions for an address that is not in the set, but it lets all ARP in before it gets there.
+- **Before 6.0.8 the older one filtered no ARP at all while a set had no IPv4 address.** So a set is never left empty to stop a card: a guest could then still pass for the gateway in ARP. “Nothing” is written as `255.255.255.255`, which no system takes as a sender.
+- We write no exceptions (`nomatch`) into a set. The three read them differently, and two of them ignore them for ARP.
 - Packets of connections that exist pass first. So a wall cuts nothing that is open, and refuses the next connection.
 - An unset `policy_in` refuses, and an unset `policy_out` lets through.
+- A policy that refuses still lets out a few errors of ICMP that connections need, in both.
 
 **What it does not stop.** The newer firewall lets ICMP errors through before any filter, and packets that fit a known connection. A guest can still forge those. ProxCloud measured it in its lab. Closing it needs a program on each node, and is left out.
 
@@ -198,7 +201,7 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
-1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls, with ARP, DHCP and link-local. Every later test asks both.
+1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls and for the older one before 6.0.8, with ARP, DHCP and link-local. Every later test asks all three: `lab.All` for what must still leave, and `lab.None` for what must not. The firewall of a guest is in `wall.go`, what the nodes make of it in `packets.go`.
 2. **The loop.** `TestChangeNeverRepeats` in `backend/firewall`, with the code moved from zones. The tests of zones stay as they are.
 3. **What a card may use.** `TestAddressesOfCard` in `backend/walls`: each line of the table above, a network without its gateway, a guest with DHCP beside a guest with an address and beside a balancer, a card of a balancer while the protection is off, a disabled vDC, a container with an address of another guest, IPv6.
 4. **Tables and reading.** `TestWhoSeesWalls`: each tenant role, a right on one guest, a role for the pool of the vDC, another tenant, a token. Then `TestRoundTrip` in `backend/configbackup`: the three tables, and `paused` after an import, also from a file without them.
