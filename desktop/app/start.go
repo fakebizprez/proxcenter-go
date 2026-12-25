@@ -27,8 +27,12 @@ func (a *App) View() {
 		v.Style(s.Position(s.Absolute), s.Bottom(12), s.Right(12), s.Align(s.End), s.Gap(8))
 	})
 	ui.OnCleanup(a.Close)
-	ui.DynamicOn(a.stage.Get, func(at Stage) {
-		switch at {
+	type shown struct {
+		at     Stage
+		tenant string // all pages are of this one
+	}
+	ui.DynamicOn(func() shown { return shown{a.stage.Get(), a.user.Get().Tenant} }, func(v shown) {
+		switch at := v.at; at {
 		case Main:
 			a.main()
 		case Connecting:
@@ -151,10 +155,10 @@ func (a *App) askSignIn() {
 
 func (a *App) askEnroll() {
 	ui.Text("Set up a second factor").Style(title)
-	ui.Text("Your administrator wants you to use an authenticator app. Set it up in the web page, then sign in again.")
-	a.said()
-	ui.Row().Style(buttons).Children(func() {
-		ui.Button("Sign in again").OnClick(func() { a.leave("") })
-		ui.PrimaryButton("Set it up").OnClick(func() { a.openPage("Second factor", "/profile/2fa/enrollment") })
+	ui.Text("Your administrator wants you to use an authenticator app.")
+	a.enrolling(false, false, func() { a.leave("") }, func() {
+		u := a.user.Peek()
+		u.Enroll = false
+		a.enter(u)
 	})
 }

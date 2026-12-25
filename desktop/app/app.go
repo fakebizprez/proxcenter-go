@@ -105,6 +105,7 @@ type App struct {
 	stop      context.CancelFunc // of the live view
 	live      context.Context
 	transfers *ui.Signal[[]*transfer] // files on their way to a storage
+	renotice  func()                  // reads the messages above the pages again
 }
 
 // kept is what a run leaves for the next one.
@@ -113,6 +114,7 @@ type kept struct {
 	Fingerprint string           `json:"fingerprint,omitempty"`
 	Email       string           `json:"email,omitempty"`
 	Cookies     []*client.Cookie `json:"cookies,omitempty"`
+	Closed      []string         `json:"closed,omitempty"` // messages the user has read
 }
 
 // New returns the state of a window.

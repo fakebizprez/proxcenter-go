@@ -92,6 +92,7 @@ var native = []page{
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
 	{in: setup, id: "signin", title: "Sign-in", view: (*App).signingIn},
 	{in: setup, id: "programs", title: "Programs", view: (*App).programs},
+	{in: setup, id: "notices", title: "Notices", view: (*App).posts},
 	{in: setup, id: "server", title: "Server", view: (*App).server},
 }
 
@@ -123,8 +124,9 @@ func (a *App) main() {
 				}
 				ui.SidebarItem("web", nil, "More pages")
 			}).Label("Pages").Style(s.Width(s.Fill), s.Grow(1))
+			a.whereIWork()
 			ui.Row().Style(bar).Children(func() {
-				ui.Text(func() string { return cmp.Or(a.user.Get().Name, a.user.Get().Email) }).Style(muted, single, push)
+				ui.Button(func() string { return cmp.Or(a.user.Get().Name, a.user.Get().Email) }).OnClick(func() { a.page.Set("me") }).Style(single, push)
 				ui.Button("Sign out").OnClick(a.signOut)
 			})
 		})
@@ -135,9 +137,12 @@ func (a *App) main() {
 					ui.Button("Try again").OnClick(func() { a.refresh(true) })
 				})
 			})
+			a.notices()
 			a.sending()
 			ui.DynamicOn(a.page.Get, func(id string) {
-				if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
+				if id == "me" {
+					a.me()
+				} else if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
 					native[i].view(a)
 				} else {
 					a.webPages()
