@@ -273,7 +273,7 @@ func (k *kubeView) rolling(opened *ui.Signal[*client.Release]) {
 		})
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { opened.Set(nil) })
-			ui.PrimaryButton("Go back").Disabled(func() bool { return to.Get() == "" }).OnClick(func() {
+			ui.PrimaryButton("Go back to it").Disabled(func() bool { return to.Get() == "" }).OnClick(func() {
 				n, _ := strconv.Atoi(to.Peek())
 				opened.Set(nil)
 				k.starts(func(ctx context.Context, c *client.Client) (string, error) {

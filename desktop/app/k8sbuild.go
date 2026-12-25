@@ -92,6 +92,7 @@ func (a *App) building(open *ui.Signal[bool], run *ui.Signal[string]) {
 		disks, images, snippets, bridge, vlan := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
 		network, gateway, dns, address, vip := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
 		trust, keys, more := ui.NewSignal(false), ui.NewSignal(""), ui.NewSignal(false)
+		volumes, services := ui.NewSignal(true), ui.NewSignal("")
 		serverSize, readServer := sizing(client.MachineSize{Cores: 2, Memory: 4096, Disk: 20})
 		workerSize, readWorker := sizing(client.MachineSize{Cores: 2, Memory: 4096, Disk: 40})
 		ui.Watch(func() string {
@@ -156,13 +157,19 @@ func (a *App) building(open *ui.Signal[bool], run *ui.Signal[string]) {
 						return l, "Several servers need a shared address."
 					}
 				}
+				if volumes.Get() {
+					l.AddOns = append(l.AddOns, client.WantedAddOn{Brick: "csi", Options: map[string]any{"storages": []string{l.Storage}, "makeDefault": true, "defaultStorage": l.Storage}})
+				}
+				if text := strings.TrimSpace(get(services)); text != "" {
+					l.AddOns = append(l.AddOns, client.WantedAddOn{Brick: "metallb", Options: map[string]any{"range": text, "cidr": l.CIDR, "gateway": l.Gateway}})
+				}
 				l.Machines = append(spread("server", all[:count], on, 0), spread("worker", all[count:], on, count)...)
 			}
 			return l, ""
 		}
 
 		ui.ScrollView().Style(s.Width(s.Fill), s.MaxHeight(560)).Children(func() {
-			ui.Column().Style(s.Gap(12), s.Width(s.Fill), s.Padding(0, 8, 0, 0)).Children(func() {
+			ui.Column().Style(s.Gap(12), s.Width(s.Fill), s.Padding(0, 14, 0, 0)).Children(func() {
 				found.failed()
 				known.failed()
 				beside(func() { ui.Field("Name", func() { ui.TextInput(name).Placeholder("shop").Focus() }) },
@@ -259,6 +266,8 @@ func (a *App) building(open *ui.Signal[bool], run *ui.Signal[string]) {
 					ui.Column().Style(s.Width(150)).Children(entry("Workers", workers))
 					ui.Column().Style(s.Grow(1)).Children(workerSize)
 				})
+				ui.Field("Addresses for Services", func() { ui.TextInput(services).Placeholder("10.0.0.50-10.0.0.60") }).Description("Installs MetalLB, which gives them out. Without it, Services get the addresses of the machines.")
+				ui.Checkbox(volumes, "Keep the volumes of pods on the storage of the disks")
 				ui.Checkbox(more, "Let people sign in to the machines too")
 				ui.Show(more, func() {
 					ui.Field("Public SSH keys", func() {
@@ -493,7 +502,7 @@ func (k *kubeView) addOns() {
 		if !there {
 			return
 		}
-		ui.Row().Style(cards).Children(func() {
+		ui.Row().Style(cards, s.Align(s.Start)).Children(func() {
 			for _, o := range addOns {
 				brick := func() *client.AddOn {
 					return pick(l.now().Bricks, func(b client.AddOn) string { return b.Brick }, o.id)
@@ -511,7 +520,7 @@ func (k *kubeView) addOns() {
 						case foreign():
 							return "Installed by someone else"
 						case b == nil:
-							return "Not installed, " + l.now().Versions[o.id]
+							return "Not installed. ProxCenter has " + l.now().Versions[o.id] + "."
 						case b.Status == "installing":
 							return "Being installed"
 						case b.Status == "uninstalling":
@@ -527,12 +536,17 @@ func (k *kubeView) addOns() {
 					ui.Row().Style(s.Gap(8), s.Padding(8, 0, 0)).Children(func() {
 						ui.Button(func() string {
 							if brick() == nil {
+								return "Install"
+							}
+							return "Change"
+						}).Label(func() string {
+							if brick() == nil {
 								return "Install " + o.name
 							}
 							return "Change " + o.name
 						}).Disabled(func() bool { return foreign() || busy() || l.now().Found == nil }).OnClick(func() { editing.Set(o.id) })
 						ui.Show(func() bool { return brick() != nil }, func() {
-							ui.Button("Remove " + o.name).Disabled(busy).OnClick(func() {
+							ui.Button("Remove").Label("Remove " + o.name).Disabled(busy).OnClick(func() {
 								sure.Set(&loss{name: o.name, what: "Remove " + o.name + "?", lost: o.loses, label: "Remove it", do: func() {
 									k.starts(func(ctx context.Context, c *client.Client) (string, error) { return c.RemoveAddOn(ctx, k.id, o.id) })
 								}})

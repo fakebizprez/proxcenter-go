@@ -77,6 +77,13 @@ type KubeLayout struct {
 	Workers    MachineSize    `json:"workers"`
 	Machines   []MachinePlace `json:"machines"`
 	Keys       string         `json:"sshKeys,omitempty"`
+	AddOns     []WantedAddOn  `json:"addOns,omitempty"`
+}
+
+// WantedAddOn is one to install when the cluster runs.
+type WantedAddOn struct {
+	Brick   string         `json:"brick"`
+	Options map[string]any `json:"options"`
 }
 
 // BuildKube starts to build a cluster.
@@ -411,7 +418,7 @@ var layoutWords = map[string]string{
 // inDetail says what a refusal is about, such as the node or the address.
 func inDetail(code string, raw []byte) string {
 	var b struct {
-		Field, Node, Address, Storage, Reason, Current, Lb string
+		Field, Node, Address, Storage, Reason, Current, LB string
 		VMID                                               int
 		Storages, Nodes                                    []string
 	}
@@ -419,7 +426,7 @@ func inDetail(code string, raw []byte) string {
 	switch code {
 	case "invalid_layout":
 		words := cmp.Or(layoutWords[b.Field], "The server does not take these values.")
-		if b.Address != "" {
+		if b.Address != "" && b.Field == "machines" {
 			words = "Take another address than " + b.Address + ". It must be in the network, and nothing else may have it."
 		}
 		return words
@@ -433,10 +440,13 @@ func inDetail(code string, raw []byte) string {
 		return "The cluster cannot go to this version."
 	}
 	words := buildWords[code]
+	if b.Reason == "outside_subnet" {
+		words = "The addresses are not in this network."
+	}
 	if words == "" {
 		return ""
 	}
-	for _, about := range []string{b.Node, b.Address, b.Storage, strings.Join(b.Storages, ", "), strings.Join(b.Nodes, ", "), b.Lb} {
+	for _, about := range []string{b.Node, b.Address, b.Storage, strings.Join(b.Storages, ", "), strings.Join(b.Nodes, ", "), b.LB} {
 		if about != "" {
 			words = strings.TrimSuffix(words, ".") + ": " + about + "."
 			break

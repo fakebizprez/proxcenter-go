@@ -48,6 +48,16 @@ func (a *App) fleet() {
 	})
 }
 
+// opener is the button that opens the chosen row of a table.
+func opener[T any, K comparable](rows func() []T, key func(T) K, chosen *ui.Signal[K], open func(T)) {
+	current := func() *T { return pick(rows(), key, chosen.Get()) }
+	ui.Button("Open").Disabled(func() bool { return current() == nil }).OnClick(func() {
+		if v := ui.Untrack(current); v != nil {
+			open(*v)
+		}
+	})
+}
+
 func (a *App) allKubes(open func(client.KubeRef, string)) {
 	l := just(a, 30*time.Second, func(ctx context.Context, c *client.Client) (client.Fleet, error) { return c.Fleet(ctx) })
 	part, search := ui.NewSignal(0), ui.NewSignal("")
@@ -83,18 +93,24 @@ func (a *App) allKubes(open func(client.KubeRef, string)) {
 			}
 			return out
 		}, nil)
-		ui.Table(rows, func(r row) int { return r.n }, []ui.TableColumn{{Title: "Cluster", Width: 120}, {Title: "What", MinWidth: 220}, {Title: "Object", MinWidth: 170}, {Title: "Namespace", Width: 130}, {Title: "Severity", Width: 85}}, func(r row, col int) {
+		chosen, key := ui.NewSignal(-1), func(r row) int { return r.n }
+		show := func(r row) {
+			open(client.KubeRef{Cluster: r.Cluster, Kind: r.Kind, Namespace: r.Namespace, Name: r.Name}, r.ClusterName)
+		}
+		ui.Row().Style(bar).Children(func() { opener(rows.Get, key, chosen, show) })
+		ui.Table(rows, key, []ui.TableColumn{{Title: "Cluster", Width: 120}, {Title: "What", MinWidth: 220}, {Title: "Object", MinWidth: 170}, {Title: "Namespace", Width: 130}, {Title: "Severity", Width: 85}}, func(r row, col int) {
 			t := ui.Text([...]string{r.ClusterName, troubleText(r.FleetProblem), kindOf(r.Kind) + " " + r.Name, r.Namespace, map[string]string{"critical": "Critical", "warning": "Warning"}[r.Severity]}[col]).Style(single)
 			if col == 4 && r.Severity == "critical" {
 				t.Style(warning)
 			}
-		}).OnActivate(func(r row) {
-			open(client.KubeRef{Cluster: r.Cluster, Kind: r.Kind, Namespace: r.Namespace, Name: r.Name}, r.ClusterName)
-		}).RowLabel(func(r row) string { return r.ClusterName + " " + r.Name }).Label("Problems").Style(s.Grow(1))
+		}).Select(chosen).OnActivate(show).RowLabel(func(r row) string { return r.ClusterName + " " + r.Name }).Label("Problems").Style(s.Grow(1))
 		ui.Show(func() bool { return l.now().More }, func() { ui.Text("There are more than these.").Style(muted, s.Padding(4, 12)) })
 	}, func() {
 		rows := ui.NewMemoFunc(func() []client.FleetCluster { return l.now().Clusters }, nil)
-		ui.Table(rows, func(c client.FleetCluster) string { return c.ID }, []ui.TableColumn{{Title: "Cluster", MinWidth: 130}, {Title: "Critical", Width: 80, Align: s.End}, {Title: "Warnings", Width: 80, Align: s.End}, {Title: "Nodes", Width: 70, Align: s.End}, {Title: "Pods", Width: 70, Align: s.End}, {Title: "Remarks", MinWidth: 220}}, func(c client.FleetCluster, col int) {
+		chosen, key := ui.NewSignal(""), func(c client.FleetCluster) string { return c.ID }
+		show := func(c client.FleetCluster) { open(client.KubeRef{Cluster: c.ID}, c.Name) }
+		ui.Row().Style(bar).Children(func() { opener(rows.Get, key, chosen, show) })
+		ui.Table(rows, key, []ui.TableColumn{{Title: "Cluster", MinWidth: 130}, {Title: "Critical", Width: 80, Align: s.End}, {Title: "Warnings", Width: 80, Align: s.End}, {Title: "Nodes", Width: 70, Align: s.End}, {Title: "Pods", Width: 70, Align: s.End}, {Title: "Remarks", MinWidth: 220}}, func(c client.FleetCluster, col int) {
 			remark := c.Problem
 			if remark == "" && len(c.Missing) > 0 {
 				remark = "Not all could be read: " + strings.Join(c.Missing, ", ")
@@ -103,7 +119,7 @@ func (a *App) allKubes(open func(client.KubeRef, string)) {
 			if col == 5 {
 				t.Style(warning)
 			}
-		}).OnActivate(func(c client.FleetCluster) { open(client.KubeRef{Cluster: c.ID}, c.Name) }).RowLabel(func(c client.FleetCluster) string { return c.Name }).Label("Clusters").Style(s.Grow(1))
+		}).Select(chosen).OnActivate(show).RowLabel(func(c client.FleetCluster) string { return c.Name }).Label("Clusters").Style(s.Grow(1))
 	}, func() {
 		type answer struct {
 			found  []client.FleetObject
@@ -140,11 +156,14 @@ func (a *App) allKubes(open func(client.KubeRef, string)) {
 				return strings.Join(said, " ")
 			}).Style(muted, s.Padding(4, 12))
 			rows := ui.NewMemoFunc(func() []client.FleetObject { return l.now().found }, nil)
-			ui.Table(rows, func(o client.FleetObject) client.FleetObject { return o }, []ui.TableColumn{{Title: "Cluster", Width: 130}, {Title: "Kind", Width: 120}, {Title: "Name", MinWidth: 200}, {Title: "Namespace", Width: 140}, {Title: "State", Width: 130}}, func(o client.FleetObject, col int) {
-				ui.Text([...]string{o.ClusterName, kindOf(o.Kind), o.Name, o.Namespace, o.Status}[col]).Style(single)
-			}).OnActivate(func(o client.FleetObject) {
+			chosen, key := ui.NewSignal(client.FleetObject{}), func(o client.FleetObject) client.FleetObject { return o }
+			show := func(o client.FleetObject) {
 				open(client.KubeRef{Cluster: o.Cluster, Kind: o.Kind, Namespace: o.Namespace, Name: o.Name}, o.ClusterName)
-			}).RowLabel(func(o client.FleetObject) string { return o.ClusterName + " " + o.Name }).Label("Found objects").Style(s.Grow(1))
+			}
+			ui.Row().Style(bar).Children(func() { opener(rows.Get, key, chosen, show) })
+			ui.Table(rows, key, []ui.TableColumn{{Title: "Cluster", Width: 130}, {Title: "Kind", Width: 120}, {Title: "Name", MinWidth: 200}, {Title: "Namespace", Width: 140}, {Title: "State", Width: 130}}, func(o client.FleetObject, col int) {
+				ui.Text([...]string{o.ClusterName, kindOf(o.Kind), o.Name, o.Namespace, o.Status}[col]).Style(single)
+			}).Select(chosen).OnActivate(show).RowLabel(func(o client.FleetObject) string { return o.ClusterName + " " + o.Name }).Label("Found objects").Style(s.Grow(1))
 		})
 	}).Style(s.Grow(1), s.Align(s.Stretch))
 }

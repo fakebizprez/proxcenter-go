@@ -647,7 +647,13 @@ type onMachine struct {
 }
 
 func (o *onMachine) do(script nodessh.Script, input string, args ...string) (string, error) {
-	return o.g.Do(o.s.Through(), script, input, args...)
+	out, err := o.g.Do(o.s.Through(), script, input, args...)
+	if err != nil {
+		if why, ok := strings.CutPrefix(err.Error(), script.Name+": "); ok {
+			return out, fmt.Errorf("it could not %s: %s", tasks[script.Name], why)
+		}
+	}
+	return out, err
 }
 
 // on signs in to a machine whose host key is pinned.

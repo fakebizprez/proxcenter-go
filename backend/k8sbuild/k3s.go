@@ -91,6 +91,13 @@ systemctl stop k3s
 rm -rf /var/lib/rancher/k3s/server/db`}
 )
 
+// tasks say what a script does, for the message when it fails.
+var tasks = map[string]string{
+	settle.Name: "end its first start", fetch.Name: "get k3s", write.Name: "write a file", drop.Name: "delete a file", start.Name: "start k3s", restart.Name: "restart k3s", stop.Name: "stop k3s",
+	logs.Name: "read the log of k3s", kubectl.Name: "change the cluster", readToken.Name: "read the token of the cluster", readCA.Name: "read the certificate of the cluster",
+	snapshot.Name: "take a snapshot", unsnapshot.Name: "delete the snapshot", reset.Name: "restore the snapshot", forget.Name: "empty its database", running.Name: "look at k3s",
+}
+
 const (
 	configFile = "/etc/rancher/k3s/config.yaml"
 	etcdFile   = "/etc/rancher/k3s/config.yaml.d/etcd.yaml"

@@ -54,7 +54,7 @@ func (a *App) runs(cluster string, opened *ui.Signal[string]) (again func()) {
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	l.shows("Nothing was built, installed or upgraded yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "What", MinWidth: 200}, {Title: "Cluster", Width: 130}, {Title: "On", MinWidth: 130}, {Title: "State", Width: 100}, {Title: "Began", Width: 140}, {Title: "Took", Width: 80, Align: s.End}, {Title: "By", MinWidth: 110}}, func(r client.KubeRun, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "What", MinWidth: 230}, {Title: "Cluster", Width: 100}, {Title: "On", MinWidth: 100}, {Title: "State", Width: 90}, {Title: "Began", Width: 125}, {Title: "Took", Width: 65, Align: s.End}, {Title: "By", MinWidth: 140}}, func(r client.KubeRun, col int) {
 		t := ui.Text([...]string{r.Title, r.ClusterName, r.Target, runState(r), clock(r.Created.Time), lasted(r.Created, r.Finished), r.By}[col]).Style(single)
 		if col == 3 && runWent(r.Status) {
 			t.Style(warning)
