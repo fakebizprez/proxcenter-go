@@ -499,7 +499,7 @@ func (k *kubeView) choosing(opened *ui.Signal[bool], done func()) {
 				case "auto":
 					ui.Text("ProxCenter takes the Prometheus it finds in the cluster.")
 				case "service":
-					ui.Field("Service of the cluster", func() { ui.Select(service, names).Style(s.Width(s.Fill)) })
+					ui.Field("Service of the cluster", func() { oneOf(service, func() []string { return names }, itself) })
 				case "external":
 					ui.Field("Address", func() { ui.TextInput(address).Placeholder("https://prometheus.example.com") })
 					hint := "Only if it asks for one."
@@ -560,7 +560,7 @@ func (k *kubeView) history(r client.KubeRef) {
 	period := ui.NewSignal(1)
 	ui.Row().Style(bar).Children(func() { ui.Segmented(period, "One hour", "6 hours", "One day", "7 days") })
 	ui.DynamicOn(period.Get, func(p int) {
-		l := just(k.a, time.Minute, func(ctx context.Context, c *client.Client) (client.Use, error) { return c.Usage(ctx, r, periods[p]) })
+		l := just(k.a, time.Minute, func(ctx context.Context, c *client.Client) (client.Use, error) { return c.UsageOf(ctx, r, periods[p]) })
 		l.failed()
 		ui.ScrollView().Style(s.Grow(1), s.Padding(0, 12, 24), s.Gap(8), s.Align(s.Stretch)).Children(func() {
 			ui.DynamicOn(func() *client.Use {
@@ -694,7 +694,7 @@ func plot(name string, lines []client.Line, unit float64, unitName string) {
 
 var specials = map[string]string{"idle": "Reserved by nothing", "unmounted": "Volumes nobody uses", "unallocated": "Belongs to nothing"}
 
-func money(v float64, currency string) string {
+func kubeMoney(v float64, currency string) string {
 	return strings.TrimSpace(strconv.FormatFloat(v, 'f', 2, 64) + " " + currency)
 }
 
@@ -711,7 +711,7 @@ func (k *kubeView) costs() {
 		ui.Button("Refresh").OnClick(func() { again() })
 	})
 	ui.DynamicOn(func() [2]int { return [2]int{window.Get(), by.Get()} }, func(at [2]int) {
-		l := just(k.a, 0, func(ctx context.Context, c *client.Client) (client.Costs, error) {
+		l := just(k.a, 0, func(ctx context.Context, c *client.Client) (client.KubeCosts, error) {
 			return c.KubeCosts(ctx, k.id, windows[at[0]], bys[at[1]])
 		})
 		again = l.again
@@ -727,7 +727,7 @@ func (k *kubeView) costs() {
 				return [2]string{"Nothing was measured in this time."}
 			}
 			by := map[string]string{"default": "These are built-in prices of OpenCost, not yours. Set your own under “Prices”.", "custom": "The prices are those set in the cluster.", "proxcenter": "The prices are those set here."}
-			return [2]string{by[v.Pricing.Source], "Together " + money(v.Total, v.Pricing.Currency)}
+			return [2]string{by[v.Pricing.Source], "Together " + kubeMoney(v.Total, v.Pricing.Currency)}
 		}, func(text [2]string) {
 			if text[1] != "" {
 				ui.Text(text[1]).Style(big, s.Padding(4, 12, 0))
@@ -736,8 +736,8 @@ func (k *kubeView) costs() {
 				ui.Text(text[0]).Style(muted, s.Padding(2, 12, 8))
 			}
 		})
-		rows := ui.NewMemoFunc(func() []client.Cost { return l.now().Rows }, nil)
-		ui.Table(rows, func(v client.Cost) string { return v.Special + v.Kind + "/" + v.Namespace + "/" + v.Name }, []ui.TableColumn{{Title: "Name", MinWidth: 160}, {Title: "Processors", Width: 105, Align: s.End}, {Title: "Memory", Width: 90, Align: s.End}, {Title: "Storage", Width: 90, Align: s.End}, {Title: "Network", Width: 90, Align: s.End}, {Title: "Together", Width: 100, Align: s.End}, {Title: "Uses of it", Width: 90, Align: s.End}}, func(v client.Cost, col int) {
+		rows := ui.NewMemoFunc(func() []client.KubeCost { return l.now().Rows }, nil)
+		ui.Table(rows, func(v client.KubeCost) string { return v.Special + v.Kind + "/" + v.Namespace + "/" + v.Name }, []ui.TableColumn{{Title: "Name", MinWidth: 160}, {Title: "Processors", Width: 105, Align: s.End}, {Title: "Memory", Width: 90, Align: s.End}, {Title: "Storage", Width: 90, Align: s.End}, {Title: "Network", Width: 90, Align: s.End}, {Title: "Together", Width: 100, Align: s.End}, {Title: "Uses of it", Width: 90, Align: s.End}}, func(v client.KubeCost, col int) {
 			name, uses := cmp.Or(specials[v.Special], v.Name), "–"
 			if v.Namespace != "" && v.Namespace != v.Name {
 				name += " in " + v.Namespace
@@ -745,13 +745,13 @@ func (k *kubeView) costs() {
 			if v.Use != nil {
 				uses = fmt.Sprintf("%.0f %%", 100**v.Use)
 			}
-			ui.Text([...]string{name, money(v.CPU, ""), money(v.Memory, ""), money(v.Volumes, ""), money(v.Network, ""), money(v.Total, ""), uses}[col]).Style(single)
-		}).RowLabel(func(v client.Cost) string { return v.Name }).Label("Costs").Style(s.Grow(1))
+			ui.Text([...]string{name, kubeMoney(v.CPU, ""), kubeMoney(v.Memory, ""), kubeMoney(v.Volumes, ""), kubeMoney(v.Network, ""), kubeMoney(v.Total, ""), uses}[col]).Style(single)
+		}).RowLabel(func(v client.KubeCost) string { return v.Name }).Label("Costs").Style(s.Grow(1))
 	})
 	k.pricing(pricing, func() { again() })
 }
 
-func price(text string) (float64, bool) {
+func kubePrice(text string) (float64, bool) {
 	n, err := strconv.ParseFloat(strings.Replace(strings.TrimSpace(text), ",", ".", 1), 64)
 	return n, err == nil && n >= 0 && n <= 1e6
 }
@@ -760,7 +760,9 @@ func price(text string) (float64, bool) {
 func (k *kubeView) pricing(opened *ui.Signal[bool], done func()) {
 	ui.Dialog(opened, func(panel ui.Element) {
 		panel.Label("Prices").Style(s.Width(460))
-		l := just(k.a, 0, func(ctx context.Context, c *client.Client) (*client.Prices, error) { return c.KubePrices(ctx, k.id) })
+		l := just(k.a, 0, func(ctx context.Context, c *client.Client) (*client.KubePrices, error) {
+			return c.KubePrices(ctx, k.id)
+		})
 		ui.Text("Prices").Style(title)
 		l.failed()
 		ui.DynamicOn(func() bool { return len(l.list.Get()) > 0 }, func(there bool) {
@@ -768,19 +770,19 @@ func (k *kubeView) pricing(opened *ui.Signal[bool], done func()) {
 				return
 			}
 			was := l.list.Peek()[0]
-			now := client.Prices{Currency: client.Currencies[0]}
+			now := client.KubePrices{Currency: client.KubeCurrencies[0]}
 			text := func(v float64) string { return "" }
 			if was != nil {
 				now, text = *was, func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 			}
 			currency, cpu, memory, disk := ui.NewSignal(now.Currency), ui.NewSignal(text(now.CPU)), ui.NewSignal(text(now.Memory)), ui.NewSignal(text(now.Storage))
-			read := func(get func(*ui.Signal[string]) string) (client.Prices, bool) {
-				c, a := price(get(cpu))
-				m, b := price(get(memory))
-				d, e := price(cmp.Or(strings.TrimSpace(get(disk)), "0"))
-				return client.Prices{Currency: get(currency), CPU: c, Memory: m, Storage: d}, a && b && e && c+m > 0
+			read := func(get func(*ui.Signal[string]) string) (client.KubePrices, bool) {
+				c, a := kubePrice(get(cpu))
+				m, b := kubePrice(get(memory))
+				d, e := kubePrice(cmp.Or(strings.TrimSpace(get(disk)), "0"))
+				return client.KubePrices{Currency: get(currency), CPU: c, Memory: m, Storage: d}, a && b && e && c+m > 0
 			}
-			ui.Field("Currency", func() { ui.Select(currency, client.Currencies).Style(s.Width(120)) })
+			ui.Field("Currency", func() { ui.Select(currency, client.KubeCurrencies).Style(s.Width(120)) })
 			ui.Field("One processor for an hour", func() { ui.TextInput(cpu).Placeholder("0.02").Focus() })
 			ui.Field("A gigabyte of memory for an hour", func() { ui.TextInput(memory).Placeholder("0.003") })
 			ui.Field("A gigabyte of storage for an hour", func() { ui.TextInput(disk).Placeholder("0.0001") })

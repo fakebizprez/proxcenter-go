@@ -127,7 +127,7 @@ func TestKubeSafety(t *testing.T) {
 	w.click("Save")
 	w.until("The rule is saved", true)
 	w.until("Refuses", true)
-	if p, err := w.app.client.Policies(t.Context(), id); err != nil || p.Settings.Rules["disallow-latest"].Mode != "Enforce" || len(kube.Paths("validatingpolicies/pxc-")) != 1 {
+	if p, err := w.app.client.KubePolicies(t.Context(), id); err != nil || p.Settings.Rules["disallow-latest"].Mode != "Enforce" || len(kube.Paths("validatingpolicies/pxc-")) != 1 {
 		t.Errorf("the rules are %+v %v", p.Settings, err)
 	}
 	w.click("Only images from known registries")
@@ -137,7 +137,7 @@ func TestKubeSafety(t *testing.T) {
 	w.picture("k8s-registries-rule")
 	w.click("Save")
 	w.until("Reports", true)
-	if p, err := w.app.client.Policies(t.Context(), id); err != nil || !p.Settings.Rules["allowed-registries"].Enabled {
+	if p, err := w.app.client.KubePolicies(t.Context(), id); err != nil || !p.Settings.Rules["allowed-registries"].Enabled {
 		t.Errorf("the rules are %+v %v", p.Settings, err)
 	}
 	// One Kyverno is not enough to refuse what it cannot check.
@@ -146,7 +146,7 @@ func TestKubeSafety(t *testing.T) {
 	w.picture("k8s-closed")
 	w.click("Go on")
 	w.until("Kyverno must run three times", true)
-	if p, err := w.app.client.Policies(t.Context(), id); err != nil || p.Settings.Closed {
+	if p, err := w.app.client.KubePolicies(t.Context(), id); err != nil || p.Settings.Closed {
 		t.Errorf("it refuses what it cannot check: %+v %v", p.Settings, err)
 	}
 

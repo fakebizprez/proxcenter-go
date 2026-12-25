@@ -112,8 +112,8 @@ var ProjectRoles = []struct{ ID, Name string }{{"role_k8s_project_owner", "Owner
 // OneProject is a scope of roles, named by the id of the project.
 const OneProject = "k8s_project"
 
-// Member is someone with a role in a project.
-type Member struct {
+// ProjectMember is someone with a role in a project.
+type ProjectMember struct {
 	Assignment
 	User struct {
 		ID    string `json:"id"`
@@ -123,9 +123,9 @@ type Member struct {
 }
 
 // ProjectMembers lists who has a role in a project.
-func (c *Client) ProjectMembers(ctx context.Context, project string) ([]Member, error) {
-	all, err := read[[]Member](ctx, c, "/api/v1/rbac/assignments")
-	var out []Member
+func (c *Client) ProjectMembers(ctx context.Context, project string) ([]ProjectMember, error) {
+	all, err := read[[]ProjectMember](ctx, c, "/api/v1/rbac/assignments")
+	var out []ProjectMember
 	for _, m := range all {
 		if m.Scope == OneProject && m.Target == project {
 			out = append(out, m)

@@ -275,8 +275,8 @@ type Use struct {
 	Killed      int // because it used too much memory
 }
 
-// Usage reads what a pod or a workload used. period is 1h, 6h, 24h or 7d.
-func (c *Client) Usage(ctx context.Context, r KubeRef, period string) (Use, error) {
+// UsageOf reads what a pod or a workload used. period is 1h, 6h, 24h or 7d.
+func (c *Client) UsageOf(ctx context.Context, r KubeRef, period string) (Use, error) {
 	a, err := kubeGet[struct {
 		CPU         []Line `json:"cpu"`
 		Memory      []Line `json:"memory"`
@@ -343,8 +343,8 @@ func (c *Client) SaveSource(ctx context.Context, cluster string, s Source) error
 	return inWords(metric(err))
 }
 
-// Cost is what something in a cluster costs.
-type Cost struct {
+// KubeCost is what something in a cluster costs.
+type KubeCost struct {
 	Name      string   `json:"name"`
 	Special   string   `json:"special"` // idle, unmounted or unallocated
 	Kind      string   `json:"kind"`
@@ -358,10 +358,10 @@ type Cost struct {
 	Use       *float64 `json:"totalEfficiency"` // of what it reserved
 }
 
-// Costs are the costs of a cluster over a time.
-type Costs struct {
-	Rows    []Cost  `json:"rows"`
-	Total   float64 `json:"total"`
+// KubeCosts are the costs of a cluster over a time.
+type KubeCosts struct {
+	Rows    []KubeCost `json:"rows"`
+	Total   float64    `json:"total"`
 	Pricing struct {
 		Source   string `json:"source"` // default, custom or proxcenter
 		Currency string `json:"currency"`
@@ -370,34 +370,34 @@ type Costs struct {
 }
 
 // KubeCosts reads the costs over 24h, 7d or 30d, by namespace, controller or node.
-func (c *Client) KubeCosts(ctx context.Context, cluster, window, by string) (Costs, error) {
-	a, err := kubeGet[Costs](ctx, c, asking(under(cluster, "/costs"), "window", window, "aggregate", by))
+func (c *Client) KubeCosts(ctx context.Context, cluster, window, by string) (KubeCosts, error) {
+	a, err := kubeGet[KubeCosts](ctx, c, asking(under(cluster, "/costs"), "window", window, "aggregate", by))
 	if absent(err) {
-		return Costs{Missing: true}, nil
+		return KubeCosts{Missing: true}, nil
 	}
 	return a, err
 }
 
-// Prices are the prices of one hour of a processor, of a gigabyte of memory and of
+// KubePrices are the prices of one hour of a processor, of a gigabyte of memory and of
 // one of storage.
-type Prices struct {
+type KubePrices struct {
 	Currency string  `json:"currency"`
 	CPU      float64 `json:"cpu"`
 	Memory   float64 `json:"ram"`
 	Storage  float64 `json:"storage"`
 }
 
-// Currencies are those the server takes.
-var Currencies = []string{"EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "KRW", "CNY"}
+// KubeCurrencies are those the server takes.
+var KubeCurrencies = []string{"EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "KRW", "CNY"}
 
 // KubePrices reads the prices set for a cluster, nil when there are none.
-func (c *Client) KubePrices(ctx context.Context, cluster string) (*Prices, error) {
-	a, err := kubeGet[struct{ Rates *Prices }](ctx, c, under(cluster, "/costs/rates"))
+func (c *Client) KubePrices(ctx context.Context, cluster string) (*KubePrices, error) {
+	a, err := kubeGet[struct{ Rates *KubePrices }](ctx, c, under(cluster, "/costs/rates"))
 	return a.Rates, err
 }
 
 // SetKubePrices sets the prices. nil takes them away again.
-func (c *Client) SetKubePrices(ctx context.Context, cluster string, p *Prices) error {
+func (c *Client) SetKubePrices(ctx context.Context, cluster string, p *KubePrices) error {
 	if p == nil {
 		return kubeDo(ctx, c, http.MethodDelete, under(cluster, "/costs/rates"), nil)
 	}
@@ -436,8 +436,8 @@ type Policies struct {
 	CanManage bool           `json:"canManage"`
 }
 
-// Policies reads the rules.
-func (c *Client) Policies(ctx context.Context, cluster string) (Policies, error) {
+// KubePolicies reads the rules.
+func (c *Client) KubePolicies(ctx context.Context, cluster string) (Policies, error) {
 	return kubeGet[Policies](ctx, c, under(cluster, "/policies"))
 }
 

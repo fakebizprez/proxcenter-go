@@ -165,7 +165,9 @@ func inWords(err error) error {
 		e.Message = strings.Join(words, " ")
 		return err
 	}
-	e.Message = said(e.Message)
+	if e.Message = said(e.Message); strings.HasPrefix(e.Message, "Permission denied") { // with the name of the right
+		e.Message = "Your roles do not allow this."
+	}
 	for _, code := range []any{body.Code, body.Error, body.Message} {
 		if text, _ := code.(string); k8sWords[text] != "" {
 			e.Message = k8sWords[text]

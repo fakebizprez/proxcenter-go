@@ -25,15 +25,13 @@ type kubeRef struct{ id, name string }
 
 // kubernetes shows the clusters, or one of them.
 func (a *App) kubernetes() {
-	opened, tab := ui.NewSignal(kubeRef{}), ui.NewSignal(0)
+	opened := ui.NewSignal(kubeRef{})
 	ui.DynamicOn(opened.Get, func(k kubeRef) {
 		if k.id != "" {
 			a.kube(k, func() { opened.Set(kubeRef{}) })
-			return
+		} else {
+			a.kubes(opened.Set)
 		}
-		ui.Row().Style(bar).Children(func() { ui.Text("Kubernetes").Style(title) })
-		ui.Tabs(tab, "Clusters").Style(s.Padding(0, 12))
-		ui.TabPanels(tab, func() { a.kubes(opened.Set) }).Style(s.Grow(1), s.Align(s.Stretch))
 	})
 }
 
@@ -68,6 +66,7 @@ func (a *App) kubes(open func(kubeRef)) {
 		}
 	}
 	show := func(k client.Kube) { open(kubeRef{k.ID, k.Name}) }
+	ui.Row().Style(bar).Children(func() { ui.Text("Kubernetes clusters").Style(title) })
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Open").Disabled(none).OnClick(with(show))
 		ui.Button("Check").Disabled(none).OnClick(with(func(k client.Kube) {
@@ -122,7 +121,7 @@ func (a *App) kubes(open func(kubeRef)) {
 	}).Select(chosen).OnActivate(show).RowLabel(name).Label("Kubernetes clusters").Style(s.Grow(1))
 
 	a.typing(sure)
-	a.joining(joining, l.again)
+	a.joiningKube(joining, l.again)
 	a.naming(renaming, l.again)
 	ui.DialogFor(left, func(rest *client.Leftovers, panel ui.Element) {
 		panel.Label("What stays behind").Style(s.Width(620), s.MaxWidth(620))
@@ -205,7 +204,7 @@ func (a *App) naming(opened *ui.Signal[*client.Kube], done func()) {
 
 // joining is the dialog that adds a cluster, or gives one another credential.
 // What it holds goes with it.
-func (a *App) joining(opened *ui.Signal[*client.Kube], done func()) {
+func (a *App) joiningKube(opened *ui.Signal[*client.Kube], done func()) {
 	ui.DialogFor(opened, func(k *client.Kube, panel ui.Element) {
 		panel.Label("Kubernetes cluster").Style(s.Width(600), s.MaxWidth(600))
 		how, name, text, server, token, ca := ui.NewSignal(0), ui.NewSignal(k.Name), ui.NewSignal(""), ui.NewSignal(k.Server), ui.NewSignal(""), ui.NewSignal("")
@@ -404,6 +403,7 @@ var kubePages = []struct {
 	{"Use and costs", []kubePage{{"Use now", (*kubeView).use}, {"Costs", (*kubeView).costs}}},
 	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
 	{"Copies", []kubePage{{"Application backups", (*kubeView).saved}, {"Database", (*kubeView).database}}},
+	{"People", []kubePage{{"Projects", (*kubeView).projects}, {"Namespaces", (*kubeView).spaces}, {"kubectl", (*kubeView).kubectl}}},
 }
 
 // kube shows one cluster.

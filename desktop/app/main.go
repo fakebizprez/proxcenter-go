@@ -38,14 +38,15 @@ type page struct {
 
 // The sections of the sidebar, in their order.
 const (
-	machines = "Machines"
-	hosts    = "Hosts"
-	copies   = "Backup"
-	happens  = "What happens"
-	setup    = "Setup"
+	machines   = "Machines"
+	hosts      = "Hosts"
+	copies     = "Backup"
+	happens    = "What happens"
+	kubernetes = "Kubernetes"
+	setup      = "Setup"
 )
 
-var sections = []string{machines, hosts, copies, happens, setup}
+var sections = []string{machines, hosts, copies, happens, kubernetes, setup}
 
 var native = []page{
 	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
@@ -57,7 +58,6 @@ var native = []page{
 	{in: hosts, id: "storage", title: "Storage", view: (*App).storage},
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
-	{in: hosts, id: "kubernetes", title: "Kubernetes", view: (*App).kubernetes},
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
 	{in: copies, id: "backups", title: "Backup servers", view: (*App).backups},
 	{in: copies, id: "jobs", title: "Backup jobs", view: (*App).jobs},
@@ -66,6 +66,9 @@ var native = []page{
 	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},
 	{in: happens, id: "rules", title: "Alert rules", view: (*App).alerting},
 	{in: happens, id: "audit", title: "Audit log", view: (*App).audit},
+	{in: kubernetes, id: "kubernetes", title: "Kubernetes clusters", view: (*App).kubernetes},
+	{in: kubernetes, id: "registries", title: "Image registries", view: (*App).imageRegistries},
+	{in: kubernetes, id: "targets", title: "Backup targets", view: (*App).backupTargets},
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
 	{in: setup, id: "users", title: "Users", view: (*App).users},
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},

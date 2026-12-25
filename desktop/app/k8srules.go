@@ -62,7 +62,7 @@ func ruleRows(p client.Policies) (out []ruleRow) {
 }
 
 func (k *kubeView) rules() {
-	l := just(k.a, 0, func(ctx context.Context, c *client.Client) (client.Policies, error) { return c.Policies(ctx, k.id) })
+	l := just(k.a, 0, func(ctx context.Context, c *client.Client) (client.Policies, error) { return c.KubePolicies(ctx, k.id) })
 	rows := ui.NewMemoFunc(func() []ruleRow { return ruleRows(l.now()) }, nil)
 	id := func(r ruleRow) string { return r.id }
 	chosen, editing, q := ui.NewSignal(""), ui.NewSignal(""), questions()

@@ -35,7 +35,7 @@ func kubeOn(t *testing.T, server string) (*window, *servertest.Kube) {
 	w.fill("Password", password)
 	w.click("Create administrator")
 	w.until("Guests running", true)
-	w.click("Kubernetes")
+	w.click("Kubernetes clusters")
 	return w, kube
 }
 

@@ -96,11 +96,11 @@ func TestKubeUse(t *testing.T) {
 	if err != nil || len(cpu) != 2 || cpu[0] != (PodUse{"shop", "web-2-a", 0.25}) || len(memory) != 1 || memory[0].Value != 128<<20 {
 		t.Errorf("busiest: %+v %+v %v", cpu, memory, err)
 	}
-	use, err := c.Usage(ctx, KubeRef{Cluster: id, Kind: "pod", Namespace: "shop", Name: "web-2-a"}, "6h")
+	use, err := c.UsageOf(ctx, KubeRef{Cluster: id, Kind: "pod", Namespace: "shop", Name: "web-2-a"}, "6h")
 	if err != nil || len(use.CPU) != 2 || len(use.CPU[0].Points) < 10 || use.CPU[0].Points[1][0] == nil || len(use.Memory) != 1 {
 		t.Errorf("a pod: %+v %v", use, err)
 	}
-	if use, err = c.Usage(ctx, KubeRef{Cluster: id, Kind: "deployment", Namespace: "shop", Name: "web"}, "1h"); err != nil || len(use.CPU) == 0 || len(use.Memory) == 0 {
+	if use, err = c.UsageOf(ctx, KubeRef{Cluster: id, Kind: "deployment", Namespace: "shop", Name: "web"}, "1h"); err != nil || len(use.CPU) == 0 || len(use.Memory) == 0 {
 		t.Errorf("a deployment: %+v %v", use, err)
 	}
 
@@ -132,14 +132,14 @@ func TestKubeUse(t *testing.T) {
 
 	// Costs, and prices.
 	costs, err := c.KubeCosts(ctx, id, "7d", "namespace")
-	if err != nil || costs.Missing || len(costs.Rows) != 3 || costs.Pricing.Source != "default" || !slices.ContainsFunc(costs.Rows, func(r Cost) bool { return r.Name == "shop" && r.CPU == 4 && r.Use != nil && *r.Use == 0.45 }) ||
-		!slices.ContainsFunc(costs.Rows, func(r Cost) bool { return r.Special == "idle" }) {
+	if err != nil || costs.Missing || len(costs.Rows) != 3 || costs.Pricing.Source != "default" || !slices.ContainsFunc(costs.Rows, func(r KubeCost) bool { return r.Name == "shop" && r.CPU == 4 && r.Use != nil && *r.Use == 0.45 }) ||
+		!slices.ContainsFunc(costs.Rows, func(r KubeCost) bool { return r.Special == "idle" }) {
 		t.Errorf("costs: %+v %v", costs, err)
 	}
 	if p, err := c.KubePrices(ctx, id); err != nil || p != nil {
 		t.Errorf("prices: %+v %v", p, err)
 	}
-	prices := Prices{Currency: "CHF", CPU: 0.02, Memory: 0.003}
+	prices := KubePrices{Currency: "CHF", CPU: 0.02, Memory: 0.003}
 	if err := c.SetKubePrices(ctx, id, &prices); err != nil {
 		t.Error(err)
 	}
@@ -149,7 +149,7 @@ func TestKubeUse(t *testing.T) {
 	if costs, err = c.KubeCosts(ctx, id, "7d", "namespace"); err != nil || costs.Pricing.Source != "proxcenter" || costs.Pricing.Currency != "CHF" {
 		t.Errorf("costs with prices: %+v %v", costs.Pricing, err)
 	}
-	refused(t, c.SetKubePrices(ctx, id, &Prices{Currency: "XXX", CPU: 1}), "")
+	refused(t, c.SetKubePrices(ctx, id, &KubePrices{Currency: "XXX", CPU: 1}), "")
 	if err := c.SetKubePrices(ctx, id, nil); err != nil {
 		t.Error(err)
 	}
@@ -174,14 +174,14 @@ func TestKubeWithoutAddOns(t *testing.T) {
 	if v, err := c.Etcd(ctx, id); err != nil || v.Supported || v.Reason != "imported" {
 		t.Errorf("etcd: %+v %v", v, err)
 	}
-	if p, err := c.Policies(ctx, id); err != nil || p.Presence != "absent" || p.CanManage {
+	if p, err := c.KubePolicies(ctx, id); err != nil || p.Presence != "absent" || p.CanManage {
 		t.Errorf("policies: %+v %v", p, err)
 	}
 	_, err := c.NodesUse(ctx, id)
 	refused(t, err, "It needs the metrics server.")
 	_, _, err = c.BusiestPods(ctx, id)
 	refused(t, err, "No Prometheus was found")
-	_, err = c.Usage(ctx, KubeRef{Cluster: id, Kind: "pod", Namespace: "shop", Name: "web-2-a"}, "1h")
+	_, err = c.UsageOf(ctx, KubeRef{Cluster: id, Kind: "pod", Namespace: "shop", Name: "web-2-a"}, "1h")
 	refused(t, err, "No Prometheus was found")
 	refused(t, c.SavePolicies(ctx, id, map[string]PolicyRule{"disallow-latest": {Enabled: true, Mode: "Audit"}}, false), "")
 	refused(t, c.BackUpKube(ctx, id, []string{"shop"}, 30), "")
@@ -191,7 +191,7 @@ func TestKubeRules(t *testing.T) {
 	c, kube, id := withAddOns(t)
 	ctx := t.Context()
 
-	p, err := c.Policies(ctx, id)
+	p, err := c.KubePolicies(ctx, id)
 	if err != nil || p.Presence != "proxcenter" || !p.CanManage || p.Settings.Closed || len(p.Policies.External) != 1 || p.Counts["require-resources"] != 1 {
 		t.Fatalf("policies: %+v %v", p, err)
 	}
@@ -200,7 +200,7 @@ func TestKubeRules(t *testing.T) {
 	if err := c.SavePolicies(ctx, id, rules, false); err != nil {
 		t.Error(err)
 	}
-	if p, err = c.Policies(ctx, id); err != nil || p.Settings.Rules["disallow-latest"].Mode != "Enforce" || len(kube.Paths("validatingpolicies/pxc-")) != 1 {
+	if p, err = c.KubePolicies(ctx, id); err != nil || p.Settings.Rules["disallow-latest"].Mode != "Enforce" || len(kube.Paths("validatingpolicies/pxc-")) != 1 {
 		t.Errorf("policies after: %+v %v", p.Settings, err)
 	}
 	refused(t, c.SavePolicies(ctx, id, rules, true), "") // Kyverno runs only once
