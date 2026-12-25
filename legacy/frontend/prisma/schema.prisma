@@ -2267,11 +2267,113 @@ model KubernetesCluster {
   etcdSettings          KubernetesEtcdSettings?
   veleroSettings        KubernetesVeleroSettings?
   policySettings        KubernetesPolicySettings?
+  runs                  KubernetesRun[]
+  build                 KubernetesBuild?
 
   @@unique([tenantId, name])
   @@index([tenantId])
   @@index([tenantId, apiServerUrl])
   @@map("kubernetes_clusters")
+}
+
+/// Work on clusters that takes longer than a request, written by the Go
+/// server. See docs/kubernetes-build.md.
+model KubernetesRun {
+  id          String              @id
+  tenantId    String              @map("tenant_id")
+  clusterId   String?             @map("cluster_id")
+  cluster     KubernetesCluster?  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  namespace   String?
+  kind        String
+  title       String
+  target      String
+  worksOn     String              @map("works_on")
+  lock        String?             @unique
+  status      String
+  undoing     Boolean             @default(false)
+  stopping    Boolean             @default(false)
+  plan        Json
+  kept        Json                @default("{}")
+  secretEnc   String?             @map("secret_enc")
+  error       String?
+  startedBy   String?             @map("started_by")
+  startedName String?             @map("started_name")
+  instance    String
+  createdAt   DateTime            @default(now()) @map("created_at")
+  startedAt   DateTime            @default(now()) @map("started_at")
+  seenAt      DateTime            @default(now()) @map("seen_at")
+  finishedAt  DateTime?           @map("finished_at")
+  steps       KubernetesRunStep[]
+  lines       KubernetesRunLine[]
+
+  @@index([tenantId, createdAt])
+  @@index([clusterId])
+  @@map("k8s_runs")
+}
+
+model KubernetesRunStep {
+  runId      String        @map("run_id")
+  run        KubernetesRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  position   Int
+  key        String
+  title      String
+  status     String        @default("waiting")
+  startedAt  DateTime?     @map("started_at")
+  finishedAt DateTime?     @map("finished_at")
+
+  @@id([runId, position])
+  @@map("k8s_run_steps")
+}
+
+model KubernetesRunLine {
+  runId  String        @map("run_id")
+  run    KubernetesRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  number Int
+  at     DateTime      @default(now())
+  level  String
+  text   String
+
+  @@id([runId, number])
+  @@map("k8s_run_lines")
+}
+
+/// How a cluster was built by the Go server, with the encrypted SSH key of its
+/// machines and the token with which nodes join.
+model KubernetesBuild {
+  id           String              @id
+  tenantId     String              @map("tenant_id")
+  clusterId    String?             @unique @map("cluster_id")
+  cluster      KubernetesCluster?  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  connectionId String              @map("connection_id")
+  name         String
+  layout       Json
+  secretEnc    String              @map("secret_enc")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  machines     KubernetesMachine[]
+
+  @@unique([tenantId, name])
+  @@map("k8s_builds")
+}
+
+model KubernetesMachine {
+  id           String          @id
+  buildId      String          @map("build_id")
+  build        KubernetesBuild @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  runId        String          @map("run_id")
+  connectionId String          @map("connection_id")
+  node         String
+  vmid         Int
+  name         String
+  role         String
+  address      String
+  uuid         String
+  hostKey      String?         @map("host_key")
+  state        String          @default("planned")
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  @@unique([buildId, name])
+  @@unique([connectionId, vmid])
+  @@map("k8s_machines")
 }
 
 /// ProxCenter's own prices for a cluster, applied to the quantities OpenCost
