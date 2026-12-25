@@ -499,6 +499,25 @@ func TestInterrupted(t *testing.T) {
 	}
 }
 
+// A run that stops after its last step, before it has ended, can still end.
+func TestStopAfterTheLastStep(t *testing.T) {
+	s := standing(t)
+	id := s.begin(`{"kind":"rehearsal"}`)
+	if r := s.rest(id); r.Status != "done" {
+		t.Fatalf("the run is %v", r)
+	}
+	apitest.Exec(t, s.k, `UPDATE site_runs SET status = 'interrupted', finished_at = NULL WHERE id = '`+id+`'`)
+	if err := s.e.goOn(apitest.Call(t, s.k, `{"do":"leave"}`, "id", id)); err == nil {
+		t.Error("a step was left out, and there is none")
+	}
+	if err := s.e.goOn(apitest.Call(t, s.k, `{}`, "id", id)); err != nil {
+		t.Fatal(err)
+	}
+	if r := s.rest(id); r.Status != "done" {
+		t.Errorf("the run is %v", r)
+	}
+}
+
 // A move that stops in each of its steps goes on where it was, and no guest ever
 // runs twice.
 func TestMoveInterrupted(t *testing.T) {

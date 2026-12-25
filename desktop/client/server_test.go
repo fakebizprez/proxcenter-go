@@ -124,7 +124,7 @@ func TestServer(t *testing.T) {
 	if _, err := c.Inspect(ctx, file, "another-passphrase"); err == nil || err.Error() != "The passphrase is wrong." {
 		t.Errorf("a wrong passphrase: %v", err)
 	}
-	if v, err := c.Inspect(ctx, file, phrase); err != nil || v.Compatibility != "unknown" || len(v.Sections) == 0 {
+	if v, err := c.Inspect(ctx, file, phrase); err != nil || v.Compatibility != "same" || len(v.Sections) == 0 {
 		t.Errorf("the file holds %+v %v", v, err)
 	}
 	must(c.SetForwards(ctx, nil))

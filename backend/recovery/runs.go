@@ -415,7 +415,7 @@ func (e *engine) goOn(c *api.Call) error {
 		return bad("The request is not in the right form")
 	}
 	s := r.current()
-	if s == nil {
+	if s == nil && in.Do != "go" && in.Do != "" {
 		return api.Refuse(http.StatusConflict, "This run has no step left")
 	}
 	set := func(tx pgx.Tx, status string, position int) error {
@@ -425,6 +425,9 @@ func (e *engine) goOn(c *api.Call) error {
 	switch in.Do {
 	case "go", "":
 		err = e.take(c, r, func(tx pgx.Tx) error {
+			if s == nil { // it stopped after its last step, and only has to end
+				return nil
+			}
 			if s.Kind == "look" {
 				return set(tx, "done", s.Position)
 			}
