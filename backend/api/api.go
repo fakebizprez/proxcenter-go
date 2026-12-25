@@ -73,8 +73,8 @@ func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
 
 // Answer answers a request as if it had come in from outside: with every check,
-// audit row and OnChange of its route. A route uses it to do what another one
-// does.
+// audit row and OnChange of its route. A route that does what another one does
+// uses Ask.
 func (k *Kit) Answer(w http.ResponseWriter, r *http.Request) { k.front.ServeHTTP(w, r) }
 
 // Shared returns the one T of a server, which make creates for whoever asks

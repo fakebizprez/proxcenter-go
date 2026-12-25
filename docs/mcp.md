@@ -53,10 +53,11 @@ Every tool reaches its route through one function in `backend/api`. The assistan
 func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 ```
 
-- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or a bearer token. `Answered` has the status, the headers with `Set-Cookie`, and the body.
-- It passes on the host, the peer, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. The assistant and the portal send the cookie, MCP sends the token.
+- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Answered` has the status, the headers with `Set-Cookie`, and the body.
+- It passes on the host, the peer, whether the connection was encrypted, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. A question cannot replace any of these through its own headers. The assistant and the portal send the cookie, MCP sends the token.
+- It does not pass on `Origin` and `Sec-Fetch-Site`. Whoever asks must have refused other sites before.
 - It starts from an empty context. That of the request knows of a row for its own route, so a second change could lose its audit row. Only the mark for the audit log goes along: an approved action of the assistant, or `via: mcp`.
-- Reading ends when `ctx` ends. A change goes on. A crash in the route is caught.
+- Reading ends when `ctx` ends. A change goes on, with its mark until the route returns. Either way the answer is then 504. A crash in the route is caught, and the answer is 500. So after any answer above 499 nobody knows whether a change was made.
 
 ## Tools
 
