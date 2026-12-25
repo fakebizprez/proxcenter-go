@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -52,6 +53,13 @@ func windowOf(t *testing.T, c *client.Client, fingerprint string) *window {
 // database that take time to come about.
 func ada(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string) {
 	t.Helper()
+	w, c, pve, cluster, _ = adaDB(t, sql...)
+	return w, c, pve, cluster
+}
+
+// adaDB is ada with the database.
+func adaDB(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servertest.Cluster, cluster string, db *pgxpool.Pool) {
+	t.Helper()
 	server, db := servertest.StartDB(t)
 	c, fingerprint := connected(t, server)
 	ctx := t.Context()
@@ -71,7 +79,7 @@ func ada(t *testing.T, sql ...string) (w *window, c *client.Client, pve *servert
 	if err != nil {
 		t.Fatal(err)
 	}
-	return windowOf(t, c, fingerprint), c, pve, made.Data.ID
+	return windowOf(t, c, fingerprint), c, pve, made.Data.ID, db
 }
 
 // customer makes a user in a tenant and opens their window.

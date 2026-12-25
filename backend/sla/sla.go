@@ -1,6 +1,6 @@
 // Package sla keeps service level policies and the maintenance windows that do
-// not count against them. The closed orchestrator measures the availability, so
-// what needs its figures stays in Node.
+// not count against them, and holds them against what backend/uptime measured.
+// docs/availability.md has the design of the figures.
 package sla
 
 import (
@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/uptime"
 )
 
 // Register adds the routes.
@@ -36,14 +37,20 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: removeWindow, Audit: &oneWindow},
 	})
 	k.Path(policies, map[string]api.Route{
-		"GET":  {InNode: true}, // it shows the figures of the orchestrator
+		"GET":  {Do: listPolicies},
 		"POST": {Do: addPolicy, Audit: &audit.Route{Category: "alerts", ResourceType: "sla_policy", ResourceNameBodyField: "name"}},
 	})
 	k.Path(policies+"/{id}", map[string]api.Route{
-		"GET":    {InNode: true},
+		"GET":    {Do: readPolicy},
 		"PUT":    {Do: changePolicy, Audit: &audit.Route{Category: "alerts", ResourceType: "sla_policy", ResourceParam: "id", ResourceNameBodyField: "name"}},
 		"DELETE": {Do: removePolicy, Audit: &audit.Route{Category: "alerts", ResourceType: "sla_policy", ResourceParam: "id"}},
 	})
+	k.Path("/api/v1/availability/overview", map[string]api.Route{"GET": {Do: overview}})
+	k.Path("/api/v1/availability/settings", map[string]api.Route{
+		"GET": {Do: showSettings},
+		"PUT": {Do: saveSettings, Audit: &audit.Route{Category: "settings", ResourceType: "availability_settings"}},
+	})
+	uptime.Watch(k)
 }
 
 const (

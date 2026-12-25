@@ -24,10 +24,6 @@ const (
 	topTarget    = 99.999
 )
 
-// errUnavailable is what Node answers without an orchestrator, which is the
-// only one to know whether the connection of a guest is measured.
-var errUnavailable = code(http.StatusServiceUnavailable, "orchestrator_unavailable")
-
 type guest struct {
 	Connection string `json:"connectionId"`
 	VMID       int    `json:"vmid"`
@@ -170,26 +166,18 @@ func (r reach) newPolicy() (p policy, err error) {
 	return p, nil
 }
 
-// checkPolicy refuses what the caller may not see or manage, and guests that
-// are not in the old policy, because nobody can tell whether they are measured.
-func (r reach) checkPolicy(p, old policy) error {
+// checkPolicy refuses what the caller may not see or manage. Node also refuses
+// guests of a connection that is not measured. Ours all are.
+func (r reach) checkPolicy(p policy) error {
 	if len(p.Pools) > 0 && !slices.ContainsFunc(r.connections, r.whole) && r.CanGlobally(view) != nil {
 		return errGuest
 	}
-	added := false
 	for _, g := range p.Guests {
 		if !r.whole(g.Connection) {
 			return errGuest
 		}
-		added = added || !slices.Contains(old.Guests, g)
 	}
-	if err := r.mayManage(p); err != nil {
-		return err
-	}
-	if added {
-		return errUnavailable
-	}
-	return nil
+	return r.mayManage(p)
 }
 
 var errTaken = code(http.StatusConflict, "name_taken")
@@ -217,7 +205,7 @@ func addPolicy(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if err := r.checkPolicy(p, policy{}); err != nil {
+	if err := r.checkPolicy(p); err != nil {
 		return err
 	}
 	return r.answerPolicy(http.StatusCreated, c.DB.QueryRow(c.Context(), `INSERT INTO sla_policies (id, tenant_id, name, target, guests, tags, pools, enabled, created_by, created_at, updated_at)
@@ -248,7 +236,7 @@ func changePolicy(c *api.Call) error {
 	if err := r.mayManage(old); err != nil {
 		return err
 	}
-	if err := r.checkPolicy(p, old); err != nil {
+	if err := r.checkPolicy(p); err != nil {
 		return err
 	}
 	return r.answerPolicy(http.StatusOK, c.DB.QueryRow(c.Context(), `UPDATE sla_policies SET name = $3, target = $4, guests = $5, tags = $6, pools = $7, enabled = $8, updated_at = $9

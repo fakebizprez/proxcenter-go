@@ -112,6 +112,9 @@ model Connection {
 
   loadHours LoadHour[]
   clusterRuns ClusterRun[]
+  uptimeObjects UptimeObject[]
+  uptimeStates UptimeState[]
+  uptimeSeen UptimeSeen[]
 
 }
 
@@ -2819,4 +2822,45 @@ model ClusterRunLine {
 
   @@index([runId, id])
   @@map("cluster_run_lines")
+}
+
+/// When nodes, clusters and guests were up, written by the Go server. See
+/// docs/availability.md of the rewrite.
+model UptimeObject {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  object       String
+  state        String
+  name         String     @default("")
+  type         String     @default("")
+  node         String     @default("")
+  pool         String     @default("")
+  tags         String[]   @default([])
+
+  @@id([connectionId, kind, object])
+  @@map("uptime_objects")
+}
+
+model UptimeState {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  object       String
+  since        DateTime
+  state        String
+  node         String     @default("")
+
+  @@id([connectionId, kind, object, since])
+  @@map("uptime_states")
+}
+
+model UptimeSeen {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  fromAt       DateTime   @map("from_at")
+  toAt         DateTime   @map("to_at")
+
+  @@id([connectionId, fromAt])
+  @@map("uptime_seen")
 }

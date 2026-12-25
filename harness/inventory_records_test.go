@@ -311,6 +311,8 @@ func ivPolicies() []Step {
 		return tnSend(name, as, "PUT", path+"/"+id, body, status)
 	}
 	guest := list{obj{"connectionId": "{{conn}}", "vmid": 100}}
+	const why = "Go measures the availability itself, so it takes a guest without the closed service."
+	measured := []string{"status", why, "body", why, "database.sla_policies", why, "database.audit_logs.added", why}
 	return cnJoin(cnStage("nobody", "elsewhere", "viewer", "scoped", "acme", "mia"),
 		add("add", "admin", policy(" Gold ", "tags", list{" a ", "b", "a"}, "pools", list{"apps"}, "guests", list{}), 201).tnSave("gold", "policy.id").tnBefore(tnSQL(append(append([]string{}, tnAcmeVDC...),
 			`INSERT INTO sla_policies (id, name, target, guests, created_by, updated_at) VALUES ('p-old', 'Old', 99.9, '[{"connectionId": "c-gone", "vmid": 5}, {"vmid": 3}, 7]', 'x', now())`,
@@ -318,7 +320,7 @@ func ivPolicies() []Step {
 			`INSERT INTO sla_maintenance_windows (id, scope, policy_id, starts_at, ends_at, reason, created_by) VALUES ('w-1', 'policy', 'p-old', now(), now(), 'x', 'x'), ('w-2', 'node', 'p-old', now(), now(), 'x', 'x')`)...)),
 		add("add one that is off", "admin", policy("Off", "enabled", false, "target", 90), 201),
 		add("add one that is there", "admin", policy("Gold"), 409),
-		add("add with a guest", "admin", policy("Guest", "guests", guest), 503),
+		add("add with a guest", "admin", policy("Guest", "guests", guest), 503).tnBut(measured...),
 		add("add with a guest of an unknown connection", "admin", policy("Guest", "guests", list{obj{"connectionId": "nope", "vmid": 1}}), 400),
 		add("add without a name", "admin", policy(" "), 400),
 		add("add with a long name", "admin", policy(strings.Repeat("n", 121)), 400),
@@ -341,7 +343,7 @@ func ivPolicies() []Step {
 		put("change", "admin", "{{gold}}", policy("Golden", "target", 99.999, "enabled", false), 200),
 		put("change to a name in use", "admin", "{{gold}}", policy("Off"), 409),
 		put("change to nothing", "admin", "{{gold}}", obj{}, 400),
-		put("change and add a guest", "admin", "{{gold}}", policy("Golden", "guests", guest), 503),
+		put("change and add a guest", "admin", "{{gold}}", policy("Golden", "guests", guest), 503).tnBut(measured...),
 		put("change one with an old guest", "admin", "p-old", policy("Old", "guests", list{obj{"connectionId": "c-gone", "vmid": 5}}), 400),
 		put("change an unknown one", "admin", "nope", policy("x"), 404),
 		put("change a bad id", "admin", "a.b", policy("x"), 404),
@@ -353,7 +355,7 @@ func ivPolicies() []Step {
 		tnSend("delete one of another tenant", "admin", "DELETE", path+"/p-mia", nil, 404),
 		tnSend("delete with its window", "admin", "DELETE", path+"/p-old", nil, 200),
 		tnSend("delete again", "admin", "DELETE", path+"/p-old", nil, 404),
-		tnGet("the names stay with Node", "admin", path+"?fields=names", 200).tnBefore(tnSQL(`DELETE FROM sla_policies WHERE name IN ('Elsewhere', 'Pool')`)),
+		tnGet("the names stay with Node", "admin", path+"?fields=names", 200).tnBefore(tnSQL(`DELETE FROM sla_policies WHERE name IN ('Elsewhere', 'Pool', 'Guest')`)).tnBut("body.items.0.enabled", "Go took the change before this."),
 		Step{Name: "the database is lost", As: "admin", Method: "DELETE", Path: path + "/{{gold}}", NoDatabase: true}.tnBut("status", ivForbids, "body.error", ivForbids),
 	)
 }
