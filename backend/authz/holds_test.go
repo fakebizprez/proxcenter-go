@@ -74,3 +74,21 @@ func TestCovers(t *testing.T) {
 		}
 	}
 }
+
+func TestChanges(t *testing.T) {
+	for permissions, want := range map[string]bool{
+		"": false, "vm.view": false, "backup.job.view": false, "sdn.vnet.view": false, "storage.content": false, "admin.audit": false, "vm.view admin.users.view": false,
+		"vm.console": true, "vm.view vm.start": true, "admin.users": true, "k8s.exec": true, "something.new": true,
+	} {
+		var g Grants
+		g.Add(Scope{Type: ScopeGlobal}, strings.Fields(permissions)...)
+		if got := g.Changes(); got != want {
+			t.Errorf("%q: %v", permissions, got)
+		}
+	}
+	var g Grants
+	g.Add(Scope{Type: ScopeVM, Target: "c:n:qemu:1"}, "vm.start")
+	if !g.Changes() || !SuperAdmin().Changes() {
+		t.Error("a right on one guest, or that of a super admin")
+	}
+}

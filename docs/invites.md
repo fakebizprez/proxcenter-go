@@ -121,7 +121,7 @@ The row is stored before the letter goes out, so a link that arrives always work
 
 ## Forgotten passwords
 
-1. The person types their address. The answer is 202 and always the same: “If this address has an account with a password here, a letter is on its way.” Without a mail server it is 409 `NO_MAIL`, before the address is looked at.
+1. The person types their address. The answer is 202 and always the same: “If this address has an account with a password here, a letter is on its way.” Without a mail server, or without `https`, it is 409 `NO_MAIL`, before the address is looked at. Something that is no address in plain letters gets 400.
 2. The answer goes out first. Then a job in the background looks for the account and sends the letter. So the time tells nothing, and neither does a letter that fails.
 3. The link is `/portal/password#<token>`, with a token like above. It works once, for 60 minutes. A new one ends the one before.
 4. The person sets a password. All their sessions end, with their kubectl access. A second letter says that the password was changed. They sign in as usual.
@@ -142,8 +142,8 @@ Every right counts as one that changes something, except those that end in `.vie
 - It makes the mailbox as strong as the password, so it is limited to accounts whose password lives here, and leaves out those that reach many tenants. The person who runs a mail server must not get the whole platform, or the tenants of a service desk, with one letter.
 - The second factor stays. A link changes the password and signs nobody in. With a second factor, the mailbox alone is not enough.
 - The row holds a fingerprint of the password hash of then. When the password changes in any way, the link is dead, without other packages knowing about it. The account is checked again when the link is used: enabled, still local, and still none of the last row.
-- One address gets at most 3 letters an hour, and one client can ask 10 times an hour. Over the limit the answer is still 202. The last link stays valid, so nobody can keep somebody else from resetting. Asking changes nothing about the account.
-- When the server does not know the addresses of its clients, only the limit for each address typed holds. One for all clients together would let a stranger use it up, and nobody would get a letter or learn why. The page with the security policies warns when the number of proxies is 0, because the server then knows no address, also without a proxy in front.
+- One address gets at most 3 letters an hour, and one client can ask 10 times an hour. Over the limit the answer is still 202, and nothing is written down. The last link stays valid, so nobody can keep somebody else from resetting. Asking changes nothing about the account. Only addresses that have an account are counted, so a stranger does not fill the memory.
+- When the server does not know the addresses of its clients, only the limit for each address holds. Then at most 100 requests an hour about addresses without an account leave a row. One limit for all clients together would let a stranger use it up, and nobody would get a letter or learn why. The page with the security policies warns when the number of proxies is 0, because the server then knows no address, also without a proxy in front.
 - A lock after wrong passwords ends with the reset, because the new password was not guessed at.
 - API tokens of the person stay, as when an administrator sets a password. The second letter says so.
 
@@ -169,7 +169,7 @@ A job (lease `invites`) deletes invitations that ended or ran out 30 days ago, a
 
 ## Audit log
 
-`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request`, `password_reset.mail` and `password_reset.done` are in the log of the provider. The public routes leave out the body of the request, so tokens and passwords are in no row, also when a page puts one into the wrong field. An answer 429 and a body that nobody can read leave no row, so that nobody fills the log. For the same reason a refusal of the same link for the same reason is written into the log of the tenant once, and there are at most 20 rows about the accounts behind one invitation in 10 minutes.
+`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request` with the kind of letter, `password_reset.mail` with what the mail server said, and `password_reset.done` are in the log of the provider. The public routes leave out the body of the request, so tokens and passwords are in no row, also when a page puts one into the wrong field. An answer 429 and a body that nobody can read leave no row, so that nobody fills the log. For the same reason a refusal of the same link for the same reason is written into the log of the tenant once, and there are at most 20 rows about the accounts behind one invitation in 10 minutes.
 
 ## When something goes wrong
 

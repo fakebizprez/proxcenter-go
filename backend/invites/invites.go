@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -45,10 +46,14 @@ type office struct {
 	clock   func() time.Time // for the counts
 	letters counts           // by tenant, and by tenant and address
 	guesses counts           // links that do not work, by client, and rows about an invitation
+
+	asked     counts         // for a new password, by client
+	forgotten counts         // letters about a password, by user
+	after     sync.WaitGroup // work that goes on after an answer
 }
 
 func newOffice(k *api.Kit) *office {
-	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}}
+	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}, asked: counts{window: time.Hour}, forgotten: counts{window: time.Hour}}
 }
 
 // Register adds the routes. An API token reaches none of them.
@@ -66,6 +71,9 @@ func Register(k *api.Kit) {
 		"POST": {Do: unkept(o.accept), Public: "somebody new has no session yet", Audit: &audit.Route{Category: category, Action: acceptAction, ResourceType: kind, OmitRequestBody: true}},
 	})
 	k.Path("/api/v1/invites/{id}/resend", map[string]api.Route{"POST": {Do: unkept(o.resend), Audit: row("invite.resend")}})
+	k.Path("/api/v1/auth/password/forgot", map[string]api.Route{"POST": {
+		Do: unkept(o.forgot), Public: "whoever forgot their password is not signed in", NoAudit: "the work after the answer writes its own rows",
+	}})
 	k.Path("/api/v1/invites/{id}", map[string]api.Route{"DELETE": {Do: unkept(o.revoke), Audit: row("invite.revoke")}})
 }
 
