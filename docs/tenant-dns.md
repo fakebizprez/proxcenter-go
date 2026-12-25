@@ -134,7 +134,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 
 ## Who
 
-- Two permissions in the category `dns`, `dns.view` and `dns.manage` (dangerous), checked with `vdc.May`. It asks for the connection of the vDC together with its pool, so a role for this vDC alone counts too. Tenant Admin gets both, Tenant Operator and Tenant Viewer the first. A right on one guest is not enough. A vDC of another tenant and one that does not exist give the same 404.
+- Two permissions in the category `dns`, `dns.view` and `dns.manage` (dangerous), checked with `vdc.May`. It asks for the connection of the vDC together with its pool, so a role for this vDC alone counts too. Tenant Admin gets both, Tenant Operator and Tenant Viewer the first. A right on one guest is not enough. A vDC of another tenant, one that the provider switched off and one that does not exist give the same 404.
 - The provider can do the same for any vDC. Servers need `admin.settings.view` to look and `admin.settings` to change. Grants, vouching and ending a hold need `admin.settings.vdcs`.
 - Every change is in the audit log, category `dns`: `dns_server`, `dns_grant`, `dns_zone`, `dns_record`. The test and the look leave no row, because they change nothing.
 - API tokens: `backend/apitoken/ours_dns.go` adds the entries to the second list, as in `docs/mcp.md`. The scopes `dns:read` and `dns:write` are there from the groundwork. The routes below `/api/v1/admin` get no entry.

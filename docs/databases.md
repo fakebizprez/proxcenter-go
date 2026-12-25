@@ -142,7 +142,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 
 ## Who
 
-- Two new permissions in the category `database`, checked with `vdc.May`, so a role for this vDC alone counts too. `database.view`: Tenant Admin, Tenant Operator, Tenant Viewer. `database.manage`: Tenant Admin only, because it shows the password. A vDC of another tenant gives 404.
+- Two new permissions in the category `database`, checked with `vdc.May`, so a role for this vDC alone counts too. `database.view`: Tenant Admin, Tenant Operator, Tenant Viewer. `database.manage`: Tenant Admin only, because it shows the password. A vDC of another tenant gives 404, and so does one that the provider switched off.
 - `{database}` is always looked up together with the `{id}` of the path: the vDC under `V`, the platform under `A`. So are the addresses and networks in `allowed`, together with the vDC. What belongs to another one gets the same 404 as what does not exist.
 - The provider can do the same for any vDC, except for the password: 403, also for a super admin. That is a rule and no wall, see above. Platforms need `admin.settings.view` to look and `admin.settings.vdcs` to change, both at the provider, and `k8s.manage` over the whole tenant, because keys of the bucket go into the cluster.
 - The names of the cluster, its nodes, namespaces, storage and bucket never reach a tenant. The tenant reads which step failed, in our words.

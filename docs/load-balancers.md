@@ -135,7 +135,7 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 
 ## Who
 
-- Two permissions in the category `balancer`, checked with `vdc.May`, so a role for this vDC alone counts too. `balancer.view`: Tenant Admin, Tenant Operator and Tenant Viewer. `balancer.manage`: Tenant Admin only, because it opens a guest to the internet. A vDC of another tenant gives 404. The provider can do the same for any vDC.
+- Two permissions in the category `balancer`, checked with `vdc.May`, so a role for this vDC alone counts too. `balancer.view`: Tenant Admin, Tenant Operator and Tenant Viewer. `balancer.manage`: Tenant Admin only, because it opens a guest to the internet. A vDC of another tenant gives 404, and so does one that the provider switched off. The provider can do the same for any vDC.
 - Every balancer, certificate, network, public address and grant of a pool is looked up together with the vDC of the path, both when it is saved and when the configuration is built. One of another vDC gets the answer of one that does not exist. Otherwise a tenant could serve TLS with the key of another one.
 - Every change is in the audit log of the tenant. A certificate shows there with its names only. The end of a run is there too, in our words, with the step that failed (see the next section). Preparing a template is a run of the provider.
 - API tokens: the scopes `balancers:read` and `balancers:write`. Their entries are in `backend/apitoken/ours_balancers.go`, for the routes under `V` and `C`. A program that renews certificates needs that. MCP gets the tools that `docs/mcp.md` lists, and none for certificates. Making a balancer asks first there, as changing one does, because both can open a guest to the internet.
