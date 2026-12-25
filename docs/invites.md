@@ -141,6 +141,7 @@ Every right counts as one that changes something, except those that end in `.vie
 
 - It makes the mailbox as strong as the password, so it is limited to accounts whose password lives here, and leaves out those that reach many tenants. The person who runs a mail server must not get the whole platform, or the tenants of a service desk, with one letter.
 - The second factor stays. A link changes the password and signs nobody in. With a second factor, the mailbox alone is not enough.
+- Every link that does not work has the same answer, 404 “This link cannot be used. Ask for a new one.” The reason is in the log of the provider.
 - The row holds a fingerprint of the password hash of then. When the password changes in any way, the link is dead, without other packages knowing about it. The account is checked again when the link is used: enabled, still local, and still none of the last row.
 - One address gets at most 3 letters an hour, and one client can ask 10 times an hour. Over the limit the answer is still 202, and nothing is written down. The last link stays valid, so nobody can keep somebody else from resetting. Asking changes nothing about the account. Only addresses that have an account are counted, so a stranger does not fill the memory.
 - When the server does not know the addresses of its clients, only the limit for each address holds. Then at most 100 requests an hour about addresses without an account leave a row. One limit for all clients together would let a stranger use it up, and nobody would get a letter or learn why. The page with the security policies warns when the number of proxies is 0, because the server then knows no address, also without a proxy in front.
@@ -152,6 +153,8 @@ A person who has no access to their mail asks an administrator, who sets a passw
 ## Passwords
 
 Both routes ask for what the security policies say (`password_min_length`, capital and small letters, numbers, special characters), and for 8 characters at least. A refusal has the code `PASSWORD_RULE`, a sentence with everything that is missing, and `details.fieldErrors`. The routes for users only look at the 8 characters today, and that is recorded, so it stays there. The form asks for the password twice.
+
+The link for a new password and `POST /api/v1/auth/password` refuse the password of now with 400 `SAME_PASSWORD`. Otherwise the password that an administrator set would count as the person's own.
 
 ## What is stored
 
@@ -169,7 +172,7 @@ A job (lease `invites`) deletes invitations that ended or ran out 30 days ago, a
 
 ## Audit log
 
-`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request` with the kind of letter, `password_reset.mail` with what the mail server said, and `password_reset.done` are in the log of the provider. The public routes leave out the body of the request, so tokens and passwords are in no row, also when a page puts one into the wrong field. An answer 429 and a body that nobody can read leave no row, so that nobody fills the log. For the same reason a refusal of the same link for the same reason is written into the log of the tenant once, and there are at most 20 rows about the accounts behind one invitation in 10 minutes.
+`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request` with the kind of letter, `password_reset.mail` with what the mail server said, and `password_reset.done` are in the log of the provider. The public routes leave out the body of the request, so tokens and passwords are in no row, also when a page puts one into the wrong field. An answer 429 and a body that nobody can read leave no row, so that nobody fills the log. For the same reason a refusal of the same link for the same reason is written into the log of the tenant once, and there are at most 20 rows about the accounts behind one invitation, or about one link for a password, in 10 minutes.
 
 ## When something goes wrong
 

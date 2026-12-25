@@ -122,7 +122,9 @@ func TestAccountsThatCannotJoin(t *testing.T) {
 		}
 	}
 	// Without a password there is none that somebody else set.
-	apitest.Exec(t, k, `DELETE FROM invites`, `DELETE FROM oidc_config`, `UPDATE users SET enabled = true, auth_provider = 'oidc', oidc_connection_id = 'default' WHERE id = 'x'`)
+	apitest.Exec(t, k, `DELETE FROM invites`, `DELETE FROM oidc_config`, `DELETE FROM users WHERE id = 'x'`)
+	person(t, k, "x", "beta", "role_tenant_viewer", "")
+	apitest.Exec(t, k, `UPDATE users SET auth_provider = 'oidc', oidc_connection_id = 'default' WHERE id = 'x'`)
 	token, _ := invited(t, o, k, "boss", "acme", `{"email":"x@example.test","role":"role_tenant_viewer"}`)
 	if got := join(t, o, k, token, apitest.SignIn(t, k, "x")); got.status != 200 {
 		t.Errorf("of the provider's identity provider: %d %s", got.status, got.raw)

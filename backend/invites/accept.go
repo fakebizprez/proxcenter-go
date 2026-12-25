@@ -59,16 +59,17 @@ func (o *office) client(c *api.Call) limit {
 
 // wrong answers a token that finds nothing. Only these are counted, so nobody
 // can shut out others with them: a right token always works.
-func (o *office) wrong(c *api.Call, action string, answer error) error {
+func (o *office) wrong(c *api.Call, row audit.Entry, answer error) error {
 	if wait, ok := o.guesses.use(o.clock(), o.client(c)); !ok {
 		return tooOften(c, wait, "Too many links that do not work. Try again later.")
 	}
-	return o.refused(c, audit.Entry{Action: action, Tenant: authz.DefaultTenant, Error: "Nothing has this token"}, answer)
+	row.Tenant, row.Error = authz.DefaultTenant, "Nothing has this token"
+	return o.refused(c, row, answer)
 }
 
 // refused writes why a link does not work into the log, and returns the answer.
 func (o *office) refused(c *api.Call, e audit.Entry, answer error) error {
-	e.Category, e.Status = category, audit.Failure
+	e.Status = audit.Failure
 	if _, err := c.Audit.Record(c.Context(), e); err != nil {
 		return err
 	}
@@ -84,7 +85,7 @@ func (o *office) find(c *api.Call, token string) (*promise, error) {
 		FROM invites i JOIN tenants t ON t.id = i.tenant_id WHERE i.token_hash = $1 AND i.ended_at IS NULL AND i.expires_at > $2`, p.hash, now()).
 		Scan(&p.id, &p.Tenant, &p.Email, &p.Role, &p.Scope.Type, &p.Scope.Target, &p.tenant, &p.enabled, &p.roleName, &p.print, &p.inviter, &p.address, &p.worked, &p.ends)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, o.wrong(c, acceptAction, errLink)
+		return nil, o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("look up an invitation: %w", err)
@@ -181,7 +182,7 @@ func (o *office) hidden(c *api.Call, p *promise, reason string, answer error) er
 }
 
 func (p *promise) row(tenant, reason string) audit.Entry {
-	return audit.Entry{Action: acceptAction, Tenant: tenant, Error: reason, ResourceType: kind, ResourceID: p.id, ResourceName: p.Email, Details: map[string]any{"tenant": p.Tenant, "inviter": p.address}}
+	return audit.Entry{Action: acceptAction, Category: category, Tenant: tenant, Error: reason, ResourceType: kind, ResourceID: p.id, ResourceName: p.Email, Details: map[string]any{"tenant": p.Tenant, "inviter": p.address}}
 }
 
 // look tells what a link is for. It changes nothing, because the scanner of a
@@ -274,7 +275,7 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 	})
 	switch {
 	case errors.Is(err, errTaken):
-		return o.wrong(c, acceptAction, errLink)
+		return o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	case errors.Is(err, errAccount):
 		return o.hidden(c, p, "The address has an account, and nobody is signed in", errLink)
 	case err != nil:
@@ -316,7 +317,7 @@ func (o *office) join(c *api.Call, p *promise) error {
 		return o.admit(c, tx, p, u.ID, false)
 	})
 	if errors.Is(err, errTaken) {
-		return o.wrong(c, acceptAction, errLink)
+		return o.wrong(c, audit.Entry{Action: acceptAction, Category: category}, errLink)
 	}
 	if err != nil {
 		if reason, is := refusalText(err); is {

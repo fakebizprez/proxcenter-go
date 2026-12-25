@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"runtime/debug"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,6 +25,7 @@ const (
 	mostStrangers = 100 // rows about addresses nobody has, when no client is known
 	mostForgotten = 3   // letters to an address in an hour
 
+	accounts      = "auth" // the category of rows about passwords
 	requestAction = "password_reset.request"
 	mailAction    = "password_reset.mail"
 	doneAction    = "password_reset.done"
@@ -61,7 +61,7 @@ func (o *office) forgot(c *api.Call) error {
 	// holds.
 	if within || client.key == "" {
 		later := &api.Call{Kit: c.Kit, R: audit.Later(c.R)}
-		o.after.Go(func() { o.remind(later, email, within) })
+		o.after.Go(func() { o.background(later, func() error { return o.remind(later, email, within) }) })
 	}
 	return c.JSON(http.StatusAccepted, map[string]any{"message": "If this address has an account with a password here, a letter is on its way."})
 }
@@ -100,23 +100,9 @@ func reachesFar(ctx context.Context, db authz.Querier, user string) (bool, error
 	return g.Changes(), err
 }
 
-// remind does what comes after the answer: it looks for the account and sends a
-// letter. within says that a row about an address nobody has may be written.
-func (o *office) remind(c *api.Call, email string, within bool) {
-	ctx, cancel := context.WithTimeout(c.Context(), time.Minute)
-	defer cancel()
-	c.R = c.R.WithContext(ctx)
-	defer func() {
-		if p := recover(); p != nil {
-			c.Log.Error("a letter about a password crashed", "error", p, "stack", string(debug.Stack()))
-		}
-	}()
-	if err := o.write(c, email, within); err != nil {
-		c.Log.Error("cannot answer somebody who forgot their password", "error", err)
-	}
-}
-
-func (o *office) write(c *api.Call, email string, within bool) error {
+// remind looks for the account of an address and sends a letter. within says that
+// a row about an address nobody has may be written.
+func (o *office) remind(c *api.Call, email string, within bool) error {
 	ctx := c.Context()
 	var a account
 	err := a.scan(c.DB.QueryRow(ctx, accountSQL+`WHERE email = $1`, email))
@@ -153,7 +139,7 @@ func (o *office) mail(c *api.Call, a account, title, text string) error {
 
 // note writes a row into the log of the provider.
 func (o *office) note(c *api.Call, action string, a account, email string, details map[string]any, problem error) error {
-	e := audit.Entry{Action: action, Category: "auth", Tenant: authz.DefaultTenant, ResourceType: "user", ResourceID: a.id, ResourceName: email, Details: details}
+	e := audit.Entry{Action: action, Category: accounts, Tenant: authz.DefaultTenant, ResourceType: "user", ResourceID: a.id, ResourceName: email, Details: details}
 	if problem != nil {
 		e.Status, e.Error = audit.Failure, problem.Error()
 	}

@@ -57,10 +57,10 @@ func unkeptAnswer(t *testing.T, what string, got told, status int) {
 }
 
 func TestInviteRequests(t *testing.T) {
-	_, k := stage(t)
+	o, k := stage(t)
 	var log bytes.Buffer
 	k.Log = slog.New(slog.NewTextHandler(&log, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	Register(k)
+	o.register(k)
 	boss := apitest.SignIn(t, k, "boss")
 	const path = "/api/v1/invites"
 

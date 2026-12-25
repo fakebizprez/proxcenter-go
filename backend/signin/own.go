@@ -92,6 +92,12 @@ func CheckNewPassword(ctx context.Context, db authz.Querier, field, password str
 	return RefuseField(field, "PASSWORD_RULE", "The password needs "+list+".")
 }
 
+// RefuseSamePassword refuses the password of now as a new one. Otherwise it would
+// count as one that the person chose, while whoever set it still knows it.
+func RefuseSamePassword(field string) error {
+	return RefuseField(field, "SAME_PASSWORD", "Choose another password than the one you have.")
+}
+
 // RefuseField is an answer about one field, which a form shows beside it.
 func RefuseField(field, code, message string) error {
 	return &api.Refusal{Status: http.StatusBadRequest, Body: map[string]any{
