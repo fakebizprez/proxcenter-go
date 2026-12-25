@@ -16,6 +16,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/egoist/mygo/ui"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -42,6 +43,7 @@ type window struct {
 	file            []byte // what was saved last
 	app             *App
 	signIn          func(address string, arrived func(string) bool, done func(string))
+	db              *pgxpool.Pool // set by ada, for what no page can make
 }
 
 func open(t *testing.T, vault Vault) *window {
@@ -93,6 +95,14 @@ func (w *window) click(name string) {
 func (w *window) fill(field, text string) {
 	w.t.Helper()
 	w.click(field)
+	w.Type(text)
+}
+
+// overwrite puts a text in place of what a field has.
+func (w *window) overwrite(field, text string) {
+	w.t.Helper()
+	w.click(field)
+	w.Key(ui.Cmd, ui.KeyA)
 	w.Type(text)
 }
 
@@ -465,9 +475,9 @@ func TestApp(t *testing.T) {
 	w.click("osd.0")
 	w.click("Take out")
 	w.until("Take osd.0 out?", true)
-	w.click("Go on")
-	w.until("3 PG(s) offline", true)
+	w.until("Ceph says that this is not safe. 3 PGs are at risk", true)
 	w.picture("osds")
+	w.click("Cancel")
 	w.click("Pools")
 	w.until("3, at least 2", true)
 

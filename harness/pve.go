@@ -103,6 +103,13 @@ func (p *PVE) Answer(call string, data any) {
 	p.answers[call] = data
 }
 
+// Data returns what is set for "METHOD /path".
+func (p *PVE) Data(call string) any {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.answers[call]
+}
+
 // Break sets how the server misbehaves.
 func (p *PVE) Break(f Fault) {
 	p.mu.Lock()

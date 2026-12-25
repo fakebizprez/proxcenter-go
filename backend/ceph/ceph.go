@@ -53,6 +53,13 @@ func Register(k *api.Kit) {
 		"PUT":    {Do: onCluster("storage.admin", changePool, found), Audit: storage("ceph_pool", "pool", "", "ceph_pool_update")},
 		"DELETE": {Do: onCluster("storage.admin", deletePool, found), Audit: storage("ceph_pool", "pool", "", "ceph_pool_delete")},
 	})
+	k.Path(cluster+"/filesystems", map[string]api.Route{
+		"GET":  {Do: onCluster("storage.admin", fileSystems, found)},
+		"POST": {Do: onCluster("storage.admin", addFileSystem, found), Audit: storage("ceph_filesystem", "", "name", "ceph_filesystem_create")},
+	})
+	k.Path(cluster+"/filesystems/{fs}", map[string]api.Route{
+		"DELETE": {Do: onCluster("storage.admin", deleteFileSystem, found), Audit: storage("ceph_filesystem", "fs", "", "ceph_filesystem_delete")},
+	})
 	k.Path(cluster+"/flags", map[string]api.Route{
 		"GET":    {Do: onCluster("node.view", flags, nil)},
 		"PUT":    {Do: onCluster("storage.admin", setFlag(true), nil), Audit: flag},
@@ -63,6 +70,9 @@ func Register(k *api.Kit) {
 	k.Path(node+"/exporter", map[string]api.Route{"GET": {Do: ofNode("connection.view", scrapes.osd, private("Failed to read the Ceph exporter"))}})
 	k.Path(node+"/create", map[string]api.Route{"POST": {Do: ofNode("storage.admin", addDaemon, found), Audit: onNode("ceph_create")}})
 	k.Path(node+"/service", map[string]api.Route{"POST": {Do: ofNode("storage.admin", service, found), Audit: onNode("ceph_service")}})
+	k.Path(node+"/service/{service}", map[string]api.Route{"DELETE": {Do: ofNode("storage.admin", removeService, found), Audit: &audit.Route{Category: "nodes", Action: "ceph_destroy", ResourceType: "ceph_service", ResourceParam: "service"}}})
+	k.Path(node+"/mds", map[string]api.Route{"POST": {Do: ofNode("storage.admin", addFileServer, found), Audit: onNode("ceph_mds_create")}})
+	k.Path(node+"/safety", map[string]api.Route{"GET": {Do: ofNode("storage.admin", safety, found)}})
 	k.Path(node+"/disks", map[string]api.Route{"GET": {Do: ofNode("storage.admin", disks, found)}})
 	k.Path(node+"/install", map[string]api.Route{
 		"GET":  {Do: ofNode("storage.admin", installation, found)},

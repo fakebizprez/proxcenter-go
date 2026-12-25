@@ -159,7 +159,7 @@ func TestCeph(t *testing.T) {
 		t.Errorf("flags %q %v", set, err)
 	}
 	pve.Calls()
-	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub"), c.RunOSD(ctx, id, second, "start")} {
+	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub", false), c.RunCephService(ctx, id, "pve1", second.Name, "start", false)} {
 		if err != nil {
 			t.Error(err)
 		}
@@ -171,7 +171,7 @@ func TestCeph(t *testing.T) {
 		}
 	}
 	// Ceph says that data would become unreachable.
-	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out"), c.RunOSD(ctx, id, first, "stop")} {
+	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out", false), c.RunCephService(ctx, id, "pve1", first.Name, "stop", false)} {
 		if err == nil || !strings.Contains(err.Error(), "3 PG(s) offline") {
 			t.Errorf("an unsafe change: %v", err)
 		}
