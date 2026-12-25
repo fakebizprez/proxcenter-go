@@ -554,6 +554,11 @@ func hyWindows(t testing.TB, s *Side) {
 	secure.StartTLS()
 	t.Cleanup(secure.Close)
 	s.AddStandIn("windows", "http://127.0.0.1:5985", calls.take)
+	// Whoever waited here for more than a minute would see the server renew the
+	// time a session was last seen, which it does once a minute.
+	if _, err := s.DB.Exec(t.Context(), `UPDATE sessions SET last_seen_at = now() AT TIME ZONE 'UTC'`); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // hyOutput is what a script prints on the stand-in.
