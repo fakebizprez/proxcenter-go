@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -88,6 +89,7 @@ func (g *Guard) Look(ctx context.Context, conn proxmox.Connection) (Look, error)
 		all    []Change
 		unread []string
 		err    error
+		start  = time.Now()
 		s      = g.at(conn)
 		began  = s.begin()
 	)
@@ -128,6 +130,8 @@ func (g *Guard) Look(ctx context.Context, conn proxmox.Connection) (Look, error)
 		}
 		sum := sha256.Sum256(raw)
 		l.Digest = hex.EncodeToString(sum[:])
+	} else {
+		g.calm(conn, start)
 	}
 	return l, nil
 }

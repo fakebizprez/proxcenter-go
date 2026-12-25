@@ -8,6 +8,7 @@ package netguard
 
 import (
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
@@ -16,9 +17,14 @@ import (
 type Guard struct {
 	kit   *api.Kit
 	sites sync.Map // by the address of the cluster
+
+	applies queue
+
+	mu     sync.Mutex
+	paused map[string]time.Time // since when, by connection
 }
 
 // Of returns the guard of a server.
 func Of(k *api.Kit) *Guard {
-	return api.Shared(k, func() *Guard { return &Guard{kit: k} })
+	return api.Shared(k, func() *Guard { return &Guard{kit: k, paused: map[string]time.Time{}} })
 }

@@ -266,3 +266,8 @@ func TestLookIsGentle(t *testing.T) {
 		t.Errorf("%d reads at once", a.most)
 	}
 }
+
+func connect(t *testing.T, k *api.Kit, id string, c *lab.Cluster) {
+	t.Helper()
+	apitest.Connect(t, k, id, c.URL, lab.Token)
+}

@@ -92,7 +92,7 @@ Taking back a change of our own is never refused by the first look.
 ## Two requests at once
 
 - A note is made before the write. So a look by a second request finds the change of the first one either not yet there, or as ours. No lock is needed between them.
-- Applies of one cluster still run one at a time, and those that wait share one (`queue` in `backend/vdcnet/sdn.go`). The look is part of the shared run, so it covers the changes of all who wait, and all get the same answer.
+- Applies of one cluster still run one at a time, and those that wait share one (`queue` in `backend/netguard`). The look is part of the shared run, so it covers the changes of all who wait, and all get the same answer. The page "Networks" does not stand in this queue: its apply has a list of its own, and answers with the task at once, as today.
 - An apply can take a change of ours whose request is not finished. That is so today, and does no harm: the apply of that request follows.
 - Between the look and the `PUT` there is a moment in which somebody can put something aside. It then becomes real unseen. See the limits.
 
