@@ -105,6 +105,7 @@ func (a *App) kubes(open func(kubeRef)) {
 			}})
 		}))
 		ui.Box().Style(push)
+		a.forEveryKube()
 		ui.Button("Add a cluster").OnClick(func() { joining.Set(&client.Kube{}) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
@@ -401,7 +402,7 @@ var kubePages = []struct {
 	}},
 	{"Applications", []kubePage{{"By application", (*kubeView).applications}, {"GitOps", (*kubeView).gitOps}, {"Helm releases", (*kubeView).releases}}},
 	{"Use and costs", []kubePage{{"Use now", (*kubeView).use}, {"Costs", (*kubeView).costs}}},
-	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
+	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Traffic", (*kubeView).traffic}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
 	{"Copies", []kubePage{{"Application backups", (*kubeView).saved}, {"Database", (*kubeView).database}}},
 	{"People", []kubePage{{"Projects", (*kubeView).projects}, {"Namespaces", (*kubeView).spaces}, {"kubectl", (*kubeView).kubectl}}},
 }

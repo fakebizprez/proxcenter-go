@@ -271,7 +271,7 @@ func (a *App) conversation(settings func()) {
 		t, q, opened := a.talk, questions(), ui.NewSignal(taskRef{})
 		a.taskDialog(opened)
 		prose := &markdown.Options{PreserveLineBreaks: true, OnLink: func(url string) bool {
-			a.copies(url, "The address is copied: "+url) // the model may have made it up
+			a.copies(url, "The address is copied: "+url)() // the model may have made it up
 			return true
 		}}
 		ui.Row().Style(bar).Children(func() {
@@ -395,7 +395,7 @@ func (a *App) answered(now *turn, by client.Assistant, prose *markdown.Options, 
 		}
 		ui.Row().Style(s.Gap(8), wide, s.Align(s.Center)).Children(func() {
 			ui.Text(strings.Join(from, " ")).Style(muted, s.FontSize(11), push)
-			ui.Button("Copy").OnClick(func() { a.copies(v.Text, "The answer is copied") })
+			ui.Button("Copy").OnClick(a.copies(v.Text, "The answer is copied"))
 		})
 	})
 }

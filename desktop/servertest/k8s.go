@@ -129,7 +129,13 @@ func (k *Kube) exec(w http.ResponseWriter, r *http.Request) {
 		_ = c.Write(r.Context(), websocket.MessageBinary, append([]byte{channel}, text...))
 	}
 	command := r.URL.Query()["command"]
-	switch {
+	switch script := strings.Join(command, " "); {
+	case strings.Contains(script, "stat -c"):
+		say(1, map[string]string{"/": "directory/4096/1780000000/drwxr-xr-x/etc\nregular file/12/1780000000/-rw-r--r--/hello.txt\n", "/etc": "regular file/2048/1780000000/-rw-r-----/web.conf\n"}[command[len(command)-1]])
+		say(3, `{"status":"Success"}`)
+	case strings.Contains(script, "exec cat"):
+		say(1, "content of "+command[len(command)-1])
+		say(3, `{"status":"Success"}`)
 	case command[0] != "bash":
 		say(3, `{"status":"Failure","message":"exec failed: \"sh\": executable file not found in $PATH"}`)
 	case len(command) > 1:

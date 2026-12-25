@@ -486,6 +486,7 @@ func (k *kubeView) object(r client.KubeRef) {
 	switch r.Kind {
 	case "pod":
 		add("Log", func() { k.logs(r, l) })
+		add("Files", func() { k.files(r, l) })
 	case "deployment":
 		add("Earlier versions", func() { k.revisions(r, l.again) })
 	}

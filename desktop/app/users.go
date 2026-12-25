@@ -58,7 +58,7 @@ func (a *App) accounts(open func(client.Account), sessions func()) {
 		}
 	}
 	other := func(v client.Account) bool { return v.ID != me }
-	ui.Row().Style(bar).Children(func() {
+	ui.Row().Style(bar, s.Wrap(true)).Children(func() {
 		for _, b := range []struct {
 			label string
 			may   func(client.Account) bool
