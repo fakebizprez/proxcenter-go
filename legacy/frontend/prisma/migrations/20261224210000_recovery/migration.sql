@@ -50,8 +50,8 @@ CREATE UNIQUE INDEX "replication_guests_source_id_vmid_target_id_key" ON "replic
 ALTER TABLE "replication_guests" ADD CONSTRAINT "replication_guests_plan_id_fkey" FOREIGN KEY ("plan_id") REFERENCES "replication_plans"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- One try to copy a guest. The states of its archive and its machine are none,
--- asked before the request goes out, there, gone, and given for a machine that
--- took over.
+-- asked before the request goes out, there, going, gone, and given for a machine
+-- that took over.
 CREATE TABLE "replication_runs" (
     "id" TEXT NOT NULL,
     "plan_id" TEXT NOT NULL,
@@ -65,6 +65,7 @@ CREATE TABLE "replication_runs" (
     "holder" TEXT,
     "beat" TIMESTAMP(3),
     "source_node" TEXT,
+    "storage" TEXT,
     "backup_task" TEXT,
     "archive" TEXT,
     "archive_state" TEXT NOT NULL DEFAULT 'none',
@@ -109,7 +110,8 @@ ALTER TABLE "site_plans" ADD CONSTRAINT "site_plans_source_id_fkey" FOREIGN KEY 
 ALTER TABLE "site_plans" ADD CONSTRAINT "site_plans_target_id_fkey" FOREIGN KEY ("target_id") REFERENCES "Connection"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- "snapshot" is the plan as it was at the start. The status is running, waiting,
--- interrupted, done, failed or ended. The first three are open.
+-- interrupted, done, failed or ended. The first three are open. "ending" is set
+-- once somebody ended it, while it cleans up.
 CREATE TABLE "site_runs" (
     "id" TEXT NOT NULL,
     "plan_id" TEXT NOT NULL,
@@ -121,6 +123,7 @@ CREATE TABLE "site_runs" (
     "finished_at" TIMESTAMP(3),
     "holder" TEXT,
     "beat" TIMESTAMP(3),
+    "ending" BOOLEAN NOT NULL DEFAULT false,
     "error" TEXT,
 
     CONSTRAINT "site_runs_pkey" PRIMARY KEY ("id")

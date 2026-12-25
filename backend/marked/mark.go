@@ -61,7 +61,7 @@ type Origin struct {
 
 // OriginOf reads it from the configuration of a guest.
 func OriginOf(config map[string]any) Origin {
-	return Origin{Notes: loose.Text(config["description"]), Tags: loose.Text(config["tags"]), Boots: isOn(config["onboot"]), Protected: isOn(config["protection"])}
+	return Origin{Notes: strings.TrimRight(loose.Text(config["description"]), "\n"), Tags: loose.Text(config["tags"]), Boots: isOn(config["onboot"]), Protected: isOn(config["protection"])}
 }
 
 func isOn(v any) bool { return v == true || v == 1.0 || v == "1" }

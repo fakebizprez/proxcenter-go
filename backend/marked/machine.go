@@ -96,22 +96,45 @@ func send(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, metho
 	return task, err
 }
 
-// FindTask looks for the task that a request started whose answer was lost. It
-// is "" when the node has none.
-func FindTask(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, node, kind string, number int, since time.Time) (string, error) {
+// Tasks are the tasks of one kind that a node knows for a guest.
+type Tasks struct {
+	conn       proxmox.Connection
+	node, kind string
+	number     int
+	known      map[string]bool
+}
+
+// TasksOf lists them before a request, so that the one the request starts can be
+// told from them if its answer is lost.
+func TasksOf(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, node, kind string, number int) (*Tasks, error) {
+	t := &Tasks{conn: conn, node: node, kind: kind, number: number, known: map[string]bool{}}
+	all, err := t.list(ctx, p)
+	for _, id := range all {
+		t.known[id] = true
+	}
+	return t, err
+}
+
+func (t *Tasks) list(ctx context.Context, p *proxmox.Client) (out []string, err error) {
+	rows, err := proxmox.Get[[]object](ctx, p, t.conn, fmt.Sprintf("/nodes/%s/tasks?source=all&limit=200&typefilter=%s&vmid=%d", proxmox.Escape(t.node), t.kind, t.number))
+	for _, row := range rows {
+		if row["type"] == t.kind && loose.Text(row["id"]) == strconv.Itoa(t.number) {
+			out = append(out, loose.Text(row["upid"]))
+		}
+	}
+	return out, err
+}
+
+// New looks for a task that was not there before. It is "" when the node has
+// none.
+func (t *Tasks) New(ctx context.Context, p *proxmox.Client) (string, error) {
 	var failed error
 	for range 4 {
-		rows, err := proxmox.Get[[]object](ctx, p, conn, fmt.Sprintf("/nodes/%s/tasks?source=all&limit=50&typefilter=%s&vmid=%d&since=%d", proxmox.Escape(node), kind, number, since.Add(-2*time.Minute).Unix()))
-		if failed = err; err == nil {
-			latest, at := "", -1.0
-			for _, row := range rows {
-				start, _ := loose.Numeric(row["starttime"])
-				if row["type"] == kind && loose.Text(row["id"]) == strconv.Itoa(number) && start > at {
-					latest, at = loose.Text(row["upid"]), start
-				}
-			}
-			if latest != "" {
-				return latest, nil
+		all, err := t.list(ctx, p)
+		failed = err
+		for _, id := range all {
+			if !t.known[id] {
+				return id, nil
 			}
 		}
 		select {
@@ -191,10 +214,17 @@ func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind s
 		if m.Number, err = Free(ctx, p, m.Conn, next); err != nil {
 			return "", false, err
 		}
+		number := of
+		if number == 0 {
+			number = m.Number
+		}
+		before, err := TasksOf(ctx, p, m.Conn, m.Node, kind, number)
+		if err != nil {
+			return "", false, err
+		}
 		if err = about(m.Number); err != nil {
 			return "", false, err
 		}
-		since := time.Now()
 		switch task, err = ask(); {
 		case err == nil:
 			return task, true, nil
@@ -203,10 +233,7 @@ func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind s
 		case !proxmox.MaybeDone(err):
 			return "", false, err
 		}
-		if of == 0 {
-			of = m.Number
-		}
-		found, look := FindTask(ctx, p, m.Conn, m.Node, kind, of, since)
+		found, look := before.New(ctx, p)
 		if found != "" {
 			return found, true, nil
 		}
@@ -342,8 +369,9 @@ func (m *Machine) Unplug(ctx context.Context, p *proxmox.Client) error {
 	return m.Write(ctx, p, proxmox.Form{{"delete", strings.Join(Cards(config), ",")}}, func(config object) bool { return len(Cards(config)) == 0 })
 }
 
-// Rewire changes the network cards of a configuration. to returns the bridge
-// and the VLAN for a card, and "" for a bridge that stays.
+// Rewire changes the network cards of a configuration. to returns the bridge for
+// a card, or "" for one that stays, and the VLAN: 0 for none, and less to keep
+// the one it has.
 func Rewire(config map[string]any, to func(bridge string) (bridge2 string, tag int)) (form proxmox.Form) {
 	for _, key := range Cards(config) {
 		line := loose.Text(config[key])
@@ -355,6 +383,9 @@ func Rewire(config map[string]any, to func(bridge string) (bridge2 string, tag i
 		for part := range strings.SplitSeq(line, ",") {
 			switch name, _, _ := strings.Cut(part, "="); name {
 			case "tag", "trunks":
+				if tag < 0 {
+					parts = append(parts, part)
+				}
 			case "bridge":
 				parts = append(parts, "bridge="+bridge)
 			default:

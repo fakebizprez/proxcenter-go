@@ -32,6 +32,7 @@ type obj = map[string]any
 type Vault struct {
 	mu       sync.Mutex
 	archives []*Archive
+	made     int
 }
 
 // Archive is one backup.
@@ -59,9 +60,10 @@ func (v *Vault) Archives() []Archive {
 func (v *Vault) Add(a Archive) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	v.made++
 	if a.Name == "" {
 		ext := map[string]string{"qemu": "vma.zst", "lxc": "tar.zst"}[a.Kind]
-		a.Name = fmt.Sprintf("backup/vzdump-%s-%d-%s-%d.%s", a.Kind, a.VMID, time.Unix(a.Time, 0).UTC().Format("2006_01_02-15_04_05"), len(v.archives), ext)
+		a.Name = fmt.Sprintf("backup/vzdump-%s-%d-%s-%d.%s", a.Kind, a.VMID, time.Unix(a.Time, 0).UTC().Format("2006_01_02-15_04_05"), v.made, ext)
 	}
 	v.archives = append(v.archives, &a)
 }
@@ -382,6 +384,12 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 		return form.Get("vmid")
 	case call == "GET tasks", call == "GET backup", call == "GET replication":
 		return []any{}
+	case call == "GET ha/resources":
+		out := []any{}
+		for _, sid := range slices.Sorted(maps.Keys(c.ha)) {
+			out = append(out, obj{"sid": sid, "state": c.ha[sid], "type": strings.Split(sid, ":")[0]})
+		}
+		return out
 	case len(path) == 4 && path[1] == "ha" && path[2] == "resources":
 		state, there := c.ha[path[3]]
 		switch {

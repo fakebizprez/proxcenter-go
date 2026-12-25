@@ -2854,6 +2854,7 @@ model ReplicationRun {
   holder       String?
   beat         DateTime?
   sourceNode   String?         @map("source_node")
+  storage      String?
   backupTask   String?         @map("backup_task")
   archive      String?
   archiveState String          @default("none") @map("archive_state")
@@ -2909,6 +2910,7 @@ model SiteRun {
   finishedAt DateTime?  @map("finished_at")
   holder     String?
   beat       DateTime?
+  ending     Boolean    @default(false)
   error      String?
   steps      SiteStep[]
 
