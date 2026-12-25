@@ -34,7 +34,7 @@ The answer is that of then. A guest that was deleted since still shows as made, 
 
 | Route | `look` takes from | Right |
 |---|---|---|
-| POST `connections/{id}/guests/{type}/{node}` | path, `vmid`, `name` | `vm.create` |
+| POST `connections/{id}/guests/{type}/{node}` | path, `vmid`, `name` or `hostname` | `vm.create` |
 | POST `connections/{id}/guests/{type}/{node}/{vmid}/clone` | path, `newid`, `name`, `target` | `vm.clone` |
 | POST `connections/{id}/nodes/{node}/restore` | path, `vmid`, `name` | `backup.restore` |
 | POST `templates/deploy` | `connectionId`, `node`, `vmid`, `vmName` | `vm.create` |

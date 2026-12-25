@@ -30,6 +30,7 @@
 package provision
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"math"
@@ -43,6 +44,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -64,7 +66,9 @@ func Register(k *api.Kit) {
 	var p progress
 	k.Path(newPath, map[string]api.Route{"POST": {Do: create, Token: "vm-create", Audit: &audit.Route{
 		Category: "vms", Action: "create", ResourceType: "guest", ResourceTypeParam: "type", ResourceBodyField: "vmid", ResourceNameBodyField: "name",
-	}}})
+	}, Once: &once.Route{Right: "vm.create", Makes: func(r *http.Request, body loose.Object) once.Thing {
+		return newGuest(r, body["vmid"], cmp.Or(body.String("name"), body.String("hostname")), r.PathValue("node"))
+	}}}})
 	k.Path(onePath+"/clone", map[string]api.Route{"POST": {Do: p.clone, Token: "vm-clone", Audit: logged("clone")}})
 	k.Path(onePath+"/config", map[string]api.Route{
 		"GET": {Do: p.show, Token: "vm-config-get"},
@@ -75,6 +79,11 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/connections/{id}/nodes/{node}/restore", map[string]api.Route{"POST": {Do: restore, Token: "vm-restore", Audit: &audit.Route{
 		Category: "backups", Action: "restore", ResourceType: "node", ResourceParam: "node",
 	}}})
+}
+
+// newGuest is what a request is about that makes a guest.
+func newGuest(r *http.Request, vmid any, name, node string) once.Thing {
+	return once.Thing{Kind: "guest", ID: loose.Text(vmid), Name: name, Connection: r.PathValue("id"), Node: node}
 }
 
 type object = map[string]any
