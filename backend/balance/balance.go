@@ -55,7 +55,7 @@ type clusterView struct {
 	Name    string     `json:"name"`
 	Problem string     `json:"problem,omitempty"` // why there is no plan
 	Nodes   []nodeView `json:"nodes"`
-	Moves   []move     `json:"moves"`
+	Moves   []Move     `json:"moves"`
 }
 
 func all(c *api.Call) error {
@@ -89,8 +89,8 @@ func all(c *api.Call) error {
 }
 
 func (v *clusterView) fill(ctx context.Context, c *api.Call) {
-	v.Nodes, v.Moves = []nodeView{}, []move{}
-	s, err := read(ctx, c, v.ID)
+	v.Nodes, v.Moves = []nodeView{}, []Move{}
+	s, err := of(ctx, c, v.ID)
 	if err != nil {
 		c.Log.Warn("a cluster is left out of the balancing", "connection", v.ID, "error", err)
 		v.Problem = "The cluster does not answer."
@@ -103,9 +103,9 @@ func (v *clusterView) fill(ctx context.Context, c *api.Call) {
 	case !s.known:
 		v.Problem = "The load of the nodes is not known yet. It takes about 15 minutes after the first start."
 	default:
-		if v.Moves, err = recommend(s.nodes, s.guests, s.ask(ctx, c)); err != nil {
+		if v.Moves, err = recommend(s.nodes, s.guests, s.ask(ctx, c.Kit)); err != nil {
 			c.Log.Warn("a cluster is left out of the balancing", "connection", v.ID, "error", err)
-			v.Moves, v.Problem = []move{}, "The cluster did not answer all questions."
+			v.Moves, v.Problem = []Move{}, "The cluster did not answer all questions."
 		}
 	}
 }
@@ -117,14 +117,14 @@ func emptied(c *api.Call) error {
 	name := c.R.URL.Query().Get("node")
 	ctx, cancel := context.WithTimeout(c.Context(), 2*time.Minute)
 	defer cancel()
-	s, err := read(ctx, c, c.Param("id"))
+	s, err := of(ctx, c, c.Param("id"))
 	if err != nil {
 		return err
 	}
 	if !slices.ContainsFunc(s.nodes, func(n node) bool { return n.name == name }) {
 		return api.Refuse(http.StatusNotFound, "No such node")
 	}
-	moves, left, err := empty(s.nodes, s.guests, name, s.ask(ctx, c))
+	moves, left, err := empty(s.nodes, s.guests, name, s.ask(ctx, c.Kit))
 	if err != nil {
 		return err
 	}
@@ -153,18 +153,32 @@ func (s state) view() []nodeView {
 	return out
 }
 
-func read(ctx context.Context, c *api.Call, id string) (state, error) {
-	s := state{known: true}
-	conn, err := c.PVE(id) // of this tenant
+// of reads a cluster of the caller's tenant.
+func of(ctx context.Context, c *api.Call, id string) (state, error) {
+	conn, err := c.PVE(id)
+	if err != nil {
+		return state{}, err
+	}
+	return read(ctx, c.Kit, conn)
+}
+
+// Leaving says where the running guests of a node could go, and which of them
+// cannot leave. The caller checks the rights.
+func Leaving(ctx context.Context, k *api.Kit, conn proxmox.Connection, node string) ([]Move, []Stuck, error) {
+	s, err := read(ctx, k, conn)
+	if err != nil {
+		return nil, nil, err
+	}
+	return empty(s.nodes, s.guests, node, s.ask(ctx, k))
+}
+
+func read(ctx context.Context, k *api.Kit, conn proxmox.Connection) (state, error) {
+	s := state{conn: conn, known: true}
+	rows, err := proxmox.Get[[]tenant.Row](ctx, k.Proxmox, conn, "/cluster/resources")
 	if err != nil {
 		return s, err
 	}
-	s.conn = conn
-	rows, err := proxmox.Get[[]tenant.Row](ctx, c.Proxmox, conn, "/cluster/resources")
-	if err != nil {
-		return s, err
-	}
-	loads, err := loadlog.Average(ctx, c.Kit, id, time.Now().UTC().Truncate(time.Hour).Add(-2*time.Hour))
+	loads, err := loadlog.Average(ctx, k, conn.ID, time.Now().UTC().Truncate(time.Hour).Add(-2*time.Hour))
 	if err != nil {
 		return s, err
 	}
@@ -198,7 +212,7 @@ func read(ctx context.Context, c *api.Call, id string) (state, error) {
 
 // ask returns a function that asks Proxmox about a move. It asks once for each
 // guest and node.
-func (s state) ask(ctx context.Context, c *api.Call) asker {
+func (s state) ask(ctx context.Context, k *api.Kit) asker {
 	type said struct {
 		row tenant.Row
 		err error
@@ -216,14 +230,14 @@ func (s state) ask(ctx context.Context, c *api.Call) asker {
 			if g.kind == "lxc" {
 				ask += "?target=" + proxmox.Escape(to)
 			}
-			v.row, v.err = proxmox.Get[tenant.Row](ctx, c.Proxmox, s.conn, ask)
+			v.row, v.err = proxmox.Get[tenant.Row](ctx, k.Proxmox, s.conn, ask)
 			known[key] = v
 		}
 		if ctx.Err() != nil {
 			return answer{}, ctx.Err()
 		}
 		if v.err != nil {
-			c.Log.Warn("cannot ask about a move", "vmid", g.vmid, "error", v.err)
+			k.Log.Warn("cannot ask about a move", "vmid", g.vmid, "error", v.err)
 			return answer{refused: "Proxmox could not check the move."}, nil
 		}
 		return judge(v.row, g, to), nil

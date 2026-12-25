@@ -27,7 +27,7 @@ func vm(id, on string, cores, memory float64) guest {
 	return guest{kind: "qemu", vmid: id, name: "vm" + id, node: on, used: [2]float64{cores, memory}}
 }
 
-func text(moves []move) string {
+func text(moves []Move) string {
 	var out []string
 	for _, m := range moves {
 		out = append(out, m.VMID+m.From+m.To+" "+m.For)
@@ -198,8 +198,8 @@ func TestRoutes(t *testing.T) {
 		t.Errorf("asked %q", asked)
 	}
 	var out struct {
-		Moves []move
-		Stuck []stuck
+		Moves []Move
+		Stuck []Stuck
 	}
 	c := apitest.Call(t, k, "", "id", "c")
 	c.R.URL.RawQuery = "node=pve1"

@@ -194,9 +194,9 @@ func ivResources() []Step {
 			"GET /nodes/pve2/rrddata", ivPoints(ivLongAgo.AddDate(0, 0, 2), 3, 0.1, 0.2, 0), "GET /nodes/pve4/rrddata", ivPoints(ivLongAgo.AddDate(0, 0, 2), 5, 0.1, 0.01, 0), "GET /nodes/pve5/rrddata", ivPoints(ivLongAgo.AddDate(0, 0, 2), 2, 0.1, 0.3, 0)))),
 		of("the days before", "c-old").tnBefore(guAll(ivCopy("c-old", "old"), tnSQL(
 			`INSERT INTO health_score_history (id, tenant_id, date, score, cpu_pct, ram_pct, storage_pct, connection_id, created_at) VALUES
-				('h1', 'default', to_char(now() - interval '3 days', 'YYYY-MM-DD') || '_c-old', 71, 1.5, NULL, 3, 'c-old', now()), ('h2', 'default', to_char(now() - interval '5 days', 'YYYY-MM-DD') || '_c-old', 72, 1, 2, 3, 'c-old', now()),
-				('h3', 'default', to_char(now() - interval '95 days', 'YYYY-MM-DD') || '_c-old', 73, 1, 2, 3, 'c-old', now()), ('h4', 'mia', to_char(now() - interval '5 days', 'YYYY-MM-DD') || '_c-old', 74, 1, 2, 3, 'c-old', now()),
-				('h5', 'default', to_char(now(), 'YYYY-MM-DD') || '_c-old', 75, 1, 2, 3, 'c-old', now())`))),
+				('h1', 'default', to_char(now() AT TIME ZONE 'UTC' - interval '3 days', 'YYYY-MM-DD') || '_c-old', 71, 1.5, NULL, 3, 'c-old', now()), ('h2', 'default', to_char(now() AT TIME ZONE 'UTC' - interval '5 days', 'YYYY-MM-DD') || '_c-old', 72, 1, 2, 3, 'c-old', now()),
+				('h3', 'default', to_char(now() AT TIME ZONE 'UTC' - interval '95 days', 'YYYY-MM-DD') || '_c-old', 73, 1, 2, 3, 'c-old', now()), ('h4', 'mia', to_char(now() AT TIME ZONE 'UTC' - interval '5 days', 'YYYY-MM-DD') || '_c-old', 74, 1, 2, 3, 'c-old', now()),
+				('h5', 'default', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD') || '_c-old', 75, 1, 2, 3, 'c-old', now())`))),
 		of("a history up to today", "c-now").tnBefore(guAll(ivCopy("c-now", "now"), ivLabels, ivLoad(time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -19), 20))),
 		of("without a history", "c-bare").tnBefore(guAll(ivCopy("c-bare", "bare"), guAnswers("GET /nodes/pve1/rrddata", list{}, "GET /nodes/pve2/rrddata", PVERefusal{500, "no"}))),
 		of("a cluster that says little", "c-empty").tnBefore(guAll(ivCopy("c-empty", "empty"), guAnswers("GET /nodes", nil, "GET /cluster/resources", list{}))),

@@ -111,6 +111,7 @@ model Connection {
   sdnEvpnZoneMembers SdnEvpnZoneMember[]
 
   loadHours LoadHour[]
+  clusterRuns ClusterRun[]
 
 }
 
@@ -2780,4 +2781,42 @@ model LoadHour {
   @@id([connectionId, kind, object, at])
   @@index([at])
   @@map("load_hours")
+}
+
+/// Runs that update or empty the nodes of a cluster, written by the Go server.
+/// See docs/updates.md of the rewrite. A partial index allows one unfinished run
+/// for each connection.
+model ClusterRun {
+  id           String           @id
+  tenantId     String           @map("tenant_id")
+  connectionId String           @map("connection_id")
+  connection   Connection       @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  status       String
+  ending       Boolean          @default(false)
+  halt         Boolean          @default(false)
+  choices      Json
+  nodes        Json
+  problem      String           @default("")
+  owner        String
+  createdBy    String           @map("created_by")
+  createdAt    DateTime         @map("created_at")
+  touchedAt    DateTime         @map("touched_at")
+  finishedAt   DateTime?        @map("finished_at")
+  lines        ClusterRunLine[]
+
+  @@index([tenantId, createdAt])
+  @@map("cluster_runs")
+}
+
+model ClusterRunLine {
+  id    BigInt     @id @default(autoincrement())
+  runId String     @map("run_id")
+  run   ClusterRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  at    DateTime
+  node  String
+  text  String
+
+  @@index([runId, id])
+  @@map("cluster_run_lines")
 }

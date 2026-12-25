@@ -94,7 +94,8 @@ func enUndoes() []Step {
 		enRun(l, "a creation that fails", enOne, nil, nil, func(l *enLab) {
 			l.refuse = map[string]any{"GET /tasks/" + enTask + "/status": obj{"status": "stopped", "exitstatus": "no space left"}}
 		}),
-		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}),
+		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}).enWith(append(enKept(),
+			enDrop("database.migration_jobs.added.logs", `"msg":"Freed orphan volume local-lvm:vm-500-disk-0"`, "It was not removed."))...),
 		shell("a volume without a path", nil, "pvesm path", SSHReply{Output: "no such volume", Code: 1}),
 		enRun(l, "a copy that fails", enOne, nil, nil, func(l *enLab) {
 			l.exits["ctrl0"] = "22"

@@ -1,0 +1,39 @@
+# Updating a cluster node by node
+
+A run takes the nodes of one cluster in the order somebody gave, one at a time. It empties a node, installs its updates, restarts it when that is needed, waits until the cluster is healthy, and brings the guests back. Somebody starts it, and it stops at the first thing that is not as it should be. A run can also only empty one node, for work on its hardware, and bring it back later.
+
+This is our own design. ProxCenter's closed service did the same job, and nothing of it is known here.
+
+## What happens to a node
+
+1. **Checks.** All other nodes are online, the cluster has its majority, no other node is in maintenance, and all data in Ceph is healthy. The server reaches the node over SSH and it is the right machine. The list of packages is read anew. Without updates and with nothing to restart for, the node is done. An update to a new main version of Proxmox is refused, because it needs Proxmox's own guide.
+2. **Emptying.** When high availability has guests, the node goes into maintenance, and high availability moves its guests away. The other running guests move one after another, to where the plan in `docs/balancing.md` puts them. Virtual machines keep running and containers restart. Before the first move the run looks whether every guest can leave. One that cannot is shut down only when this was chosen at the start. Otherwise the run stops, and nothing has moved. Guests of high availability are never shut down by a run.
+3. **Ceph.** Ceph must say that the disks of the node may stop. Then `noout` is set for this node, so that Ceph does not copy its data elsewhere.
+4. **Updates.** The node installs its updates by itself, in the background, and the server reads its log. A lost connection or a stopped server does not stop it.
+5. **Restart.** Only when the node needs one, only when no guest runs on it, and only when the other nodes keep the majority. A cluster of two nodes without a third vote has none then. It is refused while high availability has guests, because the other node would restart too. Without high availability it needs a choice at the start.
+6. **Health.** The node is back, its disks in Ceph run, `noout` is taken away again, and the data in Ceph is whole.
+7. **Return.** Maintenance ends. Guests that were shut down start again. Guests that were moved come back, unless this was not wanted.
+
+After the first node the run waits for somebody to look at it, unless something else was chosen: after each node, or never.
+
+## When something goes wrong
+
+- The run stops where it is, says why, and touches no other node. The node stays as it is, for instance in maintenance.
+- **Continue** goes on with the step that failed. Each step first looks at how things are, so nothing is done twice: a guest that has left is not moved again, and a node that has restarted does not restart again.
+- **Stop** lets the node in work finish, and starts no other.
+- **End** is for a run that stands still. It takes back what the run did to its node: `noout`, maintenance, and the guests that were moved or shut down. It never takes back updates. When the node is off, this is not possible. The run can then be closed as it is, and says what is left to do by hand.
+- When the server stops, the run is marked as interrupted, and waits for somebody to continue it. It never goes on by itself.
+
+What a run set is written down before it is done, and only that is ever taken back. A guest is brought back only when it still runs where the run put it.
+
+## Limits
+
+One run for each cluster. A move may take four hours, the updates of a node two, a restart half an hour, and Ceph an hour to heal.
+
+## Who
+
+- To look: `automation.view`, `node.view` and `vm.view` over the whole tenant.
+- To start, continue, stop and end: also `automation.execute`, `node.manage` and `vm.migrate` for the connection, and `vm.start` and `vm.stop` when guests may be shut down.
+- Tenants with virtual datacenters never see this, because the nodes belong to the provider.
+
+Every start and decision is in the audit log. What the run does itself is in its own log.

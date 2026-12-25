@@ -521,6 +521,12 @@ func enFreed() []*Rewrite {
 	return []*Rewrite{enDrop("ssh", `^pvesm free '`, why), enDrop("database.migration_jobs.added.logs", `"msg":"Freed orphan volume `, why)}
 }
 
+// enKept is for a volume whose storage never said that it was made.
+func enKept() []*Rewrite {
+	const why = "The storage did not say that it made this volume, so its name may belong to the machine of somebody else. Go leaves it alone. Node removes it."
+	return []*Rewrite{enDrop("ssh", `^pvesm free 'local-lvm:vm-500-disk-0' `, why)}
+}
+
 // enWith adds an intended difference to one step.
 func (s Step) enWith(rules ...*Rewrite) Step {
 	s.Rewrites = append(slices.Clone(s.Rewrites), rules...)

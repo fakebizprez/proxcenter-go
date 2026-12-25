@@ -44,8 +44,8 @@ type answer struct {
 
 type asker func(g guest, to string) (answer, error)
 
-// move is one recommendation.
-type move struct {
+// Move is one recommendation.
+type Move struct {
 	VMID   string  `json:"vmid"`
 	Name   string  `json:"name"`
 	Kind   string  `json:"type"`
@@ -100,9 +100,9 @@ func after(nodes []node, g guest, to int) []node {
 
 // recommend returns moves that make the nodes more even. It moves virtual
 // machines only.
-func recommend(nodes []node, guests []guest, ask asker) ([]move, error) {
+func recommend(nodes []node, guests []guest, ask asker) ([]Move, error) {
 	guests = slices.Clone(guests)
-	moves, asked, moved := []move{}, 0, map[string]bool{}
+	moves, asked, moved := []Move{}, 0, map[string]bool{}
 	refused := map[[2]string]bool{}
 	for len(moves) < mostMove {
 		type choice struct {
@@ -162,7 +162,7 @@ func recommend(nodes []node, guests []guest, ask asker) ([]move, error) {
 			nodes = after(nodes, g, c.to)
 			guests[c.guest].node = to
 			moved[g.vmid] = true
-			moves = append(moves, move{VMID: g.vmid, Name: g.name, Kind: g.kind, From: g.node, To: to, For: resources[c.what], Before: before, After: nodes[high].share(c.what)})
+			moves = append(moves, Move{VMID: g.vmid, Name: g.name, Kind: g.kind, From: g.node, To: to, For: resources[c.what], Before: before, After: nodes[high].share(c.what)})
 			found = true
 			break
 		}
@@ -173,8 +173,8 @@ func recommend(nodes []node, guests []guest, ask asker) ([]move, error) {
 	return moves, nil
 }
 
-// stuck is a guest that cannot leave.
-type stuck struct {
+// Stuck is a guest that cannot leave.
+type Stuck struct {
 	VMID   string `json:"vmid"`
 	Name   string `json:"name"`
 	Kind   string `json:"type"`
@@ -182,8 +182,8 @@ type stuck struct {
 }
 
 // empty returns where each guest of a node would go. The largest choose first.
-func empty(nodes []node, guests []guest, from string, ask asker) ([]move, []stuck, error) {
-	moves, left := []move{}, []stuck{}
+func empty(nodes []node, guests []guest, from string, ask asker) ([]Move, []Stuck, error) {
+	moves, left := []Move{}, []Stuck{}
 	leaving := slices.DeleteFunc(slices.Clone(guests), func(g guest) bool { return g.node != from })
 	slices.SortStableFunc(leaving, func(a, b guest) int { return cmp.Compare(b.used[1], a.used[1]) })
 	for _, g := range leaving {
@@ -214,12 +214,12 @@ func empty(nodes []node, guests []guest, from string, ask asker) ([]move, []stuc
 				continue
 			}
 			nodes = after(nodes, g, c.to)
-			moves = append(moves, move{VMID: g.vmid, Name: g.name, Kind: g.kind, From: from, To: to, For: "empty", After: c.share, Note: said.note})
+			moves = append(moves, Move{VMID: g.vmid, Name: g.name, Kind: g.kind, From: from, To: to, For: "empty", After: c.share, Note: said.note})
 			found = true
 			break
 		}
 		if !found {
-			left = append(left, stuck{g.vmid, g.name, g.kind, reason})
+			left = append(left, Stuck{g.vmid, g.name, g.kind, reason})
 		}
 	}
 	return moves, left, nil

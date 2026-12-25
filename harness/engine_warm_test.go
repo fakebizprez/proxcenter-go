@@ -137,7 +137,7 @@ func enWarmUndoes() []Step {
 		tnSQL(`UPDATE migration_jobs SET status = 'failed' WHERE id = 'runs1'`)(t, s)
 	}
 	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
-		readers,
+		readers.enWith(enKept()...),
 		enWarmRun(l, "a machine that cannot be created", enOne, off, nil, func(l *enLab) {
 			l.refuse = map[string]any{"POST /nodes/pve1/qemu": PVERefusal{500, "storage is full"}}
 		}),
