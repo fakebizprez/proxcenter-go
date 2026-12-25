@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -13,6 +14,30 @@ import (
 func (c *Client) NextID(ctx context.Context, cluster string) (int, error) {
 	id, err := read[number](ctx, c, "/api/v1/connections/"+url.PathEscape(cluster)+"/cluster/nextid")
 	return int(id), err
+}
+
+// NextIDs returns some numbers no guest of a cluster has.
+func (c *Client) NextIDs(ctx context.Context, cluster string, n int) ([]int, error) {
+	id, err := c.NextID(ctx, cluster)
+	if err != nil {
+		return nil, err
+	}
+	out := []int{id}
+	for tried := 0; len(out) < n; tried++ {
+		if id++; tried > 1000 {
+			return nil, errors.New("the cluster has no room for so many numbers in a row")
+		}
+		a, err := Get[struct {
+			Free bool `json:"available"`
+		}](ctx, c, fmt.Sprintf("/api/v1/connections/%s/cluster/nextid?vmid=%d", url.PathEscape(cluster), id))
+		if err != nil {
+			return nil, err
+		}
+		if a.Free {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 // number is one that may come as a text.
@@ -67,8 +92,10 @@ func (c *Client) Volumes(ctx context.Context, cluster, node, storage, kind strin
 type Offer struct {
 	Disks   []string // the storages for its disk
 	Sources []string // discs to install from, or templates
+	Holds   []string // the storages that hold these, such as discs
 	Bridges []string
-	Missing []string // what could not be read
+	Called  map[string]string // what people call a network that has another name in Proxmox
+	Missing []string          // what could not be read
 }
 
 // Offers finds out what a node has for a guest of a kind.
@@ -90,6 +117,7 @@ func (c *Client) Offers(ctx context.Context, cluster, node, kind string) (Offer,
 			o.Disks = append(o.Disks, v.Name)
 		}
 		if slices.Contains(v.Content, sources) {
+			o.Holds = append(o.Holds, v.Name)
 			found, err := c.Volumes(ctx, cluster, node, v.Name, sources)
 			if err != nil {
 				o.Missing = append(o.Missing, v.Name+": "+err.Error())
@@ -97,10 +125,33 @@ func (c *Client) Offers(ctx context.Context, cluster, node, kind string) (Offer,
 			o.Sources = append(o.Sources, found...)
 		}
 	}
-	if o.Bridges, err = c.Bridges(ctx, cluster, node); err != nil {
+	o.Bridges, err = c.Bridges(ctx, cluster, node)
+	if Forbidden(err) { // a customer has networks of its own and not those of the node
+		o.Bridges, o.Called, err = c.ownNetworks(ctx, cluster)
+	}
+	if err != nil {
 		o.Missing = append(o.Missing, "networks: "+err.Error())
 	}
 	return o, nil
+}
+
+// ownNetworks lists the networks of the user's datacenters on a cluster.
+func (c *Client) ownNetworks(ctx context.Context, cluster string) (all []string, called map[string]string, err error) {
+	a, err := read[struct {
+		Options []struct {
+			Name    string `json:"pveName"`
+			Called  string `json:"displayName"`
+			Cluster string `json:"connectionId"`
+		} `json:"options"`
+	}](ctx, c, "/api/v1/templates/network-options")
+	called = map[string]string{}
+	for _, v := range a.Options {
+		if v.Cluster == cluster {
+			all = append(all, v.Name)
+			called[v.Name] = v.Called
+		}
+	}
+	return all, called, err
 }
 
 // On reports whether a node reaches a storage.

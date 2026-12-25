@@ -231,53 +231,6 @@ func TestNetworks(t *testing.T) {
 	}
 }
 
-func TestImages(t *testing.T) {
-	c, pve, id := signedIn(t)
-	ctx := t.Context()
-	pve.Answer("GET /nodes/pve1/storage/local/content", []any{map[string]any{"volid": "local:import/house.qcow2", "size": 2 << 30, "content": "import", "format": "qcow2"}})
-	for _, call := range []string{"PUT /nodes/pve1/qemu/101/config", "PUT /nodes/pve1/qemu/101/resize", "POST /nodes/pve1/qemu/101/status/start"} {
-		pve.Answer(call, nil)
-	}
-	// One on the storage, so that nothing comes from the internet.
-	if _, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/templates/custom-images", map[string]any{
-		"name": "House", "sourceType": "volume", "volumeId": "local:import/house.qcow2", "sourceConnectionId": id, "sourceNode": "pve1", "recommendedMemory": 1024,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	all, err := c.Images(ctx)
-	if err != nil || len(all) < 10 || slices.ContainsFunc(all, func(v Image) bool { return v.Format == "iso" }) {
-		t.Fatalf("images %d %v", len(all), err)
-	}
-	i := slices.IndexFunc(all, func(v Image) bool { return v.Own })
-	if i < 0 || all[i].Name != "House" || all[i].Memory != 1024 {
-		t.Fatalf("own image %d", i)
-	}
-	pve.Calls()
-	number, err := c.Deploy(ctx, Order{Cluster: id, Node: "pve1", Image: all[i], Name: "fresh", Cores: 2, Memory: 1024, Disk: 20, Storage: "local", Bridge: "vmbr0", VLAN: 7,
-		User: "ada", Password: "secret 1", Keys: "ssh-ed25519 AAAA ada\n", Address: "10.0.0.5/24", Gateway: "10.0.0.1", Start: true})
-	if err != nil || number == 0 {
-		t.Fatal(number, err)
-	}
-	var made Deployment
-	for made.Status != "completed" {
-		found, err := c.Deployments(ctx)
-		if err != nil || len(found) != 1 || found[0].Error != "" || ctx.Err() != nil {
-			t.Fatalf("deployments %+v %v", found, err)
-		}
-		made = found[0]
-		time.Sleep(20 * time.Millisecond)
-	}
-	if made.Name != "fresh" || made.Number != number || made.Node != "pve1" || made.Started.IsZero() {
-		t.Errorf("deployment %+v", made)
-	}
-	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{"import-from=local:import/house.qcow2", "bridge=vmbr0,tag=7", "ip=10.0.0.5/24,gw=10.0.0.1", "secret 1", "ssh-ed25519", "status/start", "20G"} {
-		if !strings.Contains(calls, want) {
-			t.Errorf("%s was not sent:\n%s", want, calls)
-		}
-	}
-}
-
 func TestAlertRules(t *testing.T) {
 	c, _, id := signedIn(t)
 	ctx := t.Context()

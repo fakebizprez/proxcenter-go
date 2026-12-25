@@ -62,6 +62,8 @@ type Host struct {
 	// OpenFile asks for a file and reads it. The name is "" when the user
 	// cancels. Neither may run on the main thread.
 	OpenFile func() (name string, content []byte, err error)
+	// PickFile is OpenFile for a file of any size, or nil when the user cancels.
+	PickFile func() (*File, error)
 	// CloseWindows closes all of these, as the user signs out.
 	CloseWindows func()
 	// Go starts background work.
@@ -102,6 +104,7 @@ type App struct {
 	reading   bool
 	stop      context.CancelFunc // of the live view
 	live      context.Context
+	transfers *ui.Signal[[]*transfer] // files on their way to a storage
 }
 
 // kept is what a run leaves for the next one.
@@ -122,7 +125,8 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
-		page: ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		transfers: ui.NewSignalFunc([]*transfer(nil), nil),
+		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -322,6 +326,7 @@ func (a *App) save(cookies []*client.Cookie) {
 // leave goes back to the sign-in page. The session is over or given up.
 func (a *App) leave(why string) {
 	a.Close()
+	a.stopSending()
 	a.host.CloseWindows()
 	a.user.Set(client.User{})
 	a.inventory.Set(nil)
