@@ -357,10 +357,10 @@ func (e *executor) add(ctx context.Context, op operation) error {
 }
 
 // freePlaces are the first and last position for a new rule: below the rules of
-// the engine at the top and above those it has at the end to observe.
+// the engine at the top and above those it has at the end.
 func freePlaces(rules []object) (low, high int) {
 	high = len(rules)
-	for high > 0 && text(rules[high-1], "comment") == engineMark+" observe" {
+	for high > 0 && ofEngine(field(rules[high-1], "comment")) {
 		high--
 	}
 	for low < high && ofEngine(field(rules[low], "comment")) {

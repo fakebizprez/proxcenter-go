@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -61,6 +62,44 @@ func IsGone(err error) bool { return isGone(err) }
 // not have it.
 func Locate(ctx context.Context, client *proxmox.Client, conn proxmox.Connection, kind, vmid string) (string, error) {
 	return guest{conn.ID, kind, "", vmid}.locate(ctx, client, conn)
+}
+
+// LiveCard is a network card of a running guest with its addresses.
+type LiveCard struct {
+	MAC       string // in capitals
+	Addresses []string
+}
+
+// Live returns the network cards a running guest has now: its agent says it, or
+// Proxmox for a container. It fails when nobody answers, also when the agent is
+// not turned on in config, which is the configuration of the guest.
+func Live(ctx context.Context, k *api.Kit, conn proxmox.Connection, kind, node, vmid string, config map[string]any) (out []LiveCard, err error) {
+	g, a := guest{conn.ID, kind, node, vmid}, inventoryOf(k).agents
+	var cards []object
+	if kind == "lxc" {
+		release, err := a.worker(ctx, g, time.Time{})
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		if cards, err = proxmox.Get[[]object](ctx, k.Proxmox, conn, g.path("/interfaces")); err != nil {
+			return nil, err
+		}
+	} else {
+		if !hasAgent(config) {
+			return nil, errQuiet
+		}
+		if err := a.result(ctx, k.Proxmox, conn, g, "network-get-interfaces", true, time.Time{}, &cards); err != nil {
+			return nil, err
+		}
+	}
+	for _, card := range cards {
+		ips, macs := liveAddresses([]object{card})
+		if len(macs) == 1 {
+			out = append(out, LiveCard{macs[0], ips})
+		}
+	}
+	return out, nil
 }
 
 // ShowNotes takes the sealed part out of a description, unless the caller may

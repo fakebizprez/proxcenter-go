@@ -128,6 +128,10 @@ model Connection {
   sitePlansTo      SitePlan[]        @relation("SiteTarget")
   drillPlans       DrillPlan[]
   drills           Drill[]
+  zones            Zone[]
+  zoneGuests       ZoneGuest[]
+  zoneLook         ZoneLook?
+  zoneRuns         ZoneRun[]
 
 }
 
@@ -3253,4 +3257,114 @@ model Drill {
 
   @@index([connectionId, vmid, createdAt])
   @@map("drills")
+}
+
+/// Zones between guests of the Go server. See docs/zones.md.
+model Zone {
+  id           String      @id
+  connectionId String      @map("connection_id")
+  connection   Connection  @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  tag          String
+  name         String
+  note         String      @default("")
+  mode         String      @default("off")
+  applied      String      @default("off")
+  watchedSince DateTime?   @map("watched_since")
+  made         Boolean     @default(false)
+  createdBy    String?     @map("created_by")
+  createdAt    DateTime    @map("created_at")
+  updatedAt    DateTime    @map("updated_at")
+  rules        ZoneRule[]  @relation("ZoneTarget")
+  usedBy       ZoneRule[]  @relation("ZoneSource")
+  guests       ZoneGuest[]
+
+  @@unique([connectionId, name])
+  @@unique([connectionId, tag])
+  @@map("zones")
+}
+
+model ZoneRule {
+  id           String  @id
+  zoneId       String  @map("zone_id")
+  zone         Zone    @relation("ZoneTarget", fields: [zoneId], references: [id], onDelete: Cascade)
+  position     Int
+  source       String
+  sourceZoneId String? @map("source_zone")
+  sourceZone   Zone?   @relation("ZoneSource", fields: [sourceZoneId], references: [id], onDelete: Cascade)
+  net          String  @default("")
+  proto        String  @default("")
+  ports        String  @default("")
+  note         String  @default("")
+
+  @@index([zoneId])
+  @@map("zone_rules")
+}
+
+model ZoneGuest {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  vmid         Int
+  zoneId       String?    @map("zone_id")
+  zone         Zone?      @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  kind         String     @default("")
+  name         String     @default("")
+  typed        String[]   @default([])
+  found        Json       @default("[]")
+  sets         String[]   @default([])
+  appliedTyped String[]   @default([]) @map("applied_typed")
+  switched     Json?
+  gone         Boolean    @default(false)
+
+  @@id([connectionId, vmid])
+  @@index([zoneId])
+  @@map("zone_guests")
+}
+
+model ZoneLook {
+  connectionId String     @id @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  at           DateTime
+  problem      String     @default("")
+
+  @@map("zone_looks")
+}
+
+/// A partial index that Prisma cannot express, zone_runs_open_key, allows one
+/// open run for each cluster.
+model ZoneRun {
+  id           String     @id
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  status       String
+  stopping     Boolean    @default(false)
+  after        Json       @default("{}")
+  error        String?
+  startedBy    String?    @map("started_by")
+  createdAt    DateTime   @map("created_at")
+  finishedAt   DateTime?  @map("finished_at")
+  holder       String?
+  beat         DateTime?
+  steps        ZoneStep[]
+
+  @@index([connectionId, createdAt])
+  @@map("zone_runs")
+}
+
+model ZoneStep {
+  runId      String    @map("run_id")
+  run        ZoneRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  position   Int
+  kind       String
+  title      String
+  changes    String[]  @default([])
+  target     Json      @default("{}")
+  status     String    @default("open")
+  note       String    @default("")
+  error      String?
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  @@id([runId, position])
+  @@map("zone_steps")
 }

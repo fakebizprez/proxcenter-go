@@ -44,7 +44,7 @@ func Register(k *api.Kit) {
 		return &audit.Route{Category: "firewall", ResourceType: kind, ResourceParam: param}
 	}
 	ofGuest := &audit.Route{Category: "firewall", ResourceType: "guest", ResourceParam: "vmid", ResourceTypeParam: "vmType"}
-	w := newWatch(k)
+	w := watchOf(k)
 
 	k.Path(root, routes{"GET": {Do: status}})
 	k.Path(aliases, routes{
@@ -121,7 +121,7 @@ func Register(k *api.Kit) {
 	k.Path(guest+"/nic-firewall", routes{"PUT": {Do: ofOwnGuest(manage, w.setCards), Token: "fw-vm-nic-firewall-update", Audit: ofGuest}})
 	k.Path(guest+"/log", routes{"GET": {Do: ofOwnGuest(view, guestLog)}})
 
-	l := &logs{gate: newGate()}
+	l := &logs{gate: gateOf(k)}
 	k.Path(root+"/logs/{connectionId}", routes{"GET": {Do: l.answer}})
 	k.Path(root+"/coverage/{connectionId}", routes{"GET": {Do: provider(view, w.coverage)}})
 	k.Path(root+"/group-usage/{connectionId}", routes{"GET": {Do: provider(view, w.usage)}})
