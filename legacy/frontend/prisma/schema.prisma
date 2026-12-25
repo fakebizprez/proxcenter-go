@@ -3052,6 +3052,8 @@ model CardReading {
   @@id([connectionId, card, vmid, at])
   @@index([at])
   @@map("card_readings")
+}
+
 /// Copies of guests on another cluster, written by the Go server. See
 /// docs/replication.md of the rewrite.
 model ReplicationPlan {
