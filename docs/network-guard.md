@@ -79,7 +79,7 @@ Taking back a change of our own is never refused by the first look.
 
 ## When it refuses
 
-**Before the first write**: 409, `{"error": "…", "code": "NETWORK_PAUSED"}`. A signed-in user of the provider with `connection.manage` on the cluster also gets `waiting`, `unread` and `digest`, as below. Nothing was changed, so there is nothing to take back. For an EVPN zone or a shared network over several clusters, one paused cluster refuses it all.
+**Before the first write**: 409, `{"error": "…", "code": "NETWORK_PAUSED"}`. A signed-in user of the provider with `connection.manage` on the cluster also gets `connectionId`, `waiting`, `unread` and `digest`, as below. The identifier says which of several clusters is paused. Nothing was changed, so there is nothing to take back. For an EVPN zone or a shared network over several clusters, one paused cluster refuses it all.
 
 **Right before the apply**, because somebody put something aside in the seconds between: our change stays written down and put aside, and counts as ours. We do not undo it. A new network could be taken back exactly, but a deleted one could not, because its subnets are gone. The next apply that may run takes it, also one that the provider starts. This is what happens today when Proxmox refuses an apply. The answers:
 

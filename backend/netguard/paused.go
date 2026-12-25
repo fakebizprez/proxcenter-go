@@ -1,8 +1,12 @@
 package netguard
 
 import (
+	"net/http"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
@@ -21,6 +25,18 @@ func (p *Paused) Error() string {
 		return why + "Your change is written down and waits until the network can be applied. Ask your provider."
 	}
 	return why + "Nothing was changed. Ask your provider."
+}
+
+// Answer adds what waits for a user of the provider who manages the cluster.
+func (p *Paused) Answer(c *api.Call) (status int, body any) {
+	out := map[string]any{"error": p.Error(), "code": "NETWORK_PAUSED"}
+	if p.Late {
+		out["code"] = "NETWORK_CHANGE_WAITS"
+	}
+	if c.Caller.Kind == principal.Session && c.Caller.Tenant == authz.DefaultTenant && c.Can("connection.manage", authz.Connection(p.Connection)) == nil {
+		out["connectionId"], out["waiting"], out["unread"], out["digest"] = p.Connection, p.Look.Waiting, p.Look.Unread, p.Look.Digest
+	}
+	return http.StatusConflict, out
 }
 
 // refuse remembers that changes are paused on a cluster.
