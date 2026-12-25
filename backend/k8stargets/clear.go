@@ -13,8 +13,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
 
-// notEmpty is the code of ClearFolder for files that are still there, or that came
-// meanwhile.
+// notEmpty is the code of ClearFolder for files that did not go, or that came
+// meanwhile where it had been already.
 const notEmpty = "not_empty"
 
 const atOnce = 8 // files deleted at the same time
@@ -51,22 +51,24 @@ func (t *Target) ClearFolder(ctx context.Context, c *api.Call, folder string) (d
 		if len(files) == 0 {
 			return deleted, "", nil
 		}
-		// A bucket lists in the order of the keys, so what comes next is new.
-		if files[0].Key <= last {
-			return deleted, notEmpty, nil
-		}
 		// Before the first one goes: a server may overlook the prefix, or read
-		// “a/../b” as “b”.
+		// “a/../b” as “b”. A bucket lists in the order of the keys, so one that is not
+		// behind all others did not go, or is new.
+		behind := last
 		for _, f := range files {
-			if !strings.HasPrefix(f.Key, prefix) || !straight(f.Key) {
+			switch {
+			case !strings.HasPrefix(f.Key, prefix), !straight(f.Key):
 				return deleted, badAnswer, nil
+			case f.Key <= last:
+				return deleted, notEmpty, nil
 			}
+			behind = max(behind, f.Key)
 		}
 		gone, code := t.drop(ctx, client, files)
 		if deleted += gone; code != "" {
 			return deleted, code, context.Cause(ctx)
 		}
-		last = files[len(files)-1].Key
+		last = behind
 	}
 }
 

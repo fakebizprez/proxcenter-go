@@ -90,16 +90,19 @@ func (t *Target) Objects(c *api.Call, prefix string) ([]Object, string, error) {
 	return files, "", nil
 }
 
-// files lists the first 1000 files whose key starts with a prefix.
+// files lists the first 1000 files whose key starts with a prefix. Only a list says
+// that there are none: a page to sign in or an error may come with status 200 too.
 func (t *Target) files(ctx context.Context, guard k8s.Guard, prefix string) ([]Object, string) {
 	body, code := t.list(ctx, guard, prefix, 1000)
 	if code != "" {
 		return nil, code
 	}
 	var answer struct {
+		XMLName  xml.Name `xml:"ListBucketResult"`
 		Contents []Object `xml:"Contents"`
+		More     bool     `xml:"IsTruncated"`
 	}
-	if xml.Unmarshal(body, &answer) != nil {
+	if xml.Unmarshal(body, &answer) != nil || answer.More && len(answer.Contents) == 0 {
 		return nil, badAnswer
 	}
 	return answer.Contents, ""
