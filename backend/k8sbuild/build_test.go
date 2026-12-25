@@ -420,6 +420,22 @@ func TestLayout(t *testing.T) {
 	}
 }
 
+func TestPlaces(t *testing.T) {
+	f := setUp(t)
+	const with = `{"node":"a","online":true,"disks":["fast"],"images":["local"],"snippets":["local"],"bridges":["vmbr0"]}`
+	if _, body, err := f.ask("root", showPlaces, nil, "connection", "lab"); err != nil || !strings.Contains(body, with) || !strings.Contains(body, `"ssh":true`) {
+		t.Errorf("%v %s", err, body)
+	}
+	apitest.Exec(t, f.k, `UPDATE "Connection" SET "sshEnabled" = false`)
+	if _, body, err := f.ask("root", showPlaces, nil, "connection", "lab"); err != nil || !strings.Contains(body, `"snippets":[]`) || !strings.Contains(body, `"ssh":false`) {
+		t.Errorf("without SSH: %v %s", err, body)
+	}
+	k8stest.Person(t, f.k, "looks", "k8s.view", "connection.view")
+	if _, _, err := f.ask("looks", showPlaces, nil, "connection", "lab"); err == nil || !strings.Contains(err.Error(), "k8s.provision") {
+		t.Errorf("without the right: %v", err)
+	}
+}
+
 func TestRights(t *testing.T) {
 	f := setUp(t)
 	all := []string{"k8s.provision", "k8s.manage", "k8s.view", "vm.create", "vm.delete", "connection.view"}

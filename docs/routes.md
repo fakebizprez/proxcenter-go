@@ -336,6 +336,9 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/backup-targets/{targetId}`: PATCH, DELETE
 - `k8s/clusters`: GET, POST
 - `k8s/clusters/counts`: GET
+- `k8s/clusters/provision`: POST
+- `k8s/clusters/provision/{runId}`: GET
+- `k8s/clusters/provision/{runId}/logs`: GET
 - `k8s/clusters/validate`: POST
 - `k8s/clusters/{id}`: GET, PATCH, DELETE
 - `k8s/clusters/{id}/access`: GET
@@ -346,21 +349,31 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/clusters/{id}/costs/rates`: GET, PUT, DELETE
 - `k8s/clusters/{id}/custom-resources`: GET
 - `k8s/clusters/{id}/deploy-options`: GET
-- `k8s/clusters/{id}/etcd`: GET
+- `k8s/clusters/{id}/etcd`: GET, PUT
+- `k8s/clusters/{id}/etcd/rebuild`: POST
+- `k8s/clusters/{id}/etcd/restore`: POST
+- `k8s/clusters/{id}/etcd/snapshot`: POST, DELETE
 - `k8s/clusters/{id}/events`: GET
 - `k8s/clusters/{id}/exec`: POST
 - `k8s/clusters/{id}/files`: GET
 - `k8s/clusters/{id}/files/download`: GET
 - `k8s/clusters/{id}/gitops`: GET
 - `k8s/clusters/{id}/gitops/{kind}/{namespace}/{name}`: GET, POST
-- `k8s/clusters/{id}/helm/releases`: GET
+- `k8s/clusters/{id}/helm/catalog/package`: GET
+- `k8s/clusters/{id}/helm/catalog/search`: GET
+- `k8s/clusters/{id}/helm/chart/inspect`: POST
+- `k8s/clusters/{id}/helm/operations/{opId}`: GET
+- `k8s/clusters/{id}/helm/releases`: GET, POST
 - `k8s/clusters/{id}/helm/releases/{namespace}/{name}`: GET
 - `k8s/clusters/{id}/helm/releases/{namespace}/{name}/progress`: GET
 - `k8s/clusters/{id}/helm/releases/{namespace}/{name}/proxmox`: GET
 - `k8s/clusters/{id}/helm/releases/{namespace}/{name}/revisions/{revision}`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/rollback`: POST
 - `k8s/clusters/{id}/helm/releases/{namespace}/{name}/source`: GET
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/uninstall`: POST
+- `k8s/clusters/{id}/helm/releases/{namespace}/{name}/upgrade`: POST
 - `k8s/clusters/{id}/history`: GET
-- `k8s/clusters/{id}/infra`: GET
+- `k8s/clusters/{id}/infra`: GET, POST, DELETE
 - `k8s/clusters/{id}/infra/sync`: POST
 - `k8s/clusters/{id}/infra/volumes`: GET
 - `k8s/clusters/{id}/integrations`: GET
@@ -397,15 +410,19 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/clusters/{id}/topology`: GET
 - `k8s/clusters/{id}/traffic`: GET
 - `k8s/clusters/{id}/traffic/policy`: GET, POST, DELETE
+- `k8s/clusters/{id}/upgrade`: GET, POST
 - `k8s/clusters/{id}/user-access`: GET, POST, DELETE
 - `k8s/clusters/{id}/user-access/limits`: GET, PUT
 - `k8s/clusters/{id}/user-access/settings`: PATCH
-- `k8s/clusters/{id}/velero`: GET
+- `k8s/clusters/{id}/velero`: GET, PUT, DELETE
 - `k8s/clusters/{id}/velero/backups`: POST, DELETE
 - `k8s/clusters/{id}/velero/restores`: POST
 - `k8s/clusters/{id}/velero/schedules`: PUT, DELETE
 - `k8s/clusters/{id}/vulnerabilities`: GET
 - `k8s/clusters/{id}/vulnerabilities/{namespace}/{name}`: GET
+- `k8s/clusters/{id}/workers`: GET, POST, DELETE
+- `k8s/fleet`: GET
+- `k8s/fleet/search`: GET
 - `k8s/projects`: GET
 - `k8s/registries`: GET, POST
 - `k8s/registries/{id}`: PATCH, DELETE
@@ -414,8 +431,14 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `k8s/registries/{id}/repositories`: GET
 - `k8s/registries/{id}/tags`: GET
 - `k8s/registries/{id}/usage`: GET
+- `k8s/runs`: GET
+- `k8s/runs/{run}`: GET
+- `k8s/runs/{run}/continue`: POST
+- `k8s/runs/{run}/stop`: POST
+- `k8s/runs/{run}/undo`: POST
 - `k8s/settings/audit`: GET, PUT
 - `k8s/settings/pod-access`: GET, PUT
+- `k8s/versions`: GET
 - `methods /k8s-relay/{cluster}/...`: all
 - `migrations`: GET, POST
 - `migrations/batches`: GET, POST
@@ -627,6 +650,14 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `xcpng/{id}/status`: GET
 - `xcpng/{id}/vms`: GET
 - `xcpng/{id}/vms/{vmid}`: GET
+
+What Node only forwarded for Kubernetes is our own design in Go, see `docs/kubernetes-build.md`. It keeps the paths of clusters, because API tokens name them. These have no successor, because what they served is gone:
+
+- `k8s/clusters/{id}/kubectl`: the page with objects does its work
+- `k8s/clusters/provision/{runId}/register`: a run adds its cluster itself, and goes on when that failed
+- `k8s/fleet/problems` and `k8s/fleet/summary`: `k8s/fleet` has both
+- `k8s/node-quota`: it counted nodes for the license
+- `k8s/settings`, `k8s/settings/monitoring` and `k8s/settings/events`: settings of the orchestrator. Ours has fixed limits, and no sweep that collects events or problems
 
 ## How each phase was chosen
 

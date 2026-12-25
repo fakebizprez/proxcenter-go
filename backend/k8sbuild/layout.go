@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"maps"
+	"net/http"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -449,4 +451,63 @@ func word(n int) string {
 	b := make([]byte, n)
 	_, _ = rand.Read(b) // it never fails
 	return hex.EncodeToString(b)
+}
+
+// offer is what a Proxmox node has for machines.
+type offer struct {
+	Node     string   `json:"node"`
+	Online   bool     `json:"online"`
+	Disks    []string `json:"disks"`    // storages for disks
+	Images   []string `json:"images"`   // storages an image can be downloaded to
+	Snippets []string `json:"snippets"` // storages for the first settings of a machine
+	Bridges  []string `json:"bridges"`
+}
+
+// showPlaces shows what the nodes of a connection have, for the form.
+func showPlaces(c *api.Call) error {
+	connection := c.R.URL.Query().Get("connection")
+	if err := provisions(c, connection); err != nil {
+		return err
+	}
+	conn, err := c.PVE(connection)
+	if err != nil {
+		return err
+	}
+	nodes, err := onlineNodes(c, conn)
+	if err != nil {
+		return err
+	}
+	// Without SSH, nothing can write a snippet.
+	var withSSH bool
+	if err := c.DB.QueryRow(c.Context(), `SELECT "sshEnabled" FROM "Connection" WHERE id = $1`, connection).Scan(&withSSH); err != nil {
+		return err
+	}
+	out := []offer{}
+	for _, name := range slices.Sorted(maps.Keys(nodes)) {
+		o := offer{Node: name, Online: nodes[name], Disks: []string{}, Images: []string{}, Snippets: []string{}, Bridges: []string{}}
+		if o.Online {
+			all, err := proxmox.Get[[]storage](c.Context(), c.Proxmox, conn, "/nodes/"+url.PathEscape(name)+"/storage?enabled=1")
+			if err != nil {
+				return err
+			}
+			for _, s := range all {
+				for content, to := range map[string]*[]string{"images": &o.Disks, "import": &o.Images, "snippets": &o.Snippets} {
+					if s.Active == 1 && s.holds(content) && (content != "snippets" || withSSH) {
+						*to = append(*to, s.Storage)
+					}
+				}
+			}
+			bridges, err := proxmox.Get[[]struct{ Iface string }](c.Context(), c.Proxmox, conn, "/nodes/"+url.PathEscape(name)+"/network?type=any_bridge")
+			if err != nil {
+				return err
+			}
+			for _, b := range bridges {
+				if bridgeForm.MatchString(b.Iface) {
+					o.Bridges = append(o.Bridges, b.Iface)
+				}
+			}
+		}
+		out = append(out, o)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"nodes": out, "ssh": withSSH}})
 }

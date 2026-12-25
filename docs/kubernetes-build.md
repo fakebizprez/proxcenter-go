@@ -48,7 +48,7 @@ The form asks for a Proxmox connection, a node for each machine or a list to spr
 1. **Check**: names, numbers and addresses are free, the storages exist, nothing answers on the addresses.
 2. **Image**: each Proxmox node downloads the Ubuntu cloud image to a storage for imports. Proxmox checks its SHA-256, which is fixed in the program.
 3. **Machines**: before each creation the run stores a random identifier (the SMBIOS UUID) and gives it to the new machine. It is the proof that the run made it. Machines carry the tags `proxcenter` and the name of the cluster, as the removal of a cluster expects.
-4. **First boot**: the server signs in with an SSH key made for this cluster. The host key is made by the server too and given to the machine with cloud-init, so the first connection is already checked. That needs SSH access to the Proxmox node and a storage for snippets, because Proxmox has no other way in. Without them the form says so, and the first key is trusted only if the user agrees. From then on it is pinned.
+4. **First boot**: the server signs in with an SSH key made for this cluster. The host key is made by the server too and given to the machine with cloud-init, so the first connection is already checked. That needs SSH access to the Proxmox node and a storage for snippets, because Proxmox has no other way in. Without them the form says so, and the first key is trusted only if the user agrees. From then on it is pinned. The file with the host key is deleted from the node once the machine has it. An SSH account of the node that is not root needs `sudo` for `sh` and `rm` for that.
 5. **k3s**: each machine downloads the program from the k3s release and compares it with the checksum that the server read. No script from the internet runs. The configuration with the join token goes in as input to a file only root can read. Three or five servers get a shared address with kube-vip.
 6. **Register**: the server reads the kubeconfig over SSH, makes a service account for itself, and stores the cluster. The chosen add-ons are then installed as runs of their own.
 
@@ -58,14 +58,18 @@ The form asks for a Proxmox connection, a node for each machine or a list to spr
 
 ## Workers, versions and etcd
 
-These work only for clusters that ProxCenter built. All need `k8s.provision` over the whole tenant and `k8s.manage` on the cluster.
+These work only for clusters that ProxCenter built, and only one of them at a time. All need `k8s.manage` on the cluster. What changes machines or their software also needs `k8s.provision` over the whole tenant. Looking at workers and versions needs `k8s.view` and reads only.
 
 - **Add workers**: up to five at a time, with the same steps as a new cluster.
-- **Remove a worker**: it is drained, deleted from Kubernetes, and then its machine goes. That needs `vm.delete` and the name of the worker typed. Volumes on the machine itself are lost, and the question says so. The drain respects disruption budgets and fails after ten minutes.
-- **Upgrade k3s**: servers first, one at a time, then workers. Each is cordoned, drained, upgraded and must be ready with the new version within ten minutes. The first failure stops the run, and that node stays cordoned. A version is at most one minor step ahead. With more than one server a snapshot of etcd is taken first, and always when there is one.
-- **Snapshots of etcd**: on a schedule by k3s itself, or at once. They stay on the servers, and go to an S3 target when one is chosen. The key of the target is in a Secret of the cluster.
+- **Remove a worker**: it is drained, deleted from Kubernetes, and then its machine goes. That needs `vm.delete` and the name of the worker typed. Volumes on the machine itself are lost, and the question says so. The drain respects disruption budgets and fails after ten minutes. A pod that nothing would start again stops it, because it would be lost.
+- **Upgrade k3s**: servers first, one at a time, then workers. Each is cordoned, drained, upgraded and must be ready with the new version within ten minutes. The first failure stops the run, and that node stays cordoned. A version is at most one minor step ahead. A snapshot of etcd is taken first. A node that someone had cordoned before stays so.
+- **Snapshots of etcd**: on a schedule by k3s itself, or at once. They stay on the servers, and go to an S3 target when one is chosen. The key of the target is in a Secret of the cluster, so choosing one needs `k8s.manage` over the whole tenant. Deleting a snapshot needs `backup.delete` and its name typed.
 - **Restore a snapshot**: needs `backup.restore`, the name of the cluster typed, and the password and second factor of the user. Everything that changed since the snapshot is lost. All servers stop, the first starts from the snapshot, the others join again with empty databases.
-- **Rebuild**: destroys all machines of the cluster and makes them again with the same names, numbers and addresses, from a snapshot in S3. It asks for the same, and `vm.create` and `vm.delete`. The snapshot is downloaded and opened before the first machine goes. Volumes on the machines are lost. Those of the CSI driver stay.
+- **Rebuild**: destroys all machines of the cluster and makes them again with the same names, numbers and addresses, from a snapshot in S3. It asks for the same, and `vm.create` and `vm.delete`. The snapshot is read from the bucket to its end, and must begin as one, before the first machine goes. If the run fails after that, the machines are gone and continuing it is the way back. Volumes on the machines are lost. Those of the CSI driver stay.
+
+## Removing a cluster
+
+That is a request and not a run, as it was before. It is refused while a run works on the cluster. With its machines, it also takes those that a failed run left, and each must have the identifier that was stored for it. Without its machines, ProxCenter forgets the SSH key it made for them. Only a key that the user gave opens them then.
 
 ## All clusters at once
 

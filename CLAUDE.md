@@ -61,10 +61,14 @@ Go packages so far:
 - `backend/k8saccess`: personal kubectl accounts, and the relay that acts as a user in the cluster. `backend/kubectl` only marks an account for removal, in the transaction of the change that causes it
 - `backend/k8spods`: terminals and files of pods. `backend/k8sregistry`, `backend/k8stargets`, `backend/k8ssettings`: registries with pull secrets, S3 targets of backups, and settings
 - `backend/k8sviews`: applications, GitOps, vulnerability reports, certificates and history. `backend/k8shelm`: Helm releases, read only and without their secrets
+- `backend/k8sruns`: long work on Kubernetes clusters as runs with steps, a log and a lock. A run never goes on by itself after a restart, see `docs/kubernetes-build.md`. Add a kind with `Engine.Add`
+- `backend/k8scharts`: search of charts, and installing, upgrading, rolling back and removing releases with the Helm library. `Fixed` is a chart that is in the program. `backend/outside`: the client for the internet, which reaches no private address
+- `backend/k8sbuild`: builds k3s clusters on Proxmox, adds and removes workers, upgrades, and saves, restores and rebuilds etcd. A machine is ours only with the identifier in `k8s_machines`. `k8stest.Machines` plays the machines
+- `backend/k8sfleet`: the problems of all clusters at once, and the search
 - `backend/k8smetrics`, `backend/k8scosts`: numbers from Prometheus and OpenCost. `backend/k8sfind`: finds these services in a cluster
 - `backend/k8skyverno`, `backend/k8snetwork`: admission rules, network policies and who talks to whom
-- `backend/k8snodes`, `backend/k8stopology`: the guests behind nodes, and the graph. `backend/k8sinfra`, `backend/k8sbricks`: the storage driver, MetalLB and Kyverno
-- `backend/k8svelero`, `backend/k8setcd`: backups of applications and of etcd. A route marked `InNode` needs the closed orchestrator and still goes to Node
+- `backend/k8snodes`, `backend/k8stopology`: the guests behind nodes, and the graph. `backend/k8sinfra`: what add-ons a cluster has. `backend/k8sbricks`: installs and removes the storage driver, MetalLB and Kyverno. Their charts are in `k8sbricks/charts`
+- `backend/k8svelero`, `backend/k8setcd`: Velero with its backups, and the snapshots of etcd
 - `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes. `watch.go` applies the rules and `messages.go` sends e-mail and web messages, see `docs/alerts.md`
 - `backend/loadlog`: how busy nodes, guests and storages were, by the hour, see `docs/load.md`
 - `backend/balance`: recommends moves that balance a cluster or empty a node, and moves nothing itself, see `docs/balancing.md`

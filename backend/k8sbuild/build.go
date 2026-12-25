@@ -52,6 +52,7 @@ func Register(k *api.Kit) {
 	}
 	k.Path(clusters+"/provision", map[string]api.Route{"POST": {Do: build, Token: "k8s-provision-create", Audit: row("kubernetesCluster", "", "create")}})
 	k.Path("/api/v1/k8s/versions", map[string]api.Route{"GET": {Do: showVersions}})
+	k.Path("/api/v1/k8s/places", map[string]api.Route{"GET": {Do: showPlaces}})
 	k.Path(one+"/workers", map[string]api.Route{
 		"GET":    {Do: showWorkers, Token: "k8s-cluster-workers-get"},
 		"POST":   {Do: addWorkers, Token: "k8s-cluster-workers", Audit: row("kubernetesWorkers", "id", "create")},
