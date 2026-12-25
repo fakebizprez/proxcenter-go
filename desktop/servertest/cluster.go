@@ -19,11 +19,17 @@ type Cluster struct {
 	URL string
 	// Play is the other end of a console.
 	Play func(context.Context, *websocket.Conn)
+
+	shell *Shell
 }
 
 // Connection is the body that adds the cluster to a server.
 func (c *Cluster) Connection() map[string]any {
-	return map[string]any{"name": "lab", "type": "pve", "baseUrl": c.URL, "insecureTLS": true, "apiToken": harness.PVEToken}
+	body := map[string]any{"name": "lab", "type": "pve", "baseUrl": c.URL, "insecureTLS": true, "apiToken": harness.PVEToken}
+	if c.shell != nil {
+		body["sshEnabled"], body["sshPort"], body["sshUser"], body["sshAuthMethod"], body["sshPassword"] = true, c.shell.Port, "root", "password", harness.SSHPassword
+	}
+	return body
 }
 
 // files are the discs and templates of the cluster.

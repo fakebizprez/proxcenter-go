@@ -72,16 +72,7 @@ func (c *Client) Connect(ctx context.Context, n NewConnection) error {
 		}
 	}
 	_, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/connections", body)
-	var e *Error
-	if errors.As(err, &e) && e.Code == "tls_confirmation_required" {
-		var said struct {
-			TLS *Unconfirmed `json:"tls"`
-		}
-		if json.Unmarshal(e.Body, &said) == nil && said.TLS != nil && said.TLS.Fingerprint != "" {
-			return said.TLS
-		}
-	}
-	return err
+	return unconfirmed(err)
 }
 
 // Disconnect removes a connection. Nothing changes on the cluster itself.
