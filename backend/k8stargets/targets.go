@@ -26,6 +26,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -58,7 +59,8 @@ type Target struct {
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 
-	sealed string
+	sealed   string
+	provided bool // by the provider, see OfProvider
 }
 
 const columns = `id, name, endpoint, bucket, region, folder, insecure, skip_tls_verify, access_key, secret_key_enc, created_at, updated_at`
@@ -96,10 +98,24 @@ func Named(ctx context.Context, db k8s.Querier, id string) (*Target, error) {
 }
 
 // Find returns a target of the caller's tenant with its secret.
-func Find(c *api.Call, db k8s.Querier, id string) (*Target, error) { return find(c, db, id, "") }
+func Find(c *api.Call, db k8s.Querier, id string) (*Target, error) {
+	return find(c, db, c.Caller.Tenant, id, "")
+}
 
-func find(c *api.Call, db k8s.Querier, id, lock string) (*Target, error) {
-	rows, err := db.Query(c.Context(), `SELECT `+columns+` FROM backup_targets WHERE id = $1 AND tenant_id = $2`+lock, id, c.Caller.Tenant)
+// OfProvider returns a target of the provider with its secret, for work that a tenant
+// has asked for and that goes on in the bucket of the provider. The id must come from
+// a row of the server and never from the request. The tenant must see neither the
+// target nor the codes of Check.
+func OfProvider(c *api.Call, db k8s.Querier, id string) (*Target, error) {
+	t, err := find(c, db, authz.DefaultTenant, id, "")
+	if err == nil {
+		t.provided = true
+	}
+	return t, err
+}
+
+func find(c *api.Call, db k8s.Querier, tenant, id, lock string) (*Target, error) {
+	rows, err := db.Query(c.Context(), `SELECT `+columns+` FROM backup_targets WHERE id = $1 AND tenant_id = $2`+lock, id, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +261,7 @@ func update(c *api.Call) error {
 		return err
 	}
 	err = c.Tx(func(tx pgx.Tx) error {
-		stored, err := find(c, tx, id, " FOR UPDATE")
+		stored, err := find(c, tx, c.Caller.Tenant, id, " FOR UPDATE")
 		if err != nil {
 			return err
 		}

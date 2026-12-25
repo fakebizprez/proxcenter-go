@@ -6,10 +6,14 @@ import (
 	"encoding/base32"
 	"encoding/binary"
 	"fmt"
+	"html"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -25,6 +29,9 @@ const BucketKey = "bucket-secret-key"
 // Bucket is an S3 server with one bucket, “backups”.
 type Bucket struct {
 	Host string
+	// Trouble answers a request instead of the bucket when it returns true. Set it
+	// before the first request.
+	Trouble func(http.ResponseWriter, *http.Request) bool
 
 	mu    sync.Mutex
 	files map[string]string
@@ -53,6 +60,13 @@ func (b *Bucket) Put(key, text string) {
 	b.files[key] = text
 }
 
+// Keys returns the names of all files, in order.
+func (b *Bucket) Keys() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return slices.Sorted(maps.Keys(b.files))
+}
+
 // Register stores a target with the bucket for the tenant “default”.
 func (b *Bucket) Register(t *testing.T, k *api.Kit, id string) {
 	t.Helper()
@@ -66,9 +80,17 @@ func (b *Bucket) Register(t *testing.T, k *api.Kit, id string) {
 }
 
 func (b *Bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if b.Trouble != nil && b.Trouble(w, r) {
+		return
+	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if key, ok := strings.CutPrefix(r.URL.Path, "/backups/"); ok && key != "" {
+		if r.Method == http.MethodDelete { // also of a file that is not there
+			delete(b.files, key)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		text, has := b.files[key]
 		if !has {
 			w.WriteHeader(http.StatusNotFound)
@@ -77,10 +99,15 @@ func (b *Bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, text)
 		return
 	}
+	most, err := strconv.Atoi(r.URL.Query().Get("max-keys"))
+	if err != nil || most > 1000 {
+		most = 1000
+	}
 	_, _ = io.WriteString(w, `<ListBucketResult>`)
-	for key, text := range b.files {
-		if strings.HasPrefix(key, r.URL.Query().Get("prefix")) {
-			_, _ = fmt.Fprintf(w, `<Contents><Key>%s</Key><Size>%d</Size><LastModified>2026-12-24T10:00:00Z</LastModified></Contents>`, key, len(text))
+	for _, key := range slices.Sorted(maps.Keys(b.files)) {
+		if most > 0 && strings.HasPrefix(key, r.URL.Query().Get("prefix")) {
+			most--
+			_, _ = fmt.Fprintf(w, `<Contents><Key>%s</Key><Size>%d</Size><LastModified>2026-12-24T10:00:00Z</LastModified></Contents>`, html.EscapeString(key), len(b.files[key]))
 		}
 	}
 	_, _ = io.WriteString(w, `</ListBucketResult>`)

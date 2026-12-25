@@ -15,11 +15,15 @@ import (
 // ClusterFolder is where a cluster writes in a target. The end of its id keeps a
 // new cluster with an old name away from backups it cannot use.
 func (t *Target) ClusterFolder(cl *k8s.Cluster) string {
-	own := cl.Name + "-" + cl.ID[max(0, len(cl.ID)-8):]
+	return t.Inside(cl.Name + "-" + cl.ID[max(0, len(cl.ID)-8):])
+}
+
+// Inside returns the way to a folder in the bucket, below that of the target.
+func (t *Target) Inside(folder string) string {
 	if t.Folder != "" {
-		return t.Folder + "/" + own
+		return t.Folder + "/" + folder
 	}
-	return own
+	return folder
 }
 
 type outcome struct {
