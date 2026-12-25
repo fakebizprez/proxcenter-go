@@ -16,12 +16,18 @@ func Ours(o any) bool { return Text(o, "metadata", "labels", ManagedBy) == "prox
 var ErrNotOurs = &Error{Status: http.StatusConflict, Message: "an object with this name is there and ProxCenter did not make it"}
 
 // WriteSecret creates a Secret, or replaces the one that ProxCenter made before.
-// It labels the Secret as ours, and never replaces one of someone else.
+// It labels the Secret as ours, beside the labels it is given, and never replaces one
+// of someone else.
 func (cl *Client) WriteSecret(ctx context.Context, secret Object) (created bool, err error) {
 	secret = Clone(secret)
 	secret["apiVersion"], secret["kind"] = "v1", "Secret"
 	meta := Map(secret, "metadata")
-	meta["labels"] = Object{ManagedBy: "proxcenter"}
+	labels := Map(meta, "labels")
+	if labels == nil {
+		labels = Object{}
+	}
+	labels[ManagedBy] = "proxcenter"
+	meta["labels"] = labels
 	all := Path("/api/v1/namespaces", Namespace(secret), "secrets")
 	have, err := cl.Get(ctx, Path(all, Name(secret)))
 	if IsNotFound(err) {
