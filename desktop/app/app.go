@@ -92,7 +92,8 @@ type App struct {
 	user      *ui.Signal[client.User]
 
 	page      *ui.Signal[string]
-	directory *ui.Signal[int] // 1 to sign in with the LDAP directory
+	unfolded  map[string]*ui.Signal[bool] // the sections of the sidebar
+	directory *ui.Signal[int]             // 1 to sign in with the LDAP directory
 	search    *ui.Signal[string]
 	opened    *ui.Signal[[2]string] // the guest whose details show, or none
 	inventory *ui.Signal[*client.Inventory]
@@ -121,7 +122,7 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
-		page: ui.NewSignal("overview"), directory: ui.NewSignal(0), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		page: ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -401,6 +402,9 @@ func (a *App) refresh(fresh bool) {
 			a.refresh(false)
 		case client.SignedOut(err):
 			a.leave(sessionOver)
+		case client.Forbidden(err): // such as someone who only has a Kubernetes cluster
+			a.stale.Set("")
+			a.inventory.Set(&client.Inventory{})
 		case err != nil:
 			a.stale.Set("The server does not answer: " + err.Error())
 		case got != nil:

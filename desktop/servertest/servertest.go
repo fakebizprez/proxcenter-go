@@ -33,7 +33,7 @@ func Start(t testing.TB) *httptest.Server {
 func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
-	env := map[string]string{"APP_SECRET": appSecret, "NEXTAUTH_SECRET": appSecret, "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String()}
+	env := map[string]string{"APP_SECRET": appSecret, "NEXTAUTH_SECRET": appSecret, "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String(), "APP_URL": "https://" + out.Listener.Addr().String()}
 	log := slog.New(slog.NewTextHandler(t.Output(), nil))
 	db := pgtest.New(t)
 	if err := seed.Run(t.Context(), db); err != nil {

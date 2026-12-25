@@ -11,7 +11,7 @@ import (
 const pod = `{"metadata":{"name":"web","namespace":"shop"},"spec":{"containers":[{"name":"web","image":"nginx","securityContext":{"privileged":true}}]}}`
 
 func TestCompliance(t *testing.T) {
-	kube, shop := servertest.Kube(t)
+	kube, shop := servertest.AuditedKube(t)
 	kube.Put(t, "/api/v1/namespaces/shop", `{"metadata":{"name":"shop"}}`, "/api/v1/namespaces/shop/pods/web", pod)
 	c, _, id := billed(t, shop)
 	ctx := t.Context()
@@ -98,7 +98,7 @@ func TestCompliance(t *testing.T) {
 
 // A cluster that cannot be reached is named so, and not with a code.
 func TestUnreadableCluster(t *testing.T) {
-	kube, shop := servertest.Kube(t)
+	kube, shop := servertest.AuditedKube(t)
 	kube.Close()
 	c, _, _ := billed(t, shop)
 	_, err := c.Hardening(t.Context(), Audited{ID: "shop", Kubernetes: true}, "", false)

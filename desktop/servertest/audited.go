@@ -12,9 +12,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/secret"
 )
 
-// Kube starts a stand-in for a Kubernetes cluster, and returns the SQL that
+// AuditedKube starts a stand-in for a Kubernetes cluster, and returns the SQL that
 // gives it to the provider under the id and name “shop”.
-func Kube(t *testing.T) (*k8stest.Server, string) {
+func AuditedKube(t *testing.T) (*k8stest.Server, string) {
 	t.Helper()
 	s := k8stest.New(t)
 	keys, err := secret.NewKeyring(appSecret, nil, "")

@@ -77,3 +77,35 @@ func TestSignInPage(t *testing.T) {
 		t.Errorf("signed in as %+v %v", u, err)
 	}
 }
+
+func TestLittleRights(t *testing.T) {
+	w, db := insideDB(t)
+	c := w.app.client
+	if err := c.AddAccount(t.Context(), "Bob", "bob@example.test", password); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SaveRole(t.Context(), "", "Kubernetes only", "", []string{"k8s.view"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `DELETE FROM rbac_user_roles WHERE user_id = (SELECT id FROM users WHERE email = 'bob@example.test')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(t.Context(), `INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at)
+		SELECT 'bob', u.id, r.id, 'global', 'default', now() FROM users u, rbac_roles r WHERE u.email = 'bob@example.test' AND r.name = 'Kubernetes only'`); err != nil {
+		t.Fatal(err)
+	}
+	w.app.post(func() { w.app.leave(""); w.app.email.Set("") })
+	w.until("Other server", true)
+	w.fill("Email", "bob@example.test")
+	w.fill("Password", password)
+	w.click("Sign in")
+	w.until("0 of 0", true)
+	if w.HasText("does not answer") || w.HasText("Permission denied") {
+		t.Errorf("it shows %q", w.Texts())
+	}
+	// The sections fold.
+	w.click("Provider")
+	w.until("Virtual datacenters", false)
+	w.click("Provider")
+	w.until("Virtual datacenters", true)
+}

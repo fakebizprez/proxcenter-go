@@ -38,15 +38,26 @@ type page struct {
 
 // The sections of the sidebar, in their order.
 const (
-	machines = "Machines"
-	hosts    = "Hosts"
-	copies   = "Backup"
-	happens  = "What happens"
-	provider = "Provider"
-	setup    = "Setup"
+	machines   = "Machines"
+	hosts      = "Hosts"
+	copies     = "Backup"
+	happens    = "What happens"
+	kubernetes = "Kubernetes"
+	provider   = "Provider"
+	setup      = "Setup"
 )
 
-var sections = []string{machines, hosts, copies, happens, provider, setup}
+var sections = []string{machines, hosts, copies, happens, kubernetes, provider, setup}
+
+// newSections returns which sections are unfolded. Not everyone needs the last
+// ones, and all of them do not fit on a small screen.
+func newSections() map[string]*ui.Signal[bool] {
+	out := map[string]*ui.Signal[bool]{}
+	for _, s := range sections {
+		out[s] = ui.NewSignal(s != kubernetes && s != provider)
+	}
+	return out
+}
 
 var native = []page{
 	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
@@ -66,6 +77,9 @@ var native = []page{
 	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},
 	{in: happens, id: "rules", title: "Alert rules", view: (*App).alerting},
 	{in: happens, id: "audit", title: "Audit log", view: (*App).audit},
+	{in: kubernetes, id: "kubernetes", title: "Kubernetes clusters", view: (*App).kubernetes},
+	{in: kubernetes, id: "registries", title: "Image registries", view: (*App).imageRegistries},
+	{in: kubernetes, id: "targets", title: "Backup targets", view: (*App).backupTargets},
 	{in: provider, id: "tenants", title: "Tenants", view: (*App).tenants},
 	{in: provider, id: "vdcs", title: "Virtual datacenters", view: (*App).vdcs},
 	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
@@ -101,7 +115,7 @@ func (a *App) main() {
 		ui.Column().Style(side).Children(func() {
 			ui.Sidebar(a.page, func() {
 				for _, section := range sections {
-					ui.SidebarSection(section, ui.NewSignal(true), func() {
+					ui.SidebarSection(section, a.unfolded[section], func() {
 						for _, p := range native {
 							if p.in == section {
 								ui.SidebarItem(p.id, nil, p.title)

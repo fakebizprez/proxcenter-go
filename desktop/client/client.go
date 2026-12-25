@@ -126,6 +126,12 @@ func SignedOut(err error) bool {
 	return errors.As(err, &e) && e.Status == http.StatusUnauthorized
 }
 
+// Forbidden reports whether an error says that the user lacks a right.
+func Forbidden(err error) bool {
+	var e *Error
+	return errors.As(err, &e) && e.Status == http.StatusForbidden
+}
+
 // request is what do sends.
 type request struct {
 	method, path string

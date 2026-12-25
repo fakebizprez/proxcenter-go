@@ -20,7 +20,7 @@ func (w *window) instead(field, text string) {
 
 func TestCompliancePage(t *testing.T) {
 	servertest.Printer(t)
-	kube, shop := servertest.Kube(t)
+	kube, shop := servertest.AuditedKube(t)
 	kube.Put(t, "/api/v1/namespaces/shop", `{"metadata":{"name":"shop"}}`, "/api/v1/namespaces/shop/pods/web", `{"metadata":{"name":"web","namespace":"shop"},"spec":{"containers":[{"name":"web","image":"nginx","securityContext":{"privileged":true}}]}}`)
 	w, c, _, _ := ada(t, shop, `INSERT INTO login_throttles (kind, key, failed_count, first_failed_at, last_failed_at, locked_until)
 		VALUES ('ip', '192.0.2.7', 21, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC' + interval '1 hour')`)

@@ -70,7 +70,7 @@ func (d Directory) body(user string) any {
 	return struct {
 		Directory
 		Mapping []MappedGroup `json:"group_role_mapping"`
-		User    string      `json:"test_username,omitempty"`
+		User    string        `json:"test_username,omitempty"`
 	}{d, d.Mapping, user}
 }
 
@@ -109,26 +109,26 @@ type WhereMapped struct{ Tenant, VDC, Name string }
 
 // ProviderSSO is the identity provider whose users may sign in.
 type ProviderSSO struct {
-	On          bool        `json:"enabled"`
-	Name        string      `json:"provider_name"`
-	Issuer      string      `json:"issuer_url"`
-	ClientID    string      `json:"client_id"`
-	Secret      string      `json:"client_secret"` // empty keeps the stored one
-	Scopes      string      `json:"scopes"`
-	EmailClaim  string      `json:"claim_email"`
-	GroupClaim  string      `json:"claim_groups"`
-	Role        string      `json:"default_role"`
-	Newcomers   bool        `json:"auto_provision"` // who has no account gets one
-	Local       bool        `json:"show_local_login"`
-	Force       bool        `json:"force_sso_redirect"`
-	NeedChecked bool        `json:"require_verified_email"`
-	AllChecked  bool        `json:"idp_verifies_email"` // the provider checks addresses but does not say so
-	NeedGroup   bool        `json:"require_group"`
+	On          bool          `json:"enabled"`
+	Name        string        `json:"provider_name"`
+	Issuer      string        `json:"issuer_url"`
+	ClientID    string        `json:"client_id"`
+	Secret      string        `json:"client_secret"` // empty keeps the stored one
+	Scopes      string        `json:"scopes"`
+	EmailClaim  string        `json:"claim_email"`
+	GroupClaim  string        `json:"claim_groups"`
+	Role        string        `json:"default_role"`
+	Newcomers   bool          `json:"auto_provision"` // who has no account gets one
+	Local       bool          `json:"show_local_login"`
+	Force       bool          `json:"force_sso_redirect"`
+	NeedChecked bool          `json:"require_verified_email"`
+	AllChecked  bool          `json:"idp_verifies_email"` // the provider checks addresses but does not say so
+	NeedGroup   bool          `json:"require_group"`
 	Mapping     []MappedGroup `json:"group_role_mapping"`
-	Strategy    string      `json:"group_mapping_strategy"`
+	Strategy    string        `json:"group_mapping_strategy"`
 
-	HasSecret bool    `json:"-"`
-	Back      string  `json:"-"` // the address to enter at the provider
+	HasSecret bool          `json:"-"`
+	Back      string        `json:"-"` // the address to enter at the provider
 	Places    []WhereMapped `json:"-"`
 
 	settings map[string]any // as the server gave them, so that nothing gets lost
