@@ -56,7 +56,7 @@ A guest has one public address at most. Two on two cards would answer through th
 
 A guest that runs gets the card with `link_down=1`, and 15 seconds later without it, because the nodes take over firewall changes only every ten seconds. The DNS servers of the pool are written only when the guest has none.
 
-**Taking it off.** `walls.Revoke` empties the filter first, which stops the card at once, even if it stays. Then the card goes, and the private card gets its gateway back. When the card is in neither configuration of the guest, that of the next start and the one it runs with, our rules go, `walls.Revoke` clears up, and the address is `held`. A machine that cannot unplug a card keeps it until it was off. The address waits as `detaching`, and the page says so.
+**Taking it off.** `walls.Revoke` takes the address out of the filter first, which stops the card at once, even if it stays. Then the card goes, and the private card gets its gateway back. When the card is in neither configuration of the guest, that of the next start and the one it runs with, our rules go, `walls.Revoke` clears up, and the address is `held`. A machine that cannot unplug a card keeps it until it was off. The address waits as `detaching`, and the page says so.
 
 ## The way out
 
@@ -98,7 +98,7 @@ The network of a pool is never among those a tenant may name (`guests.AllowedNet
 | `template` | Refused while the guest has an address. |
 | `move-vdc`, `remote-migrate`, `handover` | Blocked with `PUBLIC_ADDRESS`: take it off first, because a pool belongs to one cluster. The address stays with the vDC it was taken for. |
 | `migrate` within the cluster | The card goes along. The check before it names a target without the network. |
-| Walls and firewall of the guest | The filter of the public card stays on, also for the provider, and our rules cannot be changed there. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets an empty list instead. |
+| Walls and firewall of the guest | The filter of the public card stays on, also for the provider, and our rules cannot be changed there. `backend/walls` lets a card on a network it does not know send everything. On the network of a pool, a card without an address from here gets a list for nobody instead (`255.255.255.255`, because an empty one does not stop ARP on every node). |
 | Deletion of a vDC, a pool or a connection | Refused while addresses are taken, with their names. |
 
 ## What still holds something

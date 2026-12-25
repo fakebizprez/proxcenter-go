@@ -22,10 +22,12 @@ ProxCenter manages the addresses of a network when its subnet has `ipam_enabled`
 | Managed network, address not known, such as `ip=dhcp` | the whole network without its gateway and without every address that another guest or a balancer has, also an extra one, and `0.0.0.0` to ask for a lease. The page says “wide” and not “held” |
 | Other network, or a managed one while the protection is off | everything, as before. On the network of a public pool nothing, see `docs/public-addresses.md` |
 
+- **Given out** is an address whose row in `vdc_ipam_allocations` has the cluster, the number and the hardware address of the card. The hardware address alone proves nothing, because a tenant can choose it, also that of a balancer.
+- An address in the configuration does not count when it is the gateway, the first or the last one of the network, outside of it, or of somebody else. The page then says so, and why.
 - The last line is needed: the filter is an option of the whole guest, and a card without a list of its own then loses all IPv4.
 - **A wide list follows** when an address is given out. The address is taken out of all wide lists of the network before its new holder gets it. If that fails, it is not given out. A guest on a node that is off sends nothing, so its list may follow later.
-- **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
-- **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Other IPv6 stops, also the random link-local addresses that some systems choose.
+- **Extra addresses** for something shared, such as a virtual IP of two guests. Only inside the managed network of the card, and not the gateway or an address that another guest or a balancer has. Two guests share one only when a person allowed it to both. One that later goes to somebody else counts no more, and the page says so. At most 32 for a card. Nobody else gets them any more: `ipam.Pool.used`, and `nextFree` in `backend/vdcnet/addresses.go`, which suggests a free address, read them too.
+- **IPv6.** Managed networks have IPv4 only. A card there also gets the link-local address made from its MAC, a fixed `ip6=` from its configuration, and extra addresses. Both must be single addresses that nobody else needs, and no link-local ones, because such a one may be that of a router. Other IPv6 stops, also the random link-local addresses that some systems choose.
 - **Containers** have no row in IPAM today. The address in their configuration counts, and is stored so that neither of the two gives it to a machine. Proxmox may always add that address by itself, so a list cannot take it away. Creating or changing a container with the gateway or the address of another guest is therefore refused with 409, where walls go on by themselves.
 
 ## When it goes on by itself
@@ -99,14 +101,17 @@ Proxmox takes no entry with a prefix of 0. “Everything” is `0.0.0.0/1`, `128
 
 ## What it relies on
 
-Read in December 2026 in the source of `pve-firewall` and `proxmox-firewall`, the older and the newer firewall of Proxmox. A node uses one of them. They differ, and both must work:
+Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewall` 1.2.7, the older and the newer firewall of Proxmox. A node uses one of them. They differ, and both must work. So must the older one before its version 6.0.8 of November 2026, read at 6.0.6, because most nodes still have that:
 
 - With a set but without the option, the older one filters and the newer one does not. So both are always there.
 - The newer one asks the filter before it lets DHCP through, so a guest that asks for a lease needs `0.0.0.0`.
 - The older one adds the link-local address, and the address of a container, to a set by itself. The newer one does so only when there is no set. So we write them ourselves.
-- ARP is filtered with the same set. The newer one also stops questions for an address that is not in it. So a virtual IP answers only after it was allowed.
+- ARP is filtered with the same set, by the address that the sender tells. So a virtual IP answers only after it was allowed. The newer one also has a rule against questions for an address that is not in the set, but it lets all ARP in before it gets there.
+- **Before 6.0.8 the older one filtered no ARP at all while a set had no IPv4 address.** So a set is never left empty to stop a card: a guest could then still pass for the gateway in ARP. “Nothing” is written as `255.255.255.255`, which no system takes as a sender.
+- We write no exceptions (`nomatch`) into a set. The three read them differently, and two of them ignore them for ARP.
 - Packets of connections that exist pass first. So a wall cuts nothing that is open, and refuses the next connection.
 - An unset `policy_in` refuses, and an unset `policy_out` lets through.
+- A policy that refuses still lets out a few errors of ICMP that connections need, in both.
 
 **What it does not stop.** The newer firewall lets ICMP errors through before any filter, and packets that fit a known connection. A guest can still forge those. ProxCloud measured it in its lab. Closing it needs a program on each node, and is left out.
 
@@ -145,7 +150,7 @@ Migration `20261226010000_walls.sql`. No column goes into an old table, because 
 | Table | Holds |
 |---|---|
 | `guest_walls` | connection, number, kind, name, identity, the two switches, name servers, what is allowed, what was switched on with the value before, the lists as last written, state, problem, times |
-| `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (a person, the container itself, a public address, a balancer), note |
+| `guest_wall_addresses` | connection, number, card, address, subnet, who needs it (`person`, `container` for its own, `public-address`, `balancer`, and the id), note. After `Revoke` the row stays without an address until the card is gone, so that the card stays stopped |
 | `vdc_walls` | vDC, `automatic`. No row means on, so no vDC is forgotten |
 
 All three are in the section `tenants` of `backend/configbackup/tables.go`. After an import walls are paused, see “Kept right”. The addresses of a network go with its subnet. A wall holds nothing back, so it adds no kind to `vdc.Uses`.
@@ -165,11 +170,11 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 - `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
 - `Look` says what `Allow` would do, and changes nothing. `seen` is the digest that a later call is compared with: the caller looks again right before `Allow`.
 - `Allow` stores the addresses and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.
-- Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it empties the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
+- Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it leaves only `255.255.255.255` in the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
 
 ## When something goes wrong
 
-- Every step reads, changes one thing with the digest of Proxmox, and reads again. That is the loop of `backend/zones/steps.go`, moved to `backend/firewall` for both. It asks `proxmox.MaybeDone` after a failure, looks, and never sends the same change twice.
+- Every step reads, changes one thing with the digest of Proxmox, and reads again. That is the loop of `backend/zones/steps.go`, moved to `firewall.Change` for both. It asks `proxmox.MaybeDone` after a failure, looks, and never sends the same change twice. One that got no answer is not sent again even when something else had to be done in between, because Proxmox may still do it.
 - Nothing is undone after a failure. The order is chosen so that half a wall opens nothing and cuts nothing off. The row says what is missing, and the job goes on with it. A row whose guest never came goes after a day.
 - The row of a new guest is written with the plain pool, not with `Call.Tx`, right before Proxmox is asked. So the job finds it after a stop of the server, and it does not count as a change for `docs/safe-retries.md`. When Proxmox surely refused (`!proxmox.MaybeDone`), it is deleted together with the reserved addresses (`giveBack`). A row that the number has already is not touched until the new guest is made: it may belong to somebody else.
 - A guest on a node that is off waits. A guest without hotplug for its network gets the filter at its next start. Both show as “waiting”, not as held.
@@ -198,7 +203,7 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
-1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls, with ARP, DHCP and link-local. Every later test asks both.
+1. **The stand-in.** `TestSpoof` in `harness/lab`: IP sets of a guest with rename and digest, `delete` in options, creation of an empty machine, uptime. `Cluster.Leaves(packet)` works out what goes out for both firewalls and for the older one before 6.0.8, with ARP, DHCP and link-local. Every later test asks all three: `lab.All` for what must still leave, and `lab.None` for what must not. The firewall of a guest is in `wall.go`, what the nodes make of it in `packets.go`.
 2. **The loop.** `TestChangeNeverRepeats` in `backend/firewall`, with the code moved from zones. The tests of zones stay as they are.
 3. **What a card may use.** `TestAddressesOfCard` in `backend/walls`: each line of the table above, a network without its gateway, a guest with DHCP beside a guest with an address and beside a balancer, a card of a balancer while the protection is off, a disabled vDC, a container with an address of another guest, IPv6.
 4. **Tables and reading.** `TestWhoSeesWalls`: each tenant role, a right on one guest, a role for the pool of the vDC, another tenant, a token. Then `TestRoundTrip` in `backend/configbackup`: the three tables, and `paused` after an import, also from a file without them.

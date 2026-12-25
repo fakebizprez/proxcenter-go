@@ -17,14 +17,6 @@ import (
 // is, and returns one change that brings it nearer to how it should be, or nil
 // when nothing is left. So a run that stopped anywhere goes on from there.
 
-// write is one change in Proxmox.
-type write struct {
-	method, path string
-	form         proxmox.Form
-}
-
-func (w write) key() string { return w.method + " " + w.path + " " + w.form.Encode() }
-
 // line is a rule of a guest or a group.
 type line struct {
 	Type    string `json:"type"`
@@ -162,25 +154,14 @@ func digestOf(rules []line) string {
 	return rules[0].digest
 }
 
-func withDigest(form proxmox.Form, digest string) proxmox.Form {
-	if digest != "" {
-		form.Add("digest", digest)
-	}
-	return form
-}
-
 func at(base string, i int) string { return base + "/rules/" + strconv.Itoa(i) }
 
 func dropRule(base string, i int, digest string) *write {
-	path := at(base, i)
-	if digest != "" {
-		path += "?digest=" + proxmox.Escape(digest)
-	}
-	return &write{method: "DELETE", path: path}
+	return firewall.Delete(at(base, i), digest)
 }
 
 func moveRule(base string, i, to int, digest string) *write {
-	return &write{"PUT", at(base, i), withDigest(proxmox.Form{{"moveto", strconv.Itoa(to)}}, digest)}
+	return firewall.Put(at(base, i), proxmox.Form{{"moveto", strconv.Itoa(to)}}, digest)
 }
 
 // correct changes a rule of ours into what it should be, in one step.
@@ -195,7 +176,7 @@ func correct(base string, i int, is, want line) *write {
 	if len(cleared) > 0 {
 		form.Add("delete", strings.Join(cleared, ","))
 	}
-	return &write{"PUT", at(base, i), withDigest(form, is.digest)}
+	return firewall.Put(at(base, i), form, is.digest)
 }
 
 // place is how the rules of a guest should end: with the group of its zone, and
@@ -244,7 +225,7 @@ func (p place) attach(rules []line) *write {
 	}
 	if len(mine) == 0 {
 		want.On = false
-		return &write{"POST", p.base + "/rules", want.form()}
+		return firewall.Post(p.base+"/rules", want.form(), "")
 	}
 	i := mine[0]
 	for _, n := range mine {
@@ -284,7 +265,7 @@ func (p place) finish(rules []line) *write {
 	}
 	if i < 0 {
 		want.On = false
-		return &write{"POST", p.base + "/rules", want.form()}
+		return firewall.Post(p.base+"/rules", want.form(), "")
 	}
 	for _, n := range mine {
 		if n != i {
@@ -354,11 +335,11 @@ const (
 func begin(n *named, path, key, name, comment string) (*write, error) {
 	switch {
 	case n == nil:
-		return &write{"POST", path, proxmox.Form{{key, name}, {"comment", comment}}}, nil
+		return firewall.Post(path, proxmox.Form{{key, name}, {"comment", comment}}, ""), nil
 	case !n.ours():
 		return nil, fmt.Errorf("Proxmox has something named %s that does not carry our mark, so it was not touched", name)
 	case n.Comment != comment:
-		return &write{"POST", path, withDigest(proxmox.Form{{key, name}, {"rename", name}, {"comment", comment}}, n.Digest)}, nil
+		return firewall.Post(path, proxmox.Form{{key, name}, {"rename", name}, {"comment", comment}}, n.Digest), nil
 	}
 	return nil, nil
 }
@@ -378,18 +359,14 @@ func fill(n *named, name, comment string, addresses map[string]string) (*write, 
 	}
 	for _, ip := range slices.Sorted(maps.Keys(addresses)) {
 		if !there[ip] {
-			return &write{"POST", path, proxmox.Form{{"cidr", ip}, {"comment", addresses[ip]}}}, nil
+			return firewall.Post(path, proxmox.Form{{"cidr", ip}, {"comment", addresses[ip]}}, ""), nil
 		}
 	}
 	return nil, nil
 }
 
 func dropEntry(set string, e entry) *write {
-	path := setsPath + "/" + proxmox.Escape(set) + "/" + proxmox.Escape(e.Net)
-	if e.digest != "" {
-		path += "?digest=" + proxmox.Escape(e.digest)
-	}
-	return &write{method: "DELETE", path: path}
+	return firewall.Delete(setsPath+"/"+proxmox.Escape(set)+"/"+proxmox.Escape(e.Net), e.digest)
 }
 
 // trim deletes our entries that a set should not have.
@@ -413,7 +390,7 @@ func extend(n *named, name, comment string, rules []line) (*write, error) {
 	}
 	for _, want := range rules {
 		if !slices.ContainsFunc(n.Rules, want.same) {
-			return &write{"POST", groupsPath + "/" + proxmox.Escape(name), want.form()}, nil
+			return firewall.Post(groupsPath+"/"+proxmox.Escape(name), want.form(), ""), nil
 		}
 	}
 	return nil, nil
@@ -427,11 +404,7 @@ func prune(n *named, rules []line) *write {
 	for i, l := range n.Rules {
 		twice := slices.ContainsFunc(n.Rules[:i], l.same)
 		if l.marked() && (twice || !slices.ContainsFunc(rules, l.same)) {
-			path := groupsPath + "/" + proxmox.Escape(n.Name) + "/" + strconv.Itoa(i)
-			if l.digest != "" {
-				path += "?digest=" + proxmox.Escape(l.digest)
-			}
-			return &write{method: "DELETE", path: path}
+			return firewall.Delete(groupsPath+"/"+proxmox.Escape(n.Name)+"/"+strconv.Itoa(i), l.digest)
 		}
 	}
 	return nil
@@ -455,7 +428,7 @@ func drop(n *named, path string) (*write, error) {
 	case n.held():
 		return nil, errHeld
 	}
-	return &write{method: "DELETE", path: path + "/" + proxmox.Escape(n.Name)}, nil
+	return firewall.Delete(path+"/"+proxmox.Escape(n.Name), ""), nil
 }
 
 // linesOf writes what a zone lets in as rules of its group. ICMP is another

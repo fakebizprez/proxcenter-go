@@ -2,95 +2,24 @@ package zones
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
-// settling is how long a change with a lost answer may still go on in Proxmox
-// before its result is looked at. Tests make it shorter.
-var settling = 3 * time.Second
+// settling is firewall.Settling. Tests make it shorter.
+var settling = firewall.Settling
 
-const maxChanges = 5000 // of one step
+func said(err error) string { return firewall.Said(err) }
 
-// change makes one change after another until next has none. It looks again
-// after each, and never sends one again that did nothing.
+type write = firewall.Write
+
 func (e *engine) change(ctx context.Context, conn proxmox.Connection, next func(context.Context) (*write, error)) error {
-	last, clashes := "", 0
-	var lost error
-	for range maxChanges {
-		w, err := next(ctx)
-		if err != nil {
-			return err
-		}
-		if w == nil {
-			return nil
-		}
-		if w.key() == last {
-			if lost != nil {
-				return fmt.Errorf("Proxmox gave no answer to a change, and has not done it: %w", lost)
-			}
-			return errors.New("Proxmox said yes to a change, and has not done it")
-		}
-		q := proxmox.Request{Method: w.method, Path: w.path}
-		if w.form != nil {
-			q.Body = w.form
-		}
-		_, err = e.kit.Proxmox.PVE(ctx, conn, q)
-		last, lost = w.key(), nil
-		switch {
-		case err == nil:
-			clashes = 0
-		case proxmox.MaybeDone(err):
-			lost = err
-			select {
-			case <-time.After(settling):
-			case <-ctx.Done():
-				return ctx.Err()
-			}
-		case isClash(err) && clashes < 5:
-			// Somebody else changed the list. Look at it as it is now.
-			clashes++
-			last = ""
-		default:
-			return err
-		}
-	}
-	return errors.New("this step does not come to an end")
-}
-
-// said is what Proxmox says about a failure, without the call and the JSON.
-func said(err error) string {
-	text := strings.TrimSpace(err.Error())
-	var e *proxmox.StatusError
-	if i := strings.Index(text, "{"); i >= 0 && errors.As(err, &e) {
-		var body struct {
-			Message string            `json:"message"`
-			Errors  map[string]string `json:"errors"`
-		}
-		if json.Unmarshal([]byte(text[i:]), &body) == nil {
-			out := []string{strings.TrimSpace(body.Message)}
-			for _, field := range slices.Sorted(maps.Keys(body.Errors)) {
-				out = append(out, field+": "+strings.TrimSpace(body.Errors[field]))
-			}
-			if words := strings.TrimSpace(strings.Join(out, " ")); words != "" {
-				return "Proxmox says: " + words
-			}
-		}
-	}
-	return text
-}
-
-func isClash(err error) bool {
-	text := strings.ToLower(err.Error())
-	return strings.Contains(text, "detected modified configuration") || strings.Contains(text, "file changed by other user")
+	return firewall.Change(ctx, e.kit.Proxmox, conn, settling, next)
 }
 
 func (e *engine) do(ctx context.Context, id string, s *step) error {
@@ -236,7 +165,7 @@ func (e *engine) setOptions(ctx context.Context, conn proxmox.Connection, g *gue
 			return nil, err
 		}
 		digest, _ := options["digest"].(string)
-		return &write{"PUT", g.wall() + "/options", withDigest(proxmox.Form{{"enable", map[bool]string{true: "1", false: "0"}[on]}}, digest)}, nil
+		return firewall.Put(g.wall()+"/options", proxmox.Form{{"enable", map[bool]string{true: "1", false: "0"}[on]}}, digest), nil
 	})
 }
 
@@ -262,7 +191,7 @@ func (e *engine) setCards(ctx context.Context, conn proxmox.Connection, g *guest
 			return nil, nil
 		}
 		digest, _ := config["digest"].(string)
-		return &write{"PUT", g.config(), withDigest(form, digest)}, nil
+		return firewall.Put(g.config(), form, digest), nil
 	})
 }
 
