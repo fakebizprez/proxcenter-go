@@ -111,6 +111,7 @@ type Cluster struct {
 	calls   []string
 	made    int
 	fire    fire
+	net     *sdn
 	down    map[string]bool
 	tb      testing.TB
 }
@@ -264,6 +265,14 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(obj{"data": t.rows, "total": t.n})
 		return
 	}
+	if n, ok := answer.(changed); ok {
+		out := obj{"data": n.rows}
+		if n.text != "" {
+			out["changes"] = n.text
+		}
+		_ = json.NewEncoder(w).Encode(out)
+		return
+	}
 	_ = json.NewEncoder(w).Encode(obj{"data": answer})
 }
 
@@ -370,6 +379,9 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		}
 		return refuse(500, "storage '%s' does not exist", at(1))
 	case "cluster":
+		if at(1) == "sdn" {
+			return c.network(method, path[2:], form, trouble)
+		}
 		return c.cluster(method, path, form)
 	case "nodes":
 		if at(1) == "" {
@@ -447,8 +459,8 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		return c.guestWall(method, vmid, path[3:], form)
 	case call == "GET status":
 		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
-	case call == "GET network":
-		return c.bridges
+	case len(path) > 0 && path[0] == "network":
+		return c.interfaces(method, node, path[1:], form, trouble)
 	case call == "GET storage":
 		out := []any{}
 		for _, s := range c.stores() {
