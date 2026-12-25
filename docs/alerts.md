@@ -21,7 +21,7 @@ ProxCenter stored alert rules, but only its closed service applied them. This is
 
 ## Messages
 
-- The provider can have alerts sent by e-mail and to web addresses. Only a super admin of the provider sets this up.
+- The provider can have alerts sent by e-mail and to web addresses. Only a super admin of the provider sets this up. Invitations and letters for a new password go over the same mail server, also when alerts are not mailed (see `docs/invites.md`).
 - A message goes out when an alert opens, and if wanted when it ends. Everything of one check goes into one message. A silenced alert sends nothing.
 - A message that fails is tried again at the next check, for an hour. After that it is dropped, and the log says so.
 - Passwords are stored encrypted and never shown again.
