@@ -108,7 +108,7 @@ func (a *App) updates(h host) {
 	ui.Row().Style(bar).Children(func() {
 		ui.Text(func() string {
 			if n := len(l.list.Get()); n > 0 {
-				return fmt.Sprintf("Updates waiting: %d. Install them in the shell with apt full-upgrade.", n)
+				return fmt.Sprintf("Updates waiting: %d. The page Updates installs them, one node after another.", n)
 			}
 			return ""
 		}).Style(push)

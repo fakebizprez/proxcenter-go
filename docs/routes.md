@@ -4,6 +4,13 @@ Every API route in ProxCenter at commit `8e9b48f6`, with what it needs and where
 
 `routes.json` holds the same list in full, with the source file and line of every call. Tables here show the first few calls and say how many more there are.
 
+## Our own instead
+
+These paths belong to designs of our own. The routes of Node beside them only forwarded to the closed service, and are deleted.
+
+- `balance`, `balance/{id}/empty`: `orchestrator/drs` in part, see `docs/balancing.md`
+- `cluster-runs` and what is below it: `orchestrator/rolling-updates` and `orchestrator/host-drains`, see `docs/updates.md`
+
 ## Moved to Go
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.
