@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -422,5 +424,52 @@ func TestForeignInBetween(t *testing.T) {
 	}
 	if text, err := g.ask(deleteVNet, "", "", "id", "v1", "vnet", "calm"); err != nil || strings.TrimSpace(text) != `{"success":true}` {
 		t.Errorf("%s, %v", text, err)
+	}
+}
+
+// Two tenants change their networks on one cluster at the same time. Neither is
+// somebody else to the other.
+func TestTwoAtOnce(t *testing.T) {
+	g := ground(t)
+	apitest.Exec(t, g.w.Kit,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('globex', 'globex', 'Globex', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v3', 'globex', 'c1', 'C', 'c', 'c', 'zc')`)
+	g.near.Stage("zones", "zc", row{"type": "vxlan", "peers": "127.0.0.1"})
+	g.near.Settle()
+	g.near.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		time.Sleep(time.Duration(len(path)%5) * time.Millisecond) // so that looks, writes and applies cross
+		return nil
+	}
+	const rounds = 6
+	var work sync.WaitGroup
+	for _, at := range []place{acme1, {vdc: "v3", tenant: "globex"}} {
+		for hand := range 2 {
+			work.Go(func() {
+				w := working(g.w.ctx, g.w.Kit)
+				for i := range rounds {
+					name := fmt.Sprintf("n%d-%d", hand, i)
+					if _, err := w.add(at, wishes{name: name, kind: "vxlan", firewall: true}); err != nil {
+						t.Errorf("%s adds %s: %v", at.tenant, name, err)
+						return
+					}
+					if i%2 == 0 {
+						if err := w.remove(at, name); err != nil {
+							t.Errorf("%s deletes %s: %v", at.tenant, name, err)
+						}
+					}
+				}
+				if w.late.Load() {
+					t.Errorf("a change of %s was not applied", at.tenant)
+				}
+			})
+		}
+	}
+	work.Wait()
+	g.near.Trouble = nil
+	if got := g.waits(); len(got) != 0 {
+		t.Errorf("left: %q", got)
+	}
+	if running, _ := g.near.Net("vnets"); len(running) != 2*2*rounds/2 {
+		t.Errorf("%d networks run", len(running))
 	}
 }
