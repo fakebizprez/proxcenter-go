@@ -89,12 +89,11 @@ func CheckNewPassword(ctx context.Context, db authz.Querier, field, password str
 	if len(missing) > 1 {
 		list = strings.Join(missing[:len(missing)-1], ", ") + " and " + list
 	}
-	return refusePassword(field, "PASSWORD_RULE", "The password needs "+list+".")
+	return RefuseField(field, "PASSWORD_RULE", "The password needs "+list+".")
 }
 
-// refusePassword is an answer about a new password. It also names the field, as
-// a form wants it.
-func refusePassword(field, code, message string) error {
+// RefuseField is an answer about one field, which a form shows beside it.
+func RefuseField(field, code, message string) error {
 	return &api.Refusal{Status: http.StatusBadRequest, Body: map[string]any{
 		"error": message, "code": code, "details": map[string]any{"formErrors": []string{}, "fieldErrors": map[string][]string{field: {message}}},
 	}}

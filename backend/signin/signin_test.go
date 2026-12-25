@@ -136,7 +136,7 @@ func TestClientKey(t *testing.T) {
 		"192.0.2.7": "192.0.2.7", "::ffff:192.0.2.7": "192.0.2.7", "2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64", "[2001:db8:1:2::9]": "2001:db8:1:2::/64",
 		"fe80::1%en0": "fe80:0:0:0::/64", "": "", "nonsense": "nonsense",
 	} {
-		if got := clientKey(ip); got != want {
+		if got := ClientKey(ip); got != want {
 			t.Errorf("%q: %q, want %q", ip, got, want)
 		}
 	}

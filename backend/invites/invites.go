@@ -44,10 +44,11 @@ type office struct {
 	kit     *api.Kit
 	clock   func() time.Time // for the counts
 	letters counts           // by tenant, and by tenant and address
+	guesses counts           // links that do not work, by client, and rows about an invitation
 }
 
 func newOffice(k *api.Kit) *office {
-	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}}
+	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}, guesses: counts{window: guessWindow}}
 }
 
 // Register adds the routes. An API token reaches none of them.
@@ -59,6 +60,10 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/invites", map[string]api.Route{
 		"GET":  {Do: unkept(o.list)},
 		"POST": {Do: unkept(o.create), Audit: &audit.Route{Category: category, Action: "invite.create", ResourceType: kind, ResourceNameBodyField: "email"}},
+	})
+	k.Path("/api/v1/invites/accept", map[string]api.Route{
+		"GET":  {Do: unkept(o.look), Public: "whoever has a link asks what it is for"},
+		"POST": {Do: unkept(o.accept), Public: "somebody new has no session yet", Audit: &audit.Route{Category: category, Action: acceptAction, ResourceType: kind, OmitRequestBody: true}},
 	})
 	k.Path("/api/v1/invites/{id}/resend", map[string]api.Route{"POST": {Do: unkept(o.resend), Audit: row("invite.resend")}})
 	k.Path("/api/v1/invites/{id}", map[string]api.Route{"DELETE": {Do: unkept(o.revoke), Audit: row("invite.revoke")}})
@@ -191,15 +196,14 @@ func mayInvite(c *api.Call, tenant string) error {
 
 // check refuses an offer that the caller may not make. It is asked when the
 // invitation is sent, and with the rights of the inviter when somebody accepts.
-// user is who accepts, and empty before that.
-func (of offer) check(c *api.Call, user string) error {
+func (of offer) check(c *api.Call) error {
 	if err := mayInvite(c, of.Tenant); err != nil {
 		return err
 	}
 	if slices.Contains(authz.ProtectedRoles, of.Role) {
 		return errProtected
 	}
-	if err := rbac.Check(c, c.DB, rbac.Grant{Role: of.Role, Tenant: of.Tenant, User: user, Scope: of.Scope}); err != nil {
+	if err := rbac.Check(c, c.DB, rbac.Grant{Role: of.Role, Tenant: of.Tenant, Scope: of.Scope}); err != nil {
 		return err
 	}
 	return rbac.CheckScope(c, of.Tenant, of.Role, of.Scope)
@@ -338,7 +342,7 @@ func (o *office) resend(c *api.Call) error {
 		return err
 	}
 	id := c.Param("id")
-	of, state, err := find(c, c.DB, id)
+	of, state, err := lookUp(c, c.DB, id)
 	if err != nil {
 		return err
 	}
@@ -407,7 +411,7 @@ func (o *office) prepare(c *api.Call, of offer) (p prepared, err error) {
 	if err != nil {
 		return p, fmt.Errorf("look up a tenant: %w", err)
 	}
-	if err := of.check(c, ""); err != nil {
+	if err := of.check(c); err != nil {
 		return p, err
 	}
 	if p.role, err = rbac.Look(ctx, c.DB, of.Role); err != nil {
@@ -463,7 +467,7 @@ func (o *office) revoke(c *api.Call) error {
 	}
 	id := c.Param("id")
 	err := c.Tx(func(tx pgx.Tx) error {
-		of, state, err := find(c, tx, id)
+		of, state, err := lookUp(c, tx, id)
 		if err != nil {
 			return err
 		}
@@ -492,9 +496,9 @@ const (
 	ended  = "ended"
 )
 
-// find returns an invitation that the caller sees in the list. In a transaction
+// lookUp returns an invitation that the caller sees in the list. In a transaction
 // it is locked.
-func find(c *api.Call, db rbac.DB, id string) (of offer, state string, err error) {
+func lookUp(c *api.Call, db rbac.DB, id string) (of offer, state string, err error) {
 	lock := ""
 	if _, ok := db.(pgx.Tx); ok {
 		lock = " FOR UPDATE"
