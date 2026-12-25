@@ -191,6 +191,7 @@ func (w watcher) readArchive(conn fleet.Connection, q archiveQuery) (h history) 
 	if err != nil {
 		w.Log.Warn("cannot read the task archive of a cluster", "connection", conn.ID, "error", err)
 		h.silent = []silent{{conn.Name, ""}}
+		h.tasks, h.cut = w.copied(conn, q, nil, nil, nil)
 		return h
 	}
 	var hosting tenant.Set
@@ -251,11 +252,40 @@ func (w watcher) readArchive(conn fleet.Connection, q archiveQuery) (h history) 
 			}
 		}
 	}
+	more, cut := w.copied(conn, q, known, status, h.tasks)
+	h.tasks, h.cut = append(h.tasks, more...), h.cut || cut
 	return h
 }
 
-// archive lists the tasks each node remembers. The orchestrator keeps a copy
-// for nodes that are gone, and the answer says that there is none.
+// copied lists what the own copy has on top of what the nodes remember. A
+// tenant with a virtual datacenter gets nothing of it: the number of a guest
+// may have belonged to somebody else then.
+func (w watcher) copied(conn fleet.Connection, q archiveQuery, known guests, status map[string]string, have []archived) (out []archived, cut bool) {
+	if w.masked {
+		return nil, false
+	}
+	stored, err := readLog(w.Context(), w.DB, conn.ID, q)
+	if err != nil {
+		w.Log.Error("cannot read the copy of the tasks", "connection", conn.ID, "error", err)
+		return nil, true
+	}
+	there := map[string]bool{}
+	for _, a := range have {
+		there[a.ID] = true
+	}
+	for _, t := range stored {
+		if there[t.upid] || q.vmid != "" && t.vmid() != q.vmid || !w.sees(conn.ID, t, known) {
+			continue
+		}
+		if a := t.archived(conn, known[t.vmid()], status[t.node]); q.wants(a, false) {
+			out = append(out, a)
+		}
+	}
+	return out, len(stored) >= mostStored
+}
+
+// archive lists the tasks each node remembers, and those of the own copy, see
+// docs/task-history.md. Node asks the orchestrator for its copy.
 func archive(c *api.Call) error {
 	w, err := newWatcher(c)
 	if err != nil {

@@ -121,6 +121,7 @@ model Connection {
   weaknessNodes WeaknessNode[]
   cardPlaces    CardPlace[]
   cardReadings  CardReading[]
+  taskLog       TaskLog[]
 
   replicationsFrom ReplicationPlan[] @relation("ReplicationSource")
   replicationsTo   ReplicationPlan[] @relation("ReplicationTarget")
@@ -3267,4 +3268,22 @@ model Server {
   wanted  DateTime? @db.Timestamptz(3)
 
   @@map("servers")
+}
+
+/// Finished tasks of the clusters, see docs/task-history.md.
+model TaskLog {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  upid         String
+  node         String
+  kind         String
+  object       String     @default("")
+  who          String     @default("")
+  status       String
+  started      BigInt
+  ended        BigInt
+
+  @@id([connectionId, upid])
+  @@index([connectionId, started])
+  @@map("task_log")
 }

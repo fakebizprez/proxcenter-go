@@ -20,6 +20,11 @@ import (
 
 // Register adds the routes.
 func Register(k *api.Kit) {
+	k.Background((&keeper{kit: k}).run)
+	k.Path("/api/v1/task-history/settings", map[string]api.Route{
+		"GET": {Do: showKeeping},
+		"PUT": {Do: setKeeping, Audit: &audit.Route{Category: "settings", Action: "update", ResourceType: "task-history"}},
+	})
 	k.Path("/api/v1/tasks/running", map[string]api.Route{"GET": {Do: running}})
 	k.Path("/api/v1/events", map[string]api.Route{"GET": {Do: events}})
 	k.Path("/api/v1/events/archive", map[string]api.Route{"GET": {Do: archive}})

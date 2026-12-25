@@ -83,6 +83,7 @@ var native = []page{
 	{in: copies, id: "replication", title: "Replication", view: (*App).replication},
 	{in: copies, id: "recovery", title: "Recovery plans", view: (*App).recovery},
 	{in: happens, id: "tasks", title: "Running tasks", view: (*App).tasks},
+	{in: happens, id: "taskhistory", title: "Task history", view: (*App).taskHistory},
 	{in: happens, id: "events", title: "Events", view: (*App).events},
 	{in: happens, id: "changes", title: "Changes", view: (*App).changeLog},
 	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},
@@ -113,7 +114,7 @@ var native = []page{
 var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
-	{title: "Task center", address: "/operations/task-center"}, {title: "Microsegmentation", address: "/automation/network"},
+	{title: "Microsegmentation", address: "/automation/network"},
 	{title: "Own images and blueprints", address: "/automation/templates"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }

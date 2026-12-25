@@ -67,6 +67,7 @@ Go packages so far:
 - `backend/k8snodes`, `backend/k8stopology`: the guests behind nodes, and the graph. `backend/k8sinfra`, `backend/k8sbricks`: the storage driver, MetalLB and Kyverno
 - `backend/k8svelero`, `backend/k8setcd`: backups of applications and of etcd. A route marked `InNode` needs the closed orchestrator and still goes to Node
 - `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes. `watch.go` applies the rules and `messages.go` sends e-mail and web messages, see `docs/alerts.md`. Another package opens its own alerts with `alerts.Also`
+- `backend/tasks/keep.go`: a copy of finished tasks, see `docs/task-history.md`
 - `backend/loadlog`: how busy nodes, guests and storages were, by the hour, see `docs/load.md`
 - `backend/balance`: recommends moves that balance a cluster or empty a node, and moves nothing itself, see `docs/balancing.md`
 - `backend/updates`: updates a cluster node by node, or empties one node, as a run in the database that survives a restart as interrupted, see `docs/updates.md`. Its test has a stand-in cluster that changes with what it is told
