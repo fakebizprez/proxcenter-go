@@ -14,11 +14,13 @@
 
 Folders in the new project:
 
-- `legacy/`: ProxCenter copied at commit `8e9b48f6`, with parts deleted as Go replaces them
 - `backend/`: the Go server
 - `desktop/`: the MyGo app
 - `harness/`: the tests that compare Node with Go
-- `docs/`: the route list and design decisions
+- `docs/`: the route list, design decisions and how to install it
+- `packaging/`: the container setup and the build of the app
+
+ProxCenter at commit `8e9b48f6` was in `legacy/` and shrank as Go replaced it. It is in the history.
 
 This strategy stays at the root of the project.
 
@@ -33,7 +35,7 @@ This strategy stays at the root of the project.
 - **Desktop system:** macOS only.
 - **Test cluster:** the hardware for a full cluster exists but is not set up. Real-cluster testing happens after everything is built and does not hold up earlier work.
 - **No live install** means no customer rollout, no data migration and no production traffic to compare against.
-- We still replace Node piece by piece, because that keeps a working app to compare with at every step.
+- We replaced Node piece by piece, because that kept a working app to compare with at every step.
 
 ## Rules taken from the rewrites I researched
 
@@ -107,7 +109,7 @@ This strategy stays at the root of the project.
 - Fuzz the code that reads outside input, such as Proxmox configuration, disk formats and encrypted values.
 - In the final cluster test, migrations must confirm the copied disk matches, the VM boots, and a cancelled or crashed job cleans up.
 
-**Phase 1 is done when** Go serves the whole kept API, Node only serves pages with no database access, and the full harness passes without an unexplained difference.
+**Phase 1 is done when** Go serves the whole kept API, Node only serves pages with no database access, and the full harness passes without an unexplained difference. Done: Go serves everything, and also makes and changes the tables.
 
 ## Phase 2: MyGo desktop app
 
@@ -141,7 +143,11 @@ Done: MyGo passes, so the app is built with it. See `docs/desktop-prototype.md`.
 - Test screens with MyGo's windowless test tools, plus a short manual check on macOS.
 - Remove each React screen once its native version does the same job.
 
-**Phase 2 is done when** every kept screen works in the desktop app, and Next.js and Node are gone.
+**Phase 2 is done when** every kept screen works in the desktop app, and Next.js and Node are gone. Done. The original is in the history of the repository, and `harness/setup-reference.sh` builds it for recordings.
+
+**SPICE has no screen of its own in the app.** Proxmox also offers the screen of such a guest over VNC, and the app shows that. What only SPICE can do, such as sound and USB from the user's computer, needs a SPICE viewer. The route that opens a SPICE session is there if we want to write one.
+
+**Updates of the app** need a signing key and an address, which only the owner can choose. `docs/install.md` says how.
 
 ## Phase 3: Extras
 
@@ -149,6 +155,8 @@ Done: MyGo passes, so the app is built with it. See `docs/desktop-prototype.md`.
 - Suggested order: alert rules, notifications and incidents, metrics history, LDAP sign-in, reports, workload balancing, rolling updates, replication and site recovery, backup restore drills, ProxCenter's own high-availability setup, CVE scans, micro-segmentation, then Kubernetes provisioning.
 - Automatic actions, such as balancing and failover, start as recommendations only. They act alone only after a trial period on the real cluster.
 - Each feature gets its own short design before any code.
+
+Done: each has its design in `docs/`, and `docs/routes.md` says which old routes it replaces.
 
 ## Final test on the real cluster
 
@@ -175,7 +183,6 @@ This comes after everything is built, and before the app manages anything that m
 
 ## Next steps
 
-1. Review `docs/routes.md` and settle anything it marks as open.
-2. Build the harness and prove it on Node. Done.
-3. Add the Go proxy and port one endpoint from start to finish. Done with `favorites`.
-4. Review the session and permission code, then port sign-in, API tokens and audit.
+1. Review what a person must review: permissions, encryption, SSH commands and everything that deletes data.
+2. Set up the real cluster and do the final test above.
+3. Make a signing key for the app, if it should update itself.
