@@ -367,6 +367,12 @@ type File struct {
 	Content    []byte
 }
 
+// HasMail reports whether a mail server is set up, so that Mail can work.
+func HasMail(ctx context.Context, k *api.Kit) (bool, error) {
+	m, err := loadMessages(ctx, k.DB)
+	return m.Mail.Host != "" && m.Mail.From != "", err
+}
+
 // Mail sends a letter over the mail server that alerts go through. Alerts need
 // not be on for that.
 func Mail(ctx context.Context, k *api.Kit, to []string, title, text string, files ...File) error {

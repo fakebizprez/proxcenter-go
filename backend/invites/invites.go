@@ -7,6 +7,7 @@
 package invites
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -39,9 +40,15 @@ const (
 )
 
 // office has what the routes share.
-type office struct{ kit *api.Kit }
+type office struct {
+	kit     *api.Kit
+	clock   func() time.Time // for the counts
+	letters counts           // by tenant, and by tenant and address
+}
 
-func newOffice(k *api.Kit) *office { return &office{kit: k} }
+func newOffice(k *api.Kit) *office {
+	return &office{kit: k, clock: time.Now, letters: counts{window: time.Hour}}
+}
 
 // Register adds the routes. An API token reaches none of them.
 func Register(k *api.Kit) {
@@ -53,6 +60,7 @@ func Register(k *api.Kit) {
 		"GET":  {Do: unkept(o.list)},
 		"POST": {Do: unkept(o.create), Audit: &audit.Route{Category: category, Action: "invite.create", ResourceType: kind, ResourceNameBodyField: "email"}},
 	})
+	k.Path("/api/v1/invites/{id}/resend", map[string]api.Route{"POST": {Do: unkept(o.resend), Audit: row("invite.resend")}})
 	k.Path("/api/v1/invites/{id}", map[string]api.Route{"DELETE": {Do: unkept(o.revoke), Audit: row("invite.revoke")}})
 }
 
@@ -259,31 +267,31 @@ func (o *office) create(c *api.Call) error {
 	}
 
 	id, at := ids.CUID(), now()
-	_, hash := newToken()
+	ends := at.AddDate(0, 0, days)
+	token, hash := newToken()
 	err = c.Tx(func(tx pgx.Tx) error {
 		ctx := c.Context()
-		// Those of one tenant take turns, so that all of them are counted.
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('invites:' || $1, 0))`, of.Tenant); err != nil {
+		if err := room(ctx, tx, of.Tenant, "", at); err != nil {
 			return err
 		}
-		// One that ran out makes room for this one.
+		// One that ran out makes way for this one.
 		if _, err := tx.Exec(ctx, `UPDATE invites SET ended_at = expires_at, outcome = 'expired', token_hash = NULL WHERE tenant_id = $1 AND email = $2 AND ended_at IS NULL AND expires_at <= $3`, of.Tenant, of.Email, at); err != nil {
 			return err
 		}
-		var open int
-		var same *string
-		if err := tx.QueryRow(ctx, `SELECT count(*), min(id) FILTER (WHERE email = $2) FROM invites WHERE tenant_id = $1 AND ended_at IS NULL AND expires_at > $3`, of.Tenant, of.Email, at).Scan(&open, &same); err != nil {
+		var same string
+		err := tx.QueryRow(ctx, `SELECT id FROM invites WHERE tenant_id = $1 AND email = $2 AND ended_at IS NULL`, of.Tenant, of.Email).Scan(&same)
+		if err == nil {
+			return &api.Refusal{Status: http.StatusConflict, Body: refusal{"This address has an open invitation. Send that one again, or revoke it.", "ALREADY_INVITED", same}}
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if same != nil {
-			return &api.Refusal{Status: http.StatusConflict, Body: refusal{"This address has an open invitation. Send that one again, or revoke it.", "ALREADY_INVITED", *same}}
-		}
-		if open >= mostOpen {
-			return errTooMany
+		if err := o.stamp(c, of, p); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO invites (id, tenant_id, email, role_id, role_name, role_print, scope_type, scope_target, inviter_id, inviter_email, inviter_tenant, token_hash, created_at, expires_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`, id, of.Tenant, of.Email, of.Role, p.role.Name, p.role.Print, of.Scope.Type, of.Scope.Target,
-			c.Caller.UserID, p.inviter, c.Caller.Tenant, hash, at, at.AddDate(0, 0, days)); err != nil {
+			c.Caller.UserID, p.inviter, c.Caller.Tenant, hash, at, ends); err != nil {
 			return fmt.Errorf("add an invitation: %w", err)
 		}
 		return o.record(c, tx, "invite.create", id, of, map[string]any{"days": days})
@@ -291,11 +299,81 @@ func (o *office) create(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	made, err := read(c, id)
+	return o.deliver(c, http.StatusCreated, id, token, p, of.Email, ends)
+}
+
+// room refuses one more open invitation of a tenant when there are enough. Those
+// who ask for one take turns until the end of the transaction. except is an
+// invitation that does not count.
+func room(ctx context.Context, tx pgx.Tx, tenant, except string, at time.Time) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('invites:' || $1, 0))`, tenant); err != nil {
+		return err
+	}
+	var open int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM invites WHERE tenant_id = $1 AND id <> $2 AND ended_at IS NULL AND expires_at > $3`, tenant, except, at).Scan(&open); err != nil {
+		return err
+	}
+	if open >= mostOpen {
+		return errTooMany
+	}
+	return nil
+}
+
+// resend makes a new link and ends the old one. The caller becomes the inviter,
+// so everything is checked as for a new invitation.
+func (o *office) resend(c *api.Call) error {
+	if err := mayInvite(c, c.Caller.Tenant); err != nil {
+		return err
+	}
+	var in struct {
+		Days *int `json:"days"`
+	}
+	if c.R.ContentLength != 0 {
+		if err := decode(c, &in); err != nil {
+			return err
+		}
+	}
+	days, err := readDays(in.Days)
 	if err != nil {
 		return err
 	}
-	return c.JSON(http.StatusCreated, map[string]any{"data": made})
+	id := c.Param("id")
+	of, state, err := find(c, c.DB, id)
+	if err != nil {
+		return err
+	}
+	if state == ended {
+		return errEnded
+	}
+	p, err := o.prepare(c, of)
+	if err != nil {
+		return err
+	}
+	at := now()
+	ends := at.AddDate(0, 0, days)
+	token, hash := newToken()
+	err = c.Tx(func(tx pgx.Tx) error {
+		ctx := c.Context()
+		if err := room(ctx, tx, of.Tenant, id, at); err != nil {
+			return err
+		}
+		if err := o.stamp(c, of, p); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE invites SET token_hash = $2, expires_at = $3, role_name = $4, role_print = $5, inviter_id = $6, inviter_email = $7, inviter_tenant = $8,
+			by_hand = false, sent_at = NULL, problem = '' WHERE id = $1 AND ended_at IS NULL`, id, hash, ends, p.role.Name, p.role.Print, c.Caller.UserID, p.inviter, c.Caller.Tenant)
+		if err != nil {
+			return fmt.Errorf("renew an invitation: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return errEnded
+		}
+		return o.record(c, tx, "invite.resend", id, of, map[string]any{"days": days})
+	})
+	if err != nil {
+		return err
+	}
+	return o.deliver(c, http.StatusOK, id, token, p, of.Email, ends)
 }
 
 func readDays(days *int) (int, error) {
@@ -314,6 +392,7 @@ type prepared struct {
 	inviter string // the address
 	role    rbac.Likeness
 	way     signin.WayIn
+	mail    bool // a letter goes out
 }
 
 // prepare checks an offer before it is sent. The answer must not tell who has an
@@ -364,7 +443,8 @@ func (o *office) prepare(c *api.Call, of offer) (p prepared, err error) {
 	if p.way.Nobody() {
 		return p, errOutside
 	}
-	return p, nil
+	p.mail, err = canMail(ctx, c.Kit)
+	return p, err
 }
 
 // record writes a row into the log of the tenant of an invitation.
@@ -383,11 +463,11 @@ func (o *office) revoke(c *api.Call) error {
 	}
 	id := c.Param("id")
 	err := c.Tx(func(tx pgx.Tx) error {
-		of, open, err := lock(c, tx, id)
+		of, state, err := find(c, tx, id)
 		if err != nil {
 			return err
 		}
-		if !open {
+		if state != open {
 			return errEnded
 		}
 		if _, err := tx.Exec(c.Context(), `UPDATE invites SET ended_at = $2, outcome = 'revoked', token_hash = NULL WHERE id = $1`, id, now()); err != nil {
@@ -405,16 +485,27 @@ func (o *office) revoke(c *api.Call) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": i})
 }
 
-// lock returns an invitation that the caller sees in the list, and holds it for
-// the transaction. open is false when it ended or ran out.
-func lock(c *api.Call, tx pgx.Tx, id string) (of offer, open bool, err error) {
-	err = tx.QueryRow(c.Context(), `SELECT tenant_id, email, role_id, scope_type, scope_target, ended_at IS NULL AND expires_at > $3 FROM invites
-		WHERE id = $1 AND ($2 = 'default' OR tenant_id = $2) FOR UPDATE`, id, c.Caller.Tenant, now()).Scan(&of.Tenant, &of.Email, &of.Role, &of.Scope.Type, &of.Scope.Target, &open)
+// The states of an invitation that a route tells apart.
+const (
+	open   = "open"
+	ranOut = "expired"
+	ended  = "ended"
+)
+
+// find returns an invitation that the caller sees in the list. In a transaction
+// it is locked.
+func find(c *api.Call, db rbac.DB, id string) (of offer, state string, err error) {
+	lock := ""
+	if _, ok := db.(pgx.Tx); ok {
+		lock = " FOR UPDATE"
+	}
+	err = db.QueryRow(c.Context(), `SELECT tenant_id, email, role_id, scope_type, scope_target, CASE WHEN ended_at IS NOT NULL THEN $4 WHEN expires_at > $3 THEN $5 ELSE $6 END FROM invites
+		WHERE id = $1 AND ($2 = 'default' OR tenant_id = $2)`+lock, id, c.Caller.Tenant, now(), ended, open, ranOut).Scan(&of.Tenant, &of.Email, &of.Role, &of.Scope.Type, &of.Scope.Target, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return of, false, errNone
+		return of, "", errNone
 	}
 	if err != nil {
-		return of, false, fmt.Errorf("look up an invitation: %w", err)
+		return of, "", fmt.Errorf("look up an invitation: %w", err)
 	}
-	return of, open, nil
+	return of, state, nil
 }

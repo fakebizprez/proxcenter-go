@@ -22,7 +22,7 @@ An administrator of a tenant, or the provider, invites an e-mail address into a 
 |---|---|---|
 | GET `/api/v1/invites` | `admin.users.view` | the invitations of the tenant, for the provider those of all |
 | POST `/api/v1/invites` | see “Who may invite” | makes one and mails it. 201 |
-| POST `/api/v1/invites/{id}/resend` | the same | a new token and a new end. The caller becomes the inviter |
+| POST `/api/v1/invites/{id}/resend` | the same | a new token and a new end, with `days` if wanted. The caller becomes the inviter |
 | DELETE `/api/v1/invites/{id}` | `admin.users` | revokes it |
 | GET `/api/v1/invites/accept` | public | what the link is for. The token is in the header `X-Invite-Token` |
 | POST `/api/v1/invites/accept` | public | accepts. The token is in the body |
@@ -111,11 +111,11 @@ The provider's own single sign-on links accounts by their address, so a local ac
 
 ## Without a mail server
 
-Mail goes over the server that alerts use (`alerts.Mail`), which a super admin of the provider sets up. When there is none, no `https` address, or the server does not take the letter, the answer has `"mail": "off"` or `"failed"`, and `link`. This is the only time the link shows. The inviter passes it on. The list says “by hand”. When the letter went out, the link does not show, so that the inviter cannot use it in place of the person. A tenant never sees the error of the mail server, because it can name the provider's network.
+Mail goes over the server that alerts use (`alerts.Mail`), which a super admin of the provider sets up. When there is none, no `https` address, or the server does not take the letter, the answer has `"mail": "off"` or `"failed"`, and `link`. Without any `NEXTAUTH_URL` the link is only its path. This is the only time the link shows. The inviter passes it on. The list says “by hand”. When the letter went out, the link does not show, so that the inviter cannot use it in place of the person. A tenant never sees the error of the mail server, because it can name the provider's network.
 
 The row is stored before the letter goes out, so a link that arrives always works. If the server stops in between, the invitation is there without a letter, and “Send again” helps. Nothing is sent again by itself.
 
-**Against abuse.** The letter is plain text. It names the tenant, the role, the address of the inviter and the day it ends, and nothing the inviter could write, not even their name. A tenant can have 100 open invitations and send 50 letters an hour. One address gets at most 5 of them. Addresses are ASCII only, so no letter of another alphabet passes for one of them. They are kept in small letters, as in `users`.
+**Against abuse.** The letter is plain text. It names the tenant, the role, the address of the inviter and the day it ends, and nothing the inviter could write, not even their name. An administrator of a tenant can make roles and so write their names. The letter calls such a role “a role that Acme made”. A tenant can have 100 open invitations and send 50 letters an hour. One address gets at most 5 of them. More get 429 `TOO_OFTEN` with `Retry-After`, and change nothing. Letters are counted in memory, by the hour. What is passed on by hand does not count. Addresses are ASCII only, so no letter of another alphabet passes for one of them. They are kept in small letters, as in `users`.
 
 ## Forgotten passwords
 
