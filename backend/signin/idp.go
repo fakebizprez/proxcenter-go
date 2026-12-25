@@ -203,6 +203,9 @@ func (p *providers) verify(ctx context.Context, o *connection, doc discovery, to
 		if err != nil {
 			return nil, err
 		}
+		if announced.Issuer != doc.Issuer {
+			return nil, errors.New("the discovery document is of another issuer")
+		}
 		doc.Keys = announced.Keys
 	}
 	keys, err := p.signingKeys(ctx, o, doc.Keys, header.Kid)

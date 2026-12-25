@@ -10,7 +10,7 @@ Two servers that both work would have to share everything that is in memory toda
 
 - Every server writes into the table `servers` every three seconds that it lives. The one in charge holds the row `server` in `scheduler_leases` for 30 seconds from each time. The clock of the database decides, so the clocks of the servers may differ.
 - A server that stands by takes the row as soon as it is free. It then reads the keys, starts the background work and opens its ports. This is the same as a start after a crash: work that was running shows as interrupted, and nothing is repeated by itself.
-- The server in charge stops at once when it sees that another one holds the row. It also stops when it has not reached the database for 20 seconds while another server stands by, because that one may take over after 30. Without a second server it keeps going, as before.
+- The server in charge stops at once when it sees that another one holds the row. It also stops when it has not reached the database for 20 seconds while another server is in the list, because that one may take over after 30. This counts servers that are silent too, until they come back or somebody forgets them. Without a second server it keeps going, as before.
 - To stop, the program replaces itself with a fresh copy, which stands by. Nothing of the old one can go on working.
 - When the program is ended normally, it gives the row back, and the next server takes over within three seconds. After a crash it takes up to 30 seconds, also for a single server that starts again.
 

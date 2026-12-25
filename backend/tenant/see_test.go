@@ -604,3 +604,10 @@ func TestVMIDs(t *testing.T) {
 		t.Error("the suggestion does not expire")
 	}
 }
+
+// A role from before the check of targets may still have such a scope.
+func TestMalformedConnectionScope(t *testing.T) {
+	if s := scopeOf("connection c1:n1"); s.whole.Has("c1") {
+		t.Error("a node counts as its whole connection")
+	}
+}

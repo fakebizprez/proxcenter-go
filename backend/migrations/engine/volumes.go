@@ -156,8 +156,7 @@ func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 
 // rbdCluster splits the path of a volume on RBD into its image and the options
 // for rbd that name its cluster. Without them rbd takes the cluster of the node,
-// which may have another image of that name. A path without monitors is of that
-// cluster.
+// which may have another image of that name.
 func rbdCluster(path string) (image, options string) {
 	parts := strings.Split(strings.ReplaceAll(path, `\:`, "\x00"), ":")
 	set := map[string]string{}
@@ -165,10 +164,14 @@ func rbdCluster(path string) (image, options string) {
 		name, value, _ := strings.Cut(strings.ReplaceAll(p, "\x00", ":"), "=")
 		set[name] = strings.ReplaceAll(value, `\`, "")
 	}
-	if set["mon_host"] == "" {
+	switch conf := set["conf"]; {
+	case set["mon_host"] != "": // and nothing from the settings of the node
+		options = " -c " + q(cmp.Or(conf, "/dev/null")) + " -m " + q(strings.ReplaceAll(set["mon_host"], ";", ","))
+	case conf != "" && conf != "/etc/pve/ceph.conf" && conf != "/etc/ceph/ceph.conf":
+		options = " -c " + q(conf)
+	default:
 		return parts[0], ""
 	}
-	options = " -m " + q(strings.ReplaceAll(set["mon_host"], ";", ","))
 	for _, name := range []string{"id", "keyring"} {
 		if set[name] != "" {
 			options += " --" + name + " " + q(set[name])

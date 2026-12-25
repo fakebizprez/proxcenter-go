@@ -686,4 +686,28 @@ func TestMovedElsewhere(t *testing.T) {
 	if !moved() {
 		t.Error("the copy on the third cluster may start too")
 	}
+	// The mark of the move may not go while the other plan has a copy.
+	var first string
+	if err := s.k.DB.QueryRow(t.Context(), `SELECT id FROM replication_plans WHERE target_id = 'b'`).Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	if no := (*api.Refusal)(nil); !errors.As(s.e.remove(apitest.Call(t, s.k, "", "id", first)), &no) || no.Status != http.StatusConflict || !moved() {
+		t.Error("the plan of the move is gone")
+	}
+}
+
+// A recovery starts while a guest leaves its plan.
+func TestRecoveryStartsMeanwhile(t *testing.T) {
+	s := ready(t)
+	s.copy()
+	apitest.Exec(t, s.k, `INSERT INTO site_plans (id, tenant_id, name, source_id, target_id, groups, networks, settle, shutdown, created_at, updated_at) VALUES ('sp', 'default', 'x', 'a', 'b', '[]', '[]', 1, 1, now(), now())`)
+	err := apitest.Behind(t, s.k, []string{LockRecoveries,
+		`INSERT INTO site_runs (id, plan_id, kind, status, snapshot, created_at) VALUES ('sr', 'sp', 'move', 'running', '{"source":"a","target":"b"}', now())`,
+		`INSERT INTO site_steps (run_id, position, kind, vmid, title, detail) VALUES ('sr', 100, 'stop', 100, 'x', '{}')`,
+	}, func() error {
+		return change(apitest.Call(t, s.k, strings.Replace(body, "[100]", "[]", 1), "id", s.planID))
+	})
+	if no := (*api.Refusal)(nil); !errors.As(err, &no) || no.Status != http.StatusConflict {
+		t.Errorf("the guest left: %v", err)
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -175,24 +176,31 @@ func (k *Keys) check(ctx context.Context, s settings) (ref string, err error) {
 		return "", &TestError{err}
 	}
 	// Two services can have keys of one name. Keys that are wrapped under it stay
-	// as they are, so it must be the key that wrapped them.
-	var wrapped string
-	err = k.db.QueryRow(ctx, `SELECT wrapped FROM encryption_keys WHERE purpose IN ('dek', 'pepper') AND kek_ref = $1 ORDER BY state = 'active' DESC, kid LIMIT 1`, p.ref()).Scan(&wrapped)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return p.ref(), nil
-	}
+	// as they are, so it must open them all.
+	rows, err := k.db.Query(ctx, `SELECT kid, wrapped FROM encryption_keys WHERE purpose IN ('dek', 'pepper') AND kek_ref = $1 ORDER BY kid`, p.ref())
 	if err != nil {
-		return "", fmt.Errorf("read a wrapped key: %w", err)
+		return "", fmt.Errorf("read the wrapped keys: %w", err)
 	}
-	if _, err := p.unwrap(ctx, wrapped); err != nil {
-		return "", &TestError{errOtherKey}
+	type wrappedKey struct{ KID, Wrapped string }
+	stored, err := pgx.CollectRows(rows, pgx.RowToStructByPos[wrappedKey])
+	if err != nil {
+		return "", fmt.Errorf("read the wrapped keys: %w", err)
+	}
+	k.mu.Lock()
+	held := maps.Clone(k.held)
+	k.mu.Unlock()
+	for _, row := range stored {
+		clear, err := p.unwrap(ctx, row.Wrapped)
+		if known, ours := held[row.KID]; err != nil || ours && !bytes.Equal(clear, known.clear) {
+			return "", &TestError{errOtherKey}
+		}
 	}
 	return p.ref(), nil
 }
 
 var (
 	errNotGivenBack = errors.New("the key does not come back")
-	errOtherKey     = errors.New("it has another key of the same name, which does not open the stored keys: give the new key another name")
+	errOtherKey     = errors.New("it has another key of the same name, which does not open all stored keys: give the new key another name")
 )
 
 // proven wraps a key and checks that it opens again.

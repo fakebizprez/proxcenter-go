@@ -262,6 +262,9 @@ func parseDefaults(v any) ([]byte, error) {
 		if target == "" {
 			return nil, badRequest("scopeTarget is required for each default_scope")
 		}
+		if !names(kind, target) {
+			return nil, badRequest("scopeTarget does not name a %s", kind)
+		}
 		scopes = append(scopes, scope{kind, target})
 	}
 	if len(scopes) == 0 {

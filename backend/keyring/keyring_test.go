@@ -625,7 +625,7 @@ func TestSetKEK(t *testing.T) {
 	}
 
 	// Node has moved the keys.
-	for _, row := range []struct{ kid, clear string }{{i.Kid, string(k.held[i.Kid].clear)}, {"pepper", i.AppSecret}} {
+	for _, row := range []struct{ kid, clear string }{{i.Kid, string(k.held[i.Kid].clear)}, {"pepper", string(k.held["pepper"].clear)}} {
 		wrapped, err := k.kek.current.wrap(t.Context(), []byte(row.clear))
 		if err != nil {
 			t.Fatal(err)
@@ -684,5 +684,16 @@ func TestSetKEKElsewhere(t *testing.T) {
 	var failed *TestError
 	if err := set(other["PROXCENTER_KEK_VAULT_ADDR"], "secret-1"); !errors.As(err, &failed) {
 		t.Errorf("another key of the same name: %v", err)
+	}
+	// It opens the data key, and another text comes out of the pepper.
+	wrap := func(clear []byte) string { return "vault:v1:" + reversed(base64.StdEncoding.EncodeToString(clear)) }
+	i.exec(`UPDATE encryption_keys SET wrapped = $1 WHERE kid = $2`, wrap(k.held[i.Kid].clear), i.Kid)
+	i.exec(`UPDATE encryption_keys SET wrapped = $1 WHERE kid = 'pepper'`, wrap([]byte("another")))
+	if err := set(other["PROXCENTER_KEK_VAULT_ADDR"], "secret-1"); !errors.As(err, &failed) {
+		t.Errorf("one key does not open: %v", err)
+	}
+	i.exec(`UPDATE encryption_keys SET wrapped = $1 WHERE kid = 'pepper'`, wrap(k.held["pepper"].clear))
+	if err := set(other["PROXCENTER_KEK_VAULT_ADDR"], "secret-1"); err != nil {
+		t.Errorf("the same keys at another address: %v", err)
 	}
 }

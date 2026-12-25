@@ -73,7 +73,11 @@ func TestSweep(t *testing.T) {
 		"h": {status: "completed", owner: "here", started: "1 hour"},
 		"i": {status: "cancelled", owner: "here", started: "1 hour"},
 	})
-	e.sweep(t.Context())
+	e.sweep(t.Context(), false)
+	if got := statuses(t, k); !strings.HasPrefix(got, "a transferring, b awaiting_cutover, c transferring, d transferring, e failed") {
+		t.Errorf("later, only jobs of others end: %s", got)
+	}
+	e.sweep(t.Context(), true)
 	if got, want := statuses(t, k), "a failed, b failed, c transferring, d transferring, e failed, f failed, g queued, h completed, i cancelled"; got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}

@@ -117,3 +117,11 @@ func TestProlongSensitiveGrant(t *testing.T) {
 		t.Errorf("a super admin: %v", err)
 	}
 }
+
+func TestDefaultScopes(t *testing.T) {
+	for target, ok := range map[string]bool{"c": true, "c:n": false} {
+		if _, err := parseDefaults([]any{map[string]any{"scopeType": "connection", "scopeTarget": target}}); (err == nil) != ok {
+			t.Errorf("%q: %v", target, err)
+		}
+	}
+}

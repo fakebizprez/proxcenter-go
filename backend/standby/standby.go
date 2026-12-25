@@ -179,13 +179,15 @@ func (m *Member) Lead() (over <-chan error) {
 	return out
 }
 
-// look finds out whether others live, and which of them somebody asked for.
+// look finds out whether there are others, and which of them somebody asked for.
 func (m *Member) look(ctx context.Context) (heir string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, max(m.every, time.Second))
 	defer cancel()
 	others := false
-	err = m.db.QueryRow(ctx, `SELECT count(*) > 0, coalesce((array_agg(holder ORDER BY wanted DESC) FILTER (WHERE wanted > now() - interval '1 minute'))[1], '')
-		FROM servers WHERE name <> $1 AND beat > now() - $2 * interval '1 millisecond'`, m.name, m.hold.Milliseconds()).Scan(&others, &heir)
+	// One that is silent counts too: it may come back just when this one has lost
+	// the database. It counts no more once it has left, or somebody forgets it.
+	err = m.db.QueryRow(ctx, `SELECT count(*) > 0, coalesce((array_agg(holder ORDER BY wanted DESC) FILTER (WHERE wanted > now() - interval '1 minute' AND beat > now() - $2 * interval '1 millisecond'))[1], '')
+		FROM servers WHERE name <> $1`, m.name, m.hold.Milliseconds()).Scan(&others, &heir)
 	if err == nil {
 		m.others = others
 	}

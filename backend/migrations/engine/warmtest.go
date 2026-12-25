@@ -392,6 +392,11 @@ func (j *job) removeTest(vmid int, overlays []string) error {
 		return err
 	}
 	if err != nil || !strings.Contains(text(config["description"]), testMark(j.id)) {
+		for _, value := range config {
+			if strings.Contains(text(value), "-test-"+j.id+"-") {
+				return fmt.Errorf("VM %d has the disks of the test, but not its description any more, so nothing was removed: delete it in Proxmox", vmid)
+			}
+		}
 		j.removeOverlays(overlays)
 		return nil
 	}

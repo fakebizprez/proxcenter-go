@@ -73,8 +73,10 @@ type guest struct {
 	Name string `json:"name"`
 	Kind string `json:"type"`
 	To   string `json:"to,omitempty"`
-	// ID tells one that was shut down from a new one with its number.
+	// ID tells it from a new one with its number.
 	ID string `json:"id,omitempty"`
+	// Lost says that it stopped for its way back and did not start again.
+	Lost bool `json:"lost,omitempty"`
 }
 
 // stop is a node of a run. What the run sets is written here before it is set,

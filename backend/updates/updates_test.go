@@ -49,8 +49,8 @@ type stage struct {
 	guests map[string]*machine
 	noout  []string
 	third  bool
-	lone   bool // the third vote has no connection
-	blind  bool // the connection does not see every guest
+	lone   bool           // the third vote has no connection
+	rights map[string]any // of the connection, when they are not all
 	log    []string
 	// before is called before each change. A result other than nil is the answer.
 	before func(what string) *trouble
@@ -195,8 +195,8 @@ func (s *stage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(out)
 	case what == "GET /access/permissions":
-		if s.blind {
-			reply(map[string]any{"/vms": map[string]any{"VM.Migrate": 1}})
+		if s.rights != nil {
+			reply(s.rights)
 			return
 		}
 		reply(map[string]any{"/vms": map[string]any{"VM.Audit": 1}})
@@ -271,7 +271,7 @@ func (s *stage) guest(w http.ResponseWriter, r *http.Request, m []string, reply 
 			}
 			reply(map[string]any{"running": 1, "local_resources": tied, "local_disks": []any{}})
 		case "config":
-			reply(map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0", "smbios1": g.id})
+			reply(map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0", "smbios1": g.id, "name": g.name})
 		default:
 			s.t.Errorf("GET %s", what)
 		}
@@ -516,9 +516,59 @@ func TestStuck(t *testing.T) {
 
 // Guests that the connection may not see would go down with the node.
 func TestBlind(t *testing.T) {
+	const body = `{"connection":"c","kind":"update","nodes":["pve1"],"restart":true}`
+	all := map[string]any{"VM.Audit": 1}
+	for name, rights := range map[string]map[string]any{
+		"none":             {"/vms": map[string]any{"VM.Migrate": 1}},
+		"not further down": {"/vms": map[string]any{"VM.Audit": 0}},
+		"not for one":      {"/vms": all, "/vms/100": map[string]any{}},
+	} {
+		s := newStage(t)
+		s.rights = rights
+		if one := s.settled(s.start(body)); one.Status != failed || !strings.Contains(one.Problem, "VM.Audit") || s.changes() != "" {
+			t.Errorf("%s: %s %q", name, one.Status, one.Problem)
+		}
+	}
+	// The right goes away while the node installs its updates.
 	s := newStage(t)
-	s.blind = true
-	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"restart":true}`)), failed, "VM.Audit", "")
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			s.rights = map[string]any{"/vms": map[string]any{"VM.Audit": 0}}
+		}
+		return nil
+	}
+	s.expect(s.settled(s.start(body)), failed, "VM.Audit", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1")
+}
+
+// A guest that moved away is replaced on the other node, and stays there.
+func TestReplacedGuestStaysAway(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].id = "uuid=aaaa"
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			s.guests["100"].id = "uuid=bbbb"
+		}
+		return nil
+	}
+	one := s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"back":true}`))
+	s.expect(one, done, "", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1, no noout pve1, no maintenance pve1, move dns pve2 pve1")
+}
+
+// The run shut a guest down, and finds another one under its number.
+func TestReplacedGuestStaysOn(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].tied, s.guests["100"].id = true, "uuid=aaaa"
+	s.before = func(what string) *trouble {
+		if what == "shut down web" {
+			return &trouble{exit: "timeout"}
+		}
+		return nil
+	}
+	one := s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`))
+	s.expect(one, failed, "timeout", "maintenance pve1, move dns pve1 pve2")
+	s.before, s.guests["100"].id = nil, "uuid=bbbb"
+	s.press(s.r.resume, one.ID, "")
+	s.expect(s.settled(one.ID), failed, "another guest now", "")
 }
 
 // While the node is empty, somebody replaces a guest that was shut down.
@@ -552,10 +602,13 @@ func TestReturnFails(t *testing.T) {
 		t.Errorf("the container is forgotten: %+v", one.Nodes[0])
 	}
 	s.press(s.r.resume, one.ID, "")
+	s.expect(s.settled(one.ID), failed, "still does not run", "")
+	stopped, s.guests["101"].runs = false, true
+	s.press(s.r.resume, one.ID, "")
 	s.expect(s.settled(one.ID), done, "", "")
 
 	// One that still runs where it was is no reason to stop.
-	stopped, s.guests["101"].node, s.guests["101"].runs = false, "pve1", true
+	s.guests["101"].node = "pve1"
 	s.nodes["pve1"].packages = []pack{{"curl", "2", "3"}}
 	if one = s.settled(s.start(body)); one.Status != done {
 		t.Errorf("%+v", one)

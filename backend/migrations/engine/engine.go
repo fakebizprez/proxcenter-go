@@ -110,6 +110,7 @@ func (e *Engine) work(ctx context.Context) {
 		e.stop()
 		e.running.Wait()
 	}()
+	e.sweep(ctx, true)
 	turn := lease.New(e.DB, e.Getenv, "migration-batches", 3*pumpEvery)
 	defer turn.Release()
 	wait := time.NewTimer(firstPump)
@@ -121,7 +122,7 @@ func (e *Engine) work(ctx context.Context) {
 		case <-wait.C:
 		}
 		wait.Reset(pumpEvery)
-		e.sweep(ctx) // again and again: a server that this one took over from was alive just now
+		e.sweep(ctx, false) // again and again: a server that this one took over from was alive just now
 		if mine, err := turn.Take(ctx); err != nil {
 			e.Log.Error("cannot take the lease of the migration batches", "error", err)
 		} else if mine {
@@ -135,13 +136,13 @@ const (
 	interrupted = "Migration interrupted: the ProxCenter server running this job stopped (restart, upgrade or crash). It did not complete and can be retried."
 )
 
-// sweep fails the jobs that nobody runs: those of this server from before its
-// start, and those of others that were not touched for a while. A run touches its
+// sweep fails the jobs that nobody runs: with own those of this server from
+// before its start, and those of others that were not touched for a while. A run touches its
 // row every minute, and only one server is in charge.
-func (e *Engine) sweep(ctx context.Context) {
+func (e *Engine) sweep(ctx context.Context, own bool) {
 	rows, err := e.DB.Query(ctx, `UPDATE migration_jobs SET status = 'failed', current_step = 'failed', error = $2, completed_at = now() AT TIME ZONE 'UTC', hold_idle_at = NULL, updated_at = now() AT TIME ZONE 'UTC'
-		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN coalesce(started_at, created_at) < $3 ELSE updated_at < $4 END RETURNING id`,
-		e.instance, interrupted, e.started.UTC(), time.Now().Add(-abandoned).UTC())
+		WHERE status NOT IN ('completed', 'failed', 'cancelled', 'queued') AND CASE WHEN owner_instance_id = $1 THEN $5 AND coalesce(started_at, created_at) < $3 ELSE updated_at < (now() AT TIME ZONE 'UTC') - $4::interval END RETURNING id`,
+		e.instance, interrupted, e.started.UTC(), abandoned, own)
 	var ended []string
 	if err == nil {
 		ended, err = pgx.CollectRows(rows, pgx.RowTo[string])

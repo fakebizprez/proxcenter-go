@@ -543,8 +543,17 @@ func same(a, b when.Schedule) bool {
 	return a.Every == b.Every && a.At == b.At && a.Zone == b.Zone && slices.Equal(a.Days, b.Days)
 }
 
-// inRecovery refuses to give up copies that an open recovery uses.
-func inRecovery(ctx context.Context, db authz.Querier, plan string, vmids []int) error {
+// LockRecoveries lets no recovery start until the transaction ends, or no guest
+// leave its plan while one starts.
+const LockRecoveries = `SELECT pg_advisory_xact_lock(hashtext('site_runs'))`
+
+// inRecovery refuses to give up copies that an open recovery uses, and the mark
+// of a guest that moved while another plan has a copy of it too: that copy could
+// start then beside the one that took over.
+func inRecovery(ctx context.Context, db pgx.Tx, plan string, vmids []int) error {
+	if _, err := db.Exec(ctx, LockRecoveries); err != nil {
+		return fmt.Errorf("look for recoveries: %w", err)
+	}
 	var used bool
 	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_runs r WHERE r.plan_id = $1 AND r.vmid = ANY($2) AND `+held+`)
 		OR EXISTS (SELECT 1 FROM replication_guests g JOIN site_runs h ON h.snapshot->>'source' = g.source_id AND h.snapshot->>'target' = g.target_id JOIN site_steps s ON s.run_id = h.id AND s.vmid = g.vmid
@@ -553,6 +562,15 @@ func inRecovery(ctx context.Context, db authz.Querier, plan string, vmids []int)
 	}
 	if used {
 		return api.Refuse(http.StatusConflict, "A recovery is using the copies. Finish it first")
+	}
+	var other string
+	err := db.QueryRow(ctx, `SELECT p.name FROM replication_guests g JOIN replication_guests o ON o.source_id = g.source_id AND o.vmid = g.vmid AND o.plan_id <> g.plan_id JOIN replication_plans p ON p.id = o.plan_id
+		WHERE g.plan_id = $1 AND g.vmid = ANY($2) AND g.state = 'moved' LIMIT 1`, plan, vmids).Scan(&other)
+	if err == nil {
+		return api.Refuse(http.StatusConflict, "A copy of this plan took over, and “"+other+"” copies the same guest. Take the guest out of that plan first")
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("look for other plans: %w", err)
 	}
 	return nil
 }

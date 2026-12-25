@@ -529,6 +529,16 @@ func enKept() []*Rewrite {
 	return []*Rewrite{enDrop("ssh", `^pvesm free 'local-lvm:vm-500-disk-0' `, why)}
 }
 
+// enRemovedItself is for a creation that Proxmox ended with a failure.
+func enRemovedItself() []*Rewrite {
+	const why = "Proxmox removes what a failed creation left, and then somebody else may take the number. Go leaves it alone. Node deletes whatever has it."
+	return []*Rewrite{
+		enDrop("proxmox", `"method":"DELETE","path":"/api2/json/nodes/pve1/qemu/500"`, why),
+		enDrop("proxmox", `"path":"/api2/json/nodes/pve1/storage","query":\{"enabled"`, why),
+		enDrop("database.migration_jobs.added.logs", `"msg":"Cleaned up partial VM 500\.`, why),
+	}
+}
+
 // enWith adds an intended difference to one step.
 func (s Step) enWith(rules ...*Rewrite) Step {
 	s.Rewrites = append(slices.Clone(s.Rewrites), rules...)

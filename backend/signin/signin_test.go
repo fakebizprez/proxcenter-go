@@ -345,8 +345,9 @@ func TestWithQuery(t *testing.T) {
 // idpKeys serves the keys of an identity provider and signs its tokens.
 type idpKeys struct {
 	*httptest.Server
-	key  *rsa.PrivateKey
-	keys []map[string]any
+	key    *rsa.PrivateKey
+	keys   []map[string]any
+	issuer string // in its discovery document
 }
 
 func newIDP(t *testing.T) *idpKeys {
@@ -362,7 +363,7 @@ func newIDP(t *testing.T) *idpKeys {
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/.well-known/") {
-			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": "http://" + r.Host, "jwks_uri": "http://" + r.Host + "/keys"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": p.issuer, "jwks_uri": "http://" + r.Host + "/keys"})
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"keys": p.keys})
@@ -454,9 +455,14 @@ func TestVerify(t *testing.T) {
 		t.Error("two keys, and the token does not say which")
 	}
 	// With typed endpoints, only the discovery document names the keys.
+	idp.issuer = doc.Issuer
 	typed, by := discovery{Issuer: doc.Issuer}, &connection{ID: home, ClientID: "cid", Issuer: idp.URL}
 	if _, err := p.verify(t.Context(), by, typed, good, ""); err != nil {
 		t.Errorf("typed endpoints: %v", err)
+	}
+	idp.issuer, p = "https://other.example", &providers{getenv: none}
+	if _, err := p.verify(t.Context(), by, typed, good, ""); err == nil {
+		t.Error("the keys of another issuer")
 	}
 	doc.Keys = idp.URL + "/moved"
 	if _, err := p.verify(t.Context(), o, doc, good, ""); err == nil {

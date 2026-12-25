@@ -80,6 +80,11 @@ const (
 	taskEvery = 3 * time.Second
 )
 
+// taskFailed is a task that Proxmox ended with a failure.
+type taskFailed struct{ why string }
+
+func (e *taskFailed) Error() string { return "PVE task failed: " + e.why }
+
 // finished waits for a task of Proxmox. A task goes on while it cannot be read,
 // so some looks in a row may fail.
 func (j *job) finished(task string, within time.Duration) error {
@@ -97,7 +102,7 @@ func (j *job) finished(task string, within time.Duration) error {
 		case s.Status == "stopped" && s.Exit == "OK":
 			return nil
 		case s.Status == "stopped":
-			return errors.New("PVE task failed: " + cmp.Or(s.Exit, "unknown error"))
+			return &taskFailed{cmp.Or(s.Exit, "unknown error")}
 		default:
 			lost = 0
 		}
@@ -227,6 +232,10 @@ func (j *job) create(f form) error {
 	j.made = true
 	if task != "" && task != "null" {
 		if err := j.finished(task, taskTime); err != nil {
+			// Proxmox removes what a failed creation left. The number is free then,
+			// and somebody else may have it already.
+			var ended *taskFailed
+			j.made = !errors.As(err, &ended)
 			return err
 		}
 	}

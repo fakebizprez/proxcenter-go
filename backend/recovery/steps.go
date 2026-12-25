@@ -332,7 +332,10 @@ func (e *engine) off(ctx context.Context, r run, c replication.Copy) error {
 	if err != nil {
 		return fmt.Errorf("Nobody knows whether it is still off on the source, so its copy was not started. Go on once the source answers, or make sure that it is off and start the copy in Proxmox: %w", err)
 	}
-	if m != nil && state != "stopped" {
+	if m == nil {
+		return errors.New("The source cluster does not show this guest any more, or another one has its number, so nobody knows whether it is still off, and its copy was not started. Make sure that it is off and start the copy in Proxmox")
+	}
+	if state != "stopped" {
 		return errors.New("It is " + state + " on the source again. Two running copies would destroy its data, so its copy was not started")
 	}
 	return nil
@@ -506,6 +509,9 @@ func (e *engine) hold(ctx context.Context, r run, vmid int) (c replication.Copy,
 	return c, err
 }
 
+// cameBack is a guest that runs on the source although its copy should start.
+type cameBack struct{ error }
+
 // away asks the source cluster once more whether a guest runs there.
 func (e *engine) away(ctx context.Context, r run, s *step) error {
 	c, err := e.copyOf(ctx, r, *s.VMID)
@@ -537,7 +543,7 @@ func (e *engine) away(ctx context.Context, r run, s *step) error {
 		case "unknown":
 			s.Detail.Note = "Its node on the source does not answer. Nobody knows whether the guest still runs there."
 		default:
-			return errors.New("It is " + state + " on the source. If its copy starts too, both write different data and answer under the same address. Shut it down there and try again.")
+			return cameBack{errors.New("It is " + state + " on the source. If its copy starts too, both write different data and answer under the same address. Shut it down there and try again.")}
 		}
 	}
 	return nil

@@ -166,16 +166,29 @@ func (r *runner) version(ctx context.Context, conn proxmox.Connection, node stri
 
 func called(name, vmid string) string { return fmt.Sprintf("“%s” (%s)", name, vmid) }
 
+// seesAll makes sure that the connection may see every guest. Proxmox leaves the
+// others out of its lists, and they would go down with the node.
+func (j *job) seesAll(ctx context.Context) error {
+	rights, err := get[map[string]map[string]any](ctx, j.runner, j.conn, "/access/permissions")
+	if err != nil {
+		return err
+	}
+	sees := number(rights["/vms"]["VM.Audit"]) == 1 // 0 is a right that stops at /vms
+	for path, own := range rights {
+		if strings.HasPrefix(path, "/vms/") && own["VM.Audit"] == nil {
+			sees = false
+		}
+	}
+	if !sees {
+		return errors.New("the connection may not see every guest (VM.Audit on /vms and all below), so nobody knows whether the node is empty")
+	}
+	return nil
+}
+
 // clear gets all guests off the node.
 func (j *job) clear(ctx context.Context, n *stop) (string, error) {
-	// Proxmox leaves guests out of its lists that the connection may not see.
-	// Such a guest would go down with the node.
-	rights, err := get[map[string]map[string]any](ctx, j.runner, j.conn, "/access/permissions?path=%2Fvms")
-	if err != nil {
+	if err := j.seesAll(ctx); err != nil {
 		return "", err
-	}
-	if _, all := rights["/vms"]["VM.Audit"]; !all {
-		return "", errors.New("the connection may not see every guest (VM.Audit on /vms), so nobody knows whether the node is empty")
 	}
 	v, err := j.look(ctx, j.conn)
 	if err != nil {
@@ -321,6 +334,10 @@ func (j *job) where(ctx context.Context, vmid string) (string, error) {
 }
 
 func (j *job) move(ctx context.Context, n *stop, g guest) error {
+	var err error
+	if g.ID, err = j.identity(ctx, n.Name, g); err != nil {
+		return err
+	}
 	if !slices.ContainsFunc(n.Moved, func(o guest) bool { return o.VMID == g.VMID }) {
 		n.Moved = append(n.Moved, g)
 	} else {
@@ -392,8 +409,10 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 		return err
 	}
 	g.ID = id
-	if !slices.ContainsFunc(n.Off, func(o guest) bool { return o.VMID == g.VMID }) {
+	if i := slices.IndexFunc(n.Off, func(o guest) bool { return o.VMID == g.VMID }); i < 0 {
 		n.Off = append(n.Off, g)
+	} else if !marked.Same(n.Off[i].ID, id) {
+		return fmt.Errorf("%s is another guest now than the one that this run shut down before. Shut it down by hand, or close the run", called(g.Name, g.VMID))
 	}
 	if err := j.save(ctx); err != nil {
 		return err
@@ -503,6 +522,9 @@ func (j *job) restart(ctx context.Context, n *stop) (string, error) {
 		if back, err := again(); err == nil && back {
 			return settling, nil // it restarted before this run was continued
 		}
+	}
+	if err := j.seesAll(ctx); err != nil {
+		return "", err
 	}
 	v, err := j.look(ctx, j.conn)
 	if err != nil {
@@ -660,6 +682,17 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		if at == "" && g.Lost {
+			return "", fmt.Errorf("%s still does not run. Start it on %s, or close the run as it is", called(g.Name, g.VMID), g.To)
+		}
+		if at == g.To && at != n.Name {
+			if now, err := j.identity(ctx, at, g); err != nil {
+				return "", err
+			} else if !marked.Same(g.ID, now) {
+				j.say(ctx, n.Name, "%s is another guest now, so it stays on %s.", called(g.Name, g.VMID), at)
+				at = ""
+			}
+		}
 		if at == g.To && at != n.Name {
 			j.say(ctx, n.Name, "%s comes back.", called(g.Name, g.VMID))
 			if err := j.migrate(ctx, g, g.To, n.Name); err != nil {
@@ -671,6 +704,10 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 				if at, lost := j.where(ctx, g.VMID); lost != nil {
 					return "", lost
 				} else if at == "" {
+					n.Moved[0].Lost = true
+					if lost := j.save(ctx); lost != nil {
+						return "", lost
+					}
 					return "", fmt.Errorf("%s did not come back, and does not run any more. Start it, then go on: %w", called(g.Name, g.VMID), err)
 				}
 			}

@@ -362,7 +362,8 @@ func (r *remote) tell(command string) (out string, ok, answered bool) {
 		return s.Error, false, false
 	}
 	out = strings.TrimSpace(monitorHead.ReplaceAllString(s.Output, ""))
-	return out, !strings.Contains(strings.ToLower(out), "error"), true
+	// QEMU says "Error". "ERROR" is of qm, when it lost QEMU before the answer.
+	return out, !strings.Contains(strings.ToLower(out), "error"), !strings.Contains(out, "ERROR:")
 }
 
 func cut(s string, n int) string { return s[:min(len(s), n)] }

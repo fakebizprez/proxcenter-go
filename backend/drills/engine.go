@@ -416,7 +416,7 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 			return b, nil, fmt.Errorf("The backup %s cannot be read: %w", b.volume, err)
 		}
 		config := parse(text)
-		if !marked.Same(board, marked.Identity(config)) {
+		if kind != "" && !marked.Same(board, marked.Identity(config)) {
 			continue
 		}
 		t.name = cmp.Or(t.name, loose.Text(cmp.Or(config["name"], config["hostname"], any(strconv.Itoa(t.vmid)))))

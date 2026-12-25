@@ -252,6 +252,15 @@ var scopeTypes = []string{authz.ScopeGlobal, authz.ScopeConnection, authz.ScopeN
 // scopeParts is of how many parts a target is: connection, node, kind and number.
 var scopeParts = map[string]int{authz.ScopeConnection: 1, authz.ScopeNode: 2, authz.ScopeStorage: 2, authz.ScopeVM: 4}
 
+// names reports whether a target has the form of its kind of scope. Lists read
+// its parts by their place, so another form would show more there than the check
+// of the giver allows.
+func names(kind, target string) bool {
+	parts, fixed := scopeParts[kind]
+	all := strings.Split(target, ":")
+	return !fixed || len(all) == parts && !slices.Contains(all, "")
+}
+
 // parseScope checks a scope. Global and inherited ones have no target.
 func parseScope(kind, target any) (authz.Scope, error) {
 	s := authz.Scope{}
@@ -269,12 +278,8 @@ func parseScope(kind, target any) (authz.Scope, error) {
 	if s.Target, ok = target.(string); !ok {
 		return s, api.Refuse(http.StatusInternalServerError, "scope_target must be text")
 	}
-	// Lists read the parts of a target by their place, so one of another form
-	// would show more there than the check of the giver allows.
-	if parts, fixed := scopeParts[s.Type]; fixed {
-		if all := strings.Split(s.Target, ":"); len(all) != parts || slices.Contains(all, "") {
-			return s, api.Refuse(http.StatusBadRequest, "scope_target does not name a "+s.Type)
-		}
+	if !names(s.Type, s.Target) {
+		return s, api.Refuse(http.StatusBadRequest, "scope_target does not name a "+s.Type)
 	}
 	return s, nil
 }

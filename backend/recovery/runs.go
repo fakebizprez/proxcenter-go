@@ -182,15 +182,6 @@ func (e *engine) start(c *api.Call) error {
 	default:
 		return bad("Choose a rehearsal, a planned move or an emergency start")
 	}
-	copies, err := replication.Copies(c.Context(), c.DB, p.Tenant, p.Source, p.Target)
-	if err != nil {
-		return err
-	}
-	for _, vmid := range p.guests() {
-		if copy, there := copies[vmid]; !there || copy.Moved {
-			return api.Refuse(http.StatusConflict, fmt.Sprintf("%d is not replicated any more, or its copy took over already. Change the plan first", vmid))
-		}
-	}
 	snapshot := struct {
 		plan
 		Tenant string `json:"tenant"`
@@ -198,8 +189,17 @@ func (e *engine) start(c *api.Call) error {
 	id, at := ids.CUID(), now()
 	err = c.Tx(func(tx pgx.Tx) error {
 		// Two plans can have a guest in common.
-		if _, err := tx.Exec(c.Context(), `SELECT pg_advisory_xact_lock(hashtext('site_runs'))`); err != nil {
+		if _, err := tx.Exec(c.Context(), replication.LockRecoveries); err != nil {
 			return err
+		}
+		copies, err := replication.Copies(c.Context(), tx, p.Tenant, p.Source, p.Target)
+		if err != nil {
+			return err
+		}
+		for _, vmid := range p.guests() {
+			if copy, there := copies[vmid]; !there || copy.Moved {
+				return api.Refuse(http.StatusConflict, fmt.Sprintf("%d is not replicated any more, or its copy took over already. Change the plan first", vmid))
+			}
 		}
 		var used bool
 		if err := tx.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM site_runs r JOIN site_steps s ON s.run_id = r.id WHERE r.`+isOpen+` AND r.plan_id <> $1 AND r.snapshot->>'source' = $2 AND s.vmid = ANY($3))`, p.ID, p.Source, p.guests()).Scan(&used); err != nil {
@@ -304,6 +304,13 @@ func (e *engine) follow(ctx context.Context, id string, once bool) error {
 				return err
 			}
 			continue
+		}
+		if back := (cameBack{}); errors.As(failed, &back) && s.Kind == "start" {
+			// The check of the source failed after all. A person decides there.
+			if err := e.mark(ctx, id, s, "open", ""); err != nil {
+				return err
+			}
+			s = r.find("away", *s.VMID)
 		}
 		e.kit.Log.Warn("a step of a recovery failed", "run", id, "step", s.Title, "error", failed)
 		if err := e.mark(ctx, id, s, "failed", failed.Error()); err != nil {

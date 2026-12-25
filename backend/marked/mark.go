@@ -6,6 +6,7 @@
 package marked
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -66,8 +67,7 @@ func OriginOf(config map[string]any) Origin {
 
 // Identity tells a guest from a new one that got its number. A backup, a restore
 // and a move keep it. It is the UUID of a machine. A container has none, so the
-// hardware addresses of its network cards stand for it. It is "" for a container
-// without any.
+// hardware addresses of its network cards stand for it, and without any its name.
 func Identity(config map[string]any) string {
 	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
 		if id, ok := strings.CutPrefix(part, "uuid="); ok {
@@ -80,14 +80,17 @@ func Identity(config map[string]any) string {
 			cards = append(cards, strings.ToLower(address))
 		}
 	}
+	if name := loose.Text(cmp.Or(config["name"], config["hostname"])); cards == nil && name != "" {
+		return "name " + name
+	}
 	return strings.Join(cards, ",")
 }
 
 // Same reports whether a guest is still the one it was. A container is while it
-// keeps one of its cards. Without an earlier identity nobody can tell.
+// keeps one of its cards. What has no identity is never the same.
 func Same(before, now string) bool {
 	if before == "" {
-		return true
+		return false
 	}
 	old := strings.Split(before, ",")
 	return slices.ContainsFunc(strings.Split(now, ","), func(id string) bool { return slices.Contains(old, id) })

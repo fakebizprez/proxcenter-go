@@ -755,6 +755,17 @@ func TestEmergencySourceComesBack(t *testing.T) {
 		if ran := s.to.Guest(r.find("claim", 100).Detail.Machine).Status == "running"; ran != anyway {
 			t.Errorf("the copy runs beside its source: %v, asked for: %v\n%v", ran, anyway, r)
 		}
+		if anyway {
+			continue
+		}
+		// The question of the source is open again, so a person can decide.
+		if r.current().Kind != "away" || !strings.Contains(text(r.Error), "on the source") {
+			t.Fatalf("%v", r)
+		}
+		r = s.goOn(r.ID, `{"do":"anyway"}`)
+		if s.to.Guest(r.find("claim", 100).Detail.Machine).Status != "running" {
+			t.Errorf("a person decided: %v", r)
+		}
 	}
 }
 
@@ -773,6 +784,14 @@ func TestMoveSourceAway(t *testing.T) {
 		t.Errorf("the copy is %s: %v", g.Status, r)
 	}
 	trouble(s.from, "", "", nil)
+	// A connection that sees only some guests gets a list without the others.
+	source := *s.from.Guest(100)
+	s.from.Drop(100)
+	r = s.goOn(r.ID, `{"do":"go"}`)
+	if g := s.to.Guest(r.find("claim", 100).Detail.Machine); r.Status != "waiting" || g.Status == "running" || !strings.Contains(text(r.Error), "nobody knows") {
+		t.Errorf("without the source in the list, the copy is %s: %v", g.Status, r)
+	}
+	s.from.Put(100, source)
 	if r = s.goOn(r.ID, `{"do":"go"}`); r.Status != "done" {
 		t.Errorf("with the source: %v", r)
 	}
@@ -781,7 +800,13 @@ func TestMoveSourceAway(t *testing.T) {
 // Somebody deletes a container that took over, and a new one gets its number.
 func TestAnotherContainerOnTheTarget(t *testing.T) {
 	s := standing(t)
-	again := s.far("/lxc/90001/status/start")
+	s.to.Trouble = func(m, path string, _ url.Values) *lab.Trouble {
+		if m == "POST" && strings.Contains(path, "/lxc/") && strings.HasSuffix(path, "/status/start") {
+			return &lab.Trouble{Status: 500, Message: "broken"}
+		}
+		return nil
+	}
+	again := func() { trouble(s.to, "", "", nil) }
 	r := s.rest(s.begin(`{"kind":"move"}`))
 	if r.Status != "waiting" || r.current().Kind != "start" || *r.current().VMID != 101 {
 		t.Fatalf("%v", r)

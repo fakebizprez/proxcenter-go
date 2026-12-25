@@ -101,9 +101,9 @@ func TestAServerThatCrashed(t *testing.T) {
 }
 
 func TestTheDatabaseIsAway(t *testing.T) {
-	k := apitest.New(t)
-	for name, tt := range map[string]struct{ others, ends bool }{"alone": {false, false}, "with another": {true, true}} {
+	for name, tt := range map[string]struct{ others, silent, ends bool }{"alone": {false, false, false}, "with another": {true, false, true}, "with a silent one": {true, true, true}} {
 		t.Run(name, func(t *testing.T) {
+			k := apitest.New(t)
 			one := member(t, k, "one")
 			if err := one.Wait(t.Context()); err != nil {
 				t.Fatal(err)
@@ -112,6 +112,9 @@ func TestTheDatabaseIsAway(t *testing.T) {
 				two := member(t, k, "two")
 				if ok, err := two.show(t.Context()); err != nil || !ok {
 					t.Fatal(ok, err)
+				}
+				if tt.silent {
+					apitest.Exec(t, k, `UPDATE servers SET beat = now() - interval '1 hour' WHERE name = 'two'`)
 				}
 			}
 			over := one.Lead()

@@ -48,11 +48,13 @@ func TestPivotAnswerLost(t *testing.T) {
 	j := ready(t, k, e)
 	j.run(func(j *job) error {
 		looks := 0
-		gone, refuses := true, false
+		gone, refuses, silent := true, false, ""
 		onNode(t, k, j, func(command string) harness.SSHReply {
 			switch {
 			case strings.Contains(command, "block_job_complete") && refuses:
 				return harness.SSHReply{Output: "Error: The active block job cannot be completed"}
+			case strings.Contains(command, "block_job_complete") && silent != "":
+				return harness.SSHReply{Output: silent}
 			case strings.Contains(command, "block_job_complete"):
 				return harness.SSHReply{Code: 255}
 			case strings.Contains(command, "info block"):
@@ -70,6 +72,12 @@ func TestPivotAnswerLost(t *testing.T) {
 		r := &remote{cold: &cold{job: j, uses: true}}
 		if err := r.pivot(all, now(), "%s GB in %ds"); err != nil || !r.ran || r.uses {
 			t.Errorf("after a lost answer: %v, ran %t, uses the source %t", err, r.ran, r.uses)
+		}
+		// qm says that it lost QEMU, and ends well.
+		looks, silent = 0, "ERROR: VM 500 qmp command failed - got timeout"
+		r = &remote{cold: &cold{job: j, uses: true}}
+		if err := r.pivot(all, now(), "%s GB in %ds"); err != nil || !r.ran || r.uses {
+			t.Errorf("after an answer without QEMU: %v, ran %t, uses the source %t", err, r.ran, r.uses)
 		}
 		// A refusal that was heard leaves the machine on the source.
 		gone, refuses = false, true
@@ -168,8 +176,9 @@ func TestRBDCluster(t *testing.T) {
 	for path, want := range map[string][2]string{
 		"rbd/vm-1-disk-0": {"rbd/vm-1-disk-0", ""},
 		"rbd/vm-1-disk-0:conf=/etc/pve/ceph.conf:id=admin:keyring=/etc/pve/priv/ceph.client.admin.keyring":                        {"rbd/vm-1-disk-0", ""},
-		`rbd/ns/vm-1-disk-0:mon_host=10.0.0.1\:6789\;10.0.0.2:auth_supported=cephx:id=pve:keyring=/etc/pve/priv/ceph/far.keyring`: {"rbd/ns/vm-1-disk-0", " -m '10.0.0.1:6789,10.0.0.2' --id 'pve' --keyring '/etc/pve/priv/ceph/far.keyring'"},
-		`rbd/vm-1-disk-0:mon_host=[fd00\:\:1]\:6789:auth_supported=none`:                                                          {"rbd/vm-1-disk-0", " -m '[fd00::1]:6789'"},
+		`rbd/ns/vm-1-disk-0:mon_host=10.0.0.1\:6789\;10.0.0.2:auth_supported=cephx:id=pve:keyring=/etc/pve/priv/ceph/far.keyring`: {"rbd/ns/vm-1-disk-0", " -c '/dev/null' -m '10.0.0.1:6789,10.0.0.2' --id 'pve' --keyring '/etc/pve/priv/ceph/far.keyring'"},
+		`rbd/vm-1-disk-0:mon_host=[fd00\:\:1]\:6789:auth_supported=none`:                                                          {"rbd/vm-1-disk-0", " -c '/dev/null' -m '[fd00::1]:6789'"},
+		"rbd/vm-1-disk-0:conf=/etc/pve/priv/ceph/far.conf:id=pve":                                                                 {"rbd/vm-1-disk-0", " -c '/etc/pve/priv/ceph/far.conf' --id 'pve'"},
 	} {
 		if image, options := rbdCluster(path); image != want[0] || options != want[1] {
 			t.Errorf("%s: %q %q", path, image, options)
@@ -199,4 +208,75 @@ func TestNotThere(t *testing.T) {
 			t.Errorf("%q: %v", text, got)
 		}
 	}
+}
+
+// Proxmox removes what a failed creation left, and then the number is free.
+func TestFailedCreationIsNotOurs(t *testing.T) {
+	k, e := quiet(t)
+	j := ready(t, k, e)
+	var deleted []string
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost:
+			_, _ = w.Write([]byte(`{"data":"UPID:pve1:1:1:1:qmcreate:500:root@pam:"}`))
+		case http.MethodDelete:
+			deleted = append(deleted, r.URL.Path)
+		default:
+			_, _ = w.Write([]byte(`{"data":{"status":"stopped","exitstatus":"no space"}}`))
+		}
+	}))
+	t.Cleanup(cluster.Close)
+	apitest.Connect(t, k, "pve", cluster.URL, "root@pam!t=x")
+	j.run(func(j *job) error {
+		var err error
+		if j.conn, err = k.Loader.PVE(t.Context(), proxmox.System("default"), "pve"); err != nil {
+			t.Fatal(err)
+		}
+		j.vmid, j.want.Node = 500, "pve1"
+		if err := j.create(form{{"vmid", "500"}}); err == nil || !strings.Contains(err.Error(), "no space") {
+			t.Errorf("a failed creation: %v", err)
+		}
+		j.destroy()
+		return nil
+	})
+	if deleted != nil {
+		t.Errorf("deleted %q", deleted)
+	}
+}
+
+// Somebody rewrote the notes of the machine of a test, and it still runs on the
+// files of the test.
+func TestTestWithoutMark(t *testing.T) {
+	k, e := quiet(t)
+	j := ready(t, k, e)
+	disk := "files:501/vm-501-test-j1-0.qcow2"
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"description":"mine","scsi0":"` + disk + `"}}`))
+	}))
+	t.Cleanup(cluster.Close)
+	apitest.Connect(t, k, "pve", cluster.URL, "root@pam!t=x")
+	j.run(func(j *job) error {
+		var removed []string
+		onNode(t, k, j, func(command string) harness.SSHReply {
+			if strings.HasPrefix(command, "rm ") {
+				removed = append(removed, command)
+			}
+			return harness.SSHReply{}
+		})
+		conn, err := k.Loader.PVE(t.Context(), proxmox.System("default"), "pve")
+		if err != nil {
+			t.Fatal(err)
+		}
+		conn.ID = "target"
+		j.conn, j.id, j.want.Node = conn, "j1", "pve1"
+		files := []string{"/mnt/files/images/501/vm-501-test-j1-0.qcow2"}
+		if err := j.removeTest(501, files); err == nil || removed != nil {
+			t.Errorf("%v, removed %q", err, removed)
+		}
+		disk = "files:501/vm-501-disk-0.qcow2" // the number is of another machine now
+		if err := j.removeTest(501, files); err != nil || len(removed) != 1 {
+			t.Errorf("the files of a test that is gone: %v, removed %q", err, removed)
+		}
+		return nil
+	})
 }
