@@ -69,7 +69,10 @@ func Register(k *api.Kit) {
 	}, Once: &once.Route{Right: "vm.create", Makes: func(r *http.Request, body loose.Object) once.Thing {
 		return newGuest(r, body["vmid"], cmp.Or(body.String("name"), body.String("hostname")), r.PathValue("node"))
 	}}}})
-	k.Path(onePath+"/clone", map[string]api.Route{"POST": {Do: p.clone, Token: "vm-clone", Audit: logged("clone")}})
+	k.Path(onePath+"/clone", map[string]api.Route{"POST": {Do: p.clone, Token: "vm-clone", Audit: logged("clone"),
+		Once: &once.Route{Right: "vm.clone", Makes: func(r *http.Request, body loose.Object) once.Thing {
+			return newGuest(r, body["newid"], body.String("name"), cmp.Or(body.String("target"), r.PathValue("node")))
+		}}}})
 	k.Path(onePath+"/config", map[string]api.Route{
 		"GET": {Do: p.show, Token: "vm-config-get"},
 		"PUT": {Do: change, Token: "vm-config-update", Audit: logged("")},
@@ -78,7 +81,9 @@ func Register(k *api.Kit) {
 	k.Path(onePath+"/disk/resize", map[string]api.Route{"POST": {Do: growDisk, Token: "vm-disk-resize", Audit: logged("")}})
 	k.Path("/api/v1/connections/{id}/nodes/{node}/restore", map[string]api.Route{"POST": {Do: restore, Token: "vm-restore", Audit: &audit.Route{
 		Category: "backups", Action: "restore", ResourceType: "node", ResourceParam: "node",
-	}}})
+	}, Once: &once.Route{Right: "backup.restore", Makes: func(r *http.Request, body loose.Object) once.Thing {
+		return newGuest(r, body["vmid"], body.String("name"), r.PathValue("node"))
+	}}}})
 }
 
 // newGuest is what a request is about that makes a guest.
