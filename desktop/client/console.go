@@ -23,7 +23,7 @@ const (
 func (c *Client) connect(ctx context.Context, path string) (*websocket.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, dialTime)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(c.base.String(), "http")+path, &websocket.DialOptions{HTTPClient: c.http, Subprotocols: []string{"binary"}})
+	conn, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(c.Server(), "http")+path, &websocket.DialOptions{HTTPClient: c.http, Subprotocols: []string{"binary"}})
 	if err != nil {
 		return nil, err
 	}

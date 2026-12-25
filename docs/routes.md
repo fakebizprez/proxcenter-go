@@ -16,6 +16,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `change-log`: `changes`, `changes/recent` and `changes/settings`, see `docs/changes.md`
 - `weaknesses` and what is below it: `cve/{connectionId}`, see `docs/weaknesses.md`
 - `gpu/load`, `gpu/load/history` and `gpu/load/places`: `gpu/metrics/*`, see `docs/cards.md`
+- `servers`: `ha/*`, with a server that stands by instead of a cluster of three, see `docs/standby.md`
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 
 ## Moved to Go

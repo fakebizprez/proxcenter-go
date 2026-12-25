@@ -217,13 +217,15 @@ type Cookie = http.Cookie
 
 // Cookies returns the cookies of the sign-in, for a web view or to keep them.
 // Whoever has them is signed in as the user.
-func (c *Client) Cookies() []*http.Cookie { return c.jar.Cookies(c.base) }
+func (c *Client) Cookies() []*http.Cookie { return c.jar.Cookies(c.base.Load()) }
 
 // Restore signs in with cookies that were kept.
-func (c *Client) Restore(kept []*http.Cookie) {
+func (c *Client) Restore(kept []*http.Cookie) { c.restore(c.base.Load(), kept) }
+
+func (c *Client) restore(at *url.URL, kept []*http.Cookie) {
 	for _, k := range kept {
-		k.Path, k.Secure, k.HttpOnly = "/", c.base.Scheme == "https", true
+		k.Path, k.Secure, k.HttpOnly = "/", at.Scheme == "https", true
 		k.Expires = time.Now().Add(30 * 24 * time.Hour) // the server decides
 	}
-	c.jar.SetCookies(c.base, kept)
+	c.jar.SetCookies(at, kept)
 }

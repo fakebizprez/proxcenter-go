@@ -27,19 +27,15 @@ func memberOf(t *testing.T, c *Client, tenant Tenant, email, role string) *Clien
 	if err := c.AddMember(ctx, tenant, all[at].ID, role, true); err != nil {
 		t.Fatal(err)
 	}
-	other := *c
 	fresh, err := New(c.Server(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other.jar = fresh.jar
-	own := *c.http
-	own.Jar = fresh.jar
-	other.http = &own
-	if _, err := other.SignIn(ctx, email, password, ""); err != nil {
+	fresh.http.Transport = c.http.Transport
+	if _, err := fresh.SignIn(ctx, email, password, ""); err != nil {
 		t.Fatal(err)
 	}
-	return &other
+	return fresh
 }
 
 // theTenant returns a tenant by its short name.

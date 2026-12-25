@@ -20,6 +20,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -28,11 +30,14 @@ const (
 	maxAnswer = 64 << 20
 )
 
-// Client is the connection to one server, with its sign-in.
+// Client is the connection to one server, with its sign-in. Others can stand by
+// for it, see charge.go.
 type Client struct {
-	base *url.URL
-	jar  *cookiejar.Jar
-	http *http.Client
+	base   atomic.Pointer[url.URL]
+	jar    *cookiejar.Jar
+	http   *http.Client
+	moving sync.Mutex
+	known  []*url.URL // where the server in charge may be
 }
 
 // ErrAddress says that the address of a server cannot be used.
@@ -53,15 +58,14 @@ func New(server, fingerprint string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.TLSClientConfig = trusting(u.Hostname(), fingerprint)
-	c := &Client{base: &url.URL{Scheme: u.Scheme, Host: u.Host}, jar: jar}
-	c.http = &http.Client{Jar: jar, Transport: t, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	c := &Client{jar: jar, known: []*url.URL{{Scheme: u.Scheme, Host: u.Host}}}
+	c.base.Store(c.known[0])
+	c.http = &http.Client{Jar: jar, Transport: &lanes{fingerprint: fingerprint, to: map[string]*http.Transport{}}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return c, nil
 }
 
 // Server returns the address of the server.
-func (c *Client) Server() string { return c.base.String() }
+func (c *Client) Server() string { return c.base.Load().String() }
 
 // Untrusted is the error for a certificate that no authority vouches for. The
 // user may trust it by its fingerprint.
@@ -146,19 +150,14 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 	if !strings.HasPrefix(q.path, "/") || strings.HasPrefix(q.path, "//") {
 		return nil, fmt.Errorf("%q is no path of the server", q.path)
 	}
-	r, err := http.NewRequestWithContext(ctx, q.method, c.base.String()+q.path, q.body)
-	if err != nil {
-		return nil, err
+	at := c.base.Load()
+	res, err := c.send(ctx, at, q)
+	if c.elsewhere(res, err, q) && c.move(ctx, at) && q.rewind() {
+		if res != nil {
+			_ = res.Body.Close()
+		}
+		res, err = c.send(ctx, c.base.Load(), q)
 	}
-	r.Header.Set("User-Agent", "ProxCenter Desktop")
-	r.Header.Set("Accept", q.accept)
-	if q.body != nil {
-		r.Header.Set("Content-Type", q.kind)
-	}
-	if q.token != "" {
-		r.Header.Set("X-Setup-Token", q.token)
-	}
-	res, err := c.http.Do(r)
 	if err != nil {
 		return nil, err
 	}
@@ -197,6 +196,23 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 		}
 	}
 	return nil, e
+}
+
+// send sends a request to a server.
+func (c *Client) send(ctx context.Context, to *url.URL, q request) (*http.Response, error) {
+	r, err := http.NewRequestWithContext(ctx, q.method, to.String()+q.path, q.body)
+	if err != nil {
+		return nil, err
+	}
+	r.Header.Set("User-Agent", "ProxCenter Desktop")
+	r.Header.Set("Accept", q.accept)
+	if q.body != nil {
+		r.Header.Set("Content-Type", q.kind)
+	}
+	if q.token != "" {
+		r.Header.Set("X-Setup-Token", q.token)
+	}
+	return c.http.Do(r)
 }
 
 // Get reads a path into a T.

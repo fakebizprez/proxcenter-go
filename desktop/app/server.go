@@ -21,8 +21,8 @@ import (
 func (a *App) server() {
 	tab := ui.NewSignal(0)
 	ui.Row().Style(bar).Children(func() { ui.Text("Server").Style(title) })
-	ui.Tabs(tab, "Health", "SSH keys", "Certificate", "Encryption", "Log forwarding", "Configuration").Style(s.Padding(0, 12))
-	ui.TabPanels(tab, a.health, a.hostKeys, a.certificates, a.encryption, a.forwards, a.configuration).Style(s.Grow(1), s.Align(s.Stretch))
+	ui.Tabs(tab, "Health", "Servers", "SSH keys", "Certificate", "Encryption", "Log forwarding", "Configuration").Style(s.Padding(0, 12))
+	ui.TabPanels(tab, a.health, a.serverList, a.hostKeys, a.certificates, a.encryption, a.forwards, a.configuration).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 func (a *App) health() {
@@ -46,6 +46,51 @@ func (a *App) health() {
 	ui.Table(l.list, func(v [2]string) string { return v[0] }, []ui.TableColumn{{Title: "What", Width: 260}, {Title: "Value", MinWidth: 200}}, func(v [2]string, col int) {
 		ui.Text(v[col]).Style(single)
 	}).Label("Health").Style(s.Grow(1))
+}
+
+// serverList lists the servers that share the database.
+func (a *App) serverList() {
+	l := load(a, 5*time.Second, func(ctx context.Context, c *client.Client) ([]client.Server, error) { return c.Servers(ctx) })
+	name := func(v client.Server) string { return v.Name }
+	chosen, q := ui.NewSignal(""), questions()
+	current := ui.NewMemoFunc(func() *client.Server { return pick(l.list.Get(), name, chosen.Get()) }, nil)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Hand over to it").Disabled(func() bool { v := current.Get(); return v == nil || v.Leads || !v.Lives }).OnClick(func() {
+			v := current.Peek()
+			if v == nil {
+				return
+			}
+			to, at := v.Name, v.Address
+			text := "The server in charge ends its work now. Running migrations and other work in progress are interrupted and not repeated, so look at the running tasks first."
+			if at == "" {
+				text += " " + to + " has no address of its own, so this app only finds it if both share one."
+			}
+			q.ask("Hand over to "+to+"?", text, func() {
+				a.change(to+" takes over in a few seconds", func(ctx context.Context, c *client.Client) error { return c.HandOver(ctx, to) }, nil)
+			})
+		})
+		ui.Button("Forget it").Disabled(func() bool { v := current.Get(); return v == nil || v.Lives }).OnClick(func() {
+			if v := current.Peek(); v != nil {
+				gone := v.Name
+				q.ask("Forget "+gone+"?", "It disappears from the list, with its alert. It comes back by itself when it starts again.", func() {
+					a.change(gone+" is forgotten", func(ctx context.Context, c *client.Client) error { return c.ForgetServer(ctx, gone) }, l.again)
+				})
+			}
+		})
+		ui.Box().Style(push)
+		ui.Button("Refresh").OnClick(l.again)
+	})
+	l.shows("No server has announced itself.")
+	ui.Table(l.list, name, []ui.TableColumn{{Title: "Server", MinWidth: 150}, {Title: "State", Width: 130}, {Title: "Address", MinWidth: 200}, {Title: "Version", Width: 80}, {Title: "Running since", Width: 150}}, func(v client.Server, col int) {
+		state := "stands by"
+		switch {
+		case v.Leads:
+			state = "in charge"
+		case !v.Lives:
+			state = "does not answer"
+		}
+		ui.Text([...]string{v.Name, state, cmp.Or(v.Address, "not set"), v.Version, clock(v.Started)}[col]).Style(single)
+	}).Select(chosen).RowLabel(name).Label("Servers").Style(s.Grow(1))
 }
 
 func (a *App) hostKeys() {

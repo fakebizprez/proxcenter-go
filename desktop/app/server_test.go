@@ -110,6 +110,27 @@ func TestLoadPages(t *testing.T) {
 	}
 }
 
+func TestServersPage(t *testing.T) {
+	w, _, _, _ := ada(t, `INSERT INTO servers (name, holder, address, version, started, beat) VALUES
+		('px1', 'one', 'https://px1.example.test', '1.6.0', now(), now() + interval '1 hour'), ('px2', 'two', 'https://px2.example.test', '1.6.0', now(), now() + interval '1 hour'), ('px3', 'three', '', '1.5.0', now(), now() - interval '1 hour')`,
+		`INSERT INTO scheduler_leases (name, holder, expires_at) VALUES ('server', 'one', '2100-01-01')`)
+	w.click("Server")
+	w.click("Servers")
+	w.until("stands by", true)
+	w.until("does not answer", true)
+	w.picture("servers")
+	w.click("px3")
+	w.click("Forget it")
+	w.until("Forget px3?", true)
+	w.click("Go on")
+	w.until("px3 is forgotten", true)
+	w.click("px2")
+	w.click("Hand over to it")
+	w.until("Running migrations and other work in progress are interrupted", true)
+	w.click("Go on")
+	w.until("px2 takes over in a few seconds", true)
+}
+
 func TestServerPage(t *testing.T) {
 	w := inside(t)
 	w.click("Server")

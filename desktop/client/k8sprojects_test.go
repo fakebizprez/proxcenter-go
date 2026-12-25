@@ -131,7 +131,8 @@ func (c *Client) again(t *testing.T, email string) *Client {
 	jar, _ := cookiejar.New(nil)
 	h := *c.http
 	h.Jar = jar
-	out := &Client{c.base, jar, &h}
+	out := &Client{jar: jar, http: &h, known: c.known}
+	out.base.Store(c.base.Load())
 	if _, err := out.SignIn(t.Context(), email, password, ""); err != nil {
 		t.Fatal(err)
 	}

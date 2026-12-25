@@ -3254,3 +3254,15 @@ model Drill {
   @@index([connectionId, vmid, createdAt])
   @@map("drills")
 }
+
+model Server {
+  name    String    @id
+  holder  String
+  address String    @default("")
+  version String
+  started DateTime  @db.Timestamptz(3)
+  beat    DateTime  @db.Timestamptz(3)
+  wanted  DateTime? @db.Timestamptz(3)
+
+  @@map("servers")
+}

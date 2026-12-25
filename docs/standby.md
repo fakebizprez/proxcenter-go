@@ -1,0 +1,39 @@
+# A second server that stands by
+
+One ProxCenter server is in charge. Others can stand by and take over when it goes away. They need the same PostgreSQL database and the same settings, above all `APP_SECRET`, `NEXTAUTH_SECRET` and the keys for stored secrets.
+
+## Why only one is in charge
+
+Two servers that both work would have to share everything that is in memory today, such as the room held in a virtual datacenter, running migrations and the locks on source machines. A server that stands by does nothing with the database but show that it is there, so nothing can happen twice.
+
+## How it works
+
+- Every server writes into the table `servers` every three seconds that it lives. The one in charge holds the row `server` in `scheduler_leases` for 30 seconds from each time. The clock of the database decides, so the clocks of the servers may differ.
+- A server that stands by takes the row as soon as it is free. It then reads the keys, starts the background work and opens its ports. This is the same as a start after a crash: work that was running shows as interrupted, and nothing is repeated by itself.
+- The server in charge stops at once when it sees that another one holds the row. It also stops when it has not reached the database for 20 seconds while another server stands by, because that one may take over after 30. Without a second server it keeps going, as before.
+- To stop, the program replaces itself with a fresh copy, which stands by. Nothing of the old one can go on working.
+- When the program is ended normally, it gives the row back, and the next server takes over within three seconds. After a crash it takes up to 30 seconds, also for a single server that starts again.
+
+A server that stands by answers `/api/health/live` with 200. Everything else, also `/api/health`, gets 503 with the code `STANDBY`. It opens no HTTPS port.
+
+## Settings
+
+- `PROXCENTER_SERVER_NAME`: the name of the server. Without it, the host name. Every server needs its own, and it should stay the same after a restart, which matters in containers.
+- `PROXCENTER_SERVER_ADDRESS`: where the desktop app reaches this very server, such as `https://px2.example.com`.
+
+## How clients find the server in charge
+
+- **The desktop app** learns the addresses from the server after the sign-in and keeps them. When its server cannot be reached or stands by, it asks the others and goes on with the one in charge. The session stays valid, because it is in the database. The app only goes to another address over HTTPS if it used HTTPS before, and it trusts the same certificates.
+- **Everything else**, such as API tokens, kubectl and identity providers, needs one name. Point it at a load balancer or a virtual address (keepalived) that checks `/api/health`.
+
+## What a person does
+
+The page "Server" lists the servers. An administrator of the provider can hand over to another one, for maintenance. The server in charge then ends its work as in a normal stop. Running migrations are interrupted, so look at them first. A server that crashed stays in the list and raises an alert until it comes back or somebody forgets it.
+
+## What it does not do
+
+- **The database** is not copied by ProxCenter. A second server helps little when the only database goes down with the first. Run PostgreSQL with replication and failover, for instance with Patroni, or as a guest with high availability in Proxmox, and give both servers its address.
+- **An update** of ProxCenter that changes the database: stop the servers that stand by, update the one in charge, then the others. Servers with different versions show as such in the list.
+- It installs nothing on other machines.
+
+The simplest way to run one server without this is a guest with high availability in Proxmox: then the cluster starts it on another node.

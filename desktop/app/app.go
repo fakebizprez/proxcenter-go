@@ -111,6 +111,9 @@ type kept struct {
 	Fingerprint string           `json:"fingerprint,omitempty"`
 	Email       string           `json:"email,omitempty"`
 	Cookies     []*client.Cookie `json:"cookies,omitempty"`
+	// Others are the addresses of the servers that may take over, as the server
+	// told them.
+	Others []string `json:"others,omitempty"`
 }
 
 // New returns the state of a window.
@@ -197,7 +200,7 @@ func (a *App) connect() {
 	if a.kept.Server != address {
 		a.kept = kept{Server: address}
 	}
-	cookies, fingerprint := a.kept.Cookies, a.kept.Fingerprint
+	cookies, fingerprint, others := a.kept.Cookies, a.kept.Fingerprint, a.kept.Others
 	var (
 		c       *client.Client
 		needed  bool
@@ -208,6 +211,7 @@ func (a *App) connect() {
 		if c, err = client.New(address, fingerprint); err != nil {
 			return err
 		}
+		c.Others(others)
 		if options, err = c.Options(ctx); err != nil {
 			return err
 		}
@@ -302,6 +306,18 @@ func (a *App) enter(u client.User) {
 	}
 	a.stage.Set(Main)
 	a.follow()
+	c := a.client
+	var others []string
+	a.work(func(ctx context.Context) (err error) { others, err = c.ServerAddresses(ctx); return err }, func(err error) {
+		if err != nil || a.client != c || slices.Equal(others, a.kept.Others) {
+			return
+		}
+		c.Others(others)
+		a.kept.Others = others
+		if a.stage.Peek() == Main {
+			a.save(c.Cookies())
+		}
+	})
 }
 
 func (a *App) save(cookies []*client.Cookie) {
