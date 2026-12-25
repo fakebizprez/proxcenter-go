@@ -46,6 +46,32 @@ func saveFile(name string, content []byte) (bool, error) {
 	return true, os.WriteFile(path, content, 0o600)
 }
 
+func saveAs(name string, write func(io.Writer) error) (bool, error) {
+	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: name, CreateDirectories: true})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, writeWhole(path, write)
+}
+
+// writeWhole writes a file next to its place and moves it there once it is
+// whole, so that what was there stays until then.
+func writeWhole(path string, write func(io.Writer) error) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".saving-*")
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(write(f), f.Close()); err != nil {
+		_ = os.Remove(f.Name())
+		return err
+	}
+	if err := os.Rename(f.Name(), path); err != nil {
+		_ = os.Remove(f.Name())
+		return err
+	}
+	return nil
+}
+
 // largest is the largest file the app reads whole. The server takes no larger
 // one either.
 const largest = 100 << 20
@@ -215,7 +241,7 @@ func web(address string) bool {
 func main() {
 	mygo.App.WhenReady(func() {
 		open := windows{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, OpenFile: openFile, PickFile: pickFile, CloseWindows: open.close})
+		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, SaveAs: saveAs, OpenFile: openFile, PickFile: pickFile, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {

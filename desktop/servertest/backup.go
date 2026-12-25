@@ -15,26 +15,35 @@ import (
 type Backup struct {
 	URL string
 
-	mu    sync.Mutex
-	calls []string
+	mu      sync.Mutex
+	calls   []string
+	answers map[string]any
+}
+
+// Answer sets what the server says to a call, such as "GET /version".
+func (b *Backup) Answer(call string, data any) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.answers[call] = data
 }
 
 // NewBackup starts a stand-in.
 func NewBackup(t testing.TB) *Backup {
 	t.Helper()
-	b := &Backup{}
-	answers := map[string]any{
+	b := &Backup{answers: map[string]any{
 		"GET /version":                        map[string]any{"version": "4.1", "release": "1", "repoid": "abc"},
 		"GET /admin/datastore":                []any{map[string]any{"store": "main"}},
 		"GET /status/datastore-usage":         []any{map[string]any{"store": "main", "total": 4 << 40, "used": 1 << 40, "avail": 3 << 40}},
 		"GET /admin/datastore/main/namespace": []any{map[string]any{"ns": ""}},
 		"GET /admin/datastore/main/status":    map[string]any{"total": 4 << 40, "used": 1 << 40, "avail": 3 << 40},
 		"GET /nodes":                          []any{map[string]any{"node": "localhost"}},
-	}
+	}}
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		path := strings.TrimPrefix(r.URL.Path, "/api2/json")
-		answer, known := answers[r.Method+" "+path]
+		b.mu.Lock()
+		answer, known := b.answers[r.Method+" "+path]
+		b.mu.Unlock()
 		if r.Method != http.MethodGet {
 			b.mu.Lock()
 			b.calls = append(b.calls, r.Method+" "+path+" "+string(body))

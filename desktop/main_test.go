@@ -3,9 +3,37 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io"
 	"net/url"
+	"os"
+	"path/filepath"
 	"testing"
 )
+
+func TestWriteWhole(t *testing.T) {
+	folder := t.TempDir()
+	path := filepath.Join(folder, "notes.txt")
+	write := func(text string, err error) error {
+		return writeWhole(path, func(to io.Writer) error {
+			_, _ = io.WriteString(to, text)
+			return err
+		})
+	}
+	if err := write("first", nil); err != nil {
+		t.Fatal(err)
+	}
+	broken := errors.New("broken off")
+	if err := write("half", broken); !errors.Is(err, broken) {
+		t.Error(err)
+	}
+	if raw, _ := os.ReadFile(path); string(raw) != "first" {
+		t.Errorf("a file that broke off replaced the old one with %q", raw)
+	}
+	if left, _ := os.ReadDir(folder); len(left) != 1 {
+		t.Errorf("it left %v", left)
+	}
+}
 
 func TestPagesStayWithTheServer(t *testing.T) {
 	server, err := url.Parse("https://px.example:8443")

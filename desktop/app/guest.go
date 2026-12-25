@@ -299,15 +299,35 @@ func (a *App) snapshots(r Row, ref func() client.Ref) {
 }
 
 func (a *App) guestBackups(ref func() client.Ref) {
-	missing, asking := ui.NewSignal(""), ui.NewSignal(false)
+	inside := ui.NewSignal[*client.Backup](nil)
+	ui.DynamicOn(inside.Get, func(b *client.Backup) {
+		if b != nil {
+			a.inBackup(*b, ref, func() { inside.Set(nil) })
+		} else {
+			a.backupsOf(ref, func(b client.Backup) { inside.Set(&b) })
+		}
+	})
+}
+
+func (a *App) backupsOf(ref func() client.Ref, open func(client.Backup)) {
+	missing, asking, chosen := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal("")
+	id := func(b client.Backup) string { return b.Server + "/" + b.ID }
 	c := ui.Current()
 	l := load(a, time.Minute, func(ctx context.Context, on *client.Client) ([]client.Backup, error) {
 		all, late, err := on.Backups(ctx, ref())
 		c.Post(func() { missing.Set(strings.Join(late, ", ")) })
 		return all, err
 	})
+	// Only a Backup Server gives single files.
+	files := func() *client.Backup {
+		if b := pick(l.list.Get(), id, chosen.Get()); b != nil && b.Server != "" {
+			return b
+		}
+		return nil
+	}
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back up now").OnClick(func() { asking.Set(true) })
+		ui.Button("Files").Label("Files of the backup").Disabled(func() bool { return files() == nil }).OnClick(func() { open(*files()) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	ui.Show(func() bool { return missing.Get() != "" }, func() {
@@ -315,8 +335,12 @@ func (a *App) guestBackups(ref func() client.Ref) {
 	})
 	l.shows("No backups.")
 	yes := map[bool]string{true: "yes", false: "no"}
-	ui.Table(l.list, func(b client.Backup) string { return b.Server + "/" + b.ID }, []ui.TableColumn{{Title: "Made", Width: 150}, {Title: "Place", MinWidth: 180}, {Title: "Size", Width: 100, Align: s.End}, {Title: "Checked", Width: 80}, {Title: "Protected", Width: 90}, {Title: "Note", MinWidth: 150}}, func(b client.Backup, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Made", Width: 150}, {Title: "Place", MinWidth: 180}, {Title: "Size", Width: 100, Align: s.End}, {Title: "Checked", Width: 80}, {Title: "Protected", Width: 90}, {Title: "Note", MinWidth: 150}}, func(b client.Backup, col int) {
 		ui.Text([...]string{when(int64(b.Time)), b.Place(), size(b.Size), yes[b.Verified], yes[b.Protected], strings.TrimSpace(b.Comment)}[col]).Style(single)
+	}).Select(chosen).OnActivate(func(b client.Backup) {
+		if b.Server != "" {
+			open(b)
+		}
 	}).RowLabel(func(b client.Backup) string { return when(int64(b.Time)) }).Label("Backups").Style(s.Grow(1))
 
 	ui.Dialog(asking, func(panel ui.Element) {

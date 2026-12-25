@@ -60,6 +60,9 @@ type Host struct {
 	OpenSignIn func(address string, arrived func(string) bool, done func(string)) error
 	// SaveFile asks where a file goes and writes it, unless the user cancels.
 	SaveFile func(name string, content []byte) (saved bool, err error)
+	// SaveAs is SaveFile for a file of any size. A file that is not whole goes
+	// away again.
+	SaveAs func(name string, write func(io.Writer) error) (saved bool, err error)
 	// OpenFile asks for a file and reads it. The name is "" when the user
 	// cancels. Neither may run on the main thread.
 	OpenFile func() (name string, content []byte, err error)
