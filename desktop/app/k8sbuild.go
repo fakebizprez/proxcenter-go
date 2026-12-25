@@ -276,6 +276,11 @@ func (a *App) building(open *ui.Signal[bool], run *ui.Signal[string]) {
 				})
 			})
 		})
+		ui.Watch(run.Get, func(id, _ string) {
+			if id != "" {
+				open.Set(false)
+			}
+		})
 		plain := (*ui.Signal[string]).Get
 		ui.Text(func() string {
 			l, problem := layout(plain)
@@ -292,11 +297,6 @@ func (a *App) building(open *ui.Signal[bool], run *ui.Signal[string]) {
 					id, err := c.BuildKube(ctx, l)
 					return id, err
 				}, nil)
-				ui.Watch(run.Get, func(id, _ string) {
-					if id != "" {
-						open.Set(false)
-					}
-				})
 			})
 		})
 	})

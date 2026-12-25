@@ -15,11 +15,12 @@ import (
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 )
 
-// ends waits until the run that shows is over.
+// ends waits until the run that shows is over. Large charts take Helm a while with
+// the race detector.
 func (w *window) ends(state string) {
 	w.t.Helper()
 	w.until("You can close this.", true)
-	for end := time.Now().Add(40 * time.Second); !w.HasText(state + ", began"); w.Frame() {
+	for end := time.Now().Add(3 * time.Minute); !w.HasText(state + ", began"); w.Frame() {
 		if time.Now().After(end) || state == "Done" && w.HasText("Failed, began") {
 			w.t.Fatalf("the work is not %q, it shows %q", state, w.Texts())
 		}

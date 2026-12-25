@@ -82,3 +82,7 @@ Nothing here starts without a person. No run repeats a creation, a deletion or a
 ## Paths
 
 These routes keep the clean paths under `/api/v1/k8s/clusters` that Node had, because API tokens are limited to them by name. The answers are new. Runs are under `/api/v1/k8s/runs`.
+
+## In the app
+
+Clusters are built from the list of clusters. A cluster has its machines, version, add-ons and work under "Cluster", charts under "Applications", and Velero and etcd under "Copies". "Problems" and "Work on clusters" cover all clusters. The dialog of a run shows its steps and log, and closing it stops nothing.
