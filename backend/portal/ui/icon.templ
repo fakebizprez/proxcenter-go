@@ -1,0 +1,20 @@
+package ui
+
+// Icon is the shape of a kind without its word. A screen reader skips it, so
+// use it only where the word stands beside it. Mostly you want a State.
+templ Icon(is Kind) {
+	<svg viewBox="0 0 12 12" aria-hidden="true">
+		switch is {
+			case On:
+				<rect x="1" y="1" width="10" height="10"></rect>
+			case Off:
+				<rect x="2" y="2" width="8" height="8" fill="none" stroke-width="2"></rect>
+			case Busy:
+				<path d="M6 1a5 5 0 1 0 5 5" fill="none" stroke-width="2"></path>
+			case Care:
+				<path d="M6 1 11.5 11H.5z" stroke="none"></path>
+			case Wrong:
+				<path d="M6 .5 11.5 6 6 11.5.5 6z" stroke="none"></path>
+		}
+	</svg>
+}

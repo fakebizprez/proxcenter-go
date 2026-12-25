@@ -1,0 +1,22 @@
+package ui
+
+// Kind is what a State, an Icon or a Note says at a glance.
+type Kind string
+
+const (
+	On    Kind = "on"   // runs, is allowed, is done
+	Off   Kind = "off"  // does not run, and that is fine
+	Busy  Kind = "busy" // is being worked on
+	Care  Kind = "warn" // works, but somebody should look
+	Wrong Kind = "bad"  // does not work
+)
+
+// State says how something is: a shape, a word and only then a color. Use it
+// wherever a machine, a task or a rule has a state, with a word that fits, such
+// as State(Wrong, "Locked by a backup").
+templ State(is Kind, word string) {
+	<span class={ "state is-" + string(is) }>
+		@Icon(is)
+		{ word }
+	</span>
+}

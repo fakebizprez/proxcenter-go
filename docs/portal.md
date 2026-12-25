@@ -84,7 +84,7 @@ Everything works as links and plain forms. `portal.js` is one file of our own an
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
 
 - No inline script or style, no `eval`, no exception and no nonce. `data:` is for the QR code and for noVNC. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
-- Pages have `Cache-Control: no-store`. Files have a hash in their path and may be kept for a year. templ escapes all text. `templ.Raw`, its `css` and `script` blocks and `style=` are not used, and a test looks for them. Bars are `<meter>`, graphs are SVG made by the server.
+- Pages have `Cache-Control: no-store`. Files have a hash in their path and may be kept for a year. templ escapes all text. `templ.Raw`, its `css` and `script` blocks and `style=` are not used, and `TestNothingUnescaped` looks for them, and for every other way around the escaping, such as `templ.SafeURL` or attributes whose names are only known when the page is made. Bars are `<meter>`, graphs are SVG made by the server.
 
 ## Looks
 
@@ -166,7 +166,7 @@ func publicIPs(v *visit) templ.Component {
 - `Register` keeps three functions of the server: `Kit.Ask`, not `Kit.Answer`, and `Seal` and `Unseal` of the sessions for short notes in cookies. An area gets a `visit`, which has no way to a database or a cluster.
 - `backend/portal/ui` has the shared parts, one templ file each: frame, table, field, badge, dialog, question, empty state, note, pages of a list, copy button, meter, graph, steps of work, icon. `backend/portal/portaltest` runs the whole server with a tenant, one person for each role, and the cluster of `harness/lab`.
 
-**templ** is `github.com/a-h/templ` v0.3.1118 (MIT). At run time it needs nothing but the standard library. The generated `*_templ.go` files are committed. `TestGenerated` makes them again in memory with the parser and generator of the same module, and compares. `go test ./backend/portal/... -run TestGenerated -update` writes them, so nobody installs a tool. This adds `github.com/a-h/parse` for tests.
+**templ** is `github.com/a-h/templ` v0.3.1118 (MIT). At run time it needs nothing but the standard library. The generated `*_templ.go` files are committed. `TestGenerated` in `backend/portal/templates` makes them again in memory with the parser and generator of the same module, and compares. `go test ./backend/portal/templates -update` writes them, so nobody installs a tool. That package imports no template, so it also works while the generated code does not compile, which is so after every new component. This adds `github.com/a-h/parse` for tests.
 
 **noVNC** is the only copied program: `core/` and `vendor/pako/` of the tag v1.7.0, from the source archive on GitHub, unchanged, with `LICENSE.txt`, `AUTHORS` and its license texts. It is under MPL-2.0, parts under MIT and BSD, so its files stay together in `static/novnc` and are served as they are. They are modules that browsers load without a build. A test compares them with a list of SHA-256. `packaging/notices` prints its licenses too, and the portal links to them.
 
