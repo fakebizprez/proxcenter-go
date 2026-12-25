@@ -79,7 +79,7 @@ Taking back a change of our own is never refused by the first look.
 
 **Syncing** a zone names an object that waits already. The route compares it with what the database wants, as today, and then counts the fields it compared as ours. A zone that waits to be deleted is not brought to an end this way any more. The sync of an EVPN zone compared what runs, and not what waits. So it applied a change that parted the zone from the database, and took a new zone for one that differs. It compares what will run now, as the zone of a vDC does.
 
-**Interfaces of a transport network** are written into the same `interfaces.new`. A node where a change waits already gets the action `error`, with the reason, and the others go on. After a node loads its network, the route waits for that task. Otherwise the look before the apply would find our own change there.
+**Interfaces of a transport network** are written into the same `interfaces.new`. A node where a change waits already gets the action `error`, with the reason, and the others go on. After a node loads its network, the route waits for that task. Otherwise the look before the apply would find our own change there. From the write to the end of that task the change of the node counts as ours, so that nobody else is paused by it. A node whose task fails gets the action `error` with what Proxmox says. Its change then waits there, and pauses the cluster until a person loads it or takes it back.
 
 ## When it refuses
 
@@ -140,7 +140,7 @@ Nothing. There is no migration and no new row in `backend/configbackup/tables.go
 
 ## The comparison harness
 
-What is changed in Proxmox stays the same in all scenarios. The guard only adds reads. The recordings are not touched. This list was made from the recordings and not by a run.
+What is changed in Proxmox stays the same in all scenarios. The guard only adds reads. The recordings are not touched. This list was made from the recordings, and a run of every scenario confirmed it.
 
 - `onlyReads` would explain the reads, but it stops comparing all of them, also the wait for the task, and it does not know a second cluster. So a helper `looked(step)` adds a `Rewrite` that leaves out exactly the calls of the table above, on both sides. Each step has its own, so a step that has none of these reads is an error.
 - A path without an answer in the stand-in gives 501, as Proxmox does. So the scenarios need no new answers.
@@ -171,7 +171,7 @@ Three steps need more:
 
 - `admin-vdc-create`, "create while Proxmox is down": Go looks first, so it does not ask for the pool and gives the error of the look. `Intended` for `body.error`, `database.audit_logs` and `proxmox`.
 - `sdn-zones`, "apply while Proxmox is down": Go looks first and sends no apply. `Intended` for `proxmox`. The answer stays the same.
-- `admin-vdc-transport`, "provision what differs": pve2 is on and does not answer, so Go does not apply. A second `Rewrite` leaves out that one `PUT`.
+- `admin-vdc-transport`, "provision what differs": pve2 is on and does not answer, so Go does not apply. A second `Rewrite` leaves out that one `PUT` and the wait for its task, and `Intended` explains `body.notApplied`.
 
 Six scenarios have foreign changes in their stage. In `sdn-zones` and `sdn-tokens` these are the zones `zvlan`, `znew` and `zgone`, the network `vnew` and two subnets of `vn1`. In `evpn-zone-writes`, `evpn-members`, `evpn-tokens` and `evpn-collisions` it is the zone `evy`. There the stage gets the same objects without a state, for the steps that apply. Node did not look at the state in these steps, and `evy` is in none of the four recordings. The scenarios that read the states keep them. What happens with a foreign change is tested in `backend/sdn` and `backend/vdcnet`.
 

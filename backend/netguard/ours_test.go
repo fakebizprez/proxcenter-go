@@ -269,3 +269,37 @@ func TestConnectedTwice(t *testing.T) {
 		t.Errorf("%+v", l)
 	}
 }
+
+// While ProxCenter writes an interface on a node and loads it, that is not
+// somebody else's change to the rest. What is left there afterwards is.
+func TestLoading(t *testing.T) {
+	g, c, conn := stage(t)
+	done := g.Loading(conn, "pve1")
+	c.Cards("pve1", "+iface eno1.7")
+	if l := g.see(t, conn); len(l.Ours) != 1 || l.Paused() {
+		t.Errorf("while it loads: %+v", l)
+	}
+	c.Cards("pve2", "+iface vmbr7")
+	if l := g.see(t, conn); len(l.Ours) != 1 || !slices.Equal(brief(l.Waiting), []string{"node pve2 changed"}) {
+		t.Errorf("another node: %+v", l)
+	}
+	c.Cards("pve2", "")
+	// A look that read the node before it was done still knows it.
+	once := false
+	c.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if path == "/nodes/pve2/network" && !once {
+			once = true
+			done()
+		}
+		return nil
+	}
+	if l := g.see(t, conn); l.Paused() {
+		t.Errorf("it ends during a look: %+v", l)
+	}
+	if l := g.see(t, conn); len(l.Ours) != 0 || len(l.Waiting) != 1 {
+		t.Errorf("it did not load: %+v", l)
+	}
+	if n := len(g.at(conn).notes); n != 0 {
+		t.Errorf("%d notes", n)
+	}
+}

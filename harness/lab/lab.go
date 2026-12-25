@@ -112,6 +112,7 @@ type Cluster struct {
 	made    int
 	fire    fire
 	net     *sdn
+	pools   map[string][]int
 	down    map[string]bool
 	tb      testing.TB
 }
@@ -365,7 +366,7 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	}
 	switch at(0) {
 	case "pools":
-		return []any{}
+		return c.pool(method, path[1:], form)
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":

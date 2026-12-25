@@ -73,6 +73,13 @@ type data struct {
 	Data any `json:"data"`
 }
 
+// done is the answer to a change. It says when a cluster does not use it yet,
+// because somebody else is changing its network.
+type done struct {
+	Data       any  `json:"data"`
+	NotApplied bool `json:"notApplied,omitempty"`
+}
+
 func bad(format string, args ...any) error {
 	return api.Refuse(http.StatusBadRequest, fmt.Sprintf(format, args...))
 }

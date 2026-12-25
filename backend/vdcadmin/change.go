@@ -132,20 +132,22 @@ func change(c *api.Call) error {
 	}); err != nil {
 		return err
 	}
+	held := false
 	if changed {
 		if err := pve.Apply(); err != nil {
+			held = vdcnet.Paused(err)
 			c.Log.Warn("cannot apply the zone of a vDC", "vdc", v.ID, "error", err)
 		}
 		networks, err := vdcnet.NetworksOf(ctx, c.Kit, v.ID)
 		if err != nil {
 			c.Log.Warn("cannot sync the networks of a vDC", "vdc", v.ID, "error", err)
 		}
-		vdcnet.Resync(ctx, c.Kit, networks)
+		held = vdcnet.Resync(ctx, c.Kit, networks) || held
 	}
 	if v, err = find(c); err != nil {
 		return err
 	}
-	return c.JSON(http.StatusOK, data{v})
+	return c.JSON(http.StatusOK, done{v, held})
 }
 
 // sameBridges reports whether a list changes nothing. The settings page sends
@@ -302,16 +304,20 @@ func moveZone(pve vdcnet.Cluster, v vdc.Details, next vdc.Transport) (undo func(
 	if old, want = old.With(others), want.With(others); old.Equal(want) {
 		return undo, false, nil
 	}
+	if err := pve.Clear(); err != nil {
+		return undo, false, err
+	}
 	if err := pve.UpdateZone(*v.Zone, want); err != nil {
 		return undo, false, err
 	}
 	return func() { _ = pve.UpdateZone(*v.Zone, old) }, true, nil
 }
 
-// zoneError gives a refusal by Proxmox to write a zone its status.
+// zoneError gives a refusal by Proxmox to write a zone, or to say what waits, its
+// status.
 func zoneError(err error) error {
 	text, _ := vdcnet.Words(err)
-	if strings.HasPrefix(text, "Failed to update SDN zone") {
+	if strings.HasPrefix(text, "Failed to update SDN zone") || strings.HasPrefix(text, "Failed to read SDN") {
 		return api.Refuse(http.StatusBadGateway, text)
 	}
 	return failed(http.StatusInternalServerError, "", err)

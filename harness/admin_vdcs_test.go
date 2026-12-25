@@ -106,15 +106,15 @@ func admVDCCreate() []Step {
 			tnSQL(`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) SELECT v, v, v, 'iaas', now(), now() FROM (VALUES ('more'), ('most'), ('last')) t (v)`),
 			cnPVE("POST /pools", PVERefusal{500, "create pool failed: pool 'vdc-more-pool' already exists"}, "POST /cluster/sdn/zones", PVERefusal{500, "sdn zone object ID 'zpool' already exists"})))),
 		looked(admPost("create where the change is not applied", admNew("tenantId", "most", "connectionId", "c-two", "slug", "slow"), 201).tnBefore(csAnswers(map[string]any{"POST /pools": nil, "POST /cluster/sdn/zones": nil, "PUT /cluster/sdn": PVERefusal{500, "locked"}}))),
-		admPost("create where Proxmox refuses the pool", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("POST /pools", PVERefusal{403, "Permission check failed"})),
-		admPost("create where Proxmox refuses the zone", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(cnPVE("POST /pools", nil, "DELETE /pools/vdc-last-last", nil, "POST /cluster/sdn/zones", PVERefusal{400, "invalid format"})),
-		admPost("create where the nodes are not known", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("GET /cluster/status", PVERefusal{500, "no"})),
-		admPost("create on a cluster without addresses", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("GET /cluster/status", list{obj{"type": "cluster", "name": "lab"}})),
-		admPost("create with a bridge twice", admNew("tenantId", "last", "slug", "last", "transport", obj{"mode": "peers", "peers": "10.0.0.1"}, "sharedBridges", list{obj{"bridge": "vmbr1"}, obj{"bridge": "vmbr1"}}), 409).
-			tnBefore(cnPVE("POST /cluster/sdn/zones", nil, "DELETE /cluster/sdn/zones/zlast", nil)),
+		looked(admPost("create where Proxmox refuses the pool", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("POST /pools", PVERefusal{403, "Permission check failed"}))),
+		looked(admPost("create where Proxmox refuses the zone", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(cnPVE("POST /pools", nil, "DELETE /pools/vdc-last-last", nil, "POST /cluster/sdn/zones", PVERefusal{400, "invalid format"}))),
+		looked(admPost("create where the nodes are not known", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("GET /cluster/status", PVERefusal{500, "no"}))),
+		looked(admPost("create on a cluster without addresses", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(tnAnswer("GET /cluster/status", list{obj{"type": "cluster", "name": "lab"}}))),
+		looked(admPost("create with a bridge twice", admNew("tenantId", "last", "slug", "last", "transport", obj{"mode": "peers", "peers": "10.0.0.1"}, "sharedBridges", list{obj{"bridge": "vmbr1"}, obj{"bridge": "vmbr1"}}), 409).
+			tnBefore(cnPVE("POST /cluster/sdn/zones", nil, "DELETE /cluster/sdn/zones/zlast", nil))),
 		admPost("create with a bridge twice where the pool is there already", admNew("tenantId", "last", "slug", "last", "transport", obj{"mode": "peers", "peers": "10.0.0.1"}, "sharedBridges", list{obj{"bridge": "vmbr1"}, obj{"bridge": "vmbr1"}}), 409).
 			tnBefore(cnPVE("POST /pools", PVERefusal{500, "already exists"}, "POST /cluster/sdn/zones", PVERefusal{500, "already exists"})).tnBut("proxmox", admKeepPool),
-		admPost("create while Proxmox is down", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(breakPVE(Down)),
+		admPost("create while Proxmox is down", admNew("tenantId", "last", "slug", "last"), 500).tnBefore(breakPVE(Down)).tnBut("body.error", ngFirst, "database.audit_logs", ngFirst, "proxmox", ngFirst),
 		tnLost("list without a database", "admin", admVDCs).tnBut("body.error", tnHidden),
 	)
 }
@@ -225,7 +225,7 @@ func admVDCChange() []Step {
 		looked(move("move to a shared segment", 200)),
 		move("move to the same segment", 200),
 		looked(admPut("change the MTU alone", obj{"transport": obj{"mode": "cluster", "mtu": 1400}}, 200)),
-		admPut("change to what Proxmox refuses", obj{"transport": obj{"mode": "peers", "peers": list{"10.0.0.1"}}}, 502).tnBefore(tnAnswer("PUT /cluster/sdn/zones/zacme", PVERefusal{400, "invalid peers"})),
+		looked(admPut("change to what Proxmox refuses", obj{"transport": obj{"mode": "peers", "peers": list{"10.0.0.1"}}}, 502).tnBefore(tnAnswer("PUT /cluster/sdn/zones/zacme", PVERefusal{400, "invalid peers"}))),
 		looked(admPut("change where it is not applied", obj{"transport": obj{"mode": "peers", "peers": list{"10.0.0.1"}}}, 200).tnBefore(cnPVE("PUT /cluster/sdn/zones/zacme", nil, "PUT /cluster/sdn", PVERefusal{500, "locked"}))),
 		admPut("attach to an unknown zone", obj{"evpnZoneId": "nope"}, 404),
 		admPut("attach to a zone the cluster does not have", obj{"evpnZoneId": "ey"}, 400),
@@ -252,7 +252,7 @@ func admVDCDelete() []Step {
 	return cnJoin(admStage("nobody", "elsewhere", "acme"),
 		drop("delete an unknown one", 404),
 		admRefused("delete", "DELETE", admVDC, nil),
-		drop("delete one with guests", 409).tnBefore(cnAll(again, network, members(obj{"type": "qemu", "vmid": 100}, obj{"type": "lxc", "vmid": 200}, obj{"type": "storage", "storage": "x"}))),
+		looked(drop("delete one with guests", 409).tnBefore(cnAll(again, network, members(obj{"type": "qemu", "vmid": 100}, obj{"type": "lxc", "vmid": 200}, obj{"type": "storage", "storage": "x"})))),
 		looked(drop("delete one with a guest that is gone", 200).tnBefore(tnBoth(tnSQL(
 			`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES
 				('x1', 'acme-else', 'r_all', 'connection', '{{conn}}', 'acme', now()), ('x2', 'acme-else', 'r_all', 'node', '{{conn}}:pve1', 'acme', now()), ('x3', 'acme-else', 'r_all', 'node', '{{conn}}:pve9', 'acme', now()),
@@ -262,7 +262,7 @@ func admVDCDelete() []Step {
 		looked(drop("delete one whose pool is gone", 200).tnBefore(tnBoth(again, cnPVE("GET /pools/apps", PVERefusal{500, "pool 'apps' does not exist"}, "DELETE /pools/apps", PVERefusal{500, "pool 'apps' does not exist"},
 			"DELETE /cluster/sdn/zones/zacme", PVERefusal{404, "zone not found"}, "DELETE /cluster/sdn/vnets/aa000001", PVERefusal{500, "sdn vnet object 'aa000001' does not exist"})))),
 		drop("delete one whose pool cannot be read", 200).tnBefore(tnBoth(again, tnAnswer("GET /pools/apps", PVERefusal{500, "got no lock"}))).tnBut("status", admUnknown, "body", admFollows, "database", admFollows, "proxmox", admFollows),
-		drop("delete one whose guests cannot be read", 409).tnBefore(tnBoth(again, cnPVE("GET /pools/apps", obj{"members": list{obj{"type": "qemu", "vmid": 999}}}, "GET /cluster/resources", PVERefusal{500, "no"}))),
+		looked(drop("delete one whose guests cannot be read", 409).tnBefore(tnBoth(again, cnPVE("GET /pools/apps", obj{"members": list{obj{"type": "qemu", "vmid": 999}}}, "GET /cluster/resources", PVERefusal{500, "no"})))),
 		drop("delete one whose network stays", 200).tnBefore(cnAll(again, members(), cnPVE("DELETE /cluster/sdn/vnets/aa000001", PVERefusal{500, "locked"}, "DELETE /cluster/sdn/zones/zacme", nil, "DELETE /pools/apps", nil))).tnBut("status", admLeft, "body", admFollows, "database", admFollows, "proxmox", admFollows),
 		drop("delete one whose zone stays", 200).tnBefore(tnBoth(again, cnPVE("DELETE /cluster/sdn/vnets/aa000001", nil, "DELETE /cluster/sdn/zones/zacme", PVERefusal{500, "zone is used by vnet other"}))).tnBut("status", admLeft, "body", admFollows, "database", admFollows, "proxmox", admFollows),
 		looked(drop("delete one whose pool stays", 200).tnBefore(tnBoth(again, cnPVE("DELETE /cluster/sdn/zones/zacme", nil, "DELETE /pools/apps", PVERefusal{500, "pool 'apps' is not empty"}))).tnBut("status", admLeft, "body", admFollows, "database", admFollows)),
@@ -318,7 +318,7 @@ func admVDCTransport() []Step {
 		looked(post("sync what is only not applied", zone, 200)),
 		get("a zone that loses its values", zone, 200).tnBefore(live("state", "changed", "pending", obj{"peers": "deleted", "mtu": "deleted"})),
 		looked(post("sync what differs", zone, 200).tnBefore(live("mtu", 1450))),
-		post("sync what Proxmox refuses", zone, 502).tnBefore(tnAnswer("PUT /cluster/sdn/zones/zacme", PVERefusal{500, "no"})),
+		looked(post("sync what Proxmox refuses", zone, 502).tnBefore(tnAnswer("PUT /cluster/sdn/zones/zacme", PVERefusal{500, "no"}))),
 		get("a zone that is gone", zone, 200).tnBefore(tnAnswer("GET /cluster/sdn/zones/zacme", PVERefusal{500, "sdn 'zacme' does not exist"})),
 		looked(post("sync a zone that is gone", zone, 200)),
 		looked(post("sync where it is not applied", zone, 502).tnBefore(tnAnswer("PUT /cluster/sdn", PVERefusal{500, "locked"}))),
@@ -327,7 +327,7 @@ func admVDCTransport() []Step {
 		get("interfaces", provision, 200).tnBefore(cnPVE("PUT /cluster/sdn", csTask, "GET /nodes/pve1/network", list{obj{"iface": "bond0"}}, "GET /nodes/pve2/network", list{obj{"iface": "bond0.4000", "cidr": "10.100.5.2/24", "mtu": "9000"}})),
 		looked(post("provision", provision, 200).tnBefore(cnPVE("POST /nodes/pve1/network", nil, "PUT /nodes/pve1/network", nil))),
 		get("interfaces that differ", provision, 200).tnBefore(cnPVE("GET /nodes/pve1/network", list{obj{"iface": "bond0.4000", "cidr": "10.100.5.1/24"}}, "GET /nodes/pve2/network", PVERefusal{595, "no route"})),
-		ngNotSent(looked(post("provision what differs", provision, 200).tnBefore(cnPVE("PUT /nodes/pve1/network/bond0.4000", nil)))), // pve2 still gives no route
+		ngNotSent(looked(post("provision what differs", provision, 200).tnBefore(cnPVE("PUT /nodes/pve1/network/bond0.4000", nil)).tnBut("body.notApplied", "Go says that the change is not applied."))), // pve2 still gives no route
 		post("provision what is right", provision, 200).tnBefore(cnPVE("GET /nodes/pve1/network", list{obj{"iface": "bond0.4000", "cidr": "10.100.5.1/24", "mtu": 9000}}, "GET /nodes/pve2/network", list{obj{"iface": "bond0.4000", "cidr": "10.100.5.2/24", "mtu": 9000}})),
 		post("provision where the node refuses", provision, 200).tnBefore(cnPVE("GET /nodes/pve1/network", list{}, "POST /nodes/pve1/network", PVERefusal{400, "bad"})),
 

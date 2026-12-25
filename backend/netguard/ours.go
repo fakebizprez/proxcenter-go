@@ -154,6 +154,21 @@ func (g *Guard) Claim(conn proxmox.Connection, kind, id string, fields ...string
 	}
 }
 
+// Loading counts what waits on a node as ours, while ProxCenter writes an
+// interface there and makes the node load it. Nothing may have waited there
+// before. After done, what still waits needs a person.
+func (g *Guard) Loading(conn proxmox.Connection, name string) (done func()) {
+	s, n := g.at(conn), &note{kind: node, id: name, does: isChanged}
+	s.add(n)
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		n.done = s.tick()
+		n.gone = n.done
+		s.sweep()
+	}
+}
+
 // begin and end stand around a look.
 func (s *site) begin() (began int) {
 	s.mu.Lock()
@@ -195,18 +210,21 @@ func (n *note) explains(c Change) bool {
 
 // mine reports whether all of a change is ours, for a look that began at a time.
 func (s *site) mine(c Change, began int) bool {
-	var made, deleted bool
+	var known, made, deleted bool
 	var fields []string
 	for _, n := range s.notes {
 		if n.gone != 0 && n.gone < began {
 			continue
 		}
 		if n.about(c.Kind, c.within(), c.ID) {
-			made, deleted, fields = made || n.does == isNew, deleted || n.does == isDeleted, append(fields, n.fields...)
+			known, made, deleted, fields = true, made || n.does == isNew, deleted || n.does == isDeleted, append(fields, n.fields...)
 		}
 		if c.Kind == Subnet && n.does == isDeleted && n.about(VNet, "", c.within()) {
 			deleted = true // it goes with its network
 		}
+	}
+	if c.Kind == node {
+		return known
 	}
 	switch c.State {
 	case isNew:
