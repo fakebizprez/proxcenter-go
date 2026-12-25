@@ -332,8 +332,9 @@ func (p cluster) memberName(network, name, connection string) (string, error) {
 }
 
 // removeMember takes a network that spans several vDCs away from one. It
-// refuses while a guest there has a card on it, or may have one. An undo takes
-// back a network made a moment ago, so there a doubt does not count.
+// refuses while something needs it there, and while a guest has a card on it or
+// may have one. An undo takes back a network made a moment ago, so there a doubt
+// about guests does not count.
 func (w networks) removeMember(network, vdcID string, undo bool) ([]zoneSync, error) {
 	var vnetID, pveName, vdcName, connection, name string
 	err := w.DB.QueryRow(w.ctx, `SELECT n.id, n.pve_name, v.name, v.connection_id, t.name FROM tenant_network_members m JOIN vdc_vnets n ON n.id = m.vnet_id
@@ -341,6 +342,9 @@ func (w networks) removeMember(network, vdcID string, undo bool) ([]zoneSync, er
 		Scan(&vnetID, &pveName, &vdcName, &connection, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, problem("Tenant network: this vDC does not carry the network.")
+	}
+	if err == nil {
+		err = vdc.Free(w.ctx, w.DB, "network", vnetID)
 	}
 	if err != nil {
 		return nil, err

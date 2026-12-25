@@ -1,6 +1,7 @@
 package vdcnet
 
 import (
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
 
@@ -179,5 +181,83 @@ func TestUndoShared(t *testing.T) {
 	}
 	if made != 2 || dropped != 2 {
 		t.Errorf("%d made and %d deleted: %q", made, dropped, *calls)
+	}
+}
+
+// A feature that keeps a network, as the tests of this package play it.
+func init() {
+	vdc.Holds("network", "testThings", `SELECT value #>> '{}' FROM settings WHERE key = 'test.holds.' || $1`)
+}
+
+// A network that something needs stays, whichever way it would go. Nothing is sent to
+// Proxmox, also not the part of a change that would add it elsewhere.
+func TestNetworkInUse(t *testing.T) {
+	w, calls, _ := stage(t)
+	at := place{vdc: "v1", tenant: "acme"}
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := w.DB.Exec(w.ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "apiTokenEnc", "updatedAt") SELECT 'c3', 'c3', type, "baseUrl", "apiTokenEnc", now() FROM "Connection" WHERE id = 'c1' RETURNING id) INSERT INTO provider_connections (connection_id) SELECT id FROM c`)
+	exec(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, evpn_zone_id) VALUES ('v3', 'acme', 'c3', 'C', 'c', 'c', 'zc', 'ez')`)
+	own, err := w.add(at, wishes{name: "web", kind: "vxlan", firewall: true, subnet: &subnetWish{cidr: "10.0.0.0/24", gateway: "10.0.0.1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.add(at, wishes{name: "wide", kind: "evpn", vdcs: []string{"v1", "v2"}, subnet: &subnetWish{cidr: "10.1.0.0/24", gateway: "10.1.0.1"}}); err != nil {
+		t.Fatal(err)
+	}
+	// One that the provider stretches over the vDCs.
+	exec(`INSERT INTO tenant_networks (id, tenant_id, name, pve_name, vni) VALUES ('far', 'acme', 'far', 'vfar', 9000)`)
+	exec(`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type) VALUES ('far1', 'v1', 'vfar', 'far', 9000, 'vxlan')`)
+	exec(`INSERT INTO tenant_network_members (id, tenant_network_id, vdc_id, vnet_id) VALUES ('far1', 'far', 'v1', 'far1')`)
+	zone, err := w.shared(at)
+	if err != nil || len(zone.Networks) != 1 || len(zone.VDCs) != 3 {
+		t.Fatalf("%+v, %v", zone, err)
+	}
+	wide := zone.Networks[0]
+	parts := map[string]string{}
+	for _, v := range []string{"v1", "v2"} {
+		var id string
+		if err := w.DB.QueryRow(w.ctx, `SELECT vnet_id FROM tenant_network_members WHERE tenant_network_id = $1 AND vdc_id = $2`, wide.ID, v).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		parts[v] = id
+	}
+	rows := w.rows(t)
+	*calls = nil
+	for name, tt := range map[string]struct {
+		holds string
+		do    func() error
+	}{
+		"its own":                   {own.ID, func() error { return w.remove(at, "web") }},
+		"a shared one":              {parts["v1"], func() error { return w.remove(at, "wide") }},
+		"a shared one, spread anew": {parts["v2"], func() error { _, err := w.spread(zone, wide, []string{"v1", "v3"}); return err }},
+		"one of the provider":       {"far1", func() error { _, err := w.removeMember("far", "v1", false); return err }},
+	} {
+		exec(`DELETE FROM settings`)
+		exec(`INSERT INTO settings (key, tenant_id, value) VALUES ('test.holds.' || $1::text, 'default', '"shop"')`, tt.holds)
+		err := tt.do()
+		var r *api.Refusal
+		if !errors.As(mapped(err, changeStatus), &r) || r.Status != http.StatusConflict {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if body, _ := r.Body.(map[string]any); body["error"] != "This network is still in use by shop. Remove that first." {
+			t.Errorf("%s: %v", name, r.Body)
+		}
+		if n := w.rows(t); len(*calls) != 0 || n != rows {
+			t.Errorf("%s: %d rows of %d, and sent %q", name, n, rows, *calls)
+		}
+	}
+	exec(`DELETE FROM settings`)
+	if carriers, err := w.spread(zone, wide, []string{"v1", "v3"}); err != nil || !slices.Equal(carriers, []string{"v1", "v3"}) {
+		t.Errorf("free again: %v, %v", carriers, err)
+	}
+	for _, name := range []string{"web", "wide"} {
+		if err := w.remove(at, name); err != nil {
+			t.Errorf("%s is free again: %v", name, err)
+		}
 	}
 }
