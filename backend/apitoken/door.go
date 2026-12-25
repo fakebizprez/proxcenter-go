@@ -1,11 +1,13 @@
 package apitoken
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"iter"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
@@ -20,9 +22,29 @@ import (
 type Entry struct {
 	ID, Method, Path string
 	Scopes           []string // any one opens it, and an empty list every token
+	Guest            GuestParts
 }
 
-func (e *entry) public() Entry { return Entry{e.id, e.method, e.pattern, slices.Clone(e.scopes)} }
+// GuestParts names the parts of the path where a route takes its guest: all in
+// one Key, or each by itself. A Number that is no part of the path is a field of
+// the body. It is empty for a route without a guest.
+type GuestParts struct{ Key, Connection, Type, Node, Number string }
+
+// Names are the names that are there.
+func (g GuestParts) Names() []string {
+	return slices.DeleteFunc([]string{g.Key, g.Connection, g.Type, g.Node, g.Number}, func(name string) bool { return name == "" })
+}
+
+func (e *entry) public() Entry {
+	out := Entry{ID: e.id, Method: e.method, Path: e.pattern, Scopes: slices.Clone(e.scopes)}
+	if g := e.guest; g != nil {
+		out.Guest = GuestParts{Key: g.key, Connection: g.connection, Type: g.kind, Node: g.node, Number: cmp.Or(g.vmid, g.field.name)}
+		if g.field.name != "" && strings.Contains(e.pattern, "/{node}") {
+			out.Guest.Node = "node"
+		}
+	}
+	return out
+}
 
 // EntryOf returns an entry by its id.
 func EntryOf(id string) (Entry, bool) {

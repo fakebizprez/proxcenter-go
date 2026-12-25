@@ -160,6 +160,14 @@ func TestEntryIsKnown(t *testing.T) {
 	if _, ok := EntryOf("nothing"); ok {
 		t.Error("an entry that is not there")
 	}
+	for id, want := range map[string]GuestParts{
+		"vm-delete": {Connection: "id", Type: "type", Node: "node", Number: "vmid"}, "vm-notes-get": {Key: "vmid"},
+		"fw-vm-get": {Connection: "connectionId", Type: "vmType", Node: "node", Number: "vmid"}, "vm-backup-now": {Connection: "id", Node: "node", Number: "vmid"}, "vms-list": {},
+	} {
+		if e, _ := EntryOf(id); e.Guest != want {
+			t.Errorf("%s takes its guest in %+v", id, e.Guest)
+		}
+	}
 	n := 0
 	for range AllEntries() {
 		n++
