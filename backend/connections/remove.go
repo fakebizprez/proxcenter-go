@@ -29,15 +29,20 @@ type links struct {
 // provider.
 const owned = `CASE WHEN t.id IS NULL THEN v.name ELSE v.name || ' (' || t.name || ')' END`
 
-// uses are the queries that find each kind of link. Site Recovery,
-// micro-segmentation and restore drills are missing, because only the closed
-// orchestrator knows them. Node goes without them when it does not answer.
+// uses are the queries that find each kind of link. Micro-segmentation is
+// missing, because only the closed orchestrator knows it. Node goes without it
+// when that does not answer.
 var uses = []struct{ kind, types, sql string }{
 	{"vdcs", "pve", `SELECT ` + owned + ` FROM vdcs v LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE v.connection_id = $1 ORDER BY v.name`},
 	{"pbsVdcs", "pbs", `SELECT name FROM (SELECT ` + owned + ` AS name, min(b.id) AS first FROM vdc_pbs_namespaces b JOIN vdcs v ON v.id = b.vdc_id LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE b.pbs_connection_id = $1 GROUP BY 1) n ORDER BY first`},
 	{"migrations", "", `SELECT coalesce(nullif(source_vm_name, ''), source_vm_id) FROM migration_jobs WHERE $1 IN (source_connection_id, target_connection_id) AND status NOT IN ('completed', 'failed', 'cancelled') ORDER BY created_at, id`},
 	{"vdcMoves", "pve", `SELECT coalesce(nullif(guest_name, ''), vmid::text) FROM vdc_moves WHERE $1 IN (source_connection_id, target_connection_id) AND status IN ('queued', 'copying', 'finalizing') ORDER BY created_at, id`},
 	{"complianceProfiles", "", `SELECT name FROM compliance_profiles WHERE connection_id = $1 ORDER BY created_at, id`},
+	{"replicationPlans", "pve", `SELECT ` + owned + ` FROM replication_plans v LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE $1 IN (v.source_id, v.target_id) ORDER BY v.name`},
+	{"recoveryPlans", "pve", `SELECT ` + owned + ` FROM site_plans v LEFT JOIN tenants t ON t.id = v.tenant_id AND t.id <> 'default' WHERE $1 IN (v.source_id, v.target_id) ORDER BY v.name`},
+	{"drillPlans", "pve", `SELECT name FROM drill_plans WHERE connection_id = $1 ORDER BY name`},
+	// Its machine would stay behind.
+	{"drills", "pve", `SELECT coalesce(nullif(name, ''), vmid::text) FROM drills WHERE connection_id = $1 AND (status IN ('queued', 'running') OR machine_state IN ('asked', 'there')) ORDER BY created_at`},
 	// Windows that are over are history.
 	{"slaWindows", "", `SELECT reason || ' (' || to_char(starts_at, 'YYYY-MM-DD') || ')' FROM sla_maintenance_windows WHERE connection_id = $1 AND ends_at > $2 ORDER BY starts_at`},
 }

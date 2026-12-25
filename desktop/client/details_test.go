@@ -308,6 +308,8 @@ func TestAlertRules(t *testing.T) {
 		}
 	}
 	quiet, err := c.Silences(ctx)
+	// Both may be from the same millisecond, so their order is not fixed.
+	slices.SortFunc(quiet, func(a, b Silence) int { return strings.Compare(b.Fingerprint, a.Fingerprint) })
 	if err != nil || len(quiet) != 2 || quiet[0].Until != nil || quiet[1].Until == nil || quiet[1].Reason != "work" {
 		t.Errorf("silences %+v %v", quiet, err)
 	}

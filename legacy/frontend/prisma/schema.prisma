@@ -122,6 +122,13 @@ model Connection {
   cardPlaces    CardPlace[]
   cardReadings  CardReading[]
 
+  replicationsFrom ReplicationPlan[] @relation("ReplicationSource")
+  replicationsTo   ReplicationPlan[] @relation("ReplicationTarget")
+  sitePlansFrom    SitePlan[]        @relation("SiteSource")
+  sitePlansTo      SitePlan[]        @relation("SiteTarget")
+  drillPlans       DrillPlan[]
+  drills           Drill[]
+
 }
 
 model ManagedHost {
@@ -813,6 +820,8 @@ model Tenant {
   secureNotesKey SecureNotesKey?
   incidents      Incident[]
   reportMailings ReportMailing[]
+  replicationPlans ReplicationPlan[]
+  sitePlans        SitePlan[]
 
   @@index([slug])
   @@map("tenants")
@@ -3039,4 +3048,209 @@ model CardReading {
   @@id([connectionId, card, vmid, at])
   @@index([at])
   @@map("card_readings")
+/// Copies of guests on another cluster, written by the Go server. See
+/// docs/replication.md of the rewrite.
+model ReplicationPlan {
+  id            String             @id
+  tenantId      String             @map("tenant_id")
+  tenant        Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name          String
+  sourceId      String             @map("source_id")
+  source        Connection         @relation("ReplicationSource", fields: [sourceId], references: [id], onDelete: Restrict)
+  sourceStorage String             @map("source_storage")
+  targetId      String             @map("target_id")
+  target        Connection         @relation("ReplicationTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  targetNode    String             @map("target_node")
+  targetStorage String             @map("target_storage")
+  fetchStorage  String             @map("fetch_storage")
+  firstNumber   Int                @map("first_number")
+  keep          Int                @default(1)
+  limitMinutes  Int                @map("limit_minutes")
+  schedule      Json
+  enabled       Boolean            @default(true)
+  leaving       Boolean            @default(false)
+  nextAt        DateTime?          @map("next_at")
+  createdBy     String?            @map("created_by")
+  createdAt     DateTime           @map("created_at")
+  updatedAt     DateTime           @map("updated_at")
+  guests        ReplicationGuest[]
+  runs          ReplicationRun[]
+
+  @@unique([tenantId, name])
+  @@map("replication_plans")
+}
+
+model ReplicationGuest {
+  planId   String          @map("plan_id")
+  plan     ReplicationPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  vmid     Int
+  sourceId String          @map("source_id")
+  targetId String          @map("target_id")
+  kind     String
+  name     String
+  state    String          @default("copying")
+  since    DateTime
+  copyId   String?         @map("copy_id")
+
+  @@id([planId, vmid])
+  @@unique([sourceId, vmid, targetId])
+  @@map("replication_guests")
+}
+
+model ReplicationRun {
+  id           String          @id
+  planId       String          @map("plan_id")
+  plan         ReplicationPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  vmid         Int
+  status       String
+  startedBy    String?         @map("started_by")
+  createdAt    DateTime        @map("created_at")
+  startedAt    DateTime?       @map("started_at")
+  takenAt      DateTime?       @map("taken_at")
+  finishedAt   DateTime?       @map("finished_at")
+  holder       String?
+  beat         DateTime?
+  sourceNode   String?         @map("source_node")
+  storage      String?
+  backupTask   String?         @map("backup_task")
+  archive      String?
+  archiveState String          @default("none") @map("archive_state")
+  size         BigInt?
+  restoreTask  String?         @map("restore_task")
+  machine      Int?
+  machineNode  String?         @map("machine_node")
+  machineState String          @default("none") @map("machine_state")
+  heldBy       String?         @map("held_by")
+  missing      Json?
+  origin       Json?
+  error        String?
+  leftWhy      String?         @map("left_why")
+
+  @@index([planId, vmid, createdAt])
+  @@map("replication_runs")
+}
+
+/// Recovery plans of the Go server. See docs/site-recovery.md. A partial index
+/// that Prisma cannot express, site_runs_open_key, allows one open run a plan.
+model SitePlan {
+  id        String     @id
+  tenantId  String     @map("tenant_id")
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  sourceId  String     @map("source_id")
+  source    Connection @relation("SiteSource", fields: [sourceId], references: [id], onDelete: Restrict)
+  targetId  String     @map("target_id")
+  target    Connection @relation("SiteTarget", fields: [targetId], references: [id], onDelete: Restrict)
+  groups    Json
+  networks  Json
+  isolated  String     @default("")
+  settle    Int
+  shutdown  Int
+  createdBy String?    @map("created_by")
+  createdAt DateTime   @map("created_at")
+  updatedAt DateTime   @map("updated_at")
+  runs      SiteRun[]
+
+  @@unique([tenantId, name])
+  @@map("site_plans")
+}
+
+model SiteRun {
+  id         String     @id
+  planId     String     @map("plan_id")
+  plan       SitePlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  kind       String
+  status     String
+  snapshot   Json
+  startedBy  String?    @map("started_by")
+  createdAt  DateTime   @map("created_at")
+  finishedAt DateTime?  @map("finished_at")
+  holder     String?
+  beat       DateTime?
+  ending     Boolean    @default(false)
+  error      String?
+  steps      SiteStep[]
+
+  @@index([planId, createdAt])
+  @@map("site_runs")
+}
+
+model SiteStep {
+  runId      String    @map("run_id")
+  run        SiteRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  position   Int
+  kind       String
+  vmid       Int?
+  title      String
+  status     String    @default("open")
+  detail     Json      @default("{}")
+  error      String?
+  startedAt  DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+
+  @@id([runId, position])
+  @@map("site_steps")
+}
+
+/// Restore drills of the Go server. See docs/restore-drills.md.
+model DrillPlan {
+  id            String     @id
+  name          String
+  connectionId  String     @map("connection_id")
+  connection    Connection @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  storage       String
+  node          String
+  targetStorage String     @map("target_storage")
+  guests        Int[]
+  atOnce        Int        @default(0) @map("at_once")
+  firstNumber   Int        @map("first_number")
+  settle        Int
+  schedule      Json
+  enabled       Boolean    @default(true)
+  nextAt        DateTime?  @map("next_at")
+  problem       String?
+  createdBy     String?    @map("created_by")
+  createdAt     DateTime   @map("created_at")
+  updatedAt     DateTime   @map("updated_at")
+  drills        Drill[]
+
+  @@unique([name])
+  @@map("drill_plans")
+}
+
+model Drill {
+  id            String     @id
+  planId        String?    @map("plan_id")
+  plan          DrillPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  connectionId  String     @map("connection_id")
+  connection    Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  vmid          Int
+  kind          String     @default("")
+  name          String     @default("")
+  storage       String
+  node          String
+  targetStorage String     @map("target_storage")
+  firstNumber   Int        @map("first_number")
+  settle        Int
+  status        String
+  archive       String?
+  backupAt      DateTime?  @map("backup_at")
+  restoreTask   String?    @map("restore_task")
+  machine       Int?
+  machineState  String     @default("none") @map("machine_state")
+  leftWhy       String?    @map("left_why")
+  missing       Json?
+  proof         String?
+  note          String?
+  picture       Bytes?
+  error         String?
+  startedBy     String?    @map("started_by")
+  createdAt     DateTime   @map("created_at")
+  startedAt     DateTime?  @map("started_at")
+  finishedAt    DateTime?  @map("finished_at")
+  holder        String?
+  beat          DateTime?
+
+  @@index([connectionId, vmid, createdAt])
+  @@map("drills")
 }

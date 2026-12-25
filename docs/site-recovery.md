@@ -1,0 +1,37 @@
+# Recovery plans
+
+A recovery plan says how the replicated guests of one cluster start on another: in which groups, how long to wait after each group, and which network becomes which. See `docs/replication.md` for the copies. This is our own design. Nothing here starts by itself.
+
+## The three actions
+
+**Rehearsal.** It clones each copy into a machine with a mark of the rehearsal, takes its network cards out or connects them to an isolated bridge, takes out devices, folders and scripts of the node, because the original may use them, starts the clones group by group, and checks that they run. If wanted it then waits, so that people can look. At the end it stops and deletes what it made, also after a failure. The copies and the sources are not touched, and replication goes on. A bridge counts as isolated when it is a Linux bridge without ports on which the node has no address, because a node with an address may pass packets on. This is checked again before each start.
+
+**Planned move.** The last group goes first: each source is asked to shut down, never forced, and its start at boot is switched off. Under high availability it gets the state “ignored”. So it cannot come back by itself. Then a last copy is made. Then the copies start in the order of the groups. The sources stay, switched off. If somebody gives up in the middle, every source whose copy has not taken over gets its settings back and starts again.
+
+**Emergency start.** The copies start as they are. What changed since the last copy is lost. ProxCenter cannot know that a silent source is off, so the source may still run. Two running copies of a guest answer under the same address and write different data, which nobody can join again. The dialog says so, shows the age of each copy, and asks to type the name of the plan. Before each guest it asks the source cluster once more. If the guest runs there, the run stops until a person decides. The last steps put the old machines aside: no start at boot and no high availability. They can only work once the source is back, so the run stays open until then.
+
+## Taking over
+
+When a copy takes over, first the database marks the guest as “moved”. From then on replication neither replaces nor deletes this machine. Then the mark and the tag go away, the networks are mapped, and the start at boot is as it was on the source. To go back, make a replication plan and a recovery plan in the other direction. They create a new machine on the old cluster. The old one stays until somebody deletes it.
+
+A copy knows nothing about new addresses. If the other site has other networks, the guests need DHCP or a change inside.
+
+## Steps
+
+A run is a list of steps in the database, one for each thing it does to a guest. Every step looks first at how things are, so doing it again is safe: a guest that already runs counts as started.
+
+- **A step fails.** A rehearsal cleans up. A move or an emergency start waits for a person, who can try the step again or leave the guest out.
+- **The server stops.** Nobody goes on by itself. After two minutes the run is “interrupted”. A person continues it, one step at a time or all that is left.
+- **Somebody ends the run.** A rehearsal cleans up first, and a move puts back what has not moved yet.
+
+One plan has one open run at a time, and no guest is in two open runs.
+
+## What it deletes
+
+Only clones of a rehearsal, with the rules of `docs/replication.md`: the number is in the step, the machine carries the line of this run, and nothing else is ever deleted. A clone may be stopped for this, because the rehearsal started it.
+
+## Who
+
+- To see plans and runs: `automation.view` over the whole tenant and `connection.view` on both clusters.
+- To change, start or continue one: `automation.manage` over the whole tenant and `vm.migrate` on both clusters.
+- Not for tenants with virtual datacenters.

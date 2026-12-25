@@ -33,7 +33,8 @@ func plain(names ...string) (out []table) {
 
 var knownPermission = "permission_id IN (SELECT id FROM rbac_permissions)"
 
-// sections must hold the same tables as config-backup/tables.ts of Node.
+// sections hold the tables of config-backup/tables.ts of Node, and those of the
+// features Node does not have.
 var sections = []section{
 	{"connections", append(append([]table{{name: "Connection", after: []string{"tenants"}}},
 		plain("ManagedHost", "provider_connections", "sdn_vlan_zones", "sdn_evpn_zones", "sdn_evpn_zone_members", "storage_policies", "datacenters", "connection_green_config", "node_green_config")...),
@@ -46,7 +47,8 @@ var sections = []section{
 		plain("api_tokens", "ldap_config", "oidc_config", "security_policies"))},
 	{"catalog", plain("custom_images", "blueprints", "catalog_grants")},
 	{"monitoring", plain("alert_rules", "alert_rule_owners", "alert_silences", "event_rules", "notification_channels", "report_schedules", "report_mailings", "compliance_profiles", "compliance_profile_checks", "compliance_risk_acceptances", "broadcast_messages", "sla_policies", "sla_maintenance_windows")},
-	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents")},
+	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents",
+		"replication_plans", "replication_guests", "site_plans", "drill_plans", "card_places")},
 	{"general", append([]table{{name: "settings", exported: "key NOT IN ('syslog_orchestrator_cursor', 'templates.catalog.status', 'templates.catalog.builds')"}},
 		plain("uploaded_assets", "tls_certificates", "DashboardLayout", "user_preferences", "favorites")...)},
 }

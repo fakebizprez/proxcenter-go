@@ -103,12 +103,13 @@ func (w *watch) pass(ctx context.Context, at time.Time) error {
 				}
 			}
 		}
-		opened, ended, err := w.store(ctx, t, at, holds, ripe, byTenant[t], clusters)
+		opened, ended, err := w.store(ctx, t, fromRule, at, holds, ripe, byTenant[t], clusters)
 		if err != nil {
 			return fmt.Errorf("store the alerts of the tenant %s: %w", t, err)
 		}
 		w.post.tell(ctx, t, opened, ended)
 	}
+	w.others(ctx, at)
 	w.post.deliver(ctx, at)
 	for print := range w.since {
 		// What a silent cluster had before still counts once it answers.
@@ -339,7 +340,7 @@ func reaches(value float64, operator string, limit float64) bool {
 // store opens and keeps the alerts of rules that hold, and ends the others. Only
 // one that is ripe, which means it held long enough, opens. It returns the alerts
 // that opened and ended and that nobody silenced.
-func (w *watch) store(ctx context.Context, owner string, at time.Time, holds map[string]input, ripe map[string]bool, rules []rule, clusters []cluster) (opened, ended []alert, err error) {
+func (w *watch) store(ctx context.Context, owner, from string, at time.Time, holds map[string]input, ripe map[string]bool, rules []rule, clusters []cluster) (opened, ended []alert, err error) {
 	inUse := map[string]bool{}
 	for _, r := range rules {
 		inUse[r.ID] = true
@@ -348,7 +349,7 @@ func (w *watch) store(ctx context.Context, owner string, at time.Time, holds map
 		if err := lockAlerts(ctx, tx, owner); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT `+columns+` FROM frontend_alerts WHERE tenant_id = $1 AND source_type = $2`, owner, fromRule)
+		rows, err := tx.Query(ctx, `SELECT `+columns+` FROM frontend_alerts WHERE tenant_id = $1 AND source_type = $2`, owner, from)
 		if err != nil {
 			return err
 		}
@@ -374,7 +375,7 @@ func (w *watch) store(ctx context.Context, owner string, at time.Time, holds map
 					occurrences = old.occurrences + CASE old.status WHEN 'resolved' THEN 1 ELSE 0 END, status = CASE old.status WHEN 'resolved' THEN 'active' ELSE old.status END,
 					resolved_at = NULL, acknowledged_at = CASE old.status WHEN 'resolved' THEN NULL ELSE old.acknowledged_at END, acknowledged_by = CASE old.status WHEN 'resolved' THEN NULL ELSE old.acknowledged_by END
 				RETURNING `+columns,
-				ids.CUID(), owner, print, orInfo(in.severity), in.message, in.source, fromRule, in.entityType, in.entityID, in.entityName, in.name, in.value, in.threshold, at)
+				ids.CUID(), owner, print, orInfo(in.severity), in.message, in.source, from, in.entityType, in.entityID, in.entityName, in.name, in.value, in.threshold, at)
 			if err != nil {
 				return err
 			}

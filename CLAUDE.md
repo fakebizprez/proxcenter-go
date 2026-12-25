@@ -65,7 +65,7 @@ Go packages so far:
 - `backend/k8skyverno`, `backend/k8snetwork`: admission rules, network policies and who talks to whom
 - `backend/k8snodes`, `backend/k8stopology`: the guests behind nodes, and the graph. `backend/k8sinfra`, `backend/k8sbricks`: the storage driver, MetalLB and Kyverno
 - `backend/k8svelero`, `backend/k8setcd`: backups of applications and of etcd. A route marked `InNode` needs the closed orchestrator and still goes to Node
-- `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes. `watch.go` applies the rules and `messages.go` sends e-mail and web messages, see `docs/alerts.md`
+- `backend/alerts`, `backend/sflow`: alerts with their rules and silences, and the setup of flow samples on nodes. `watch.go` applies the rules and `messages.go` sends e-mail and web messages, see `docs/alerts.md`. Another package opens its own alerts with `alerts.Also`
 - `backend/loadlog`: how busy nodes, guests and storages were, by the hour, see `docs/load.md`
 - `backend/balance`: recommends moves that balance a cluster or empty a node, and moves nothing itself, see `docs/balancing.md`
 - `backend/updates`: updates a cluster node by node, or empties one node, as a run in the database that survives a restart as interrupted, see `docs/updates.md`. Its test has a stand-in cluster that changes with what it is told
@@ -79,7 +79,11 @@ Go packages so far:
 - `backend/migrations`: lists, checks, batches and the operator's decisions. `backend/migrations/engine` runs the jobs: cold copies, virt-v2v, XCP-ng and warm migrations, the batch pump and the sweep after a restart. Its package comment says how a run ends and what is undone
 - `backend/edge`: the listeners, HTTPS, redirects and the load balancer. `backend/certs`: certificates and ACME, with `dns` for the providers
 - `backend/console`: consoles and shells. `backend/socket`: the WebSockets of pages, and the repeated check of the rights behind them
-- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`
+- `backend/replication`: copies guests to another cluster by a backup and a restore, see `docs/replication.md`. `copies.go` is what a recovery uses. A copy is replaced only when the database and its mark both say that it is ours
+- `backend/recovery`: rehearsals, planned moves and emergency starts of replicated guests, as steps a person can continue, see `docs/site-recovery.md`
+- `backend/drills`: restores a backup into a temporary machine without network to prove it, see `docs/restore-drills.md`
+- `backend/marked`: machines that a program made: their mark, their check before a deletion, and what must be taken out of a clone. `backend/when`: schedules of plans
+- `backend/upkeep`: deletes dead sessions and old audit rows, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`. `lease.Hold` marks a row as worked on, and stops the work when the row is taken away
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
 - `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
@@ -94,6 +98,7 @@ Go packages so far:
 - `backend/secret`: stored credentials, in the formats Node uses
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught
 - `harness/pgtest`: a migrated database for tests
+- `harness/lab`: a stand-in cluster that keeps state, for tests that make, start and delete guests. Two of them can share a backup storage
 
 Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors`, `migrations` and `engine` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. `Step.Wait` waits for work in the background, `Side.Restart` stops the server as a crash does, `Rewrite` explains a difference inside a list of commands or log lines, and `SSH.Decodes` shows scripts that are sent in base64. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. A Kubernetes scenario starts with `kbStage`, `kbKube(s).Serve` gives its cluster the groups of add-ons, and its stand-in cluster is in `harness/kube.go`. To test against another Node build, set `PROXCENTER_LEGACY` to its folder.
 

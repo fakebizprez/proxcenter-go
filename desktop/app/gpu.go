@@ -37,17 +37,15 @@ func guestName(g client.CardGuest) string {
 
 func (a *App) graphicsCards() {
 	unread := ui.NewSignal("")
-	var silent []string
-	l := load(a, time.Minute, func(ctx context.Context, c *client.Client) (cards []client.GraphicsCard, err error) {
-		cards, silent, err = c.GraphicsCards(ctx)
+	l := load(a, time.Minute, func(ctx context.Context, c *client.Client) ([]client.GraphicsCard, error) {
+		cards, silent, err := c.GraphicsCards(ctx)
+		text := ""
+		if len(silent) > 0 {
+			text = "These clusters cannot be read: " + strings.Join(silent, ", ") + "."
+		}
+		a.post(func() { unread.Set(text) })
 		return cards, err
 	})
-	ui.WatchFunc(l.list.Get, func(_, _ []client.GraphicsCard) {
-		unread.Set("")
-		if len(silent) > 0 {
-			unread.Set("These clusters cannot be read: " + strings.Join(silent, ", ") + ".")
-		}
-	}, nil)
 	key := func(d client.GraphicsCard) string { return d.Key }
 	name := func(d client.GraphicsCard) string { return cmp.Or(d.Name, d.Vendor, d.Address) }
 	chosen, giving, taking := ui.NewSignal(""), ui.NewSignal[*client.GraphicsCard](nil), ui.NewSignal[*client.GraphicsCard](nil)

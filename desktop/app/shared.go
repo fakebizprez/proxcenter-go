@@ -318,10 +318,13 @@ type clash struct {
 
 func (a *App) collisions() {
 	unread := ui.NewSignal("")
-	var missing []string
 	l := load(a, 0, func(ctx context.Context, c *client.Client) (out []clash, err error) {
 		all, silent, err := c.Collisions(ctx)
-		missing = silent
+		text := ""
+		if len(silent) > 0 {
+			text = "These clusters did not answer: " + strings.Join(silent, ", ") + "."
+		}
+		a.post(func() { unread.Set(text) })
 		for _, one := range all {
 			for _, h := range one.Holders {
 				out = append(out, clash{one.Number, one.Joined, h.Movable, h.Cluster, h.Zone, cmp.Or(h.Alias, h.VNet, "the zone itself"), h.VDC, h.Tenant, h.ID, fmt.Sprint(one.Number, " ", h.Cluster, " ", h.Zone, " ", h.VNet)})
@@ -329,12 +332,6 @@ func (a *App) collisions() {
 		}
 		return out, err
 	})
-	ui.WatchFunc(l.list.Get, func(_, _ []clash) {
-		unread.Set("")
-		if len(missing) > 0 {
-			unread.Set("These clusters did not answer: " + strings.Join(missing, ", ") + ".")
-		}
-	}, nil)
 	key := func(v clash) string { return v.key }
 	chosen, q := ui.NewSignal(""), questions()
 	current := ui.NewMemoFunc(func() *clash { return pick(l.list.Get(), key, chosen.Get()) }, nil)
