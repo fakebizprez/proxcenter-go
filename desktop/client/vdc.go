@@ -373,6 +373,17 @@ func (c *Client) Bind(ctx context.Context, v VDC, server, datastore, namespace s
 	return problem, err
 }
 
+// BindExisting gives a datacenter a namespace that is there already, and the
+// storage on its cluster that uses it, or "". The server makes nothing on the
+// Backup Server and checks nothing there.
+func (c *Client) BindExisting(ctx context.Context, v VDC, server, datastore, namespace, storage string) error {
+	body := map[string]any{"mode": "manual", "pbsConnectionId": server, "datastore": datastore, "namespace": namespace}
+	if storage != "" {
+		body["pveStorageName"] = storage
+	}
+	return c.tell(ctx, http.MethodPost, v.bindings(), body)
+}
+
 // Rebind makes the storage of a binding again.
 func (c *Client) Rebind(ctx context.Context, v VDC, b Binding) error {
 	return c.tell(ctx, http.MethodPost, v.bindings()+"/"+url.PathEscape(b.ID)+"/retry-pve-storage", nil)
@@ -905,4 +916,49 @@ type Reach struct {
 func (c *Client) TestStretch(ctx context.Context, n Stretch) ([]Reach, error) {
 	a, err := Send[data[struct{ Results []Reach }]](ctx, c, http.MethodPost, n.path()+"/reachability", nil)
 	return a.Data.Results, err
+}
+
+// Measuring says how often the server measures what datacenters use.
+type Measuring struct {
+	On      bool `json:"enabled"`
+	Minutes int  `json:"intervalMinutes"`
+	Days    int  `json:"retentionDays"` // how long it keeps the numbers
+}
+
+// Measured is what the server has measured.
+type Measured struct {
+	Count  int        `json:"samples"`
+	Last   *time.Time `json:"lastSampledAt"`
+	Active bool       `json:"samplerActive"`
+}
+
+const measuring = "/api/v1/settings/vdc-usage-history"
+
+// Measuring reads how the use of datacenters is measured.
+func (c *Client) Measuring(ctx context.Context) (Measuring, Measured, error) {
+	a, err := Get[struct {
+		Data   Measuring `json:"data"`
+		Status Measured  `json:"status"`
+	}](ctx, c, measuring)
+	return a.Data, a.Status, err
+}
+
+// SetMeasuring saves how it is measured.
+func (c *Client) SetMeasuring(ctx context.Context, m Measuring) error {
+	return c.tell(ctx, http.MethodPut, measuring, m)
+}
+
+// Past is a datacenter that is deleted, whose numbers are still kept.
+type Past struct {
+	ID         string    `json:"vdcId"`
+	Name       string    `json:"vdcName"`
+	TenantName string    `json:"tenantName"`
+	First      time.Time `json:"firstSampledAt"`
+	Last       time.Time `json:"lastSampledAt"`
+	Count      int       `json:"samples"`
+}
+
+// PastVDCs lists the deleted datacenters whose numbers are kept.
+func (c *Client) PastVDCs(ctx context.Context) ([]Past, error) {
+	return read[[]Past](ctx, c, "/api/v1/admin/vdc-usage-history/deleted")
 }

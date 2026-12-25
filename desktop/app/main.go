@@ -85,6 +85,7 @@ var native = []page{
 	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
 	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
 	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
+	{in: provider, id: "sites", title: "Sites", view: (*App).sites},
 	{in: provider, id: "costs", title: "Costs", view: (*App).costs},
 	{in: provider, id: "compliance", title: "Compliance", view: (*App).compliance},
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
