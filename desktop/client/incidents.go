@@ -64,8 +64,8 @@ type Outage struct {
 	Still   bool      `json:"still"`
 }
 
-// Changed is a change somebody made.
-type Changed struct {
+// AuditedDeed is a change somebody made.
+type AuditedDeed struct {
 	At     time.Time `json:"at"`
 	Who    string    `json:"who"`
 	Action string    `json:"action"`
@@ -77,7 +77,7 @@ type Changed struct {
 // Around is what else happened during an incident.
 type Around struct {
 	Outages []Outage       `json:"outages"`
-	Changes []Changed      `json:"changes"`
+	Changes []AuditedDeed  `json:"changes"`
 	Hidden  bool           `json:"changesHidden"` // the caller may not read the audit log
 	Found   []ConfigChange `json:"found"`         // in the clusters, also by hand
 }

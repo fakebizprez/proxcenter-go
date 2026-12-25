@@ -83,6 +83,8 @@ Go packages so far:
 - `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
 - `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
 - `desktop`: the program: windows, keychain and web pages. `desktop/app` holds the state and views and opens no window. A page needs a section in `main.go`, or it does not show. `desktop/servertest` runs the real server and a stand-in cluster for its tests
+- In `desktop/app`, `foreign.go` lists machines of other platforms, `bring.go` and `bringmany.go` start migrations, `migrations.go` follows them, and `preparing.go` prepares nodes, networks and limits. `hints.go` and `ready.go` say in plain words what stands in the way
+- In `desktop/servertest`, `sources.go` plays vSphere, Prism, XCP-ng and Hyper-V, and `moving.go` gives the nodes SSH and puts migrations into the database. Call `Cluster.Shell` before `Cluster.Connection`. Hyper-V needs port 5985 of this computer, so its tests wait for each other
 - `desktop/vnc`: the screen of a guest, drawn natively. `TestRealServer` compares it with a running QEMU
 - `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does

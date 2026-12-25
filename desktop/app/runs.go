@@ -36,7 +36,7 @@ func (a *App) updateRuns() {
 	})
 }
 
-func namesOf(r client.NodeRun) string {
+func nodeNames(r client.NodeRun) string {
 	var names []string
 	for _, n := range r.Nodes {
 		names = append(names, n.Name)
@@ -62,11 +62,11 @@ func (a *App) nodeRuns(h client.Held, opened, making *ui.Signal[string]) {
 		if r.Kind == client.EmptyNode {
 			what = "empty"
 		}
-		text := ui.Text([...]string{r.Cluster, what, namesOf(r), cmp.Or(runStates[r.Status], r.Status), clock(r.Created), r.By}[col]).Style(single)
+		text := ui.Text([...]string{r.Cluster, what, nodeNames(r), cmp.Or(runStates[r.Status], r.Status), clock(r.Created), r.By}[col]).Style(single)
 		if col == 3 && !r.Over() && r.Status != "running" {
 			text.Style(warning)
 		}
-	}).Select(chosen).OnActivate(func(r client.NodeRun) { opened.Set(r.ID) }).RowLabel(func(r client.NodeRun) string { return r.Cluster + ": " + namesOf(r) }).Label("Runs").Style(s.Grow(1))
+	}).Select(chosen).OnActivate(func(r client.NodeRun) { opened.Set(r.ID) }).RowLabel(func(r client.NodeRun) string { return r.Cluster + ": " + nodeNames(r) }).Label("Runs").Style(s.Grow(1))
 }
 
 // ahead says in words what a run would meet on a node.

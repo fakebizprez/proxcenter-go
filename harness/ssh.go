@@ -34,6 +34,12 @@ type SSH struct {
 	decodes  bool
 }
 
+// NewSSH starts a stand-in for tests outside the harness.
+func NewSSH(t testing.TB) *SSH { return newSSH(t) }
+
+// Commands returns the commands since the last time.
+func (s *SSH) Commands() []string { return s.take() }
+
 func newSSH(t testing.TB) *SSH {
 	t.Helper()
 	seed := sha256.Sum256([]byte("harness host key"))

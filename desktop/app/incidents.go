@@ -28,7 +28,7 @@ func (a *App) incidents() {
 	})
 }
 
-func lasting(from time.Time, to *time.Time) string {
+func incidentLasted(from time.Time, to *time.Time) string {
 	end := time.Now()
 	if to != nil {
 		end = *to
@@ -58,7 +58,7 @@ func (a *App) incidentList(h client.Held, open func(string)) {
 		})
 		l.shows([]string{"No open incidents.", "No solved incidents."}[i])
 		ui.Table(l.list, func(v client.Incident) string { return v.ID }, []ui.TableColumn{{Title: "Severity", Width: 90}, {Title: "Incident", MinWidth: 260}, {Title: "Began", Width: 140}, {Title: "Lasted", Width: 110, Align: s.End}, {Title: "Alerts", Width: 65, Align: s.End}, {Title: "Open tasks", Width: 90, Align: s.End}, {Title: "Opened by", Width: 140}}, func(v client.Incident, col int) {
-			text := ui.Text([...]string{cmp.Or(severities[v.Severity], v.Severity), v.Title, clock(v.Started), lasting(v.Started, v.Ended), itoa(v.Alerts), itoa(v.Tasks), v.By}[col]).Style(single)
+			text := ui.Text([...]string{cmp.Or(severities[v.Severity], v.Severity), v.Title, clock(v.Started), incidentLasted(v.Started, v.Ended), itoa(v.Alerts), itoa(v.Tasks), v.By}[col]).Style(single)
 			if col == 0 && v.Severity == "crit" {
 				text.Style(s.FontWeight(s.Bold))
 			}
@@ -135,9 +135,9 @@ func (a *App) incident(h client.Held, id string, back func()) {
 				if i.Ended != nil {
 					ended = "It was solved at " + clock(*i.Ended) + "."
 				}
-				ui.Text(fmt.Sprintf("%s. Began at %s and lasted %s. %s", cmp.Or(severities[i.Severity], i.Severity), clock(i.Started), lasting(i.Started, i.Ended), ended))
+				ui.Text(fmt.Sprintf("%s. Began at %s and lasted %s. %s", cmp.Or(severities[i.Severity], i.Severity), clock(i.Started), incidentLasted(i.Started, i.Ended), ended))
 				beside(func() { told("Effect", i.Effect) }, func() { told("Cause", i.Cause) })
-				part("Alerts", func() {
+				headed("Alerts", func() {
 					if may {
 						ui.Button("Add an alert").OnClick(func() { taking.Set(true) })
 					}
@@ -158,13 +158,13 @@ func (a *App) incident(h client.Held, id string, back func()) {
 						}
 					})
 				}
-				part("Tasks", func() {
+				headed("Tasks", func() {
 					if may {
 						ui.Button("New task").OnClick(func() { writing.Set(&client.IncidentEntry{Kind: "task"}) })
 					}
 				})
 				a.incidentTasks(id, r.Entries, may, writing, do, q)
-				part("Notes", func() {
+				headed("Notes", func() {
 					if may {
 						ui.Button("New note").OnClick(func() { writing.Set(&client.IncidentEntry{Kind: "note"}) })
 					}
@@ -198,8 +198,8 @@ func (a *App) incident(h client.Held, id string, back func()) {
 
 var alertStates = map[string]string{client.Active: "Open", client.Acknowledged: "Acknowledged", client.Resolved: "Resolved", "deleted": "Deleted"}
 
-// part starts a part of a page, with its buttons.
-func part(name string, actions func()) {
+// headed starts a part of a page, with its buttons.
+func headed(name string, actions func()) {
 	ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Margin(8, 0, 0)).Children(func() {
 		ui.Text(name).Style(s.FontWeight(s.Bold), push)
 		actions()
@@ -270,7 +270,7 @@ func (a *App) whatElse(id string) {
 		v, err := c.Around(ctx, id)
 		return []client.Around{v}, err
 	})
-	part("What else happened", func() {})
+	headed("What else happened", func() {})
 	ui.Text("From two hours before it began.").Style(muted)
 	settled(l, func(v client.Around) {
 		ui.Column().Style(s.Gap(4), wide).Children(func() {

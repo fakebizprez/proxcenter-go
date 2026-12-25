@@ -22,6 +22,7 @@ func (a *App) connections() {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Connection, error) { return c.Connections(ctx) })
 	q := questions()
 	chosen, adding, checked := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Connection{})
+	joining, tried, changing := ui.NewSignal(false), ui.NewSignal(client.Connection{}), ui.NewSignal(client.Connection{})
 	id := func(v client.Connection) string { return v.ID }
 	current := ui.NewMemoFunc(func() *client.Connection { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	again := func() {
@@ -32,12 +33,22 @@ func (a *App) connections() {
 		ui.Text("Connections").Style(title)
 		ui.Box().Style(push)
 		ui.Button("Add a server").OnClick(func() { adding.Set(true) })
+		ui.Button("Add another platform").OnClick(func() { joining.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	ui.Row().Style(bar).Children(func() {
-		ui.Button("Check").Disabled(func() bool { v := current.Get(); return v == nil || v.Kind != "pve" }).OnClick(func() {
-			if v := current.Peek(); v != nil {
+		ui.Button("Check").Disabled(func() bool { v := current.Get(); return v == nil || v.Kind != "pve" && !v.Source() }).OnClick(func() {
+			switch v := current.Peek(); {
+			case v == nil:
+			case v.Source():
+				tried.Set(*v)
+			default:
 				checked.Set(*v)
+			}
+		})
+		ui.Button("Change").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if v := current.Peek(); v != nil {
+				changing.Set(*v)
 			}
 		})
 		ui.Button("Remove").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
@@ -50,7 +61,7 @@ func (a *App) connections() {
 		})
 	})
 	l.shows("No connections. Add your first cluster.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Name", MinWidth: 140}, {Title: "Kind", Width: 120}, {Title: "Address", MinWidth: 220}, {Title: "Certificate", Width: 110}, {Title: "SSH", Width: 70}, {Title: "Added", Width: 150}}, func(v client.Connection, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Name", MinWidth: 140}, {Title: "Kind", Width: 130}, {Title: "Address", MinWidth: 220}, {Title: "Certificate", Width: 110}, {Title: "SSH", Width: 70}, {Title: "Added", Width: 150}}, func(v client.Connection, col int) {
 		certificate, ssh := "checked", "no"
 		if v.Insecure {
 			certificate = "not checked"
@@ -58,10 +69,16 @@ func (a *App) connections() {
 		if v.SSH {
 			ssh = "yes"
 		}
-		ui.Text([...]string{v.Name, cmp.Or(platforms[v.Kind], v.Kind), v.Address, certificate, ssh, clock(v.Created)}[col]).Style(single)
+		ui.Text([...]string{v.Name, platform(v), v.Address, certificate, ssh, clock(v.Created)}[col]).Style(single)
 	}).Select(chosen).RowLabel(func(v client.Connection) string { return v.Name }).Label("Connections").Style(s.Grow(1))
 	a.connecting(adding, again)
 	a.checking(checked)
+	a.joiningSource(joining, func(v client.Connection) {
+		again()
+		tried.Set(v)
+	})
+	a.trying(tried)
+	a.changing(changing, again)
 }
 
 // connecting is the dialog that adds a cluster or a Backup Server. It asks about
@@ -122,7 +139,7 @@ func (a *App) connecting(open *ui.Signal[bool], done func()) {
 		}
 		ui.DynamicOn(asked.Get, func(no *client.Unconfirmed) {
 			if no != nil {
-				a.confirming(no, busy, func() { asked.Set(nil) }, func() { connect(no.Fingerprint) })
+				confirming(no, "Trust it and add", busy, func() { asked.Set(nil) }, func() { connect(no.Fingerprint) })
 				return
 			}
 			ui.Text("Add a server").Style(title)
@@ -165,14 +182,14 @@ func withPort(address string, kind int) string {
 }
 
 // confirming asks whether a certificate is the right one.
-func (a *App) confirming(no *client.Unconfirmed, busy *ui.Signal[bool], back, trust func()) {
+func confirming(no *client.Unconfirmed, yes string, busy *ui.Signal[bool], back, trust func()) {
 	ui.Text("Trust this certificate?").Style(title)
 	shown := no.Shown
 	ui.Text("No authority vouches for the certificate of this server, so the token was not sent. Compare the fingerprint with the one the server shows under Certificates.")
 	ui.Text(fmt.Sprintf("%s, made by %s, good until %s", cmp.Or(shown.Name, no.Address), cmp.Or(shown.Issuer, "nobody known"), first(strings.Split(shown.Ends, "T")))).Style(muted)
 	ui.Text(spaced(strings.ReplaceAll(no.Fingerprint, ":", ""))).Style(code).Label("Fingerprint")
 	ui.Row().Style(buttons).Children(func() {
-		ui.Button("Trust it and add").Disabled(busy.Get).OnClick(trust)
+		ui.Button(yes).Disabled(busy.Get).OnClick(trust)
 		ui.PrimaryButton("Back").OnClick(back).Focus()
 	})
 }
@@ -195,6 +212,10 @@ func (a *App) checking(opened *ui.Signal[client.Connection]) {
 				text.Style(warning)
 			}
 		}).RowLabel(func(f client.Finding) string { return f.ID }).Label("Check").Style(s.Height(320), s.Width(s.Fill))
+		if v.SSH {
+			heading("SSH")
+			a.tryingSSH(v.ID)
+		}
 		ui.Row().Style(buttons).Children(func() { ui.PrimaryButton("Close").OnClick(func() { opened.Set(client.Connection{}) }) })
 	})
 }

@@ -62,6 +62,6 @@ func (c *Client) DeleteMailing(ctx context.Context, id string) error {
 
 // SendMailing sends it at once.
 func (c *Client) SendMailing(ctx context.Context, id string) error {
-	_, err := sendIn[struct{}](ctx, c, http.MethodPost, mailings+"/"+url.PathEscape(id)+"/send", nil, 5*time.Minute)
+	_, err := sendWithin[struct{}](ctx, c, 5*time.Minute, http.MethodPost, mailings+"/"+url.PathEscape(id)+"/send", nil)
 	return err
 }

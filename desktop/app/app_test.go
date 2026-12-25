@@ -67,7 +67,7 @@ func open(t *testing.T, vault Vault) *window {
 	for _, is := range w.app.unfolded {
 		is.Set(true)
 	}
-	w.Tester = ui.NewTester(w.app.View, 1100, 1500) // as high as the whole sidebar, because only what is in view can be clicked
+	w.Tester = ui.NewTester(w.app.View, 1100, 2200) // as high as the whole sidebar, because only what is in view can be clicked
 	t.Cleanup(w.Close)
 	return w
 }

@@ -17,7 +17,8 @@ import (
 type Connection struct {
 	ID       string    `json:"id"`
 	Name     string    `json:"name"`
-	Kind     string    `json:"type"` // pve, pbs, vmware, hyperv, nutanix or xcpng
+	Kind     string    `json:"type"`    // pve, pbs, vmware, hyperv, nutanix or xcpng
+	Way      string    `json:"subType"` // "esxi" or "vcenter" of VMware, "xapi" or "xo" of XCP-ng
 	Address  string    `json:"baseUrl"`
 	Insecure bool      `json:"insecureTLS"` // its certificate is not checked
 	SSH      bool      `json:"sshEnabled"`
@@ -72,16 +73,7 @@ func (c *Client) Connect(ctx context.Context, n NewConnection) error {
 		}
 	}
 	_, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/connections", body)
-	var e *Error
-	if errors.As(err, &e) && e.Code == "tls_confirmation_required" {
-		var said struct {
-			TLS *Unconfirmed `json:"tls"`
-		}
-		if json.Unmarshal(e.Body, &said) == nil && said.TLS != nil && said.TLS.Fingerprint != "" {
-			return said.TLS
-		}
-	}
-	return err
+	return unconfirmed(err)
 }
 
 // Disconnect removes a connection. Nothing changes on the cluster itself.
