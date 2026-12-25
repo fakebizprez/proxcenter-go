@@ -80,3 +80,9 @@ The page reads the firewall logs of the nodes when it is opened, through the cod
 - The provider and tenants with clusters of their own. Tenants with virtual datacenters get the answer for a page that does not exist.
 - Every change and every run is in the audit log.
 - A connection cannot be deleted while something of its zones may be in the cluster.
+
+## Limits
+
+- It was built against a stand-in made from the source of `pve-firewall`. No real cluster has run it yet.
+- A guest without hotplug for its network gets a changed card, and with it the filter, at its next start.
+- A new guest with the number of a deleted one is told apart when its kind differs, or when the job or the page saw in between that the number was free. Otherwise it takes the place of the old one in the zone.

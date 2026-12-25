@@ -310,10 +310,10 @@ func (e *engine) follow(ctx context.Context, connection, id string) error {
 		}
 		if failed != nil {
 			e.kit.Log.Warn("a step of zones failed", "run", id, "step", s.Title, "error", failed)
-			if err := e.mark(ctx, id, s, "failed", failed.Error()); err != nil {
+			if err := e.mark(ctx, id, s, "failed", said(failed)); err != nil {
 				return err
 			}
-			return e.wait(ctx, id, s.Title+": "+failed.Error())
+			return e.wait(ctx, id, s.Title+": "+said(failed))
 		}
 		if err := e.mark(ctx, id, s, "done", ""); err != nil {
 			return err

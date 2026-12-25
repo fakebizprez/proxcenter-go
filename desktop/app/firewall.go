@@ -177,8 +177,18 @@ func (a *App) wall(at func() client.Wall) {
 		if len(all) == 0 {
 			return 0, ""
 		}
-		return len(all), all[0].Digest
+		return beforeZones(all), all[0].Digest
 	}, again)
+}
+
+// beforeZones is the place of a new rule. The rules of a zone are at the end of a
+// guest, and nothing goes behind them.
+func beforeZones(all []client.Rule) int {
+	n := len(all)
+	for n > 0 && strings.HasPrefix(all[n-1].Comment, "[pc-microseg]") {
+		n--
+	}
+	return n
 }
 
 // policy is what a firewall does with what no rule names.

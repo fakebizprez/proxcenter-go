@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -546,6 +547,19 @@ func TestTags(t *testing.T) {
 	for name, want := range map[string]string{"Web": "pcz-web-", "Büro & Lager 7": "pcz-brolager-", "数据": "pcz-zone-", "a very long name": "pcz-averylon-"} {
 		if got := newTag(name); !strings.HasPrefix(got, want) || len(got) > 18 {
 			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+func TestSaid(t *testing.T) {
+	for want, err := range map[string]error{
+		"Proxmox says: got no lock":             &proxmox.StatusError{Status: 500, Message: `PVE 500 /x: {"data":null,"message":"got no lock\n"}`},
+		"Proxmox says: bad source: no such set": fmt.Errorf("a: %w", &proxmox.StatusError{Status: 400, Message: `PVE 400 /x: {"message":"bad","errors":{"source":"no such set"}}`}),
+		"PVE 502 /x: <html>":                    &proxmox.StatusError{Status: 502, Message: "PVE 502 /x: <html>"},
+		"the firewall of 1 {a} was changed":     fmt.Errorf("the firewall of 1 {a} was changed"),
+	} {
+		if got := said(err); got != want {
+			t.Errorf("%q, want %q", got, want)
 		}
 	}
 }

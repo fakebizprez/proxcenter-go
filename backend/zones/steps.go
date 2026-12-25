@@ -2,8 +2,10 @@ package zones
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -62,6 +64,28 @@ func (e *engine) change(ctx context.Context, conn proxmox.Connection, next func(
 		}
 	}
 	return errors.New("this step does not come to an end")
+}
+
+// said is what Proxmox says about a failure, without the call and the JSON.
+func said(err error) string {
+	text := strings.TrimSpace(err.Error())
+	var e *proxmox.StatusError
+	if i := strings.Index(text, "{"); i >= 0 && errors.As(err, &e) {
+		var body struct {
+			Message string            `json:"message"`
+			Errors  map[string]string `json:"errors"`
+		}
+		if json.Unmarshal([]byte(text[i:]), &body) == nil {
+			out := []string{strings.TrimSpace(body.Message)}
+			for _, field := range slices.Sorted(maps.Keys(body.Errors)) {
+				out = append(out, field+": "+strings.TrimSpace(body.Errors[field]))
+			}
+			if words := strings.TrimSpace(strings.Join(out, " ")); words != "" {
+				return "Proxmox says: " + words
+			}
+		}
+	}
+	return text
 }
 
 func isClash(err error) bool {

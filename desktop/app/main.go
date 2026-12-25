@@ -73,6 +73,7 @@ var native = []page{
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
+	{in: hosts, id: "zones", title: "Guest zones", view: (*App).guestZones},
 	{in: moving, id: "foreign", title: "Other machines", view: (*App).foreign},
 	{in: moving, id: "migrations", title: "Migrations", view: (*App).migrations},
 	{in: moving, id: "batches", title: "Batches", view: (*App).batches},
@@ -113,7 +114,7 @@ var native = []page{
 var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
-	{title: "Task center", address: "/operations/task-center"}, {title: "Microsegmentation", address: "/automation/network"},
+	{title: "Task center", address: "/operations/task-center"},
 	{title: "Own images and blueprints", address: "/automation/templates"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
