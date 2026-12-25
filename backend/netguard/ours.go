@@ -53,6 +53,7 @@ var (
 	sdnPath  = regexp.MustCompile(`^/cluster/sdn/(zone|vnet|controller)s(?:/([^/]+))?$`)
 	inVNet   = regexp.MustCompile(`^/cluster/sdn/vnets/([^/]+)/subnets/([^/]+)$`)
 	firewall = regexp.MustCompile(`^/cluster/sdn/vnets/[^/]+/firewall/`)
+	anySDN   = regexp.MustCompile(`^/cluster/sdn(/|$)`)
 )
 
 // noteOf reads what a write is about to put aside. It is nil for one that Proxmox
@@ -63,7 +64,7 @@ func noteOf(method, path string, form proxmox.Form) (*note, error) {
 		n.kind, n.id = m[1], m[2]
 	} else if m := inVNet.FindStringSubmatch(path); m != nil && method != "POST" {
 		n.kind, n.in, n.id = Subnet, m[1], m[2]
-	} else if firewall.MatchString(path) || !strings.HasPrefix(path, "/cluster/sdn") {
+	} else if firewall.MatchString(path) || !anySDN.MatchString(path) {
 		return nil, nil
 	} else {
 		return nil, fmt.Errorf("netguard: nobody can tell what %s %s puts aside", method, path)

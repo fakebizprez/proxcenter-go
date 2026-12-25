@@ -103,12 +103,21 @@ func TestOurs(t *testing.T) {
 // The form is for the software defined network alone, and other calls leave no
 // note.
 func TestSendOther(t *testing.T) {
-	g, _, conn := stage(t)
+	g, c, conn := stage(t)
 	if err := g.put(t, conn, "PUT", vnetsPath+"/web/firewall/options", "enable=1"); err != nil {
 		t.Fatal(err)
 	}
+	for call, form := range map[string]string{"PUT /cluster/sdn": "", "POST /cluster/sdn/fabrics/fabric": "id=f1", "POST /cluster/sdn/vnets/web/subnets": "subnet=10.0.0.0/24", "PUT /cluster/sdn/zones": "", "POST /cluster/sdn/rollback": ""} {
+		method, path, _ := strings.Cut(call, " ")
+		if err := g.put(t, conn, method, path, form); err == nil || !strings.Contains(err.Error(), "nobody can tell") {
+			t.Errorf("%s: %v", call, err)
+		}
+	}
 	if n := len(g.at(conn).notes); n != 0 {
 		t.Errorf("%d notes", n)
+	}
+	if got := c.Changes(); len(got) != 1 {
+		t.Errorf("a write that the guard does not know was sent: %q", got)
 	}
 }
 
