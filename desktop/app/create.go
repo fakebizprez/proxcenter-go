@@ -66,7 +66,7 @@ func (a *App) creating(open *ui.Signal[bool]) {
 				p.Password = secret.Get()
 				switch {
 				case p.Source == "":
-					return p, "Choose a template. New ones are downloaded in the web interface, under the storage."
+					return p, "Choose a template. New ones are fetched under Storage, in the contents of one."
 				case len(p.Password) < 5:
 					return p, "The password of root needs at least 5 characters."
 				}

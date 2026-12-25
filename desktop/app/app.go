@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/http"
 	"slices"
 	"time"
 
@@ -37,18 +36,9 @@ type Vault interface {
 	Save([]byte) error
 }
 
-// Page is a page of the web interface.
-type Page struct {
-	Title, Address string
-	Fingerprint    string         // of the certificate the user trusts, or ""
-	Cookies        []*http.Cookie // which sign it in
-}
-
 // Host is what the app needs from the program around it.
 type Host struct {
 	Vault Vault
-	// OpenPage shows a page of the web interface in its own window.
-	OpenPage func(Page) error
 	// OpenShell shows a shell in its own window, and closes it with that.
 	OpenShell func(title string, shell io.ReadWriteCloser) error
 	// OpenScreen shows the screen of a guest in its own window. connect opens a

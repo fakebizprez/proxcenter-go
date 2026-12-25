@@ -29,13 +29,11 @@ var (
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// page is a part of the app. One without a view is still a page of the web
-// interface.
+// page is a part of the app.
 type page struct {
 	in        string // its section
 	id, title string
 	view      func(*App)
-	address   string
 }
 
 // The sections of the sidebar, in their order.
@@ -72,6 +70,7 @@ var native = []page{
 	{in: hosts, id: "storage", title: "Storage", view: (*App).storage},
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
+	{in: hosts, id: "topology", title: "Topology", view: (*App).topology},
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
 	{in: copies, id: "backups", title: "Backup servers", view: (*App).backups},
 	{in: copies, id: "jobs", title: "Backup jobs", view: (*App).jobs},
@@ -102,19 +101,6 @@ var native = []page{
 	{in: setup, id: "server", title: "Server", view: (*App).server},
 }
 
-// old are the pages that still open from the web interface.
-var old = []page{
-	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"},
-	{title: "Task center", address: "/operations/task-center"},
-	{title: "Settings", address: "/settings"},
-}
-
-func (a *App) openPage(title, path string) {
-	if err := a.host.OpenPage(Page{Title: title, Address: a.client.Server() + path, Fingerprint: a.kept.Fingerprint, Cookies: a.client.Cookies()}); err != nil {
-		a.notify("The page did not open: " + err.Error())
-	}
-}
-
 func (a *App) main() {
 	// Of another tenant, or of someone else.
 	a.talk, a.keys = newTalk(), ui.NewSignalFunc([]*sealed.Key(nil), nil)
@@ -130,7 +116,6 @@ func (a *App) main() {
 						}
 					})
 				}
-				ui.SidebarItem("web", nil, "More pages")
 			}).Label("Pages").Style(s.Width(s.Fill), s.Grow(1))
 			a.whereIWork()
 			ui.Row().Style(bar).Children(func() {
@@ -152,8 +137,6 @@ func (a *App) main() {
 					a.me()
 				} else if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
 					native[i].view(a)
-				} else {
-					a.webPages()
 				}
 			})
 		})
@@ -169,16 +152,6 @@ func (a *App) head(name string, more func()) {
 			more()
 		}
 		ui.Button("Refresh").OnClick(func() { a.refresh(true) })
-	})
-}
-
-func (a *App) webPages() {
-	ui.Row().Style(bar).Children(func() { ui.Text("More pages").Style(title) })
-	ui.Text("These pages open from the web interface, in windows of their own. You are signed in there too.").Style(muted, s.Padding(0, 12))
-	ui.Row().Style(cards).Children(func() {
-		for _, p := range old {
-			ui.Button(p.title).OnClick(func() { a.openPage(p.title, p.address) })
-		}
 	})
 }
 

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"image/png"
 	"io"
 	"net/http"
@@ -37,13 +36,14 @@ func (m *keeper) text() string { raw, _ := m.Load(); return string(raw) }
 
 type window struct {
 	*ui.Tester
-	t               *testing.T
-	opened, screens []string
-	shell           chan io.ReadWriteCloser
-	file            []byte // what was saved last
-	app             *App
-	signIn          func(address string, arrived func(string) bool, done func(string))
-	db              *pgxpool.Pool // set by ada, for what no page can make
+	t       *testing.T
+	screens []string
+	closed  bool // the windows, at the sign-out
+	shell   chan io.ReadWriteCloser
+	file    []byte // what was saved last
+	app     *App
+	signIn  func(address string, arrived func(string) bool, done func(string))
+	db      *pgxpool.Pool // set by ada, for what no page can make
 }
 
 func open(t *testing.T, vault Vault) *window {
@@ -56,14 +56,8 @@ func open(t *testing.T, vault Vault) *window {
 		w.screens = append(w.screens, title)
 		return nil
 	}, SaveFile: func(_ string, content []byte) (bool, error) { w.file = content; return true, nil }, OpenFile: func() (string, []byte, error) { return "saved.json", w.file, nil },
-		CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
+		CloseWindows: func() { w.closed = true }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
 			w.shell <- shell
-			return nil
-		}, OpenPage: func(p Page) error {
-			if len(p.Cookies) == 0 || p.Fingerprint == "" {
-				return errors.New("the page would not sign in")
-			}
-			w.opened = append(w.opened, p.Address)
 			return nil
 		}})
 	for _, is := range w.app.unfolded {
@@ -619,11 +613,6 @@ func TestApp(t *testing.T) {
 	w.until("“second” is removed", true)
 	w.until(second.URL, false)
 
-	w.click("More pages")
-	w.click("Topology")
-	if !slices.Equal(w.opened, []string{server.URL + "/infrastructure/topology"}) {
-		t.Errorf("opened %q", w.opened)
-	}
 	if u := w.Untracked(); len(u) > 0 {
 		t.Errorf("read once: %v", u)
 	}
@@ -633,8 +622,8 @@ func TestApp(t *testing.T) {
 	next.until("1 of 1", true) // dns is deleted
 	w.click("Sign out")
 	w.until("Password", true)
-	if len(w.opened) > 0 {
-		t.Error("the web pages stayed open after the sign-out")
+	if !w.closed {
+		t.Error("the screens and shells stayed open after the sign-out")
 	}
 	next.click("Refresh")
 	next.until("Your session has ended", true)
