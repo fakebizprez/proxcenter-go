@@ -110,6 +110,9 @@ func kvInfraObjects(k *Kube) {
 	k.Put("/apis/apiextensions.k8s.io/v1/customresourcedefinitions/ipaddresspools.metallb.io", obj{"spec": obj{"group": "metallb.io", "versions": list{}}})
 }
 
+// kvVersions is why the versions of the add-ons differ.
+const kvVersions = "Node took them from the orchestrator, which was not there. In Go they are in the program."
+
 func kvInfra() []Step {
 	const at, volumes = kbOne + "/infra", kbOne + "/infra/volumes"
 	steps := append(kbStage(kvUsers...), kvRefused("infra", at, 403)...)
@@ -118,12 +121,12 @@ func kvInfra() []Step {
 	return append(steps,
 		tnGet("volumes", "viewer", volumes, 200),
 		tnGet("volumes of an unknown cluster", "admin", kbPath+"/none/infra/volumes", 404),
-		tnGet("infra with nothing installed", "admin", at, 200),
+		tnGet("infra with nothing installed", "admin", at, 200).tnBut("body.versions", kvVersions),
 		tnGet("infra", "admin", at, 200).tnBefore(tnSQL(kvIdentity, `INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, operation_id, version, error, updated_by, updated_at) VALUES
 			('b1', 'default', '{{cluster}}', 'csi', 'installed', '{"storages": ["local-lvm"]}', 'op-1', '0.5.0', NULL, 'root', '2026-01-01'),
 			('b2', 'default', '{{cluster}}', 'metallb', 'installing', 'null', 'op-2', NULL, 'before', 'root', '2026-01-02'),
-			('b3', 'default', '{{cluster}}', 'kyverno', 'uninstalling', '{"replicas": 1}', 'op-3', '3.8.0', 'x', 'root', '2026-01-03')`)),
-		tnGet("infra of who sees no guest", "viewer", at, 200),
+			('b3', 'default', '{{cluster}}', 'kyverno', 'uninstalling', '{"replicas": 1}', 'op-3', '3.8.0', 'x', 'root', '2026-01-03')`)).tnBut("body.versions", kvVersions),
+		tnGet("infra of who sees no guest", "viewer", at, 200).tnBut("body.versions", kvVersions),
 		tnGet("infra when the guests are the same", "admin", at, 200).tnBefore(tnBoth(tnSQL(`UPDATE k8s_csi_identities SET vmids = '{101,100}'`), kbOn(func(k *Kube) {
 			for _, n := range []string{"renamed", "moved", "far-away", "elsewhere", "twin", "golden", "box", "stranger"} {
 				k.Drop("/api/v1/nodes/" + n)
@@ -131,11 +134,11 @@ func kvInfra() []Step {
 			control := k.Get("/api/v1/nodes/control-1")
 			control["metadata"] = kvMerge(control["metadata"].(obj), obj{"labels": obj{"topology.kubernetes.io/zone": "pve2"}})
 			k.Put("/api/v1/nodes/control-1", control)
-		}))),
+		}))).tnBut("body.versions", kvVersions),
 		tnGet("infra of an unknown cluster", "admin", kbPath+"/none/infra", 404),
 		kbImport("import one for a tenant", "theirs", "theirs"),
-		tnGet("infra of a tenant with a virtual datacenter", "acme", kbPath+"/{{theirs}}/infra", 200).tnBefore(tnBoth(tnSQL(tnAcmeVDC...), tnSQL(kvAcmeCluster))).tnBut("proxmox", kvAsksOnce),
-		tnGet("infra of a cluster that is down", "admin", at, 200).tnBefore(kvDown(true)),
+		tnGet("infra of a tenant with a virtual datacenter", "acme", kbPath+"/{{theirs}}/infra", 200).tnBefore(tnBoth(tnSQL(tnAcmeVDC...), tnSQL(kvAcmeCluster))).tnBut("proxmox", kvAsksOnce, "body.versions", kvVersions),
+		tnGet("infra of a cluster that is down", "admin", at, 200).tnBefore(kvDown(true)).tnBut("body.versions", kvVersions),
 		tnGet("volumes of a cluster that is down", "admin", volumes, 502),
 	)
 }

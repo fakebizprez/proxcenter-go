@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -284,8 +285,8 @@ func NewXen(t testing.TB) string {
 func NewHyperV(t testing.TB) string {
 	t.Helper()
 	var (
-		mu     sync.Mutex
-		script string
+		mu      sync.Mutex
+		scripts []string // of each command. The server sends several at once.
 	)
 	const machine = `"VMId":"11111111-2222-3333-4444-555555555555","Name":"café","State":3,"ProcessorCount":2,"MemoryMB":4096,"Generation":2,"Disks":[{"Path":"D:\\VMs\\cafe\\cafe.vhdx","SizeBytes":21474836480}]`
 	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -301,14 +302,18 @@ func NewHyperV(t testing.TB) string {
 			for i := range units {
 				units[i] = binary.LittleEndian.Uint16(b[2*i:])
 			}
-			script = string(utf16.Decode(units))
+			scripts = append(scripts, string(utf16.Decode(units)))
+		}
+		command, script := fmt.Sprintf("C%d", len(scripts)), ""
+		if n, _ := strconv.Atoi(found(`CommandId="C([0-9]+)"`, string(raw))); n > 0 && n <= len(scripts) {
+			command, script = fmt.Sprintf("C%d", n), scripts[n-1]
 		}
 		answer := ""
 		switch found(`<wsa:Action[^>]*>[^<]*/(\w+)</wsa:Action>`, string(raw)) {
 		case "Create":
 			answer = `<rsp:Shell><rsp:ShellId>S1</rsp:ShellId></rsp:Shell>`
 		case "Command":
-			answer = `<rsp:CommandResponse><rsp:CommandId>C1</rsp:CommandId></rsp:CommandResponse>`
+			answer = `<rsp:CommandResponse><rsp:CommandId>` + command + `</rsp:CommandId></rsp:CommandResponse>`
 		case "Receive":
 			out := `{"SharePath":"D:\\VMs",` + machine + `,"Nics":[]}`
 			switch {
@@ -319,7 +324,7 @@ func NewHyperV(t testing.TB) string {
 			case strings.Contains(script, "foreach ($vm in Get-VM)"):
 				out = `{"SharePath":"D:\\VMs","VMs":[{` + machine + `}]}`
 			}
-			answer = `<rsp:Stream Name="stdout" CommandId="C1">` + base64.StdEncoding.EncodeToString([]byte(out)) + `</rsp:Stream><rsp:CommandState CommandId="C1" State="x/CommandState/Done"><rsp:ExitCode>0</rsp:ExitCode></rsp:CommandState>`
+			answer = `<rsp:Stream Name="stdout" CommandId="` + command + `">` + base64.StdEncoding.EncodeToString([]byte(out)) + `</rsp:Stream><rsp:CommandState CommandId="` + command + `" State="x/CommandState/Done"><rsp:ExitCode>0</rsp:ExitCode></rsp:CommandState>`
 		}
 		w.Header().Set("Content-Type", "application/soap+xml;charset=UTF-8")
 		_, _ = io.WriteString(w, `<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body>`+answer+`</s:Body></s:Envelope>`)

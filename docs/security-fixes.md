@@ -45,7 +45,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Anyone with `connection.view` can read the cluster join information. | `app/api/v1/connections/[id]/cluster/config/route.ts:26` | Need `connection.manage` for the join details. Done in `backend/cluster`. | No |
 | Deleting a Velero schedule needs only `backup.view`. | `app/api/v1/k8s/clusters/[id]/velero/schedules/route.ts` | Need `backup.delete`. Done in `backend/k8svelero`. | No |
 | Reading a finished task can unlock a VM over SSH. | `app/api/v1/tasks/[connectionId]/[node]/[upid]/route.ts:850` | Rule 5. Done in `backend/tasks`: it never unlocks. | Yes |
-| Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. Done for infrastructure in `backend/k8sbricks`. The workers route is still in Node. | No |
+| Reading Kubernetes workers or infrastructure can delete objects with only `k8s.view`. | `app/api/v1/k8s/clusters/[id]/workers/route.ts:60`, `lib/k8s/infra/install.ts:293` | Rule 5. Done in `backend/k8sbricks` and `backend/k8sbuild`: reading looks into the database and changes nothing. | No |
 | Moves between virtual datacenters, energy use and datacenter lists accept a grant on any single object and are not filtered. | `app/api/v1/vdc/moves/route.ts:16`, `app/api/v1/vdcs/[id]/green/route.ts:33`, `app/api/v1/vdcs/[id]/datacenters/route.ts:59` | Rule 1, and filter by scope. Done in `backend/vdc` and `backend/datacenter`. | No |
 | The virtual datacenter filter shows everything when a grant has a scope type it does not know. | `lib/rbac/vdcVisibility.ts:17` | Ignore the unknown grant. | No |
 | Capturing a Backup Server fingerprint checks for a super admin but not for the provider tenant. | `app/api/v1/admin/pbs-connections/[id]/fingerprint/route.ts:14` | Add the provider tenant check. Done in `backend/providerconns`. | No |
@@ -176,8 +176,8 @@ These routes are replaced by our own designs. The new designs must not repeat th
 - The migration check answers "safe" on any error (`app/api/v1/orchestrator/drs/check-migration/[vmid]/route.ts:95`).
 - The recovery plan list shows two sample plans when the orchestrator fails (`app/api/v1/orchestrator/replication/plans/route.ts:12`). Closed in `backend/recovery`, which shows an error.
 - Vulnerability scans need only `node.view` and write no audit record on the Node side (`app/api/v1/cve/[connectionId]/route.ts:66`).
-- The Kubernetes provisioning status returns the cluster's admin credentials without an audit record in the handler. Checked (`app/api/v1/k8s/clusters/provision/[runId]/route.ts:21`).
+- The Kubernetes provisioning status returned the cluster's admin credentials without an audit record. Closed: `backend/k8sruns` never answers with a credential, and a build stores only an account of its own for ProxCenter.
 - Creating DRS recommendations and running an evaluation do the same work under different permissions, with no audit record (`app/api/v1/orchestrator/drs/evaluate/route.ts:10`).
 - DRS recommendations, migrations and snapshots without a connection are shown to every tenant (`app/api/v1/orchestrator/drs/recommendations/route.ts:24`).
 - Report ownership is checked only inside the orchestrator, so our version must check it (`app/api/v1/orchestrator/reports/[id]/route.ts:10`).
-- Kubernetes provisioning status and logs leave the tenant check to the orchestrator, so our version must do it (`lib/k8s/provisionOrchestrator.ts:161`).
+- Kubernetes provisioning status and logs left the tenant check to the orchestrator. Closed in `backend/k8sruns`: a run is looked up by its tenant, and then its own rights are checked.

@@ -21,7 +21,12 @@ func kubeWindow(t *testing.T) (*window, *servertest.Kube) {
 
 func kubeOn(t *testing.T, server string) (*window, *servertest.Kube) {
 	t.Helper()
-	kube := servertest.NewKube(t)
+	return kubeSigned(t, server), servertest.NewKube(t)
+}
+
+// kubeSigned makes the first user of a server and opens the page of Kubernetes.
+func kubeSigned(t *testing.T, server string) *window {
+	t.Helper()
 	w := open(t, &keeper{})
 	w.until("Connect to ProxCenter", true)
 	w.fill("Server", server)
@@ -36,7 +41,7 @@ func kubeOn(t *testing.T, server string) (*window, *servertest.Kube) {
 	w.click("Create administrator")
 	w.until("Guests running", true)
 	w.click("Kubernetes clusters")
-	return w, kube
+	return w
 }
 
 // tab chooses a tab. The sidebar has pages with the same names.

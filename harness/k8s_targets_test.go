@@ -144,9 +144,9 @@ func kbTargets() []Step {
 		edit("another tenant changes without the secret", "acme", target("secretKey", ""), 404),
 		edit("a name that is taken", "admin", target("name", "Alpha"), 409),
 		edit("nothing of Velero is there", "admin", target("secretKey", "", "folder", ""), 200),
-		reads(edit("Velero of ProxCenter", "admin", target("secretKey", "new", "accessKey", "k2"), 200).tnBefore(tnBoth(
+		edit("Velero of ProxCenter", "admin", target("secretKey", "new", "accessKey", "k2"), 200).tnBefore(tnBoth(
 			tnSQL(`INSERT INTO k8s_velero_settings (cluster_id, tenant_id, target_id, status, updated_at) VALUES ('{{cluster}}', 'default', '{{target}}', 'installed', now())`),
-			kbOn(func(k *Kube) { install(k); k.Put(velero, ours) })))),
+			kbOn(func(k *Kube) { install(k); k.Put(velero, ours) }))).tnBut("kube reads", kbReads, "kube.2", "Go also tells Velero the new place. Node only wrote the keys, so Velero went on in the old bucket."),
 		reads(edit("Secrets of someone else", "admin", target(), 200).tnBefore(kbOn(func(k *Kube) {
 			k.Put(velero, obj{"data": obj{}})
 			k.Put(secret, obj{"data": obj{}})

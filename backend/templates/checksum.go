@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	internet "github.com/fakebizprez/proxcenter-go/backend/outside"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
@@ -37,37 +38,12 @@ func (j *job) integrity() (proxmox.Form, error) {
 	if j.image.Sums == nil || !strings.HasPrefix(strings.ToLower(*j.image.Sums), "https://") {
 		return verify(on), nil
 	}
-	client := &http.Client{Transport: &http.Transport{Proxy: throughProxy(j.Kit), TLSHandshakeTimeout: 10 * time.Second, DisableKeepAlives: true}}
+	client := &http.Client{Transport: &http.Transport{Proxy: internet.ThroughProxy(j.Getenv), TLSHandshakeTimeout: 10 * time.Second, DisableKeepAlives: true}}
 	kind, sum, err := fetchChecksum(j.Context(), j.Kit, client, j.image.URL, *j.image.Sums)
 	if err != nil {
 		return nil, err
 	}
 	return append(verify(on), proxmox.Form{{"checksum", sum}, {"checksum-algorithm", kind}}...), nil
-}
-
-// throughProxy follows HTTPS_PROXY and NO_PROXY as Node reads them.
-func throughProxy(k *api.Kit) func(*http.Request) (*url.URL, error) {
-	first := func(names ...string) string {
-		for _, name := range names {
-			if v := k.Getenv(name); v != "" {
-				return strings.TrimSpace(v)
-			}
-		}
-		return ""
-	}
-	proxy, except := first("HTTPS_PROXY", "https_proxy"), first("NO_PROXY", "no_proxy")
-	return func(r *http.Request) (*url.URL, error) {
-		host := strings.ToLower(r.URL.Hostname())
-		for entry := range strings.SplitSeq(strings.ToLower(except), ",") {
-			if entry = strings.TrimPrefix(strings.TrimSpace(entry), "."); entry != "" && (entry == "*" || host == entry || strings.HasSuffix(host, "."+entry)) {
-				return nil, nil
-			}
-		}
-		if proxy == "" {
-			return nil, nil
-		}
-		return url.Parse(proxy)
-	}
 }
 
 const longestSums = 2 << 20

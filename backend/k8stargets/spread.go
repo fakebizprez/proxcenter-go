@@ -103,17 +103,36 @@ const (
 	veleroSecret = "pxc-velero-s3"
 )
 
-// toVelero gives new keys to the Velero that ProxCenter installed. One that is
-// gone is forgotten. Where Velero writes is set by the orchestrator, so this ends
-// in a failure even when the keys are written.
+// VeleroKeys is the Secret with the keys as Velero reads them.
+func (t *Target) VeleroKeys() k8s.Object {
+	return k8s.Object{"type": "Opaque", "metadata": k8s.Object{"name": veleroSecret, "namespace": "velero"},
+		"stringData": k8s.Object{"cloud": "[default]\naws_access_key_id=" + t.AccessKey + "\naws_secret_access_key=" + t.Secret + "\n"}}
+}
+
+// VeleroPlace is where the Velero of a cluster writes: the folder in the bucket,
+// and how to reach it.
+func (t *Target) VeleroPlace(cl *k8s.Cluster) (prefix string, config map[string]any) {
+	scheme := "https://"
+	if t.Insecure {
+		scheme = "http://"
+	}
+	config = map[string]any{"region": t.region(), "s3ForcePathStyle": "true", "s3Url": scheme + t.Endpoint}
+	if t.SkipVerify && !t.Insecure {
+		config["insecureSkipTLSVerify"] = "true"
+	}
+	return t.ClusterFolder(cl) + "/velero", config
+}
+
+// toVelero gives the Velero that ProxCenter installed its new keys and place. One
+// that is gone is forgotten.
 func (t *Target) toVelero(c *api.Call, cl *k8s.Cluster, client *k8s.Client) (gone bool, err error) {
 	ctx := c.Context()
 	ours, there, err := veleroOf(ctx, client)
 	switch {
 	case err != nil:
 		return false, err
-	case !there:
-		_, err := c.DB.Exec(ctx, `DELETE FROM k8s_velero_settings WHERE cluster_id = $1`, cl.ID)
+	case !there: // a run may be about to install it, and reads the target then
+		_, err := c.DB.Exec(ctx, `DELETE FROM k8s_velero_settings WHERE cluster_id = $1 AND status <> 'installing'`, cl.ID)
 		return true, err
 	case !ours:
 		return false, k8s.ErrNotOurs
@@ -126,11 +145,14 @@ func (t *Target) toVelero(c *api.Call, cl *k8s.Cluster, client *k8s.Client) (gon
 	if taken {
 		return false, k8s.ErrNotOurs
 	}
-	if _, err := client.WriteSecret(ctx, k8s.Object{"type": "Opaque", "metadata": k8s.Object{"name": veleroSecret, "namespace": "velero"},
-		"stringData": k8s.Object{"cloud": "[default]\naws_access_key_id=" + t.AccessKey + "\naws_secret_access_key=" + t.Secret + "\n"}}); err != nil {
+	if _, err := client.WriteSecret(ctx, t.VeleroKeys()); err != nil {
 		return false, err
 	}
-	return false, &k8s.Error{Status: http.StatusBadGateway, Message: "there is no orchestrator to change where Velero writes"}
+	prefix, config := t.VeleroPlace(cl)
+	config["insecureSkipTLSVerify"] = strconv.FormatBool(t.SkipVerify && !t.Insecure) // a patch would keep the old one
+	_, err = client.Send(ctx, http.MethodPatch, "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default",
+		k8s.Object{"spec": k8s.Object{"objectStorage": k8s.Object{"bucket": t.Bucket, "prefix": prefix}, "config": config}}, k8s.MergePatch)
+	return false, err
 }
 
 // veleroOf reports whether Velero is in a cluster, and whether ProxCenter put it

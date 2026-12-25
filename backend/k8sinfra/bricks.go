@@ -27,8 +27,11 @@ type Brick struct {
 }
 
 // Bricks returns what ProxCenter installed, or was asked to install, in a cluster.
+// One whose run ended without a word, because the server stopped, has failed.
 func Bricks(ctx context.Context, db k8s.Querier, cl *k8s.Row) ([]Brick, error) {
-	rows, err := db.Query(ctx, `SELECT brick, status, options, operation_id, version, error, updated_by, updated_at FROM k8s_infra_bricks WHERE tenant_id = $1 AND cluster_id = $2`, cl.Tenant, cl.ID)
+	rows, err := db.Query(ctx, `SELECT b.brick, CASE WHEN o.over THEN 'failed' ELSE b.status END, b.options, b.operation_id, b.version, CASE WHEN o.over THEN r.error ELSE b.error END, b.updated_by, b.updated_at
+		FROM k8s_infra_bricks b LEFT JOIN k8s_runs r ON r.id = b.run_id CROSS JOIN LATERAL (SELECT b.status IN ('installing', 'uninstalling') AND r.status IS NOT NULL AND r.status <> 'running' AS over) o
+		WHERE b.tenant_id = $1 AND b.cluster_id = $2`, cl.Tenant, cl.ID)
 	if err != nil {
 		return nil, err
 	}

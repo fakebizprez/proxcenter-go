@@ -64,6 +64,11 @@ type Exposure struct {
 	LoadBalancer bool `json:"loadBalancer"`
 }
 
+// ExposureOf returns what the members of the projects of a cluster may make.
+func ExposureOf(cl *k8s.Cluster) Exposure {
+	return Exposure{NodePort: cl.MemberNodePort, LoadBalancer: cl.MemberLoadBalancer}
+}
+
 const mostEntries = 20
 
 var (
@@ -71,6 +76,9 @@ var (
 	registryForm  = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,252}[a-z0-9])?(:\d{1,5})?(/[a-z0-9]([a-z0-9._-]{0,126}[a-z0-9])?)*$`)
 	labelForm     = regexp.MustCompile(`^([a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?/)?[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$`)
 )
+
+// ValidRegistry reports whether a text names a registry, or a folder in one.
+func ValidRegistry(s string) bool { return registryForm.MatchString(s) }
 
 func list(v any, form *regexp.Regexp) ([]string, bool) {
 	out := []string{}

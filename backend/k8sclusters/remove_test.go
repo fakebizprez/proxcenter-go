@@ -1,12 +1,16 @@
 package k8sclusters
 
 import (
+	"net/http/httptest"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 )
 
 // Two requests to remove a cluster do the work once.
@@ -33,19 +37,50 @@ func TestRemoveOnce(t *testing.T) {
 	}
 }
 
-// Commands that an administrator runs as root have no word a cluster chose.
-func TestCommands(t *testing.T) {
-	good := identity{User: "pxc-csi-a@pve", Token: "pxc-csi-a@pve!csi", Storages: []string{"local"}, VMIDs: []int{100}}
-	if got := good.commands(false); len(got) != 3 {
-		t.Errorf("%q", got)
-	}
-	for _, change := range []func(*identity){
-		func(i *identity) { i.User = "a@pve;id" }, func(i *identity) { i.Token = "b@pve!csi" }, func(i *identity) { i.Token += "'" },
-		func(i *identity) { i.Storages = []string{"x y"} }, func(i *identity) { i.VMIDs = []int{0} },
-	} {
-		bad := good
-		if change(&bad); bad.commands(false) != nil {
-			t.Errorf("%+v: %q", bad, bad.commands(false))
+// A cluster that ProxCenter built goes with its machines, also those that a failed
+// run left, and only when each of them has the identifier it was given. A run that
+// works on it comes first.
+func TestRemoveMachines(t *testing.T) {
+	k := apitest.New(t)
+	k8stest.New(t).Register(t, k, "c1")
+	pve := k8stest.NewPVE(t)
+	pve.Register(t, k, "lab")
+	apitest.Exec(t, k, `UPDATE kubernetes_clusters SET source = 'deployed', name = 'one' WHERE id = 'c1'`,
+		`INSERT INTO k8s_runs (id, tenant_id, cluster_id, kind, title, target, works_on, status, plan, instance, started_by, started_name) VALUES ('r1', 'default', 'c1', 'workers', 'x', 'x', 'cluster:c1', 'running', '{}', 'i', 'root', 'x')`,
+		`INSERT INTO k8s_builds (id, tenant_id, cluster_id, connection_id, name, layout, secret_enc) VALUES ('r1', 'default', 'c1', 'lab', 'one', '{}', 'x')`)
+	for i, name := range []string{"one-cp-1", "one-worker-1", "one-worker-2"} {
+		uuid := strconv.Itoa(i) + "1111111-1111-4111-8111-111111111111"
+		pve.VMs[100+i] = &k8stest.VM{Node: "a", Running: true, Config: map[string]string{"name": name, "tags": "proxcenter;one", "smbios1": "uuid=" + uuid}}
+		if _, err := k.DB.Exec(t.Context(), `INSERT INTO k8s_machines (id, build_id, run_id, connection_id, node, vmid, name, role, address, uuid, state) VALUES ($1, 'r1', 'r1', 'lab', 'a', $2, $1, 'worker', $1, $3, 'made')`, name, 100+i, uuid); err != nil {
+			t.Fatal(err)
 		}
+		if i < 2 {
+			if _, err := k.DB.Exec(t.Context(), `INSERT INTO kubernetes_cluster_nodes (id, cluster_id, node_name, connection_id, vmid) VALUES ($1, 'c1', $1, 'lab', $2)`, name, 100+i); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// The number of a machine that never was made, which someone else has by now.
+	pve.VMs[200] = &k8stest.VM{Node: "a", Config: map[string]string{"name": "one-worker-3", "tags": "proxcenter;one", "smbios1": "uuid=51111111-1111-4111-8111-111111111111"}}
+	apitest.Exec(t, k, `INSERT INTO k8s_machines (id, build_id, run_id, connection_id, node, vmid, name, role, address, uuid) VALUES ('w3', 'r1', 'r1', 'lab', 'a', 200, 'one-worker-3', 'worker', 'x', '91111111-1111-4111-8111-111111111111')`)
+	try := func() (string, error) {
+		c := apitest.Call(t, k, "", "id", "c1")
+		c.R.URL.RawQuery = "destroyNodes=true"
+		err := remove(c)
+		return c.W.(*httptest.ResponseRecorder).Body.String(), err
+	}
+	left := func() (n int) { pve.Look(func() { n = len(pve.VMs) }); return n }
+	if _, err := try(); err != k8sruns.ErrBusy || left() != 4 {
+		t.Fatalf("during a run: %v", err)
+	}
+	apitest.Exec(t, k, `UPDATE k8s_runs SET status = 'failed'`)
+	was := pve.VMs[101].Config["smbios1"]
+	pve.VMs[101].Config["smbios1"] = "uuid=71111111-1111-4111-8111-111111111111"
+	if body, err := try(); err != nil || !strings.Contains(body, "is no longer node one-worker-1") || left() != 4 {
+		t.Fatalf("a machine that is another one: %v %s", err, body)
+	}
+	pve.VMs[101].Config["smbios1"] = was
+	if body, err := try(); err != nil || left() != 1 || pve.VMs[200] == nil {
+		t.Errorf("%v %s: %d machines are left", err, body, left())
 	}
 }

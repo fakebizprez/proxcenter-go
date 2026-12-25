@@ -3,8 +3,7 @@
 // secrets, how a deployment gets on, and what it holds on Proxmox.
 //
 // A member of a project sees the releases in the namespaces of the project. The
-// installation and the other changes of releases need the closed orchestrator and
-// are not here.
+// installation and the other changes of releases are in backend/k8scharts.
 package k8shelm
 
 import (
@@ -26,7 +25,6 @@ import (
 func Register(k *api.Kit) {
 	const releases = "/api/v1/k8s/clusters/{id}/helm/releases"
 	const one = releases + "/{namespace}/{name}"
-	k.Path(releases, map[string]api.Route{"GET": {Do: list, Token: "k8s-helm-releases"}, "POST": {InNode: true}})
 	k.Path(one, map[string]api.Route{"GET": {Do: history, Token: "k8s-helm-release-history"}})
 	k.Path(one+"/progress", map[string]api.Route{"GET": {Do: progress, Token: "k8s-helm-release-progress"}})
 	k.Path(one+"/proxmox", map[string]api.Route{"GET": {Do: onProxmox, Token: "k8s-helm-release-proxmox"}})

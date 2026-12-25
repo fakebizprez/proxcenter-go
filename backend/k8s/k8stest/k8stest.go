@@ -2,8 +2,15 @@
 package k8stest
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
@@ -32,6 +40,9 @@ type Server struct {
 	calls   []string
 	refuse  map[string]int
 	answers map[string]http.HandlerFunc
+	live    bool
+	stuck   map[string]bool
+	users   map[string]string
 }
 
 // New starts a server.
@@ -45,9 +56,25 @@ func New(t *testing.T) *Server {
 	s.Server = httptest.NewUnstartedServer(s)
 	_ = s.Listener.Close()
 	s.Listener = l
+	s.TLS = &tls.Config{Certificates: []tls.Certificate{certificate(t, l.Addr().(*net.TCPAddr).IP)}}
 	s.StartTLS()
 	t.Cleanup(s.Close)
 	return s
+}
+
+// certificate is one for the name of httptest and for the address of the server.
+func certificate(t *testing.T, ip net.IP) tls.Certificate {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	about := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "k8stest"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		DNSNames: []string{"example.com"}, IPAddresses: []net.IP{ip}, IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign}
+	raw, err := x509.CreateCertificate(rand.Reader, about, about, key.Public(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tls.Certificate{Certificate: [][]byte{raw}, PrivateKey: key}
 }
 
 func address(t *testing.T) string {
@@ -112,6 +139,9 @@ func (s *Server) keep(path string, o object) {
 	if i := slices.Index(parts, "namespaces"); i >= 0 && i+2 < len(parts) {
 		meta["namespace"] = parts[i+1]
 	}
+	if s.live {
+		s.lively(path, o)
+	}
 	s.objects[path] = o
 }
 
@@ -164,6 +194,14 @@ func (s *Server) Calls() []string {
 	return out
 }
 
+// User returns who the last "METHOD path" acted as, or "" for the credential
+// itself.
+func (s *Server) User(call string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.users[call]
+}
+
 // Changes is Calls without the reads.
 func (s *Server) Changes() []string {
 	return slices.DeleteFunc(s.Calls(), func(c string) bool { return strings.HasPrefix(c, "GET ") })
@@ -173,6 +211,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	call := r.Method + " " + r.URL.Path
 	s.mu.Lock()
 	s.calls = append(s.calls, call)
+	if s.users == nil {
+		s.users = map[string]string{}
+	}
+	s.users[call] = r.Header.Get("Impersonate-User")
 	own, status := s.answers[call], s.refuse[call]
 	s.mu.Unlock()
 	switch {
@@ -182,6 +224,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 	case own != nil:
 		own(w, r)
+	case s.live && s.discover(w, r):
 	default:
 		s.serve(w, r)
 	}
@@ -192,6 +235,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	path := r.URL.Path
 	answer := func(status int, v any) {
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		_ = json.NewEncoder(w).Encode(v)
 	}
@@ -204,7 +248,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && has:
 		answer(http.StatusOK, was)
 	case r.Method == http.MethodGet && isList(path):
-		answer(http.StatusOK, object{"items": s.list(path, r.URL.Query().Get("labelSelector"))})
+		answer(http.StatusOK, s.listed(path, r.URL.Query().Get("labelSelector")))
+	case r.Method == http.MethodPost && strings.HasSuffix(path, "/eviction"):
+		pod := strings.TrimSuffix(path, "/eviction")
+		if s.objects[pod] == nil {
+			answer(http.StatusNotFound, object{"reason": "NotFound"})
+			return
+		}
+		delete(s.objects, pod)
+		answer(http.StatusCreated, body)
 	case r.Method == http.MethodPost && isList(path):
 		meta, _ := body["metadata"].(object)
 		name, _ := meta["name"].(string)
@@ -214,7 +266,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.keep(path+"/"+name, body)
 		answer(http.StatusCreated, body)
-	case !has && r.Header.Get("Content-Type") != "application/apply-patch+yaml":
+	case !has && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/apply-patch+yaml"):
 		answer(http.StatusNotFound, object{"reason": "NotFound"})
 	case r.Method == http.MethodDelete:
 		for p := range s.objects {
@@ -222,7 +274,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				delete(s.objects, p)
 			}
 		}
-		answer(http.StatusOK, object{})
+		answer(http.StatusOK, object{"kind": "Status", "apiVersion": "v1", "status": "Success"})
 	case r.Method == http.MethodPut:
 		s.keep(path, body)
 		answer(http.StatusOK, body)

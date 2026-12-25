@@ -225,6 +225,26 @@ func showAccess(c *api.Call) error {
 	}{cl.UserAccess, cl.UserAccessHours, h, own, all})
 }
 
+// Confirmed checks the password and the second factor that a signed-in person gives
+// before something that cannot be taken back. code says what is wrong, or is empty.
+func Confirmed(c *api.Call, body k8s.Object) (code string, status int, err error) {
+	p, err := whoever(c)
+	if _, refused := errors.AsType[*api.Refusal](err); refused {
+		return "session_required", http.StatusForbidden, nil
+	}
+	if err != nil {
+		return "", 0, err
+	}
+	if !p.factor {
+		return "two_factor_required", http.StatusForbidden, nil
+	}
+	ok, err := signin.Reauthenticate(c.Context(), c, p.id, p.hash, body)
+	if err == nil && !ok {
+		return "reauth_failed", http.StatusUnauthorized, nil
+	}
+	return "", 0, err
+}
+
 // confirm checks that a person may ask for a credential and is who they say. A
 // refusal leaves a row, and comes back as an error.
 func confirm(c *api.Call, cl *k8s.Cluster, p person, entry audit.Entry) (refuse func(code string, status int) error, err error) {

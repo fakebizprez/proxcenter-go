@@ -157,6 +157,12 @@ func inWords(err error) error {
 	if body.Error == "reauth_failed" {
 		return errPassword
 	}
+	if code, _ := body.Error.(string); code != "" {
+		if words := inDetail(code, e.Body); words != "" {
+			e.Message = words
+			return err
+		}
+	}
 	if len(body.Rejections) > 0 {
 		words := make([]string, len(body.Rejections))
 		for i, r := range body.Rejections {
@@ -347,8 +353,13 @@ type Leftovers struct {
 	ClusterCommands []string
 }
 
-// RemoveKube forgets a cluster. The cluster itself keeps running.
-func (c *Client) RemoveKube(ctx context.Context, id string) (Leftovers, error) {
-	a, err := kube[struct{ Leftovers Leftovers }](ctx, c, http.MethodDelete, under(id, ""), nil)
-	return a.Leftovers, err
+// RemoveKube forgets a cluster, which keeps running. With machines, it destroys those
+// that ProxCenter made for it, which takes a while.
+func (c *Client) RemoveKube(ctx context.Context, id string, machines bool) (Leftovers, error) {
+	path := under(id, "")
+	if machines {
+		path += "?destroyNodes=true"
+	}
+	a, err := sendWithin[struct{ Leftovers Leftovers }](ctx, c, 15*time.Minute, http.MethodDelete, path, nil)
+	return a.Leftovers, inWords(err)
 }

@@ -107,14 +107,19 @@ type Etcd struct {
 	Supported bool   `json:"supported"`
 	Reason    string `json:"reason"` // imported or distro, when it is not
 	Settings  *struct {
-		Cron   string                 `json:"scheduleCron"`
-		Kept   int                    `json:"retention"`
-		KeptS3 int                    `json:"s3Retention"`
-		Target *struct{ Name string } `json:"target"`
+		Cron   string                     `json:"scheduleCron"`
+		Kept   int                        `json:"retention"`
+		KeptS3 int                        `json:"s3Retention"`
+		Target *struct{ ID, Name string } `json:"target"`
 	} `json:"settings"`
 	Snapshots []EtcdSnapshot `json:"snapshots"`
 	Failed    string         `json:"snapshotsError"`
 	InBucket  []EtcdSnapshot `json:"s3Snapshots"` // when the cluster does not answer
+	First     string         `json:"firstServer"` // "" when ProxCenter did not build the cluster
+	Busy      bool           `json:"busy"`
+	Rebuild   struct {
+		Machines []string `json:"nodes"`
+	} `json:"rebuild"`
 }
 
 // Etcd reads the copies of the database.

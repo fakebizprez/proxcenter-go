@@ -61,15 +61,18 @@ func TestKubes(t *testing.T) {
 	refused(t, err, "It must not run a program to sign in.")
 	refused(t, err, "neither a token nor a client certificate")
 
-	// A token of its own. The stand-in has a certificate for another name.
+	// A token of its own.
 	found, err = c.CheckConfig(ctx, TokenConfig(kube.URL, k8stest.Token, "", true), "", true)
 	if err != nil || found.Problem() != "" || found.Preview.Credential != "token" {
 		t.Errorf("a token: %+v %v", found, err)
 	}
 	_, err = c.CheckConfig(ctx, TokenConfig(kube.URL, k8stest.Token, "", true), "", false)
 	refused(t, err, "does not check the certificate")
-	if found, err = c.CheckConfig(ctx, TokenConfig(kube.URL, k8stest.Token, kube.CA(), false), "", false); err != nil || found.Problem() == "" {
+	if found, err = c.CheckConfig(ctx, strings.Replace(kube.Config(), "example.com", "other.test", 1), "lab", false); err != nil || found.Problem() == "" {
 		t.Errorf("a certificate for another name: %+v %v", found, err)
+	}
+	if found, err = c.CheckConfig(ctx, TokenConfig(kube.URL, k8stest.Token, kube.CA(), false), "", false); err != nil || found.Problem() != "" {
+		t.Errorf("its own certificate: %+v %v", found, err)
 	}
 
 	all, err := c.Kubes(ctx)
@@ -94,7 +97,7 @@ func TestKubes(t *testing.T) {
 	_, err = c.AddKube(ctx, "two", TokenConfig("https://192.0.2.1:1", "x", "", false), "proxcenter", false)
 	refused(t, err, "does not answer")
 
-	if left, err := c.RemoveKube(ctx, id); err != nil {
+	if left, err := c.RemoveKube(ctx, id, false); err != nil {
 		t.Errorf("removed with %+v %v", left, err)
 	}
 	if all, err := c.Kubes(ctx); err != nil || len(all) > 0 {

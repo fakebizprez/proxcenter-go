@@ -93,6 +93,8 @@ var native = []page{
 	{in: happens, id: "reports", title: "Reports", view: (*App).reports},
 	{in: happens, id: "audit", title: "Audit log", view: (*App).audit},
 	{in: kubernetes, id: "kubernetes", title: "Kubernetes clusters", view: (*App).kubernetes},
+	{in: kubernetes, id: "broken", title: "Problems", view: (*App).fleet},
+	{in: kubernetes, id: "runs", title: "Work on clusters", view: (*App).kubeRuns},
 	{in: kubernetes, id: "registries", title: "Image registries", view: (*App).imageRegistries},
 	{in: kubernetes, id: "targets", title: "Backup targets", view: (*App).backupTargets},
 	{in: provider, id: "tenants", title: "Tenants", view: (*App).tenants},
