@@ -1,0 +1,73 @@
+# Review and final test
+
+Everything was built and tested against stand-in servers. This is what a person has to review first, and what only real servers can prove.
+
+## Review before the first real cluster
+
+Read these files in this order. The first ones can do the most harm.
+
+| What it does | Where |
+| --- | --- |
+| Deletes machines and disks after a failed migration, and turns off source machines | `backend/migrations/engine`, above all the undo steps and `sshfs_boot` |
+| Copies guests to another cluster, replaces and deletes old copies | `backend/replication/copies.go`, `backend/marked` |
+| Shuts guests down and starts their copies, also in an emergency | `backend/recovery` |
+| Restores backups into temporary machines and deletes them | `backend/drills` |
+| Installs updates over SSH and restarts nodes and Backup Servers | `backend/updates` |
+| Destroys monitors, disks, pools and filesystems of Ceph | `backend/ceph` |
+| Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
+| Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
+| Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
+| Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
+| Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
+| Signs users in | `backend/signin`, `backend/session` |
+| Writes files into running guests | `backend/filerestore` |
+| Takes over the database of an existing ProxCenter | `backend/migrate` |
+| Sends reports by e-mail with the rights of their owner | `backend/reports`, `Kit.Acting` in `backend/api` |
+| Lets a second server take over, and tells the app its address | `backend/standby`, see `docs/standby.md` |
+
+The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
+
+## Try on machines that nobody needs
+
+Start with a cluster that holds only test guests.
+
+1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
+2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container.
+3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
+4. **SSH:** test it on every node, as root and with sudo.
+5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
+6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
+7. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
+8. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
+9. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
+10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
+11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
+12. **Graphics cards:** compare the load with `nvidia-smi`.
+13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+
+## Never tried at all
+
+- The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
+- A real mail server, directory, identity provider or certificate authority.
+- Debian's full list of weaknesses.
+- Updates of the app itself. They need a signing key, and other Macs open the app without a warning only with an Apple Developer ID.
+
+## Decide
+
+These came over from the original as they were:
+
+- A cold migration goes on after two minutes although an ESXi host without a license still runs the machine.
+- Changing your own password does not ask for the present one.
+- Members and tenants see the names of Proxmox nodes on their volumes.
+- A storage that a Backup Server binding makes works only with port 8007.
+- The version check asks GitHub about the original project.
+- One Prometheus for several clusters mixes namespaces of the same name when it has no label for the cluster.
+
+## Known limits
+
+- Replication makes a full copy each time, and there is no automatic way back after an emergency start.
+- ProxCenter does not make its database highly available.
+- Nodes for migrations from XCP-ng are not prepared by a button.
+- Hardware mappings can only be read.
+- There is no SPICE viewer. Such guests show their screen over VNC.
+- Tenants with virtual datacenters cannot build Kubernetes clusters, and clusters that were built are not in the backup of the configuration.

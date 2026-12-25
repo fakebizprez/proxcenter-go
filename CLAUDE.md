@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a rewrite of ProxCenter, a Proxmox datacenter management platform. The Go server in `backend/` and the macOS app in `desktop/` replace all of it, and nothing of Node is left. `docs/routes.md` lists the routes, `docs/install.md` says how to install it, and `packaging/` has the container setup. What is missing is the test on a real cluster. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a rewrite of ProxCenter, a Proxmox datacenter management platform. The Go server in `backend/` and the macOS app in `desktop/` replace all of it, and nothing of Node is left. `docs/routes.md` lists the routes, `docs/install.md` says how to install it, `docs/final-test.md` lists what a person must review and try, and `packaging/` has the container setup. What is missing is the test on a real cluster. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
 ### Commands
 

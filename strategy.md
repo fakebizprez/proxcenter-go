@@ -70,7 +70,7 @@ This strategy stays at the root of the project.
    - Times and generated IDs are masked, but their format is still checked.
    - It also runs failure cases: Proxmox down, slow responses, expired tickets and lost database connections.
 
-**Done when** the harness passes Node against itself repeatedly, and catches bugs we plant on purpose. Done for sign-in, connections, nodes, guests, SSH and audit. The stand-in Backup Server is still to be built, with the first route that needs it.
+**Done when** the harness passes Node against itself repeatedly, and catches bugs we plant on purpose. Done for sign-in, connections, nodes, guests, SSH and audit. The stand-in Backup Server came with the first route that needed it.
 
 ## Phase 1: Go backend
 
@@ -164,7 +164,7 @@ This comes after everything is built, and before the app manages anything that m
 
 1. Set up the cluster with Proxmox VE 9, Proxmox Backup Server 4, shared storage and Ceph. Add an ESXi host, and any other migration source we need to prove.
 2. Record its Proxmox responses and compare them with what the stand-in server returned. Fix every difference that matters.
-3. Work through the list of behavior the stand-in servers could not prove, starting with SSH commands, consoles, migrations and anything that deletes data.
+3. Work through `docs/final-test.md`, the list of behavior the stand-in servers could not prove, starting with SSH commands, consoles, migrations and anything that deletes data.
 4. Run for two weeks without an unexplained failure.
 
 ## Working with AI agents
@@ -183,6 +183,6 @@ This comes after everything is built, and before the app manages anything that m
 
 ## Next steps
 
-1. Review what a person must review: permissions, encryption, SSH commands and everything that deletes data.
+1. Review what a person must review: permissions, encryption, SSH commands and everything that deletes data. `docs/final-test.md` lists the files.
 2. Set up the real cluster and do the final test above.
 3. Make a signing key for the app, if it should update itself.
