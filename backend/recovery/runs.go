@@ -470,7 +470,7 @@ func leaveOut(ctx context.Context, tx pgx.Tx, r run, s step) error {
 		return err
 	}
 	if start := r.find("start", *s.VMID); start != nil && start.Detail.Ran {
-		// The copy runs, so its source must still be put aside.
+		// The copy may run, so its source must still be put aside.
 		_, err := tx.Exec(ctx, `UPDATE site_steps SET status = 'skipped' WHERE run_id = $1 AND vmid = $2 AND status <> 'done' AND kind IN ('away', 'start')`, r.ID, *s.VMID)
 		return err
 	}

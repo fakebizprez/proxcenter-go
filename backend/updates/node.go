@@ -211,7 +211,7 @@ func (j *job) clear(ctx context.Context, n *stop) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			if id != "" {
+			if g.ID = id; id != "" {
 				off = append(off, g)
 				continue
 			}
@@ -415,6 +415,9 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 	id, err := j.identity(ctx, n.Name, g)
 	if err != nil {
 		return err
+	}
+	if g.ID != "" && !marked.Same(g.ID, id) {
+		return fmt.Errorf("%s is another guest now than at the start of the emptying, so it is not shut down", called(g.Name, g.VMID))
 	}
 	if g.ID = id; id == "" {
 		return fmt.Errorf("nothing would tell %s from another guest that gets its number, so it is not shut down. Shut it down by hand", called(g.Name, g.VMID))

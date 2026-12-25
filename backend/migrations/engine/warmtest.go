@@ -398,6 +398,21 @@ func (j *job) removeOverlays(files []string) {
 
 var notThere = regexp.MustCompile(`(?i)does not exist|not found`)
 
+// marked reports whether a machine is that of the test of this job.
+func (j *job) marked(config object) bool {
+	return strings.Contains(text(config["description"]), testMark(j.id))
+}
+
+// onOverlays reports whether a machine has disks of the test of this job.
+func (j *job) onOverlays(config object) bool {
+	for _, value := range config {
+		if strings.Contains(text(value), "-test-"+j.id+"-") {
+			return true
+		}
+	}
+	return false
+}
+
 // removeTest removes the machine of a test and its overlays. A machine that is
 // not of this job is left alone.
 func (j *job) removeTest(vmid int, overlays []string) error {
@@ -412,16 +427,22 @@ func (j *job) removeTest(vmid int, overlays []string) error {
 			return err
 		}
 		for _, row := range rows {
-			if loose.Text(row["vmid"]) == strconv.Itoa(vmid) && row["node"] != j.want.Node {
-				return fmt.Errorf("VM %d is on %s now, so nothing was removed: delete it in Proxmox", vmid, text(row["node"]))
+			if loose.Text(row["vmid"]) != strconv.Itoa(vmid) || row["type"] != "qemu" || row["node"] == j.want.Node {
+				continue
+			}
+			node := text(row["node"])
+			moved, err := proxmox.Get[object](j.ctx, j.Proxmox, j.conn, fmt.Sprintf("/nodes/%s/qemu/%d/config", proxmox.Escape(node), vmid))
+			if err != nil {
+				return err
+			}
+			if j.marked(moved) || j.onOverlays(moved) {
+				return fmt.Errorf("VM %d is on %s now, so nothing was removed: delete it in Proxmox", vmid, node)
 			}
 		}
 	}
-	if err != nil || !strings.Contains(text(config["description"]), testMark(j.id)) {
-		for _, value := range config {
-			if strings.Contains(text(value), "-test-"+j.id+"-") {
-				return fmt.Errorf("VM %d has the disks of the test, but not its description any more, so nothing was removed: delete it in Proxmox", vmid)
-			}
+	if err != nil || !j.marked(config) {
+		if j.onOverlays(config) {
+			return fmt.Errorf("VM %d has the disks of the test, but not its description any more, so nothing was removed: delete it in Proxmox", vmid)
 		}
 		j.removeOverlays(overlays)
 		return nil

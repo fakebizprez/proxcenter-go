@@ -849,3 +849,45 @@ func TestCopyRunsWithoutBoot(t *testing.T) {
 		t.Errorf("the source may come back beside its copy: %v", r)
 	}
 }
+
+// Somebody pauses the run while the copy starts, and then leaves the start out.
+func TestPausedStart(t *testing.T) {
+	s := standing(t)
+	trouble(s.from, "GET", "", &lab.Trouble{Away: true})
+	started, release := make(chan struct{}, 1), make(chan struct{})
+	s.to.Trouble = func(m, path string, _ url.Values) *lab.Trouble {
+		if m == "POST" && strings.HasSuffix(path, "/status/start") {
+			select {
+			case started <- struct{}{}:
+			default:
+			}
+			return &lab.Trouble{Until: release}
+		}
+		return nil
+	}
+	id := s.begin(`{"kind":"emergency","confirm":"Site"}`)
+	<-started
+	if err := s.e.pause(apitest.Call(t, s.k, "", "id", id)); err != nil {
+		t.Fatal(err)
+	}
+	r := s.rest(id)
+	close(release)
+	trouble(s.from, "", "", nil)
+	r = s.goOn(r.ID, `{"do":"leave"}`)
+	if aside := r.find("aside", 100); aside == nil || aside.Status == "skipped" {
+		t.Errorf("the source may come back beside its copy: %v", r)
+	}
+}
+
+// Proxmox refuses the start, so the copy does not run and its source is left alone.
+func TestRefusedStart(t *testing.T) {
+	s := standing(t)
+	trouble(s.from, "GET", "", &lab.Trouble{Away: true})
+	again := s.far("/status/start")
+	r := s.rest(s.begin(`{"kind":"emergency","confirm":"Site"}`))
+	again()
+	r = s.goOn(r.ID, `{"do":"leave"}`)
+	if aside := r.find("aside", 100); aside == nil || aside.Status != "skipped" {
+		t.Errorf("the source of a copy that never ran is switched off: %v", r)
+	}
+}

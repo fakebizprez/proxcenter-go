@@ -48,7 +48,7 @@ type detail struct {
 	Anyway  bool   `json:"anyway,omitempty"` // a person passed over the check of the source
 
 	// How a source was before it was switched off. Seen says that this is known.
-	// Ran of a start says that the copy ran.
+	// Ran of a start says that the copy runs, or may run.
 	Seen  bool   `json:"seen,omitempty"`
 	Ran   bool   `json:"ran,omitempty"`
 	Boots bool   `json:"boots,omitempty"`
@@ -690,13 +690,24 @@ func (e *engine) run(ctx context.Context, r run, s *step) error {
 		}
 	}
 	s.Detail.Machine, s.Detail.Node = m.Number, m.Node
-	if err := m.Start(ctx, e.client()); err != nil || r.Kind == rehearsal {
+	if r.Kind == rehearsal {
+		return m.Start(ctx, e.client())
+	}
+	// Written down first: the copy may still start when nobody waits any more.
+	s.Detail.Ran = true
+	if err := e.save(ctx, r, s); err != nil {
 		return err
 	}
-	// Whatever happens to this step now, the copy has taken over.
-	s.Detail.Ran = true
-	if err := e.save(ctx, r, s); err != nil || !r.find("claim", *s.VMID).Detail.Boots {
+	if err := m.Start(ctx, e.client()); err != nil {
+		var refused *proxmox.StatusError
+		var failed *proxmox.TaskError
+		if errors.As(err, &failed) || errors.As(err, &refused) && !proxmox.MaybeDone(err) {
+			s.Detail.Ran = false
+		}
 		return err
+	}
+	if !r.find("claim", *s.VMID).Detail.Boots {
+		return nil
 	}
 	if err := e.boot(ctx, &m, config, true); err != nil {
 		return fmt.Errorf("The copy runs, but its start at boot could not be switched on: %w", err)

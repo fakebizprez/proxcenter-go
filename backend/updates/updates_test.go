@@ -565,6 +565,19 @@ func TestBlind(t *testing.T) {
 	s.expect(s.settled(s.start(body)), failed, "does not say which guests run", "")
 }
 
+// Another guest takes the number of one that will be shut down, while the others move.
+func TestReplacedBeforeShutdown(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].tied, s.guests["100"].id = true, "uuid=aaaa"
+	s.before = func(what string) *trouble {
+		if what == "move dns pve1 pve2" {
+			s.guests["100"].id = "uuid=bbbb"
+		}
+		return nil
+	}
+	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`)), failed, "another guest now", "maintenance pve1, move dns pve1 pve2")
+}
+
 // Nothing tells a container without network cards from a new one.
 func TestUnknownGuestStaysOn(t *testing.T) {
 	s := newStage(t)

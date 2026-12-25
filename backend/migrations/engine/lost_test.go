@@ -273,6 +273,7 @@ func TestTestWithoutMark(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/cluster/resources"):
 			_, _ = w.Write([]byte(`{"data":[{"type":"qemu","vmid":501,"node":"pve2"}]}`))
 			return
+		case strings.Contains(r.URL.Path, "/nodes/pve2/"):
 		case away.Load():
 			http.Error(w, "Configuration file 'nodes/pve1/qemu-server/501.conf' does not exist", http.StatusInternalServerError)
 			return
@@ -303,6 +304,13 @@ func TestTestWithoutMark(t *testing.T) {
 		if err := j.removeTest(501, files); err == nil || removed != nil {
 			t.Errorf("it moved to another node: %v, removed %q", err, removed)
 		}
+		// It is the machine of somebody else, who took the number.
+		disk.Store("files:501/vm-501-disk-0.qcow2")
+		if err := j.removeTest(501, files); err != nil || len(removed) != 1 {
+			t.Errorf("another machine with the number: %v, removed %q", err, removed)
+		}
+		removed = nil
+		disk.Store("files:501/vm-501-test-j1-0.qcow2")
 		away.Store(false)
 		// The migration waits for a person to delete it.
 		time.AfterFunc(200*time.Millisecond, func() { disk.Store("files:501/vm-501-disk-0.qcow2") }) // the number is of another machine now
