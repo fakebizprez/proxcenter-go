@@ -172,7 +172,7 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 
 ## When something goes wrong
 
-- Every step reads, changes one thing with the digest of Proxmox, and reads again. That is the loop of `backend/zones/steps.go`, moved to `backend/firewall` for both. It asks `proxmox.MaybeDone` after a failure, looks, and never sends the same change twice.
+- Every step reads, changes one thing with the digest of Proxmox, and reads again. That is the loop of `backend/zones/steps.go`, moved to `firewall.Change` for both. It asks `proxmox.MaybeDone` after a failure, looks, and never sends the same change twice. One that got no answer is not sent again even when something else had to be done in between, because Proxmox may still do it.
 - Nothing is undone after a failure. The order is chosen so that half a wall opens nothing and cuts nothing off. The row says what is missing, and the job goes on with it. A row whose guest never came goes after a day.
 - The row of a new guest is written with the plain pool, not with `Call.Tx`, right before Proxmox is asked. So the job finds it after a stop of the server, and it does not count as a change for `docs/safe-retries.md`. When Proxmox surely refused (`!proxmox.MaybeDone`), it is deleted together with the reserved addresses (`giveBack`). A row that the number has already is not touched until the new guest is made: it may belong to somebody else.
 - A guest on a node that is off waits. A guest without hotplug for its network gets the filter at its next start. Both show as “waiting”, not as held.
