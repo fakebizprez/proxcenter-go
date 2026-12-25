@@ -21,6 +21,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8saccess"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -316,15 +317,11 @@ func (d *destroyer) waitStopped(ctx context.Context, n node, path string) error 
 // own. Both stay when the guests go.
 const (
 	csiDriver = "csi.proxmox.sinextra.dev"
-	csiRole   = "PxcCsi"
-	csiUsers  = "pxc-csi-" // how the users begin that ProxCenter made
 )
 
 // What may stand in a command that an administrator runs as root, or in a path.
 // Whoever may make a volume in the cluster chooses its name.
 var (
-	userForm    = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+$`)
-	tokenForm   = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9_-]+$`)
 	storageForm = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]{0,99}$`)
 	hostForm    = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
 	volumeForm  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$`)
@@ -363,70 +360,32 @@ func volumesOf(c *api.Call, cl *k8s.Cluster) (vols []volume, known bool) {
 	return vols, !list.More
 }
 
-// identity is who the driver is in Proxmox.
-type identity struct {
-	Connection, User, Token string
-	Managed                 bool // ProxCenter made it
-	Storages                []string
-	VMIDs                   []int
-}
-
-func (id identity) paths() []string {
-	var out []string
-	for _, s := range id.Storages {
-		out = append(out, "/storage/"+s)
-	}
-	for _, v := range id.VMIDs {
-		out = append(out, "/vms/"+strconv.Itoa(v))
-	}
-	return out
-}
-
-// commands are what removes the identity by hand, or nothing when a word in them
-// is not one of Proxmox. aclOnly leaves out the user.
-func (id identity) commands(aclOnly bool) []string {
-	if !userForm.MatchString(id.User) || !tokenForm.MatchString(id.Token) || !strings.HasPrefix(id.Token, id.User+"!") ||
-		slices.ContainsFunc(id.Storages, func(s string) bool { return !storageForm.MatchString(s) }) || slices.ContainsFunc(id.VMIDs, func(v int) bool { return v <= 0 }) {
-		return nil
-	}
-	var out []string
-	for _, p := range id.paths() {
-		out = append(out, "pveum acl delete "+p+" --roles "+csiRole+" --users "+id.User+" --tokens '"+id.Token+"'")
-	}
-	if !aclOnly {
-		out = append(out, "pveum user delete "+id.User)
-	}
-	return out
-}
-
 // cleanUp removes what the CSI driver has in Proxmox once the guests are gone,
 // and returns what is left, with the commands for it. It never keeps a cluster
 // from being removed.
 func cleanUp(c *api.Call, cl *k8s.Cluster, destroyed, deleteVolumes bool, vols []volume, known bool) *k8saccess.Leftovers {
 	ctx := context.WithoutCancel(c.Context())
 	left := &k8saccess.Leftovers{Items: []string{}, Commands: []string{}}
-	var id identity
-	err := c.DB.QueryRow(ctx, `SELECT connection_id, pve_user, token_id, managed, storages, vmids FROM k8s_csi_identities WHERE tenant_id = $1 AND cluster_id = $2`, cl.Tenant, cl.ID).
-		Scan(&id.Connection, &id.User, &id.Token, &id.Managed, &id.Storages, &id.VMIDs)
-	has := !errors.Is(err, pgx.ErrNoRows)
-	if has && err != nil {
+	id, err := k8sinfra.IdentityOf(ctx, c.DB, &cl.Row)
+	if err != nil {
 		c.Log.Error("cannot read the CSI identity of a cluster", "error", err)
 		left.Items = append(left.Items, "cleanup_failed")
 		return left
 	}
 	var conn *proxmox.Connection
-	if has && destroyed {
+	if id != nil && destroyed {
 		if found, err := c.PVE(id.Connection); err == nil {
 			conn = &found
 		}
 	}
 	switch {
-	case !has:
+	case id == nil:
 	case destroyed && id.Managed && conn != nil:
-		removeIdentity(ctx, c, *conn, id, left)
+		items, commands := id.Remove(ctx, c.Proxmox, *conn)
+		left.Items, left.Commands = append(left.Items, items...), append(left.Commands, commands...)
 	default: // a cluster that goes on needs it, and one that ProxCenter did not make is not its to delete
 		left.Items = append(left.Items, "user "+id.User)
-		left.Commands = append(left.Commands, id.commands(false)...)
+		left.Commands = append(left.Commands, id.RemoveCommands()...)
 	}
 	if !destroyed {
 		return left
@@ -438,7 +397,7 @@ func cleanUp(c *api.Call, cl *k8s.Cluster, destroyed, deleteVolumes bool, vols [
 		full := v.storage + ":" + v.name
 		// A volume of the cluster can name the disk of any guest. Only the ones the
 		// driver made, on a storage it was given, are the cluster's.
-		if !driverForm.MatchString(v.name) || !slices.Contains(id.Storages, v.storage) {
+		if !driverForm.MatchString(v.name) || id == nil || !slices.Contains(id.Storages, v.storage) {
 			left.Items = append(left.Items, "volume "+full)
 			continue
 		}
@@ -451,43 +410,4 @@ func cleanUp(c *api.Call, cl *k8s.Cluster, destroyed, deleteVolumes bool, vols [
 		left.Commands = append(left.Commands, "pvesm free "+full)
 	}
 	return left
-}
-
-// removeIdentity takes the rights of the driver away, then its user, and then the
-// role when nobody else has it.
-func removeIdentity(ctx context.Context, c *api.Call, conn proxmox.Connection, id identity, left *k8saccess.Leftovers) {
-	if !strings.HasPrefix(id.User, csiUsers) || !userForm.MatchString(id.User) {
-		left.Items = append(left.Items, "user "+id.User)
-		left.Commands = append(left.Commands, id.commands(false)...)
-		return
-	}
-	send := func(r proxmox.Request) error {
-		_, err := c.Proxmox.PVE(ctx, conn, r)
-		return err
-	}
-	revoked := true
-	for _, path := range id.paths() {
-		// Proxmox drops the rights of a user with the user, but not those of its token.
-		if send(proxmox.Request{Method: http.MethodPut, Path: "/access/acl", Body: proxmox.Form{{"path", path}, {"roles", csiRole}, {"users", id.User}, {"tokens", id.Token}, {"delete", "1"}}}) != nil {
-			left.Items = append(left.Items, "acl "+id.Token)
-			revoked = false
-			break
-		}
-	}
-	if send(proxmox.Request{Method: http.MethodDelete, Path: "/access/users/" + proxmox.Escape(id.User)}) != nil {
-		left.Items = append(left.Items, "user "+id.User)
-		if revoked {
-			left.Commands = append(left.Commands, "pveum user delete "+id.User)
-		} else {
-			left.Commands = append(left.Commands, id.commands(false)...)
-		}
-		return
-	}
-	if !revoked {
-		left.Commands = append(left.Commands, id.commands(true)...)
-	}
-	acl, err := proxmox.Get[[]map[string]any](ctx, c.Proxmox, conn, "/access/acl")
-	if err == nil && acl != nil && !slices.ContainsFunc(acl, func(a map[string]any) bool { return a["roleid"] == csiRole }) {
-		_ = send(proxmox.Request{Method: http.MethodDelete, Path: "/access/roles/" + csiRole}) // one that stays does no harm
-	}
 }

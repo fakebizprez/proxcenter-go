@@ -27,8 +27,8 @@ func Register(k *api.Kit) {
 	k.Path(path, map[string]api.Route{"GET": {Do: e.list}})
 	k.Path(path+"/{run}", map[string]api.Route{"GET": {Do: func(c *api.Call) error { return e.show(c, c.Param("run"), "") }}})
 	k.Path(path+"/{run}/stop", map[string]api.Route{"POST": {Do: e.halt, Audit: row("run_stop")}})
-	k.Path(path+"/{run}/continue", map[string]api.Route{"POST": {Do: func(c *api.Call) error { return e.resume(c, false) }, Audit: row("run_continue")}})
-	k.Path(path+"/{run}/undo", map[string]api.Route{"POST": {Do: func(c *api.Call) error { return e.resume(c, true) }, Audit: row("run_undo")}})
+	k.Path(path+"/{run}/continue", map[string]api.Route{"POST": {Do: func(c *api.Call) error { return e.Resume(c, false) }, Audit: row("run_continue")}})
+	k.Path(path+"/{run}/undo", map[string]api.Route{"POST": {Do: func(c *api.Call) error { return e.Resume(c, true) }, Audit: row("run_undo")}})
 	// The names API tokens know them by.
 	k.Path("/api/v1/k8s/clusters/{id}/helm/operations/{opId}", map[string]api.Route{"GET": {Token: "k8s-helm-operation", Do: func(c *api.Call) error { return e.show(c, c.Param("opId"), c.Param("id")) }}})
 	k.Prefer("/api/v1/k8s/clusters/provision/")
@@ -196,7 +196,8 @@ func (e *Engine) halt(c *api.Call) error {
 	return c.JSON(http.StatusAccepted, map[string]any{"data": map[string]any{"id": v.ID}})
 }
 
-func (e *Engine) resume(c *api.Call, undo bool) error {
+// Resume lets the run that the path of a request names go on, or undoes it.
+func (e *Engine) Resume(c *api.Call, undo bool) error {
 	v, err := e.may(c, undo)
 	if err != nil {
 		return err

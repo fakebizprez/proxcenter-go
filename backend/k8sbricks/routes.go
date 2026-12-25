@@ -1,9 +1,13 @@
-// Package k8sbricks answers the routes about what ProxCenter installs in a
-// cluster: the storage driver for Proxmox, MetalLB and Kyverno.
+// Package k8sbricks installs what ProxCenter offers for a cluster, and takes it
+// away again: the storage driver for Proxmox, MetalLB and Kyverno. See
+// docs/kubernetes-build.md.
 //
-// Installing and removing them is up to the orchestrator, so those methods are
-// still with Node. Without the orchestrator an installation never ends, and
-// reading the state changes nothing.
+//   - routes.go shows them, and lets the driver follow its guests
+//   - install.go checks what someone asks for, and begins a run
+//   - run.go has the steps, with the driver's user in Proxmox
+//   - values.go has the charts, which are part of this program, and their values
+//
+// What someone else installed is shown and never touched.
 package k8sbricks
 
 import (
@@ -18,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
 	"github.com/fakebizprez/proxcenter-go/backend/k8snodes"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -25,7 +30,11 @@ import (
 // Register adds the routes.
 func Register(k *api.Kit) {
 	const infra = "/api/v1/k8s/clusters/{id}/infra"
-	k.Path(infra, map[string]api.Route{"GET": {Do: show}, "POST": {InNode: true}, "DELETE": {InNode: true}})
+	row := func(action string) *audit.Route {
+		return &audit.Route{Category: "k8s", ResourceType: "kubernetesInfraBrick", ResourceParam: "id", Action: action, OmitRequestBody: true}
+	}
+	k.Path(infra, map[string]api.Route{"GET": {Do: show}, "POST": {Do: install, Audit: row("install")}, "DELETE": {Do: uninstall, Audit: row("uninstall")}})
+	k8sruns.Of(k).Add("addon", k8sruns.Kind{Do: do, May: may, Resumes: true, Ended: ended})
 	k.Path(infra+"/sync", map[string]api.Route{"POST": {Do: sync, Audit: &audit.Route{Category: "k8s", ResourceType: "kubernetesInfraBrick", ResourceParam: "id", Action: "update"}}})
 	k.Path(infra+"/volumes", map[string]api.Route{"GET": {Do: showVolumes}})
 }
@@ -92,7 +101,7 @@ func show(c *api.Call) error {
 	}
 	may := eligibility{Unlinked: []string{}}
 	_, may.VDC = infra.Mask()
-	out := map[string]any{"detection": nil, "identity": id, "versions": map[string]string{}, "drift": nil, "subnetHint": nil}
+	out := map[string]any{"detection": nil, "identity": id, "versions": Versions(), "drift": nil, "subnetHint": nil}
 	shown := []brick{}
 	for _, b := range bricks {
 		if b.Status == "installing" && b.Operation != nil {

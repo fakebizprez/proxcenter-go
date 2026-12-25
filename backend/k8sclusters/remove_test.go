@@ -32,20 +32,3 @@ func TestRemoveOnce(t *testing.T) {
 		t.Errorf("removed %d times with %d rows, %v", removed, rows, err)
 	}
 }
-
-// Commands that an administrator runs as root have no word a cluster chose.
-func TestCommands(t *testing.T) {
-	good := identity{User: "pxc-csi-a@pve", Token: "pxc-csi-a@pve!csi", Storages: []string{"local"}, VMIDs: []int{100}}
-	if got := good.commands(false); len(got) != 3 {
-		t.Errorf("%q", got)
-	}
-	for _, change := range []func(*identity){
-		func(i *identity) { i.User = "a@pve;id" }, func(i *identity) { i.Token = "b@pve!csi" }, func(i *identity) { i.Token += "'" },
-		func(i *identity) { i.Storages = []string{"x y"} }, func(i *identity) { i.VMIDs = []int{0} },
-	} {
-		bad := good
-		if change(&bad); bad.commands(false) != nil {
-			t.Errorf("%+v: %q", bad, bad.commands(false))
-		}
-	}
-}

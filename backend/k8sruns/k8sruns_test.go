@@ -75,7 +75,7 @@ func (f *fixture) see(user, id string) (View, error) {
 func (f *fixture) resume(user, id string, undo bool) error {
 	c := apitest.Call(f.t, f.k, "", "run", id)
 	c.Caller.UserID = user
-	return f.e.resume(c, undo)
+	return f.e.Resume(c, undo)
 }
 
 func (f *fixture) lines(id string) string {

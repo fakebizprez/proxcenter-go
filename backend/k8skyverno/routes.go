@@ -141,13 +141,9 @@ func show(c *api.Call) error {
 	}
 	c.W.Header().Set("Cache-Control", "no-store")
 	return c.JSON(http.StatusOK, map[string]any{
-		"presence": presence, "brick": installed, "settings": settings, "exposure": exposure(cl), "policies": listed, "counts": counts, "violationCount": total,
+		"presence": presence, "brick": installed, "settings": settings, "exposure": k8spolicies.ExposureOf(cl), "policies": listed, "counts": counts, "violationCount": total,
 		"reportsError": unread, "canManage": presence == "proxcenter" && k8s.Can(c, k8s.Manage, cl.ID) == nil,
 	})
-}
-
-func exposure(cl *k8s.Cluster) k8spolicies.Exposure {
-	return k8spolicies.Exposure{NodePort: cl.MemberNodePort, LoadBalancer: cl.MemberLoadBalancer}
 }
 
 // save writes the rules to the cluster, and then keeps them.
@@ -178,7 +174,7 @@ func save(c *api.Call) error {
 		}
 	}
 	entry := audit.Entry{Action: "update", Category: "k8s", ResourceType: kind, ResourceID: cl.ID, ResourceName: cl.Name, Status: audit.Success}
-	applied, removed, err := k8spolicies.Apply(c.Context(), c.Kit, cl, want, c.Caller.UserID, exposure(cl))
+	applied, removed, err := k8spolicies.Apply(c.Context(), c.Kit, cl, want, c.Caller.UserID, k8spolicies.ExposureOf(cl))
 	remember(c.Kit).Forget(cl.ID) // the reports change with the policies
 	var refused *k8spolicies.Refused
 	if errors.As(err, &refused) {

@@ -31,6 +31,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -406,6 +407,10 @@ func (r *Run) Belongs(tx pgx.Tx, cluster string) error {
 // through once it is sent. It ends when the server stops.
 func (r *Run) Through() context.Context { return r.through }
 
+// Late is a context for what is stored after the run, even when the server
+// stops.
+func (r *Run) Late() context.Context { return context.WithoutCancel(r.through) }
+
 // Check returns why the run must not go on, or nil.
 func (r *Run) Check() error {
 	select {
@@ -666,6 +671,10 @@ func Words(err error) string {
 		if e, ok := refused.Body.(web.Error); ok {
 			return e.Error
 		}
+	}
+	var cluster *k8s.Error
+	if errors.As(err, &cluster) && cluster.Message != "" {
+		return "The cluster refused: " + cluster.Message
 	}
 	return err.Error()
 }

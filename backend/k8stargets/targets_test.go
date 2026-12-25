@@ -104,7 +104,9 @@ func TestVelero(t *testing.T) {
 		refuse    string
 		wrote     bool
 		forgotten bool
+		updated   int
 	}{
+		"ours, and its place": {objects: map[string]string{deployment: `{}`, secret: ours, "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default": `{}`}, wrote: true, updated: 1},
 		"ours":              {objects: map[string]string{deployment: `{}`, secret: ours}, wrote: true},
 		"of someone else":   {objects: map[string]string{deployment: `{}`, secret: `{}`}},
 		"without a secret":  {objects: map[string]string{deployment: `{}`}},
@@ -131,7 +133,7 @@ func TestVelero(t *testing.T) {
 			if err := json.Unmarshal(call.W.(*httptest.ResponseRecorder).Body.Bytes(), &body); err != nil {
 				t.Fatal(err)
 			}
-			if len(body.Clusters.Updated) != 0 || len(body.Clusters.Failed) != map[bool]int{true: 0, false: 1}[c.forgotten] {
+			if len(body.Clusters.Updated) != c.updated || len(body.Clusters.Failed) != map[bool]int{true: 0, false: 1}[c.forgotten || c.updated > 0] {
 				t.Errorf("clusters: %+v", body.Clusters)
 			}
 			if got := len(cluster.Changes()) > 0; got != c.wrote {

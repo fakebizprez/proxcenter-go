@@ -1,9 +1,8 @@
 // Package k8svelero answers the routes about the backups of applications, which
 // Velero makes in a cluster.
 //
-// Putting Velero into a cluster is up to the orchestrator, so that method is
-// still with Node, and without the orchestrator an installation never ends.
-// ProxCenter only touches the Velero it installed.
+// ProxCenter only touches the Velero it installed. install.go puts it into a
+// cluster and takes it away, see docs/kubernetes-build.md.
 //
 // Intended differences from Node:
 //
@@ -31,6 +30,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sfind"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/k8stargets"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -48,7 +48,9 @@ func Register(k *api.Kit) {
 	const velero = "/api/v1/k8s/clusters/{id}/velero"
 	backups := &audit.Route{Category: "k8s", ResourceType: aBackup, ResourceParam: "id"}
 	schedules := &audit.Route{Category: "k8s", ResourceType: schedule, ResourceParam: "id"}
-	k.Path(velero, map[string]api.Route{"GET": {Do: show}, "PUT": {InNode: true}})
+	here := &audit.Route{Category: "k8s", ResourceType: "kubernetesVelero", ResourceParam: "id"}
+	k.Path(velero, map[string]api.Route{"GET": {Do: show}, "PUT": {Do: install, Audit: here}, "DELETE": {Do: uninstall, Audit: here}})
+	k8sruns.Of(k).Add("velero", k8sruns.Kind{Do: do, May: may, Resumes: true, Ended: ended})
 	k.Path(velero+"/backups", map[string]api.Route{"POST": {Do: backUp, Audit: backups}, "DELETE": {Do: deleteBackup, Audit: backups}})
 	k.Path(velero+"/restores", map[string]api.Route{"POST": {Do: restoreBackup, Audit: backups}})
 	k.Path(velero+"/schedules", map[string]api.Route{"PUT": {Do: saveSchedule, Audit: schedules}, "DELETE": {Do: deleteSchedule, Audit: schedules}})
@@ -93,7 +95,9 @@ type settings struct {
 func settingsOf(c *api.Call, cluster string) (*settings, error) {
 	var s settings
 	var target string
-	err := c.DB.QueryRow(c.Context(), `SELECT status, operation_id, error, target_id, updated_at FROM k8s_velero_settings WHERE cluster_id = $1`, cluster).
+	// An installation whose server stopped has failed.
+	err := c.DB.QueryRow(c.Context(), `SELECT CASE WHEN o.over THEN 'failed' ELSE s.status END, s.operation_id, CASE WHEN o.over THEN r.error ELSE s.error END, s.target_id, s.updated_at
+		FROM k8s_velero_settings s LEFT JOIN k8s_runs r ON r.id = s.operation_id CROSS JOIN LATERAL (SELECT s.status = 'installing' AND r.status IS NOT NULL AND r.status <> 'running' AS over) o WHERE s.cluster_id = $1`, cluster).
 		Scan(&s.Status, &s.Operation, &s.Error, &target, &s.At.Time)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

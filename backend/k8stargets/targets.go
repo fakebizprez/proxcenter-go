@@ -7,9 +7,8 @@
 //     when an existing target changes, and so into the file Velero reads.
 //   - A test that meets an unknown certificate says so. Node calls the server
 //     unreachable.
-//   - What Velero writes to is changed by the closed orchestrator, so clusters
-//     with ProxCenter's Velero count as failed. Node says the same without an
-//     orchestrator.
+//   - A changed target goes to the Velero of ProxCenter here. Node asks the
+//     closed orchestrator to do it.
 package k8stargets
 
 import (
