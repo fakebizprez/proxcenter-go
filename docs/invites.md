@@ -21,7 +21,7 @@ An administrator of a tenant, or the provider, invites an e-mail address into a 
 | Route | Who | What |
 |---|---|---|
 | GET `/api/v1/invites` | `admin.users.view` | the invitations of the tenant, for the provider those of all |
-| POST `/api/v1/invites` | see “Who may invite” | makes one and mails it |
+| POST `/api/v1/invites` | see “Who may invite” | makes one and mails it. 201 |
 | POST `/api/v1/invites/{id}/resend` | the same | a new token and a new end. The caller becomes the inviter |
 | DELETE `/api/v1/invites/{id}` | `admin.users` | revokes it |
 | GET `/api/v1/invites/accept` | public | what the link is for. The token is in the header `X-Invite-Token` |
@@ -33,7 +33,9 @@ POST takes `email`, `role`, and if wanted `scope` (`type` and `target`), `vdc`, 
 
 API tokens reach none of these routes. They have no entry in the allowlist, because the answer can hold a link that makes an account, and a token has `POST /api/v1/users` already.
 
-A second POST for an address with an open invitation gets 409 and its id. So a repeated request never makes two, and the route needs no `Idempotency-Key`. It must not have one, because `once` would keep the answer with the link for a day (see `docs/safe-retries.md`).
+GET lists up to 1,000, the open ones first, and says `truncated` when there are more. An open one that ran out can be sent again. A new POST for its address ends it as expired instead.
+
+A second POST for an address with an open invitation gets 409 `ALREADY_INVITED` and its id. So a repeated request never makes two, and the route needs no `Idempotency-Key`. It must not have one, because `once` would keep the answer with the link for a day (see `docs/safe-retries.md`).
 
 ## Who may invite
 
@@ -43,7 +45,7 @@ A second POST for an address with an open invitation gets 409 and its id. So a r
 - **Never a protected role.** No link makes a super admin or a provider admin. Invite with a lesser role and raise it afterwards.
 - Nobody invites themselves.
 
-POST must not tell who has an account elsewhere. It runs `rbac.Check` without a user and answers the same for every address, with one exception: 409 for somebody the caller sees in their own list of users. A super admin is not in that list, so such an address is invited like any other, and refused only when it accepts.
+POST must not tell who has an account elsewhere. It runs `rbac.Check` without a user and answers the same for every address, with one exception: 409 `ALREADY_MEMBER` for a member of the tenant whom the caller sees in their list of users. A super admin is not in that list, so such an address is invited like any other, and refused only when it accepts.
 
 ## Where the role holds
 
