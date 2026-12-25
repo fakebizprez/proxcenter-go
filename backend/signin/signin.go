@@ -60,6 +60,10 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/auth/sessions/{sid}", map[string]api.Route{
 		"DELETE": {Do: endSession, Own: unauthorized, Audit: &audit.Route{Category: "auth", ResourceType: "session", ResourceParam: "sid"}},
 	})
+	k.Path("/api/v1/auth/password", map[string]api.Route{"POST": {
+		// The new password is under a key that names no secret, so no body in the row.
+		Do: changePassword, Own: unauthorized, Audit: &audit.Route{Category: "auth", Action: "password_changed", ResourceType: "user", OmitRequestBody: true},
+	}})
 	k.Path("/api/v1/auth/me/tenants", map[string]api.Route{"GET": {Do: myTenants, Own: notSignedIn, Enrolling: true}})
 	k.Path("/api/v1/auth/switch-tenant", map[string]api.Route{"POST": {Do: switchTenant, Own: notSignedIn, Audit: own("auth", "switch_tenant")}})
 
