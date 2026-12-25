@@ -238,7 +238,7 @@ func enVCenterUndoes() []Step {
 			l.v2v.free = "777"
 			l.refuse = map[string]any{"POST /nodes/pve1/qemu": PVERefusal{500, "unable to create VM 777 - VM 777 already exists on node 'pve1'"}}
 		}),
-		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}).enWith(enFreed()...),
+		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}),
 		shell("a copy to the volume that fails", nil, "qemu-img convert -n", SSHReply{Output: "qemu-img: error while writing", Code: 1}).enWith(enFreed()...),
 		enRun(l, "a copy that cannot be read", enOne, nil, nil, func(l *enLab) {
 			l.shell = map[string]SSHReply{"dd if='/dev/pve/vm-500-disk-0'": {Output: "R0 ERR input/output error\n"}}

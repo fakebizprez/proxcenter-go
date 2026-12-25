@@ -76,8 +76,9 @@ const (
 	mostNames    = 3 // other names to try when one is taken
 )
 
-// allocate makes a raw volume and maps it. The volume counts as this run's from
-// the moment it is asked for, because the answer can get lost.
+// allocate makes a raw volume and maps it. The volume counts as this run's once
+// the storage said that it made it. A name proves nothing: on a storage that
+// clusters share, a volume of that name can belong to a guest of another one.
 func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 	n = n.as(nodessh.OpMigrateCommon)
 	v := n.disks.add(&volume{})
@@ -89,10 +90,14 @@ func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 			break
 		}
 		why := printed(r, "no output from pvesm alloc")
+		asked := v.id
+		v.id = ""
 		if !nameTaken.MatchString(why) {
+			if out == "" {
+				n.log(warn, "The node did not say whether it made volume %s: look for it on the storage, because it is not removed", asked)
+			}
 			return nil, errors.New("Failed to allocate volume: " + why)
 		}
-		v.id = "" // it is of someone else
 		m := lastNumber.FindStringSubmatch(name)
 		if m == nil || try >= mostNames {
 			return nil, errors.New("Failed to allocate volume: " + why)

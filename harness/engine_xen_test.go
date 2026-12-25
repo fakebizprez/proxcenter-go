@@ -84,7 +84,7 @@ func enXenUndoes() []Step {
 		}),
 		shell("a download of nothing", nil, ".vhd' 2>/dev/null || echo 0", SSHReply{Output: "0\n"}),
 		shell("a download that does not start", nil, "nohup bash -c", SSHReply{Output: "bash: no", Code: 1}).enWith(enDrop("ssh", `^rm -f '[^']*\.vhd' .*\.curlrc'$`, "Go removes the file with the session of the pool also when curl did not start.")),
-		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}).enWith(enFreed()...),
+		shell("a volume that cannot be made", nil, "pvesm alloc", SSHReply{Output: "no space left", Code: 1}),
 		shell("a conversion to a volume that fails", nil, "CONVERT_OK", SSHReply{Output: "qemu-img: error while writing", Code: 1}).enWith(enFreed()...),
 		shell("a conversion to a file that fails", enFiles("tempStorage", "/mnt/big"), "CONVERT_OK", SSHReply{Output: "qemu-img: error while writing", Code: 1}),
 		shell("an image on another file system", enFiles(), "ADOPT_OK", SSHReply{Code: 1}),

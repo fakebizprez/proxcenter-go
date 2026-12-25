@@ -20,9 +20,9 @@
 // fails the job. A job never goes on by itself after that. Only what a warm
 // migration left at its source and on the node is cleaned up then.
 //
-// What is undone is only what this run made. A volume counts as made from the
-// moment it is asked for. The target machine counts as made once Proxmox said
-// so, or once its task was found after a lost answer. The source is never
+// What is undone is only what this run made. A volume counts as made once its
+// storage said so. The target machine counts as made once Proxmox said so, or
+// once its task was found after a lost answer. The source is never
 // deleted. It is powered off only where a way of migrating says so.
 //
 // Intended differences from Node:
