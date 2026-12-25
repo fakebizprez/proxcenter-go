@@ -83,17 +83,26 @@ func (f *fire) wall(vmid int) *wall {
 	return f.guests[vmid]
 }
 
-// copy gives a clone the firewall of its source, as clone_vmfw_conf does.
-func (f *fire) copy(from, to int) {
-	w := f.guests[from]
+// copy is what a clone and a backup get: clone_vmfw_conf and vzdump copy the
+// whole file, if there is one.
+func (w *wall) copy() *wall {
 	if w == nil {
-		return
+		return nil
 	}
 	n := &wall{options: maps.Clone(w.options), rules: copied(w.rules), sets: map[string]*shelf{}}
 	for name, s := range w.sets {
 		n.sets[name] = &shelf{comment: s.comment, rows: copied(s.rows)}
 	}
-	f.guests[to] = n
+	return n
+}
+
+func (f *fire) put(vmid int, w *wall) {
+	if f.guests == nil {
+		f.guests = map[int]*wall{}
+	}
+	if f.guests[vmid] = w; w == nil {
+		delete(f.guests, vmid)
+	}
 }
 
 func copied(rows []obj) (out []obj) {

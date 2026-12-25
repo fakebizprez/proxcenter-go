@@ -139,6 +139,7 @@ func newCopier(t *testing.T) *copier {
 		return s.trouble
 	}
 	s.Put(100, lab.Guest{Kind: "qemu", Config: config})
+	s.Pools("p") // of the vDC below. Without it nobody knows which addresses are in use
 	apitest.Connect(t, s.Kit, "c", s.URL, lab.Token)
 	apitest.Exec(t, s.Kit, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v', 't', 'c', 'v', 'v', 'p', 'z')`,

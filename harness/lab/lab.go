@@ -43,6 +43,8 @@ type Archive struct {
 	Notes  string
 	Time   int64
 	Config obj
+
+	wall *wall // the firewall of the guest, if it has one
 }
 
 // Archives returns the backups, the oldest first.
@@ -72,23 +74,35 @@ func (v *Vault) Add(a Archive) {
 type Guest struct {
 	Kind, Node, Status string
 	Config             obj
+	Pool               string
 	// Silent says that its guest agent does not answer. Dies says that it stops
-	// right after its start. Stubborn says that it does not shut down.
-	Silent, Dies, Stubborn bool
+	// right after its start. Stubborn says that it does not shut down. Fixed says
+	// that its cards change only at its next start.
+	Silent, Dies, Stubborn, Fixed bool
 	// Since is when it was started. One that runs without it has been up for ten
 	// minutes, whenever somebody asks.
 	Since time.Time
+
+	runs obj // the configuration it runs with, when that is another one
 }
 
 func (g *Guest) copy() *Guest {
 	own := *g
-	own.Config = maps.Clone(g.Config)
+	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
 	return &own
+}
+
+// now is the configuration a guest runs with.
+func (g *Guest) now() obj {
+	if g.runs != nil && g.Status == "running" {
+		return g.runs
+	}
+	return g.Config
 }
 
 // boot starts a guest.
 func (g *Guest) boot() {
-	g.Status, g.Since = "running", time.Now()
+	g.Status, g.Since, g.runs = "running", time.Now(), nil
 	if g.Dies {
 		g.Status = "stopped"
 	}
@@ -128,6 +142,7 @@ type Cluster struct {
 	guests  map[int]*Guest
 	vaults  map[string]*Vault
 	bridges []any
+	pools   []string
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
@@ -191,6 +206,13 @@ func (c *Cluster) Change(vmid int, f func(*Guest)) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	f(c.guests[vmid])
+}
+
+// Pools makes resource pools.
+func (c *Cluster) Pools(names ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pools = append(c.pools, names...)
 }
 
 // Numbers returns the numbers of all guests.
@@ -337,6 +359,9 @@ func (c *Cluster) resources(kind string) []any {
 		if tags := g.Config["tags"]; tags != nil {
 			row["tags"] = tags
 		}
+		if g.Pool != "" {
+			row["pool"] = g.Pool
+		}
 		out = append(out, row)
 	}
 	if kind == "vm" {
@@ -378,7 +403,7 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	}
 	switch at(0) {
 	case "pools":
-		return []any{}
+		return c.pool(at(1))
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":
@@ -414,6 +439,28 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		return c.node(method, at(1), path[2:], form, trouble)
 	}
 	return refuse(501, "Method '%s /%s' not implemented", method, strings.Join(path, "/"))
+}
+
+func (c *Cluster) pool(name string) any {
+	if name == "" {
+		out := []any{}
+		for _, p := range c.pools {
+			out = append(out, obj{"poolid": p})
+		}
+		return out
+	}
+	if no := c.noPool(name); no != nil {
+		return no
+	}
+	return obj{"members": slices.DeleteFunc(c.resources("vm"), func(row any) bool { return row.(obj)["pool"] != name })}
+}
+
+// noPool refuses a pool that is not there.
+func (c *Cluster) noPool(name string) any {
+	if name == "" || slices.Contains(c.pools, name) {
+		return nil
+	}
+	return refuse(500, "pool '%s' does not exist", name)
 }
 
 func (c *Cluster) cluster(method string, path []string, form url.Values) any {
@@ -575,7 +622,7 @@ func (c *Cluster) backUp(node string, form url.Values, trouble Trouble) any {
 		if g != nil {
 			config := maps.Clone(g.Config)
 			delete(config, "lock")
-			v.Add(Archive{Kind: g.Kind, VMID: vmid, Notes: form.Get("notes-template"), Time: time.Now().Unix(), Config: config})
+			v.Add(Archive{Kind: g.Kind, VMID: vmid, Notes: form.Get("notes-template"), Time: time.Now().Unix(), Config: config, wall: c.fire.guests[vmid].copy()})
 		}
 	}, nil)
 }
@@ -594,7 +641,7 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 	case name == "" || kind == "lxc" && form.Get("restore") != "1":
 		return refuse(501, "this stand-in makes no containers, and only restores them")
 	}
-	if form.Get("force") != "" {
+	if on(form.Get("force")) {
 		c.tb.Errorf("a restore over an existing guest was asked for")
 	}
 	if g := c.guests[vmid]; g != nil {
@@ -604,11 +651,19 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 	if a == nil || a.Kind != kind {
 		return refuse(500, "volume '%s' does not exist", name)
 	}
-	g := &Guest{Kind: kind, Node: node, Status: "stopped", Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
+	if no := c.noPool(form.Get("pool")); no != nil {
+		return no
+	}
+	g := &Guest{Kind: kind, Node: node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
 	c.guests[vmid] = g
 	config := maps.Clone(a.Config)
 	return c.task(node, map[string]string{"qemu": "qmrestore", "lxc": "vzrestore"}[kind], vmid, trouble, func() {
-		g.Config = config
+		if g.Config = config; a.wall != nil {
+			c.fire.put(vmid, a.wall.copy())
+		}
+		if on(form.Get("unique")) {
+			renew(kind, config)
+		}
 		disk := 0
 		for _, key := range slices.Sorted(maps.Keys(config)) {
 			line, _ := config[key].(string)
@@ -618,14 +673,14 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 				config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", form.Get("storage"), vmid, disk, rest)
 				disk++
 			}
-			if bus == "net" && form.Get("unique") == "1" {
-				config[key] = "virtio=BC:24:11:FF:FF:0" + strconv.Itoa(disk) + ",bridge=vmbr0"
-			}
 		}
 		for key := range form {
-			if !slices.Contains([]string{"vmid", "archive", "ostemplate", "restore", "storage", "unique"}, key) {
+			if !slices.Contains(notConfig, key) {
 				config[key] = form.Get(key)
 			}
+		}
+		if on(form.Get("start")) {
+			g.boot()
 		}
 	}, func() { delete(c.guests, vmid) })
 }
@@ -636,15 +691,23 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
+		if on(form.Get("current")) {
+			config = maps.Clone(g.now())
+		}
 		delete(config, addressKey)
 		if text, ok := config["description"].(string); ok {
 			config["description"] = strings.TrimRight(text, "\n") + "\n"
 		}
 		return config
 	case "PUT config", "POST config":
+		if g.Fixed && g.Status == "running" && g.runs == nil {
+			g.runs = maps.Clone(g.Config)
+		}
 		for key := range form {
 			if key != "delete" && key != "background_delay" {
-				g.Config[key] = form.Get(key)
+				if g.Config[key] = form.Get(key); isCard(key) {
+					g.Config[key] = withMAC(g.Kind, form.Get(key))
+				}
 			}
 		}
 		for key := range strings.SplitSeq(form.Get("delete"), ",") {
@@ -689,13 +752,17 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if g.Status == "running" && g.Kind == "lxc" {
 			return refuse(500, "Full clone of a running container is only possible from a snapshot")
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
+		if no := c.noPool(form.Get("pool")); no != nil {
+			return no
+		}
+		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
-			c.fire.copy(vmid, to)
+			renew(g.Kind, n.Config)
+			c.fire.put(to, c.fire.guests[vmid].copy())
 			for key := range form {
-				if key != "newid" && key != "full" {
+				if key != "newid" && key != "full" && key != "pool" {
 					n.Config[key] = form.Get(key)
 				}
 			}
