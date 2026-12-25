@@ -43,8 +43,8 @@ func standing(t *testing.T) *stage {
 	apitest.Connect(t, k, "a", s.from.URL, lab.Token)
 	apitest.Connect(t, k, "b", s.to.URL, lab.Token)
 	s.from.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: map[string]any{"name": "db", "description": "The books", "tags": "prod", "onboot": 1, "protection": 1, "agent": "1", "smbios1": "uuid=aaaa",
-		"scsi0": "disks:vm-100-disk-0,size=4G", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr0,tag=20"}})
-	s.from.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0"}})
+		"scsi0": "disks:vm-100-disk-0,size=4G", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr0,tag=20", "hostpci0": "0000:01:00"}})
+	s.from.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "mp0": "/srv/live,mp=/data", "net0": "name=eth0,bridge=vmbr0"}})
 	s.from.HA("vm:100", "started")
 
 	ctx, stop := context.WithCancel(t.Context())
@@ -159,7 +159,7 @@ func TestRehearsal(t *testing.T) {
 	db, web := r.find("clone", 100).Detail.Machine, r.find("clone", 101).Detail.Machine
 	for _, n := range []int{db, web} {
 		g := s.to.Guest(n)
-		if g == nil || g.Status != "running" || len(marked.Cards(g.Config)) != 0 || slices.Contains(copies, n) {
+		if g == nil || g.Status != "running" || len(marked.Cards(g.Config)) != 0 || len(marked.Ties(g.Kind, g.Config)) != 0 || slices.Contains(copies, n) {
 			t.Fatalf("the clone %d is %+v", n, g)
 		}
 	}
@@ -263,6 +263,9 @@ func TestMove(t *testing.T) {
 	if db.Status != "running" || db.Config["memory"] != 777 || db.Config["description"] != "The books" || db.Config["tags"] != "prod" || db.Config["onboot"] != "1" || db.Config["protection"] != "1" ||
 		db.Config["net0"] != "virtio=BC:24:11:00:00:01,bridge=vmbr9,tag=20" {
 		t.Errorf("the database is %+v", db)
+	}
+	if db.Config["hostpci0"] == nil || web.Config["mp0"] == nil {
+		t.Error("a machine that takes over loses its devices")
 	}
 	if web.Status != "running" || web.Config["description"] != nil || web.Config["tags"] != nil || web.Config["onboot"] != nil || web.Config["net0"] != "name=eth0,bridge=vmbr9" {
 		t.Errorf("the web server is %+v", web)
@@ -560,7 +563,7 @@ func TestOneRun(t *testing.T) {
 func TestCheck(t *testing.T) {
 	s := standing(t)
 	out := answer[readiness](t, check, apitest.Call(t, s.k, "", "id", s.planID))
-	if out.Source != "answers" || len(out.Guests) != 2 || !out.Guests[0].Runs || out.Guests[0].Taken == nil || len(out.Guests[0].Problems) != 0 {
+	if out.Source != "answers" || len(out.Guests) != 2 || !out.Guests[0].Runs || out.Guests[0].Taken == nil || len(out.Guests[0].Problems) != 1 || !strings.Contains(out.Guests[0].Problems[0], "device of its node") {
 		t.Errorf("a plan that is ready: %+v", out)
 	}
 	apitest.Exec(t, s.k, `UPDATE site_plans SET networks = '[{"from":"vmbr0","to":"vmbr77"}]'`, `UPDATE replication_runs SET taken_at = now() - interval '1 day'`)

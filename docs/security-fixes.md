@@ -170,11 +170,11 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 These routes are replaced by our own designs. The new designs must not repeat these gaps.
 
 - Rolling updates and DRS rules accept a grant on any one cluster for work on another (`lib/rolling/relayRequest.ts:15`).
-- Failover, failback and emergency actions share one general permission. They need their own (`app/api/v1/orchestrator/replication/plans/[id]/failover/route.ts:13`).
-- Updates to replication jobs, recovery plans and alert rules do not check a changed cluster against the tenant (`app/api/v1/orchestrator/replication/jobs/[id]/route.ts:61`).
-- Several tenant checks are skipped when the cluster is missing from the request, or pass when the lookup fails (`lib/orchestrator/executionScope.ts:41`).
+- Failover, failback and emergency actions share one general permission. They need their own (`app/api/v1/orchestrator/replication/plans/[id]/failover/route.ts:13`). Closed in `backend/recovery`: they also need `vm.migrate` on both clusters, and an emergency start needs the name of the plan.
+- Updates to replication jobs, recovery plans and alert rules do not check a changed cluster against the tenant (`app/api/v1/orchestrator/replication/jobs/[id]/route.ts:61`). Closed for replication and recovery: a plan keeps its clusters, and each request checks both.
+- Several tenant checks are skipped when the cluster is missing from the request, or pass when the lookup fails (`lib/orchestrator/executionScope.ts:41`). Closed for replication and recovery, which read the clusters from the plan.
 - The migration check answers "safe" on any error (`app/api/v1/orchestrator/drs/check-migration/[vmid]/route.ts:95`).
-- The recovery plan list shows two sample plans when the orchestrator fails (`app/api/v1/orchestrator/replication/plans/route.ts:12`).
+- The recovery plan list shows two sample plans when the orchestrator fails (`app/api/v1/orchestrator/replication/plans/route.ts:12`). Closed in `backend/recovery`, which shows an error.
 - Vulnerability scans need only `node.view` and write no audit record on the Node side (`app/api/v1/cve/[connectionId]/route.ts:66`).
 - The Kubernetes provisioning status returns the cluster's admin credentials without an audit record in the handler. Checked (`app/api/v1/k8s/clusters/provision/[runId]/route.ts:21`).
 - Creating DRS recommendations and running an evaluation do the same work under different permissions, with no audit record (`app/api/v1/orchestrator/drs/evaluate/route.ts:10`).

@@ -2,8 +2,10 @@ package guests
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"net/http"
@@ -142,6 +144,33 @@ func (s *screens) show(c *api.Call) error {
 		return send(c, encoded, "X-Screenshot-Moved-To", node)
 	}
 	return send(c, encoded, "", "")
+}
+
+// Picture takes a JPEG picture of the screen of a virtual machine. It is nil
+// when the nodes of the connection cannot be reached over SSH. The caller has
+// checked who may see it.
+func Picture(ctx context.Context, k *api.Kit, conn proxmox.Connection, node, vmid string) ([]byte, error) {
+	command, err := nodessh.ScreenshotCommand(vmid)
+	if err != nil || k.SSH == nil || k.SSHNodes == nil {
+		return nil, err
+	}
+	if has, err := sshReady(ctx, k, conn.ID); err != nil || !has {
+		return nil, err
+	}
+	at, err := k.SSHNodes.Endpoint(ctx, nodessh.Connection{ID: conn.ID, BaseURL: conn.BaseURL, BehindProxy: conn.BehindProxy}, node)
+	if err != nil {
+		return nil, err
+	}
+	result, err := k.SSH.Run(ctx, conn.ID, at.Target, nodessh.Command{Op: nodessh.OpScreenshot, Line: command})
+	if err != nil {
+		return nil, err
+	}
+	raw, _ := base64.StdEncoding.DecodeString(strings.TrimSpace(result.Output))
+	picture := encode(raw)
+	if picture == nil {
+		return nil, fmt.Errorf("the node sent no picture: %s", result.Error)
+	}
+	return picture, nil
 }
 
 // allowedOr tells a refusal from a check that failed.

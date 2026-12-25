@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -452,6 +453,13 @@ func (e *engine) clone(ctx context.Context, r run, s *step) error {
 	if err := m.Calm(ctx, e.client()); err != nil {
 		return err
 	}
+	ties, err := m.Untie(ctx, e.client())
+	if err != nil {
+		return err
+	}
+	if len(ties) > 0 {
+		s.Detail.Note = "It starts without " + strings.Join(ties, ", ") + ", because the original uses them."
+	}
 	if r.plan.Isolated == "" {
 		return m.Unplug(ctx, e.client())
 	}
@@ -467,6 +475,11 @@ func (e *engine) clone(ctx context.Context, r run, s *step) error {
 
 // closed makes sure that a clone cannot reach anybody.
 func (r run) closed(config object) error {
+	for _, kind := range []string{"qemu", "lxc"} {
+		if ties := marked.Ties(kind, config); len(ties) > 0 {
+			return errors.New("The clone still uses " + ties[0] + " of its node, so it was not started")
+		}
+	}
 	for _, key := range marked.Cards(config) {
 		if r.plan.Isolated == "" || marked.Bridge(config[key]) != r.plan.Isolated {
 			return errors.New("The clone still has a network (" + key + "), so it was not started")

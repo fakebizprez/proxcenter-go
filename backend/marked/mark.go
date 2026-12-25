@@ -117,6 +117,8 @@ func Missing(kind string, config map[string]any) []string {
 			out = append(out, "The disk "+key+" is not in it, because backups leave it out.")
 		case kind == "qemu" && numbered(key, "hostpci"), kind == "qemu" && numbered(key, "usb") && !strings.HasPrefix(line, "spice"):
 			out = append(out, "It uses a device of its node ("+key+"), and may not start without it.")
+		case kind == "qemu" && numbered(key, "virtiofs"):
+			out = append(out, "It uses a folder of its node ("+key+"), which is not in it.")
 		case kind == "lxc" && numbered(key, "mp") && strings.HasPrefix(line, "/"):
 			out = append(out, "The folder "+o[""]+" of the node is not in it.")
 		case kind == "lxc" && numbered(key, "mp") && o["backup"] != "1":
@@ -124,6 +126,37 @@ func Missing(kind string, config map[string]any) []string {
 		}
 	}
 	return out
+}
+
+// Ties lists the settings by which a machine reaches its node: devices, folders
+// and scripts. A second machine with them would take the devices from the first
+// one or write into the same folders.
+func Ties(kind string, config map[string]any) (out []string) {
+	for _, key := range keys(config) {
+		line := loose.Text(config[key])
+		if key == "hookscript" ||
+			kind == "qemu" && (numbered(key, "hostpci") || numbered(key, "virtiofs") || numbered(key, "usb") && !strings.HasPrefix(line, "spice") || (numbered(key, "serial") || numbered(key, "parallel")) && strings.HasPrefix(line, "/")) ||
+			kind == "lxc" && (numbered(key, "dev") || numbered(key, "mp") && strings.HasPrefix(line, "/")) {
+			out = append(out, key)
+		}
+	}
+	return out
+}
+
+// rawMount returns a folder of the node that a container mounts by a setting of
+// LXC itself, which Proxmox does not let anybody change from outside.
+func rawMount(config map[string]any) string {
+	rows, _ := config["lxc"].([]any)
+	for _, row := range rows {
+		pair, _ := row.([]any)
+		if len(pair) != 2 || loose.Text(pair[0]) != "lxc.mount.entry" {
+			continue
+		}
+		if from, _, _ := strings.Cut(strings.TrimSpace(loose.Text(pair[1])), " "); strings.HasPrefix(from, "/") && !strings.HasPrefix(from, "/dev/") {
+			return from
+		}
+	}
+	return ""
 }
 
 func keys(config map[string]any) (out []string) {

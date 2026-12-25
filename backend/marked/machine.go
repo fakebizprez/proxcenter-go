@@ -369,6 +369,20 @@ func (m *Machine) Unplug(ctx context.Context, p *proxmox.Client) error {
 	return m.Write(ctx, p, proxmox.Form{{"delete", strings.Join(Cards(config), ",")}}, func(config object) bool { return len(Cards(config)) == 0 })
 }
 
+// Untie takes out what ties the machine to its node, see Ties, and returns what
+// that was.
+func (m *Machine) Untie(ctx context.Context, p *proxmox.Client) ([]string, error) {
+	config, err := m.Own(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	if folder := rawMount(config); folder != "" {
+		return nil, fmt.Errorf("Machine %d mounts the folder %s of its node by a setting that can only be changed on the node, so it was not started", m.Number, folder)
+	}
+	ties := Ties(m.Kind, config)
+	return ties, m.Write(ctx, p, proxmox.Form{{"delete", strings.Join(ties, ",")}}, func(config object) bool { return len(Ties(m.Kind, config)) == 0 })
+}
+
 // Rewire changes the network cards of a configuration. to returns the bridge for
 // a card, or "" for one that stays, and the VLAN: 0 for none, and less to keep
 // the one it has.

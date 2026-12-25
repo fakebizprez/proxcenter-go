@@ -131,6 +131,39 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
+// Restored plans copy and delete nothing until a person turns them on, and a copy
+// that the database does not know is none.
+func TestPlansRest(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Connect(t, k, "a", "https://a.example.test:8006", "x")
+	apitest.Connect(t, k, "b", "https://b.example.test:8006", "x")
+	apitest.Exec(t, k,
+		`INSERT INTO replication_plans (id, tenant_id, name, source_id, source_storage, target_id, target_node, target_storage, fetch_storage, first_number, limit_minutes, schedule, leaving, next_at, created_at, updated_at)
+			VALUES ('rp', 'default', 'x', 'a', 's', 'b', 'n', 's', 's', 900, 60, '{"every":60}', true, now(), now(), now())`,
+		`INSERT INTO replication_runs (id, plan_id, vmid, status, created_at) VALUES ('known', 'rp', 100, 'done', now()), ('lost', 'rp', 101, 'done', now())`,
+		`INSERT INTO replication_guests (plan_id, vmid, source_id, target_id, kind, name, state, since, copy_id) VALUES ('rp', 100, 'a', 'b', 'qemu', 'x', 'leaving', now(), 'known'), ('rp', 101, 'a', 'b', 'qemu', 'y', 'moved', now(), 'lost')`,
+		`INSERT INTO site_plans (id, tenant_id, name, source_id, target_id, groups, networks, settle, shutdown, created_at, updated_at) VALUES ('sp', 'default', 'x', 'a', 'b', '[{"name":"g","wait":0,"guests":[100]}]', '[]', 60, 60, now(), now())`,
+		`INSERT INTO drill_plans (id, name, connection_id, storage, node, target_storage, guests, first_number, settle, schedule, next_at, created_at, updated_at) VALUES ('dp', 'x', 'a', 's', 'n', 's', '{100,101}', 900, 60, '{"every":60}', now(), now(), now())`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `DELETE FROM replication_runs WHERE id = 'lost'`, `UPDATE drill_plans SET guests = NULL`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	for sql, want := range map[string]string{
+		`SELECT concat_ws(' ', enabled, leaving, next_at) FROM replication_plans`:                             "f f",
+		`SELECT string_agg(concat_ws(' ', vmid, state, copy_id), ', ' ORDER BY vmid) FROM replication_guests`: "100 copying known, 101 moved",
+		`SELECT groups->0->>'name' FROM site_plans`:                                                           "g",
+		`SELECT concat_ws(' ', enabled, next_at, guests::text) FROM drill_plans`:                              "f {100,101}",
+	} {
+		if got := one[string](t, k, sql); got != want {
+			t.Errorf("%s: %q, not %q", sql, got, want)
+		}
+	}
+}
+
 func walkText(v any) string {
 	var out strings.Builder
 	walk(v, func(text string) string { out.WriteString(text + "\n"); return text })

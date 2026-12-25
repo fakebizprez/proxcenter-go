@@ -7,7 +7,7 @@ A backup is proven when a machine made from it has started. A drill restores a b
 1. The drill takes the newest backup of the guest on the chosen storage. If the guest still exists, the backup must be of the same machine, because clusters that share a Backup Server can use a number twice.
 2. It looks whether the node has enough free memory. If not, the drill fails before anything is made.
 3. It restores the backup into a new machine with a free number, new addresses on its cards and a mark. It never overwrites anything.
-4. It takes out all network cards and discs. The machine has not run until then.
+4. It takes out all network cards and discs, and also devices, folders and scripts of the node, because the original may use them. The machine has not run until then.
 5. It starts the machine. The backup is proven when the guest agent answers, or when the machine ran for the set time without stopping. The page says which of the two it was. A machine can run and still show an error on its screen, so there is a picture of it when the node can be reached over SSH.
 6. It stops the machine and deletes it.
 

@@ -284,8 +284,21 @@ func (r *replacement) fill(ctx context.Context, t table, key string) error {
 	return nil
 }
 
-// pauseReplication keeps restored jobs from starting full copies on their own.
+// pauseReplication keeps restored jobs from starting full copies on their own,
+// or from deleting anything.
 func (r *replacement) pauseReplication(ctx context.Context) error {
+	for name, sql := range map[string]string{
+		"replication_plans": `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`,
+		// A copy that this database does not know counts as none.
+		"replication_guests": `UPDATE replication_guests g SET state = CASE WHEN state = 'leaving' THEN 'copying' ELSE state END, copy_id = (SELECT id FROM replication_runs r WHERE r.id = g.copy_id)`,
+		"drill_plans":        `UPDATE drill_plans SET enabled = false, next_at = NULL`,
+	} {
+		if slices.Contains(r.order, name) {
+			if err := r.exec(ctx, sql); err != nil {
+				return err
+			}
+		}
+	}
 	const name = "replication_jobs"
 	has := func(column string) bool {
 		for _, c := range r.columns[name] {

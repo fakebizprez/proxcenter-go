@@ -628,6 +628,16 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `xcpng/{id}/vms`: GET
 - `xcpng/{id}/vms/{vmid}`: GET
 
+## Replaced by our own designs
+
+Node only passed these on to the closed orchestrator. Its files are deleted, and Go answers under new paths, because it does not do the same thing.
+
+| Node | Go | Design |
+|---|---|---|
+| `orchestrator/replication/jobs`, `status`, `snapshots`, `preflight` and `check-ssh`, with all below them | `replication/plans`: GET, POST<br>`replication/plans/{id}`: PUT, DELETE<br>`replication/plans/{id}/run`: POST<br>`replication/plans/{id}/runs`: GET<br>`replication/plans/{id}/guests/{vmid}/resume`: POST | `replication.md` |
+| `orchestrator/replication/plans`, `executions` and `emergency`, with all below them | `recovery/plans`: GET, POST<br>`recovery/plans/{id}`: PUT, DELETE<br>`recovery/plans/{id}/check`: GET<br>`recovery/plans/{id}/runs`: GET, POST<br>`recovery/runs/{id}`: GET<br>`recovery/runs/{id}/continue`, `pause` and `end`: POST | `site-recovery.md` |
+| `backups/restore-drills`, with all below it | `drills`: GET, POST<br>`drills/guests`: GET<br>`drills/{id}/screenshot`: GET<br>`drills/{id}/stop` and `remove`: POST<br>`drill-plans`: GET, POST<br>`drill-plans/{id}`: PUT, DELETE<br>`drill-plans/{id}/run`: POST | `restore-drills.md` |
+
 ## How each phase was chosen
 
 - **Phase 1:** the main job works without the closed-source orchestrator.

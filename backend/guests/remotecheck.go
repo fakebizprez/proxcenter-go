@@ -321,8 +321,12 @@ func (m *move) container(disks inspected) error {
 
 // hasSSH reports whether a connection has SSH switched on, with a key or a
 // password.
-func hasSSH(c *api.Call, connection string) (has bool, err error) {
-	err = c.DB.QueryRow(c.Context(), `SELECT "sshEnabled" AND (coalesce("sshKeyEnc", '') <> '' OR coalesce("sshPassEnc", '') <> '') FROM "Connection" WHERE id = $1`, connection).Scan(&has)
+func hasSSH(c *api.Call, connection string) (bool, error) {
+	return sshReady(c.Context(), c.Kit, connection)
+}
+
+func sshReady(ctx context.Context, k *api.Kit, connection string) (has bool, err error) {
+	err = k.DB.QueryRow(ctx, `SELECT "sshEnabled" AND (coalesce("sshKeyEnc", '') <> '' OR coalesce("sshPassEnc", '') <> '') FROM "Connection" WHERE id = $1`, connection).Scan(&has)
 	return has, err
 }
 
