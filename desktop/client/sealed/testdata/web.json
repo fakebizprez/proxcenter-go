@@ -1,0 +1,41 @@
+{
+  "text": "root: s3cret\n\n**Ärger** with 日本語 and 🔑\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\nthe same line\n",
+  "first": "  Café am Morgen ﻿",
+  "second": "a second passphrase",
+  "third": "the third passphrase",
+  "firstLock": {
+    "salt": "74TtjGEc9P3_kvVhMT03KQ",
+    "iterations": 100000,
+    "proofHash": "b0f5c75eb54b388decc1651c79111e2be0b1451c1c4be46a963ddaa85458a068",
+    "previousKeys": []
+  },
+  "firstNote": "<!-- pxc-secure:v1:b0f5c75eb54b388d:74TtjGEc9P3_kvVhMT03KQ:100000:9YfAjHv5evE4p7X_:Wm_oPDWki2dw7vFGM1C9mfyDRNAjT8drUt1mygJLTqw7ApddJAfA4A7Ja83lTFKeRMH8-_FPTCwxIOKfpCoXBITZFt9wO7CAEeLCJiInae1E9AKcGBd9 -->",
+  "secondLock": {
+    "salt": "gr5sRK0KQO7G1ag5-639Ag",
+    "iterations": 100000,
+    "proofHash": "375265e2c81b32aeae4db68dee7aa0292fa8b5da83a0cecc136d6aeabd73fb77",
+    "previousKeys": [
+      {
+        "fingerprint": "b0f5c75eb54b388d",
+        "wrappedKey": "2GzzMpYb2ELb06jeUWh4XewfomqgTUeEc4h6Py6pb6sJx5zWvlG2VcKei-npx3c9aFcydZmntajPKspw"
+      }
+    ]
+  },
+  "secondNote": "<!-- pxc-secure:v1:375265e2c81b32ae:gr5sRK0KQO7G1ag5-639Ag:100000:VgqNlAAP0BNz_CpO:6AcCCcgJ1ZMl0Qhdc7U0XeXur8mi5gQ -->",
+  "thirdLock": {
+    "salt": "OFYo5-IhpRijQuDdOpMwww",
+    "iterations": 100000,
+    "proofHash": "558e64bae2c287d4b3add6a1f7e1faa51eb04bb2008d4f525940b5fcb092508c",
+    "previousKeys": [
+      {
+        "fingerprint": "375265e2c81b32ae",
+        "wrappedKey": "cTZF7rvn4Kv-cdVKv-gcdFGXW25DYrM7NTqRbe9Kn-A8Gk-J1uEkANckaYcH06m-D4_Z-Tc01lgQLlb7"
+      },
+      {
+        "fingerprint": "b0f5c75eb54b388d",
+        "wrappedKey": "PaCwn2AsZOsHIy0JiZFtt9ZtowYcexuIR_K7LSsp5tCmdw4qyggQwDP-P5YMhtYSbBxHMEgpxqJzNQpj"
+      }
+    ]
+  },
+  "proofSecret": "Uxg6zVEca246BT1rxBHAMV6qFPJmAeKBuHSwWKQZdmw"
+}

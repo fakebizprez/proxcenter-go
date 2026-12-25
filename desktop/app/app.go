@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
+	"github.com/fakebizprez/proxcenter-go/desktop/client/sealed"
 )
 
 // Stage is what the window shows.
@@ -104,9 +105,10 @@ type App struct {
 	reading   bool
 	stop      context.CancelFunc // of the live view
 	live      context.Context
-	transfers *ui.Signal[[]*transfer] // files on their way to a storage
-	renotice  func()                  // reads the messages above the pages again
-	talk      *talk                   // with the assistant
+	transfers *ui.Signal[[]*transfer]   // files on their way to a storage
+	renotice  func()                    // reads the messages above the pages again
+	talk      *talk                     // with the assistant
+	keys      *ui.Signal[[]*sealed.Key] // which open secret notes
 }
 
 // kept is what a run leaves for the next one.
@@ -128,6 +130,7 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
+		keys:      ui.NewSignalFunc([]*sealed.Key(nil), nil),
 		transfers: ui.NewSignalFunc([]*transfer(nil), nil),
 		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
@@ -330,6 +333,7 @@ func (a *App) save(cookies []*client.Cookie) {
 func (a *App) leave(why string) {
 	a.Close()
 	a.stopSending()
+	a.lockNotes()
 	a.host.CloseWindows()
 	a.user.Set(client.User{})
 	a.inventory.Set(nil)

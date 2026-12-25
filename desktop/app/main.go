@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
+	"github.com/fakebizprez/proxcenter-go/desktop/client/sealed"
 )
 
 var (
@@ -113,7 +114,8 @@ func (a *App) openPage(title, path string) {
 }
 
 func (a *App) main() {
-	a.talk = newTalk()
+	// Of another tenant, or of someone else.
+	a.talk, a.keys = newTalk(), ui.NewSignalFunc([]*sealed.Key(nil), nil)
 	ui.Row().Style(fill).Children(func() {
 		ui.Column().Style(side).Children(func() {
 			ui.Sidebar(a.page, func() {

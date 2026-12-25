@@ -41,7 +41,7 @@ func (a *App) guest(r Row) {
 		ui.Button("Delete").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "stopped" }).OnClick(func() { deleting.Set(true) })
 	})
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Configuration", "Load", "Snapshots", "Backups", "Firewall", "Tasks").Style(s.Padding(0, 12))
+	ui.Tabs(tab, "Configuration", "Load", "Snapshots", "Backups", "Firewall", "Tasks", "Notes").Style(s.Padding(0, 12))
 	// Work in the background asks where it is, so it is no signal.
 	var place atomic.Pointer[client.Ref]
 	ui.Effect(func() {
@@ -57,7 +57,7 @@ func (a *App) guest(r Row) {
 	a.deleting(r, deleting, ref)
 	ui.TabPanels(tab, func() { a.config(r, ref) }, func() { a.curves(ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() {
 		a.wall(func() client.Wall { at := ref(); return client.Wall{Cluster: at.Cluster, Guest: &at} })
-	}, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
+	}, func() { a.guestTasks(ref) }, func() { a.notes(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 type setting struct{ name, value string }
