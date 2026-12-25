@@ -12,19 +12,40 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/session"
 )
 
-// Node still serves the pages, so it must take the cookies Go hands out. That
-// Go takes Node's is tested in backend/session, with tokens NextAuth made.
+// The original takes the cookies Go hands out, so an installation can go back to
+// it without a new sign-in. That Go takes Node's is tested in backend/session,
+// with tokens NextAuth made.
 func TestNodeTakesGoCookies(t *testing.T) {
-	s := NewLab(t).Start(t, "go", goServer)
+	s := NewLab(t).Original().Start(t, "go", goServer)
 	addPeople(t, s, siPerson{id: "ann", role: "role_viewer"})
 	for _, step := range []Step{csrfStep("ann"), logIn("ann signs in", "ann", "ann", password, 200)} {
 		if got := s.Run(t, step); got["status"] != 200 {
 			t.Fatalf("%s: %s", step.Name, encode(got))
 		}
 	}
-	ask := func(client *http.Client, path string) (int, string) {
-		client = &http.Client{Jar: client.Jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		res, err := client.Get(s.URL + path)
+	at, err := url.Parse(s.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cookies := s.client("ann").Jar.Cookies(at)
+	for end := time.Now().Add(time.Minute); ; time.Sleep(100 * time.Millisecond) { // Go was up first
+		if res, err := http.Get(s.node + "/api/health"); err == nil {
+			_ = res.Body.Close()
+			break
+		} else if time.Now().After(end) {
+			t.Fatal(err)
+		}
+	}
+	ask := func(cookies []*http.Cookie, path string) (int, string) {
+		r, err := http.NewRequest(http.MethodGet, s.node+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cookies {
+			r.AddCookie(c)
+		}
+		client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		res, err := client.Do(r)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -32,10 +53,10 @@ func TestNodeTakesGoCookies(t *testing.T) {
 		_, _ = io.Copy(io.Discard, res.Body)
 		return res.StatusCode, res.Header.Get("Location")
 	}
-	if status, to := ask(s.client("ann"), "/home"); status != 200 {
+	if status, to := ask(cookies, "/home"); status != 200 {
 		t.Errorf("a page answers %d and sends ann to %q", status, to)
 	}
-	if status, to := ask(&http.Client{}, "/home"); status/100 != 3 || !strings.Contains(to, "/login") {
+	if status, to := ask(nil, "/home"); status/100 != 3 || !strings.Contains(to, "/login") {
 		t.Errorf("a page answers a visitor with %d and %q", status, to)
 	}
 }

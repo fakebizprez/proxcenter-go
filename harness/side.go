@@ -73,6 +73,7 @@ type Side struct {
 	standIns  []standIn
 	restart   func(testing.TB)
 	acme      *acmetest.Server // of the scenarios about certificates
+	node      string           // the address of Node, which runs only in an original lab
 }
 
 // standIn is one more server a side talks to, such as an identity provider.
@@ -207,7 +208,8 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		t.Fatal(err)
 	}
 	nodeAddress := nodeListener.Addr().String()
-	s.URL = "http://" + nodeAddress
+	s.node = "http://" + nodeAddress
+	s.URL = s.node
 	if front != nil {
 		l, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
@@ -297,7 +299,7 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 // ends.
 func (s *Side) awaitHealth(t testing.TB, exited <-chan struct{}) {
 	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(2 * time.Minute) // hundreds of sides may start at once
 	for {
 		res, err := http.Get(s.URL + "/api/health")
 		if err == nil {

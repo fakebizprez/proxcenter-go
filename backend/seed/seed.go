@@ -60,10 +60,12 @@ func Run(ctx context.Context, db *pgxpool.Pool) error {
 				ON CONFLICT (id) DO UPDATE SET name = excluded.name, description = excluded.description, color = excluded.color, is_system = true, updated_at = excluded.updated_at`,
 				r.ID, r.Name, r.Description, r.Color, now)
 			// A new permission goes to the roles that have all, and one that was
-			// taken off a role goes away.
+			// taken off a role goes away. Lists show the rows in the order they were
+			// written, which is that of the catalogue.
 			every := slices.Contains(r.Permissions, "*")
 			b.Queue(`DELETE FROM rbac_role_permissions WHERE role_id = $1 AND NOT ($2 OR permission_id = ANY($3))`, r.ID, every, r.Permissions)
-			b.Queue(`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT $1, id FROM rbac_permissions WHERE $2 OR id = ANY($3) ON CONFLICT DO NOTHING`, r.ID, every, r.Permissions)
+			b.Queue(`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT $1, id FROM rbac_permissions WHERE $2 OR id = ANY($3)
+				ORDER BY array_position($3, id), ctid ON CONFLICT DO NOTHING`, r.ID, every, r.Permissions)
 		}
 		return tx.SendBatch(ctx, b).Close()
 	})
