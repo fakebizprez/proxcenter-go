@@ -106,6 +106,7 @@ type App struct {
 	live      context.Context
 	transfers *ui.Signal[[]*transfer] // files on their way to a storage
 	renotice  func()                  // reads the messages above the pages again
+	talk      *talk                   // with the assistant
 }
 
 // kept is what a run leaves for the next one.

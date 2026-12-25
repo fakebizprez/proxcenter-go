@@ -63,6 +63,7 @@ var native = []page{
 	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
 	{in: machines, id: "guests", title: "Guests", view: (*App).guests},
 	{in: machines, id: "busiest", title: "Busiest guests", view: (*App).busiest},
+	{in: machines, id: "assistant", title: "Assistant", view: (*App).assistant},
 	{in: machines, id: "images", title: "Images", view: (*App).images},
 	{in: hosts, id: "nodes", title: "Nodes", view: (*App).nodes},
 	{in: hosts, id: "balance", title: "Balance", view: (*App).balance},
@@ -111,6 +112,7 @@ func (a *App) openPage(title, path string) {
 }
 
 func (a *App) main() {
+	a.talk = newTalk()
 	ui.Row().Style(fill).Children(func() {
 		ui.Column().Style(side).Children(func() {
 			ui.Sidebar(a.page, func() {

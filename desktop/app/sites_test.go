@@ -97,6 +97,7 @@ func TestMeasuring(t *testing.T) {
 	w.click("Show the use")
 	w.until("was for Globex and is deleted", true)
 	w.click("30 days")
+	w.until("Reading…", false)
 	w.until("Nothing was measured", false)
 	w.picture("past-use")
 	w.click("Back")
