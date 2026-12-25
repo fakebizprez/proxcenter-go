@@ -676,6 +676,16 @@ Node only passed these on to the closed orchestrator. Its files are deleted, and
 | `orchestrator/replication/jobs`, `status`, `snapshots`, `preflight` and `check-ssh`, with all below them | `replication/plans`: GET, POST<br>`replication/plans/{id}`: PUT, DELETE<br>`replication/plans/{id}/run`: POST<br>`replication/plans/{id}/runs`: GET<br>`replication/plans/{id}/guests/{vmid}/resume`: POST | `replication.md` |
 | `orchestrator/replication/plans`, `executions` and `emergency`, with all below them | `recovery/plans`: GET, POST<br>`recovery/plans/{id}`: PUT, DELETE<br>`recovery/plans/{id}/check`: GET<br>`recovery/plans/{id}/runs`: GET, POST<br>`recovery/runs/{id}`: GET<br>`recovery/runs/{id}/continue`, `pause` and `end`: POST | `site-recovery.md` |
 | `backups/restore-drills`, with all below it | `drills`: GET, POST<br>`drills/guests`: GET<br>`drills/{id}/screenshot`: GET<br>`drills/{id}/stop` and `remove`: POST<br>`drill-plans`: GET, POST<br>`drill-plans/{id}`: PUT, DELETE<br>`drill-plans/{id}/run`: POST | `restore-drills.md` |
+| `orchestrator/alerts` and `orchestrator/notifications`, with all below them, and `internal/alert-config` | `alerts` and `alert-rules`, with all below them | `alerts.md` |
+| `orchestrator/drs`, with all below it | `balance` | `balancing.md` |
+| `orchestrator/metrics`, but not the disk latency of a guest, and `orchestrator/ceph/{connectionId}/history` | `load` and what is below it, `load/ceph` | `load.md` |
+
+These have no successor:
+
+- `orchestrator/health` and `ssh/allowlist` said how the closed service was
+- `orchestrator/metrics/{connectionId}/vms/{vmid}/disk-latency`: Proxmox gives no such numbers, and asking each QEMU process for them costs too much
+- `license/*`: there are no licenses
+- `monitoring/summary` answered random numbers, and `connections/{id}/guests/cluster` read a cluster from the environment. Nothing used either
 
 What Node only forwarded for Kubernetes is our own design in Go, see `docs/kubernetes-build.md`. It keeps the paths of clusters, because API tokens name them. These have no successor, because what they served is gone:
 
