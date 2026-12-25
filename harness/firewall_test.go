@@ -227,7 +227,7 @@ func fwRuleSteps(of, path string) []Step {
 		tnSend("add an odd rule to a "+of, "admin", "POST", path, obj{"type": nil, "action": 1, "enable": nil, "source": "", "log": false, "pos": 0, "comment": 0}, 201),
 		tnSend("add a rule to a "+of+" with texts", "admin", "POST", path, obj{"type": "in", "action": "ACCEPT", "enable": "0", "pos": "2"}, 201),
 		tnRaw("add a rule to a "+of+" with broken JSON", "admin", "POST", path, `{"type"`, 500).tnBut("body.error", tnHidden, "database.audit_logs.added.0.error_message", tnHidden),
-		tnSend("change a rule of a "+of, "admin", "PUT", path+"/1", obj{"type": "out", "action": "REJECT", "enable": 0, "source": "", "dest": "10.0.0.2", "log": "nolog", "comment": "", "group": "g", "digest": "d1"}, 200),
+		tnSend("change a rule of a "+of, "admin", "PUT", path+"/1", obj{"type": "out", "action": "REJECT", "enable": 0, "source": "", "dest": "10.0.0.2", "log": "nolog", "comment": "", "group": "g", "digest": "d1"}, 200).cnAlso("proxmox.0.body.digest", fwSeen),
 		tnSend("move a rule of a "+of, "admin", "PUT", path+"/1", obj{"moveto": 0}, 200),
 		tnSend("change nothing of a rule of a "+of, "admin", "PUT", path+"/1", obj{"type": "", "enable": nil, "moveto": nil, "macro": nil}, 200),
 		tnRaw("change a rule of a "+of+" with null", "admin", "PUT", path+"/1", `null`, 500).tnBut("body.error", tnHidden, "database.audit_logs.added.0.error_message", tnHidden),
@@ -236,7 +236,7 @@ func fwRuleSteps(of, path string) []Step {
 		tnSend("change a rule of a "+of+" that is not there", "admin", "PUT", path+"/7", obj{"enable": 1}, 500),
 		tnSend("remove a rule of a "+of, "admin", "DELETE", path+"/1", nil, 200),
 		tnSend("remove a rule of a "+of+" at an odd place", "admin", "DELETE", path+"/1a", nil, 400),
-		tnSend("remove a rule of a "+of+" that is not there", "admin", "DELETE", path+"/7?digest=d1", nil, 500),
+		tnSend("remove a rule of a "+of+" that is not there", "admin", "DELETE", path+"/7?digest=d1", nil, 500).cnAlso("proxmox.0.query.digest", fwSeen, "body.error", fwSeen, "database.audit_logs.added.0.error_message", fwSeen),
 	}
 }
 
@@ -254,6 +254,10 @@ func fwLevel(of, path string) []Step {
 		tnRaw("set options of a "+of+" with broken JSON", "admin", "PUT", path, `nope`, 500).tnBut("body.error", tnHidden, "database.audit_logs.added.0.error_message", tnHidden),
 	}
 }
+
+// fwSeen: Rules have only a position. Node dropped the digest, so when somebody
+// else had moved the rules, it changed or removed another one than the user saw.
+const fwSeen = "Go passes the digest of the list the user saw to Proxmox, which then refuses when the list has changed"
 
 func fwRules() []Step {
 	const (
