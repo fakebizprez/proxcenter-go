@@ -217,7 +217,7 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 	k, e := quiet(t)
 	j := ready(t, k, e)
 	var deleted []string
-	silent := false
+	silent, task := false, `"UPID:pve1:1:1:1:qmcreate:500:root@pam:"`
 	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if silent && r.Method == http.MethodGet {
 			http.Error(w, "", http.StatusServiceUnavailable)
@@ -225,7 +225,7 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 		}
 		switch r.Method {
 		case http.MethodPost:
-			_, _ = w.Write([]byte(`{"data":"UPID:pve1:1:1:1:qmcreate:500:root@pam:"}`))
+			_, _ = w.Write([]byte(`{"data":` + task + `}`))
 		case http.MethodDelete:
 			deleted = append(deleted, r.URL.Path)
 		default:
@@ -248,6 +248,10 @@ func TestFailedCreationIsNotOurs(t *testing.T) {
 		if err := j.create(form{{"vmid", "500"}}); err == nil || j.made {
 			t.Errorf("nobody knows how the creation ended: %v", err)
 		}
+		task = "null"
+		if err := j.create(form{{"vmid", "500"}}); err == nil || j.made {
+			t.Errorf("no task was named: %v", err)
+		}
 		j.destroy()
 		return nil
 	})
@@ -263,7 +267,16 @@ func TestTestWithoutMark(t *testing.T) {
 	j := ready(t, k, e)
 	var disk atomic.Value
 	disk.Store("files:501/vm-501-test-j1-0.qcow2")
-	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	var away atomic.Bool
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/cluster/resources"):
+			_, _ = w.Write([]byte(`{"data":[{"type":"qemu","vmid":501,"node":"pve2"}]}`))
+			return
+		case away.Load():
+			http.Error(w, "Configuration file 'nodes/pve1/qemu-server/501.conf' does not exist", http.StatusInternalServerError)
+			return
+		}
 		_, _ = w.Write([]byte(`{"data":{"description":"mine","scsi0":"` + disk.Load().(string) + `"}}`))
 	}))
 	t.Cleanup(cluster.Close)
@@ -286,6 +299,11 @@ func TestTestWithoutMark(t *testing.T) {
 		if err := j.removeTest(501, files); err == nil || removed != nil {
 			t.Errorf("%v, removed %q", err, removed)
 		}
+		away.Store(true)
+		if err := j.removeTest(501, files); err == nil || removed != nil {
+			t.Errorf("it moved to another node: %v, removed %q", err, removed)
+		}
+		away.Store(false)
 		// The migration waits for a person to delete it.
 		time.AfterFunc(200*time.Millisecond, func() { disk.Store("files:501/vm-501-disk-0.qcow2") }) // the number is of another machine now
 		if start := time.Now(); !j.gone(501, files, 20*time.Millisecond) || time.Since(start) < 150*time.Millisecond || len(removed) != 1 {

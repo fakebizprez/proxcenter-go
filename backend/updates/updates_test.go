@@ -36,6 +36,7 @@ type machine struct {
 	runs, ha         bool
 	tied             bool // cannot leave
 	mac, id          string
+	arrives          string // the node a move brings it to
 	hidden           bool   // from the connection
 	home             string // where high availability brings it back to
 }
@@ -355,7 +356,7 @@ func (s *stage) shell(ctx context.Context, conn proxmox.Connection, node string,
 		}
 		out := "session-3.scope loaded active running Session 3 of User root\n"
 		for id, g := range s.guests {
-			if unit := map[string]string{"qemu": id + ".scope", "lxc": "pve-container@" + id + ".service"}[g.kind]; g.runs && g.node == node {
+			if unit := map[string]string{"qemu": id + ".scope", "lxc": "pve-container@" + id + ".service"}[g.kind]; g.runs && (g.node == node || g.arrives == node) {
 				out += unit + " loaded active running " + g.name + "\n"
 			}
 		}
@@ -548,6 +549,16 @@ func TestBlind(t *testing.T) {
 	}
 	s.expect(s.settled(s.start(body)), failed, "Guest 104 runs on pve1", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1")
 
+	// One that is on its way here runs already, and is still listed where it was.
+	s = newStage(t)
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			s.guests["100"].arrives = "pve1"
+		}
+		return nil
+	}
+	s.expect(s.settled(s.start(body)), failed, "Guest 100 runs on pve1", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1")
+
 	// A node that does not say it is not empty.
 	s = newStage(t)
 	s.mute = true
@@ -558,7 +569,7 @@ func TestBlind(t *testing.T) {
 func TestUnknownGuestStaysOn(t *testing.T) {
 	s := newStage(t)
 	s.guests["100"].tied, s.guests["100"].id = true, "none"
-	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`)), failed, "Shut it down by hand", "maintenance pve1, move dns pve1 pve2")
+	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`)), failed, "Shut it down by hand", "")
 }
 
 // A guest that moved away is replaced on the other node, and stays there.

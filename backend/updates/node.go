@@ -178,8 +178,8 @@ func (j *job) showsAll(ctx context.Context, v *view, node string) error {
 		return fmt.Errorf("%s does not say which guests run on it: %w", node, err)
 	}
 	for _, unit := range unitOfGuest.FindAllStringSubmatch(out, -1) {
-		if !slices.ContainsFunc(v.guests, func(g tenant.Row) bool { return loose.Text(g["vmid"]) == unit[1] }) {
-			return fmt.Errorf("guest %s runs on %s, and the connection may not see it (VM.Audit on /vms and all below)", unit[1], node)
+		if !slices.ContainsFunc(v.on(node), func(g tenant.Row) bool { return loose.Text(g["vmid"]) == unit[1] }) {
+			return fmt.Errorf("guest %s runs on %s, and Proxmox does not show it there. Either it is just moving, or the connection may not see it (VM.Audit on /vms and all below)", unit[1], node)
 		}
 	}
 	return nil
@@ -206,8 +206,16 @@ func (j *job) clear(ctx context.Context, n *stop) (string, error) {
 	var off []guest
 	for _, s := range stuck {
 		if j.Choices.Off && !underHA[s.VMID] {
-			off = append(off, guest{VMID: s.VMID, Name: s.Name, Kind: s.Kind})
-			continue
+			g := guest{VMID: s.VMID, Name: s.Name, Kind: s.Kind}
+			id, err := j.identity(ctx, n.Name, g)
+			if err != nil {
+				return "", err
+			}
+			if id != "" {
+				off = append(off, g)
+				continue
+			}
+			s.Reason = "Nothing would tell it from another guest that gets its number. Shut it down by hand."
 		}
 		cannot = append(cannot, called(s.Name, s.VMID)+": "+s.Reason)
 	}

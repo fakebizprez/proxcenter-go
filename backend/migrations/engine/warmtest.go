@@ -406,6 +406,17 @@ func (j *job) removeTest(vmid int, overlays []string) error {
 	if err != nil && !notThere.MatchString(err.Error()) {
 		return err
 	}
+	if err != nil { // somebody may have moved it to another node
+		rows, err := proxmox.Get[[]object](j.ctx, j.Proxmox, j.conn, "/cluster/resources?type=vm")
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			if loose.Text(row["vmid"]) == strconv.Itoa(vmid) && row["node"] != j.want.Node {
+				return fmt.Errorf("VM %d is on %s now, so nothing was removed: delete it in Proxmox", vmid, text(row["node"]))
+			}
+		}
+	}
 	if err != nil || !strings.Contains(text(config["description"]), testMark(j.id)) {
 		for _, value := range config {
 			if strings.Contains(text(value), "-test-"+j.id+"-") {

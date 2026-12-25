@@ -826,3 +826,26 @@ func TestAnotherContainerOnTheTarget(t *testing.T) {
 		t.Errorf("%v", r)
 	}
 }
+
+// The copy runs, and only its start at boot fails. Whoever leaves that out still
+// wants the source put aside.
+func TestCopyRunsWithoutBoot(t *testing.T) {
+	s := standing(t)
+	trouble(s.from, "GET", "", &lab.Trouble{Away: true})
+	s.to.Trouble = func(m, path string, form url.Values) *lab.Trouble {
+		if (m == "PUT" || m == "POST") && strings.HasSuffix(path, "/config") && form.Get("onboot") == "1" {
+			return &lab.Trouble{Status: 500, Message: "broken"}
+		}
+		return nil
+	}
+	r := s.rest(s.begin(`{"kind":"emergency","confirm":"Site"}`))
+	if r.Status != "waiting" || r.current().Kind != "start" || s.to.Guest(r.find("claim", 100).Detail.Machine).Status != "running" {
+		t.Fatalf("%v", r)
+	}
+	trouble(s.from, "", "", nil)
+	s.to.Trouble = nil
+	r = s.goOn(r.ID, `{"do":"leave"}`)
+	if aside := r.find("aside", 100); aside == nil || aside.Status == "skipped" || r.find("prove", 100).Status == "skipped" {
+		t.Errorf("the source may come back beside its copy: %v", r)
+	}
+}

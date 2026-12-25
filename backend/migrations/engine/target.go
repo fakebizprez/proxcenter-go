@@ -231,15 +231,17 @@ func (j *job) create(f form) error {
 		}
 		return err
 	}
-	if task != "" && task != "null" {
-		if err := j.finished(task, taskTime); err != nil {
-			// Proxmox removes what a failed creation left. The number is free then,
-			// and somebody else may have it already.
-			if ended := (*taskFailed)(nil); !errors.As(err, &ended) {
-				j.log(warn, unconfirmed, j.vmid)
-			}
-			return err
+	if task == "" || task == "null" {
+		j.log(warn, unconfirmed, j.vmid)
+		return errors.New("Proxmox did not name the task that creates the VM")
+	}
+	if err := j.finished(task, taskTime); err != nil {
+		// Proxmox removes what a failed creation left. The number is free then,
+		// and somebody else may have it already.
+		if ended := (*taskFailed)(nil); !errors.As(err, &ended) {
+			j.log(warn, unconfirmed, j.vmid)
 		}
+		return err
 	}
 	j.made = true
 	return nil
