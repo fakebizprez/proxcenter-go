@@ -351,48 +351,60 @@ func parseKey(s string) (Guests, bool) {
 // creator checks that the user behind the token still holds the rights the
 // request relies on, so a token never outlives them.
 func (in *inspection) creator() error {
-	ctx, p := in.r.Context(), in.p
+	scope, permission := in.t.lost(in.r.Context(), in.p, in.e)
+	switch {
+	case scope != "":
+		return &Refusal{Status: http.StatusForbidden, Message: creatorLost, body: struct {
+			Error string `json:"error"`
+			Scope string `json:"scope"`
+		}{creatorLost, scope}}
+	case permission != "":
+		return &Refusal{Status: http.StatusForbidden, Message: creatorLost, body: struct {
+			Error      string `json:"error"`
+			Permission string `json:"permission"`
+		}{creatorLost, permission}}
+	}
+	return nil
+}
+
+// lost returns the first scope or permission that an entry needs and the user
+// behind the token no longer holds. One that cannot be looked up counts as lost.
+func (t *Tokens) lost(ctx context.Context, p principal.Principal, e *entry) (scope, permission string) {
 	check := func(ok bool, err error) bool {
 		if err != nil {
-			in.t.Log.Error("cannot check the creator of an API token", "entry", in.e.id, "error", err)
+			t.Log.Error("cannot check the creator of an API token", "entry", e.id, "error", err)
 		}
 		return ok && err == nil
 	}
-	checked := in.creatorScopes()
+	checked := e.creatorScopes(p)
 	for _, id := range checked {
-		if !check(in.t.creatorHoldsScope(ctx, p, id)) {
-			return &Refusal{Status: http.StatusForbidden, Message: creatorLost, body: struct {
-				Error string `json:"error"`
-				Scope string `json:"scope"`
-			}{creatorLost, id}}
+		if !check(t.creatorHoldsScope(ctx, p, id)) {
+			return id, ""
 		}
 	}
 	if len(checked) == 0 {
-		return nil
+		return "", ""
 	}
-	for _, permission := range in.e.otherPermissions {
-		if p.Holds(permission) && !check(in.t.creatorHoldsPermission(ctx, p, permission)) {
-			return &Refusal{Status: http.StatusForbidden, Message: creatorLost, body: struct {
-				Error      string `json:"error"`
-				Permission string `json:"permission"`
-			}{creatorLost, permission}}
+	for _, id := range e.otherPermissions {
+		if p.Holds(id) && !check(t.creatorHoldsPermission(ctx, p, id)) {
+			return "", id
 		}
 	}
-	return nil
+	return "", ""
 }
 
 // creatorScopes returns the scopes to check: for a write, or for the token of
 // a service account, every one that opens the route. For a read, only those
 // that show administration data.
-func (in *inspection) creatorScopes() []string {
+func (e *entry) creatorScopes(p principal.Principal) []string {
 	var carried []string
-	for _, id := range in.e.scopes {
-		if slices.Contains(in.p.Scopes, id) && (in.e.writes() || in.p.ServiceAccountID != "" || is(id, adminData)) {
+	for _, id := range e.scopes {
+		if slices.Contains(p.Scopes, id) && (e.writes() || p.ServiceAccountID != "" || is(id, adminData)) {
 			carried = append(carried, id)
 		}
 	}
-	if len(carried) == 0 && in.e.writes() && len(in.e.scopes) > 0 {
-		return in.e.scopes[:1] // never skip the check of a write
+	if len(carried) == 0 && e.writes() && len(e.scopes) > 0 {
+		return e.scopes[:1] // never skip the check of a write
 	}
 	return carried
 }

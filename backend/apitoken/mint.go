@@ -66,6 +66,22 @@ type Named struct {
 	Name *string `json:"name"`
 }
 
+// Principal is who a request with this token acts as. Whether the token still
+// works is not looked at.
+func (t Token) Principal() principal.Principal {
+	p := principal.Principal{Kind: principal.Token, Tenant: t.TenantID, TokenID: t.ID, Connections: t.Connections}
+	p.Scopes, _ = texts(t.Scopes)
+	p.Permissions = expand(p.Scopes)
+	if t.CreatedByUserID != nil {
+		p.CreatorID = *t.CreatedByUserID
+	}
+	if t.ServiceAccountID != nil && *t.ServiceAccountID != "" {
+		p.ServiceAccountID = *t.ServiceAccountID
+		p.CreatorID = p.ServiceAccountID
+	}
+	return p
+}
+
 func bad(message string) *Refusal { return &Refusal{Status: http.StatusBadRequest, Message: message} }
 
 func badScope(message, id string) *Refusal {
