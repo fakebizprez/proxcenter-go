@@ -33,6 +33,7 @@ func TestMigrationPages(t *testing.T) {
 	set("root", with(name("vm-3", "win"), map[string]string{"status": "'verify'", "current_step": "'awaiting_root_choice'", "config": `'{"migrationType": "warm", "v2vRootCandidates": [{"device": "/dev/sda1", "description": "AlmaLinux 9"}, {"device": "/dev/sdb1", "description": "An old one"}]}'`}))
 	set("gate", with(name("vm-5", "busy"), map[string]string{"status": "'awaiting_cutover'", "current_step": "'awaiting_cutover'", "config": `'{"migrationType": "warm", "cutoverMode": "auto"}'`}))
 	set("copy", with(name("vm-6", "files"), map[string]string{"current_step": "'streaming_disk_1'", "progress": "45", "total_disks": "2", "current_disk": "1", "transfer_speed": "'110 MB/s'"}))
+	set("done", with(name("vm-7", "mail"), map[string]string{"status": "'completed'", "current_step": "'completed'", "progress": "100", "target_vmid": "121", "completed_at": "now() AT TIME ZONE 'UTC'"}))
 	set("failed", with(name("vm-4", "desk"), map[string]string{"status": "'failed'", "current_step": "'failed'", "error": "'The host refuses to turn the machine off.'", "completed_at": "now() AT TIME ZONE 'UTC'"}))
 
 	w.click("Migrations")
@@ -159,6 +160,11 @@ func TestMigrationPages(t *testing.T) {
 	if w.column("copy", "status") != "transferring" {
 		t.Error("it is cancelled without an answer")
 	}
+
+	visit("mail")
+	w.until("Keep the source until you have seen the new machine work", true)
+	w.until("Cancel it", false)
+	w.click("Back")
 
 	visit("desk")
 	w.until("The host refuses to turn the machine off.", true)

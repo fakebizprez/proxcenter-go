@@ -398,7 +398,8 @@ func copied(m client.Migration) string {
 		parts = append(parts, m.Speed)
 	}
 	if m.Error == "" && m.Status == "completed" {
-		parts = append(parts, "the source is off and was not changed otherwise")
+		parts = append(parts, "after "+took(m))
+		return strings.Join(parts, ", ") + ". Keep the source until you have seen the new machine work, and never run both at once."
 	}
 	return strings.Join(parts, ", ") + "."
 }
@@ -435,7 +436,7 @@ func (a *App) deciding(what string, m func() client.Migration, q *question, test
 	}
 	switch what {
 	case "again":
-		ui.Text("The source stays as it is. You can try once more with the same choices.")
+		ui.Text("The end of the log says why, whether the source is off now, and what was left at the target. You can try once more with the same choices.")
 		row(func() {
 			ui.Button("Try again").OnClick(func() {
 				next := ""
@@ -539,7 +540,7 @@ func (a *App) cancelling(open *ui.Signal[bool], m func() client.Migration, again
 		panel.Label("Cancel the migration").Style(s.Width(460))
 		v, remove := ui.Untrack(m), ui.NewSignal(false)
 		ui.Text("Cancel the migration of “" + migrated(v) + "”?").Style(title)
-		ui.Text("It stops at once. The source keeps its disks as they are. If it is off by now, start it again there.")
+		ui.Text("It stops at once. If the source is off by now, start it again there once the new machine is gone.")
 		switch v.Chosen.Way {
 		case client.Warm:
 			ui.Text(func() string {

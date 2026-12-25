@@ -102,6 +102,7 @@ func TestBringOne(t *testing.T) {
 	w.fill("Memory in MB", "4096")
 	w.click("Its firmware knows the keys of Microsoft")
 	w.click("Start it at the end")
+	w.until("pve1 can give the guest the drivers of Proxmox.", true)
 	w.picture("bring-machine")
 
 	w.click("Start")
@@ -173,6 +174,46 @@ func TestBringFromHyperV(t *testing.T) {
 	_, config := w.begun(hyperv, "11111111-2222-3333-4444-555555555555")
 	if text(config["diskPaths"]) != `["/mnt/hyperv/cafe/cafe.vhdx"]` || config["networkBridge"] != "vmbr1" {
 		t.Errorf("settings %v", config)
+	}
+	w.tracked()
+}
+
+// A vCenter gives out disks through its hosts, and virt-v2v converts them on the
+// node.
+func TestBringFromVCenter(t *testing.T) {
+	w := movers(t)
+	vc := w.source(client.NewSource{Name: "vc", Kind: client.VMware, Way: "vcenter", Address: servertest.NewVSphere(t).VCenter, User: "administrator@vsphere.local", Datacenter: "Vienna"})
+	w.shell.Ready.Store(false)
+	w.click("Other machines")
+	w.until("win", true)
+	w.click("win")
+	w.click("Bring over")
+	w.until("lacks tools for the conversion", true)
+	w.until("lacks the drivers that a Windows gets for Proxmox.", true)
+	w.until("the disks wait there on their way", true)
+	w.until("Start first", false)
+	w.picture("bring-vcenter")
+
+	// The download of the drivers goes on at the node, and the page follows it.
+	w.click("Get the drivers")
+	w.until("about 700 MB", true)
+	w.click("Go on")
+	w.until("The drivers are on their way to pve1", true)
+	w.shell.Percent.Store(100)
+	w.until("It is installed on pve1", true)
+	w.until("lacks", false)
+
+	w.tab("Machine")
+	w.click("Give the guest the drivers of Proxmox")
+	w.until("gets no drivers of Proxmox on the way", true)
+	w.until("the disks wait there on their way", false) // virt-v2v has nothing to do
+	w.click("Give the guest the drivers of Proxmox")
+	w.takes("Folder of the node for work in progress", "/var/lib/vz, 50 GB free")
+	w.until("/var/lib/vz on pve1 has 50 GB free", true)
+	w.until("They need 60 GB. Choose a larger folder under Machine.", true)
+	w.click("Start") // off
+	if all, err := w.c.Migrations(t.Context(), vc.ID, ""); err != nil || len(all) != 0 {
+		t.Errorf("it begins without room: %+v %v", all, err)
 	}
 	w.tracked()
 }

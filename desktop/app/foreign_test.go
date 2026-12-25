@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
+	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
 // mover is a window of an administrator whose cluster lets the server in over
@@ -219,8 +221,19 @@ func TestStanding(t *testing.T) {
 			t.Errorf("%s %s, %s: %+v", v.from.Way, v.by, v.m.Status, all)
 		}
 	}
-	if all := standing(vcenter, windows, client.Warm, false); !strings.Contains(all[0].text, "no drivers") {
-		t.Errorf("a Windows that is not converted: %+v", all)
+	for _, v := range []struct {
+		from     client.Connection
+		by       string
+		converts bool
+		bare     bool // it gets no drivers
+	}{
+		{vcenter, client.Warm, false, true}, {vcenter, client.Warm, true, false}, {vcenter, client.Live, true, false}, {esxi, client.Warm, true, false},
+		{esxi, client.Offline, true, true}, {withSSH, client.Offline, true, false}, {withSSH, client.Offline, false, true}, {withSSH, client.Live, true, true}, {withSSH, client.BootOver, true, true},
+	} {
+		all := standing(v.from, windows, v.by, v.converts)
+		if slices.ContainsFunc(all, func(h hint) bool { return strings.Contains(h.text, "gets no drivers") }) != v.bare {
+			t.Errorf("a Windows from %s, %s: %+v", v.from.Way, v.by, all)
+		}
 	}
 	for from, want := range map[client.Connection]int{esxi: 4, vcenter: 3, pool: 2, xo: 1, hyperv: 1} {
 		if got := waysFrom(from); len(got) != want {
@@ -245,5 +258,78 @@ func (m mover) becomes(id, name, text string) {
 			m.t.Fatalf("%s of %s is %q and not %q, it shows %q", name, id, m.column(id, name), text, m.Texts())
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// Keys of hosts and certificates of clusters are trusted only after a look.
+func TestTrustOnConnections(t *testing.T) {
+	w := movers(t)
+	host := harness.NewSSH(t)
+	w.click("Connections")
+	w.click("Add another platform")
+	w.fill("Name", "esx")
+	w.fill("Address", servertest.NewVSphere(t).ESXi)
+	w.fill("Password", servertest.SourcePassword)
+	w.click("Check its certificate")
+	w.click("With a password")
+	w.fill("Port for SSH", strconv.Itoa(host.Port))
+	w.fill("Password for SSH", harness.SSHPassword)
+	w.click("Add")
+	w.until("It answers: VMware ESXi", true)
+	w.until("esx shows a key that nobody has trusted yet.", true)
+	w.until("SHA256:", true)
+	w.picture("source-host-key")
+	w.click("Trust this key")
+	w.until("lets ProxCenter in.", true)
+	w.click("Close")
+
+	// A key that changed is not trusted from here.
+	if _, err := w.db.Exec(t.Context(), `UPDATE ssh_host_keys SET key_data = key_data || '\x00'::bytea`); err != nil {
+		t.Fatal(err)
+	}
+	w.click("esx")
+	w.click("Check")
+	w.until("esx shows another key than the one that is trusted.", true)
+	if w.HasText("Trust this key") {
+		t.Error("a key that changed can be trusted with one click")
+	}
+	w.click("Close")
+	w.click("lab")
+	w.click("Check")
+	w.until("shows another key than the one that is trusted.", true)
+	w.picture("cluster-check")
+	w.click("Close")
+
+	w.click("lab")
+	w.click("Change")
+	w.until("API token", true)
+	w.click("Check its certificate")
+	w.click("Save")
+	w.until("Trust it and save", true)
+	w.picture("change-certificate")
+	if v, err := w.c.Settings(t.Context(), w.cluster); err != nil || !v.Insecure {
+		t.Errorf("it is changed before the certificate is trusted: %+v %v", v, err)
+	}
+	w.click("Trust it and save")
+	w.until("“lab” is changed", true)
+	if v, err := w.c.Settings(t.Context(), w.cluster); err != nil || v.Insecure || !v.SSH {
+		t.Errorf("after the change: %+v %v", v, err)
+	}
+	w.tracked()
+}
+
+// Nobody sees these pages without the right to migrate.
+func TestMigrationsNeedARight(t *testing.T) {
+	w := movers(t)
+	w.esxi()
+	if err := w.c.SaveTenant(t.Context(), client.Tenant{Name: "Acme", Slug: "acme", Kind: client.Datacenters}); err != nil {
+		t.Fatal(err)
+	}
+	guest := customer(t, w.c, tenantCalled(t, w.c, "Acme"), "eve@example.test", "role_tenant_viewer")
+	for _, page := range []string{"Other machines", "Migrations", "Batches", "Preparation"} {
+		guest.click(page)
+		guest.until("You do not have the right to see this page. Ask an administrator for “vm.migrate”.", true)
+		guest.click("Guests")
+		guest.until("You do not have the right", false)
 	}
 }

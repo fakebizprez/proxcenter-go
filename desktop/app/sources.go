@@ -281,9 +281,16 @@ func (a *App) tryingSSH(id string) (again func()) {
 				ui.Text(n.Node + " lets ProxCenter in.")
 				continue
 			}
-			ui.Text(n.Node + ": " + cmp.Or(n.Error, "it does not let ProxCenter in")).Style(warning).Selectable()
-			if k := n.HostKey; k != nil && k.State != "trusted" && k.Fingerprint != "" {
-				ui.Text("It showed this key. Trust it only if the host shows the same one under ssh-keygen -l.").Style(muted)
+			k := n.HostKey
+			switch {
+			case k == nil || k.Fingerprint == "":
+				ui.Text(n.Node + ": " + cmp.Or(n.Error, "it does not let ProxCenter in")).Style(warning).Selectable()
+			case k.State == "mismatch":
+				ui.Text(n.Node + " shows another key than the one that is trusted. If nobody set it up anew, someone may stand in between.").Style(warning)
+				ui.Text("The page Server shows both keys under SSH keys.").Style(muted)
+			default:
+				ui.Text(n.Node + " shows a key that nobody has trusted yet.").Style(warning)
+				ui.Text("Trust it only if the host itself shows the same one: ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub").Style(muted)
 				ui.Text(k.Fingerprint).Style(code).Selectable()
 				ui.Row().Style(buttons).Children(func() {
 					ui.Button("Trust this key").Label("Trust the key of " + n.Node).OnClick(func() {

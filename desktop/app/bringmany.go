@@ -46,7 +46,7 @@ func (a *App) formForSeveral(from client.Connection, all []client.Foreign) *seve
 	if !slices.ContainsFunc(all, func(m client.Foreign) bool { return usualWay(from, m) != client.Warm }) {
 		by = client.Warm
 	}
-	v := &several{wishes: a.wishing(from, by, true), all: all, take: map[string]*ui.Signal[bool]{}, node: map[string]*ui.Signal[string]{},
+	v := &several{wishes: a.wishing(from, by), all: all, take: map[string]*ui.Signal[bool]{}, node: map[string]*ui.Signal[string]{},
 		at: ui.NewSignal("2"), most: ui.NewSignal(usualTogether), nets: ui.NewSignalFunc([]*netForm(nil), nil), netsWhy: ui.NewSignal(""), keep: ui.NewSignal(true)}
 	for _, m := range all {
 		v.take[m.ID], v.node[m.ID] = ui.NewSignal(true), ui.NewSignal(together)
@@ -109,7 +109,7 @@ func (v *several) known() (out []hint) {
 	names, el10 := map[hintText][]string{}, map[string]bool{} // by node
 	for _, m := range v.taken() {
 		el10[v.nodeOf(m)] = el10[v.nodeOf(m)] || m.EL10
-		for _, h := range standing(v.from, detailOf(m), v.way.Get(), v.convert.Get()) {
+		for _, h := range standing(v.from, detailOf(m), v.way.Get(), v.converts()) {
 			t := hintText{h.text, h.todo}
 			if names[t] == nil {
 				out = append(out, h)
@@ -159,7 +159,7 @@ func (v *several) look(i *installer) func(context.Context, *client.Client) ([]hi
 	for _, m := range v.taken() {
 		largest = max(largest, m.Used)
 	}
-	n := need{from: v.from, way: b.Way, converts: v.convert.Get(), work: b.Work, size: largest * float64(b.AtOnce), newest: slices.ContainsFunc(v.taken(), func(m client.Foreign) bool { return strings.Contains(m.System, "2025") })}
+	n := need{from: v.from, way: b.Way, converts: v.converts(), work: b.Work, size: largest * float64(b.AtOnce), newest: slices.ContainsFunc(v.taken(), func(m client.Foreign) bool { return strings.Contains(m.System, "2025") })}
 	return func(ctx context.Context, c *client.Client) (out []hint, err error) {
 		if len(nodes) == 0 || b.Storage == "" {
 			return nil, nil

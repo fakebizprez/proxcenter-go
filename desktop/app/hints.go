@@ -63,7 +63,8 @@ func isWindows(system string) bool { return strings.Contains(strings.ToLower(sys
 var hardwareVersion = regexp.MustCompile(`^vmx-(\d+)$`)
 
 // standing says what stands in the way of a machine, or only what is odd about
-// it as long as no way is chosen. A row of the list tells less than the details.
+// it as long as no way is chosen. converts says that the guest is to get the
+// drivers of Proxmox. A row of the list tells less than the details.
 func standing(from client.Connection, m client.ForeignDetail, by string, converts bool) (out []hint) {
 	add := func(level int, text, todo string) { out = append(out, hint{level: level, text: text, todo: todo}) }
 	vmware, vcenter, off := from.Kind == client.VMware, from.Way == "vcenter", m.Status == "stopped"
@@ -132,8 +133,14 @@ func standing(from client.Connection, m client.ForeignDetail, by string, convert
 	if m.TPM {
 		add(look, "It has a TPM. What that holds stays at the source.", "If its disks are encrypted with BitLocker, have the recovery key at hand.")
 	}
-	if windows && by != "" && vmware && !converts {
-		add(look, "It is a Windows and gets no drivers of Proxmox on the way. It starts with slow disks and a slow network.", "Install the VirtIO drivers in it afterwards.")
+	if windows && by != "" && vmware {
+		todo := "Install the VirtIO drivers in it afterwards."
+		if by == client.Offline && !vcenter && !from.SSH {
+			converts, todo = false, "Turn SSH on for the host and fill it in under Connections, or install the VirtIO drivers in it afterwards."
+		}
+		if !converts || !vcenter && (by == client.Live || by == client.BootOver) {
+			add(look, "It is a Windows and gets no drivers of Proxmox on the way. It starts with slow disks and a slow network.", todo)
+		}
 	}
 	return out
 }

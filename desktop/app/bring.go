@@ -38,7 +38,6 @@ type ground struct {
 type wishes struct {
 	a      *App
 	from   client.Connection
-	many   bool
 	places map[string][2]string
 	labels []string
 	ground *ui.Signal[ground]
@@ -56,9 +55,9 @@ const (
 	usualFolder                = "/tmp"
 )
 
-func (a *App) wishing(from client.Connection, by string, many bool) *wishes {
+func (a *App) wishing(from client.Connection, by string) *wishes {
 	text := func(v string) *ui.Signal[string] { return ui.NewSignal(v) }
-	w := &wishes{a: a, from: from, many: many, ground: ui.NewSignalFunc(ground{}, nil),
+	w := &wishes{a: a, from: from, ground: ui.NewSignalFunc(ground{}, nil),
 		way: text(by), place: text(""), storage: text(""), bridge: text(""), vlan: text(""), macs: text(asSource),
 		cpu: text(asUsual), other: text(""), work: text(usualFolder), adapter: text(asUsual),
 		start: ui.NewSignal(false), convert: ui.NewSignal(true), qcow2: ui.NewSignal(false), byHand: ui.NewSignal(0),
@@ -75,6 +74,10 @@ func (w *wishes) warm() bool { return w.way.Get() == client.Warm }
 func (w *wishes) converting() bool {
 	return w.warm() || w.way.Get() == client.Offline && w.from.Kind == client.VMware
 }
+
+// converts reports whether the guest gets them. Where the user has no choice,
+// it does if the way can.
+func (w *wishes) converts() bool { return !w.converting() || w.convert.Get() }
 
 // usable lists the storages that the way can write to, the emptiest first.
 func (w *wishes) usable() []offered {
@@ -345,7 +348,7 @@ func usualWay(from client.Connection, m client.Foreign) string {
 }
 
 func (a *App) formFor(from client.Connection, m client.ForeignDetail) *one {
-	o := &one{wishes: a.wishing(from, usualWay(from, m.Foreign), false), m: m, vmid: ui.NewSignal(""), cores: ui.NewSignal(""), sockets: ui.NewSignal(""), memory: ui.NewSignal(""), files: ui.NewSignal(""), keys: ui.NewSignal(true)}
+	o := &one{wishes: a.wishing(from, usualWay(from, m.Foreign)), m: m, vmid: ui.NewSignal(""), cores: ui.NewSignal(""), sockets: ui.NewSignal(""), memory: ui.NewSignal(""), files: ui.NewSignal(""), keys: ui.NewSignal(true)}
 	if m.EL10 {
 		o.cpu.Set("x86-64-v3")
 	}
@@ -471,16 +474,11 @@ func withPlace(d client.ForeignDetail, m client.Foreign) client.ForeignDetail {
 	return d
 }
 
-const (
-	leftHalf  = 3
-	rightHalf = 2
-)
-
 // halves puts a form beside what is known about it.
 func halves(left, right func()) {
 	ui.Row().Style(s.Grow(1), s.Basis(0), s.MinHeight(0), s.Align(s.Stretch), wide).Children(func() {
-		ui.ScrollView().Style(s.Grow(leftHalf), s.Basis(0), s.Padding(4, 16, 24, 12), s.Gap(10), s.Align(s.Stretch)).Children(left)
-		ui.ScrollView().Style(s.Grow(rightHalf), s.Basis(0), s.Padding(4, 12, 24, 16), s.Gap(10), s.Align(s.Stretch), s.Background(s.Palette.Surface)).Children(right)
+		ui.ScrollView().Style(s.Grow(3), s.Basis(0), s.Padding(4, 16, 24, 12), s.Gap(10), s.Align(s.Stretch)).Children(left)
+		ui.ScrollView().Style(s.Grow(2), s.Basis(0), s.Padding(4, 12, 24, 16), s.Gap(10), s.Align(s.Stretch), s.Background(s.Palette.Surface)).Children(right)
 	})
 }
 
@@ -526,7 +524,7 @@ func (o *one) known() []hint {
 			d.Disks = slices.Delete(d.Disks, i, i+1)
 		}
 	}
-	out := standing(o.from, d, o.way.Get(), o.convert.Get())
+	out := standing(o.from, d, o.way.Get(), o.converts())
 	kind := o.cpu.Get()
 	switch kind {
 	case asUsual:
@@ -540,7 +538,7 @@ func (o *one) known() []hint {
 func (o *one) look(i *installer) func(context.Context, *client.Client) ([]hint, error) {
 	at := o.places[o.place.Get()]
 	by, all := o.needs()
-	n := need{from: o.from, at: client.Way{Source: o.from.ID, Machine: o.m.ID, Target: at[0], Node: at[1]}, way: o.way.Get(), system: o.m.System, newest: strings.Contains(o.m.System, "2025"), converts: o.convert.Get(), storage: o.storage.Get(), work: o.work.Get(), size: all, used: o.m.Used}
+	n := need{from: o.from, at: client.Way{Source: o.from.ID, Machine: o.m.ID, Target: at[0], Node: at[1]}, way: o.way.Get(), system: o.m.System, newest: strings.Contains(o.m.System, "2025"), converts: o.converts(), work: o.work.Get(), size: all, used: o.m.Used}
 	if v := o.adapter.Get(); v != asUsual {
 		n.adapter = v
 	}
@@ -551,9 +549,10 @@ func (o *one) look(i *installer) func(context.Context, *client.Client) ([]hint, 
 		if at[1] == "" {
 			return nil, nil
 		}
-		if len(by) == 0 {
+		if all == 0 {
 			out = append(out, hint{level: look, text: "Nobody told how large its disks are.", todo: "Look yourself whether they fit on the storage."})
-		} else {
+		}
+		if len(by) > 0 {
 			rooms, err := c.Rooms(ctx, n.at, by)
 			if err != nil {
 				return nil, err

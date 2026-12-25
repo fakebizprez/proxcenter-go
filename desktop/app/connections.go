@@ -212,6 +212,10 @@ func (a *App) checking(opened *ui.Signal[client.Connection]) {
 				text.Style(warning)
 			}
 		}).RowLabel(func(f client.Finding) string { return f.ID }).Label("Check").Style(s.Height(320), s.Width(s.Fill))
+		if v.SSH {
+			heading("SSH")
+			a.tryingSSH(v.ID)
+		}
 		ui.Row().Style(buttons).Children(func() { ui.PrimaryButton("Close").OnClick(func() { opened.Set(client.Connection{}) }) })
 	})
 }

@@ -22,7 +22,6 @@ type need struct {
 
 	converts bool // the guest gets the drivers of Proxmox
 	adapter  string
-	storage  string
 	work     string  // the folder where disks wait on their way, "" for /tmp
 	size     float64 // of all disks, 0 when nobody told
 	used     float64 // of it, 0 when nobody told
