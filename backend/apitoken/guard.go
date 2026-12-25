@@ -65,16 +65,17 @@ func Methods(next http.Handler) http.Handler {
 	})
 }
 
-// Guard serves one entry of the allowlist. A request with a token is checked,
+// Guard serves one entry of the lists. A request with a token is checked,
 // counted and, for a write, recorded, and then goes to next with its
 // principal in the context. Any other request goes to session as it came. An
 // unknown entry is a mistake in the program, so it panics.
 func (t *Tokens) Guard(entryID string, next, session http.Handler) http.Handler {
-	i := slices.IndexFunc(allowlist, func(e entry) bool { return e.id == entryID })
-	if i < 0 {
-		panic("apitoken: no allowlist entry " + entryID)
+	for e := range eachEntry {
+		if e.id == entryID {
+			return t.guard(e, next, session)
+		}
 	}
-	return t.guard(&allowlist[i], next, session)
+	panic("apitoken: no entry " + entryID)
 }
 
 func (t *Tokens) guard(e *entry, next, session http.Handler) http.Handler {

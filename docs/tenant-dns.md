@@ -174,7 +174,7 @@ Zones and grants go with their vDC. All tables go into the backup of the configu
 ## The comparison with Node
 
 - No recorded route sends anything new to Proxmox. Deleting a vDC only asks our database, before its first request to Proxmox and at the end, so `admin-vdc-delete` and `admin-vdc-tokens` stay as they are. `tls` stays as it is, because `backend/certs` is not touched. The job does nothing while there is no DNS server, so `holdJobs` needs no change.
-- The permissions and scopes change `rbac-reads`, `rbac-effective`, `TestSeed` and two steps of `api-tokens`. The groundwork explains that for all new features, with `ourPermissions` (`docs/tenant-costs.md`) and the second lists (`docs/mcp.md`). What is left here is the reason `cbOurs` in `admin-config-backup`, which names the new tables.
+- The permissions and scopes change `rbac-reads`, `rbac-effective`, `TestSeed` and `api-tokens`. The groundwork explains that for all new features, with `ourPermissions` (`docs/tenant-costs.md`) and the second lists (`docs/mcp.md`). What is left here is the reason `cbOurs` in `admin-config-backup`, which names the new tables.
 
 ## Not proven
 
@@ -203,6 +203,6 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 9. **Delete.** `TestDeleteZone`: another mark, another name, gone already, a lost answer. `TestHeld`: a vDC with a limit of 1 that makes and deletes one name after the other has one, until the provider ends the hold. `TestKeptByZones` in `backend/vdcadmin`: nothing was sent to Proxmox, also with a guest in the pool that is gone.
 10. **Job.** `TestLooks`: each line of the table, a list that breaks off, a server that stopped in `making` and `removing`, and nothing sent to PowerDNS but questions. `TestDNSAlerts`.
 11. **Vouch.** `TestVouch`: a zone that exists, one with a foreign mark, a name of another vDC, and no reason.
-12. **Tokens and tools.** The entries in `TestOwnEntries` of `backend/apitoken` and `TestOnceRoutes` of `backend/server`, and the rows in `backend/mcp`. Then the harness, `docs/routes.md`, `docs/final-test.md` and `CLAUDE.md`. After that `TestDNSServersPage` in `desktop/app`, and the page of `backend/portal`.
+12. **Tokens and tools.** The entries in `backend/apitoken/ours_dns.go`, which `TestOwnEntries` checks by itself, those in `TestOnceRoutes` of `backend/server`, and the rows in `backend/mcp`. Then the harness, `docs/routes.md`, `docs/final-test.md` and `CLAUDE.md`. After that `TestDNSServersPage` in `desktop/app`, and the page of `backend/portal`.
 13. **Follow.** `TestFollow`: an address that changes, one that goes, a set changed by hand, a DNS server that is off. Then the calls in `backend/publicips` and `backend/balancers`.
 14. **Reverse names.** `TestReverse`: an address of another vDC, a name that points elsewhere, an address that was given back.

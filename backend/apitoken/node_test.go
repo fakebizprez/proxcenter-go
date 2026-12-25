@@ -211,7 +211,7 @@ func TestScopes(t *testing.T) {
 		}
 	}
 	all, some := principal.Connections{All: true}, principal.Connections{IDs: []string{"c1"}}
-	if got := Offered(authz.DefaultTenant, all); len(got) != len(scopes) {
+	if got := Offered(authz.DefaultTenant, all); len(got) != len(scopes)+len(ownScopes) {
 		t.Errorf("the provider is offered %d scopes", len(got))
 	}
 	if got := Offered("t1", all); slices.Contains(got, "vdcs:delete") || !slices.Contains(got, "k8s:read") {

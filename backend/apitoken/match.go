@@ -122,8 +122,8 @@ func find(path, method string) (*entry, map[string]string) {
 	if method == http.MethodHead {
 		method = http.MethodGet
 	}
-	for i := range allowlist {
-		if e := &allowlist[i]; e.method == method {
+	for e := range eachEntry {
+		if e.method == method {
 			if values, ok := e.match(path); ok {
 				return e, values
 			}
@@ -135,8 +135,8 @@ func find(path, method string) (*entry, map[string]string) {
 // allowed is the Allow header of a path, empty when tokens cannot use it.
 func allowed(path string) string {
 	var methods []string
-	for i := range allowlist {
-		if e := &allowlist[i]; !slices.Contains(methods, e.method) {
+	for e := range eachEntry {
+		if !slices.Contains(methods, e.method) {
 			if _, ok := e.match(path); ok {
 				methods = append(methods, e.method)
 			}
@@ -148,12 +148,12 @@ func allowed(path string) string {
 	return strings.Join(methods, ", ")
 }
 
-// Entries returns the ids of the allowlist entries for one method of a path.
+// Entries returns the ids of the entries for one method of a path.
 // The names of path parameters do not matter.
 func Entries(method, path string) []string {
 	var ids []string
-	for i := range allowlist {
-		if e := &allowlist[i]; e.method == method && unnamed(e.pattern) == unnamed(path) {
+	for e := range eachEntry {
+		if e.method == method && unnamed(e.pattern) == unnamed(path) {
 			ids = append(ids, e.id)
 		}
 	}

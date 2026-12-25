@@ -177,7 +177,7 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 ## The comparison with Node
 
 - The scenarios of `harness/provision_*` make guests in vDCs. The only networks there with managed addresses are in `pvAcme`. This preparation gets a row in `vdc_walls` with `automatic = false`, as it already switches off the usage history. Then no recorded call, row or answer changes, and no step needs `Step.Intended`. Without that row, dozens of steps would need one, and each would hide real calls.
-- `vm.walls` and the scope change `rbac-reads`, `rbac-effective`, `TestSeed` and two steps of `api-tokens`. The groundwork explains that for all new features, with `ourPermissions` (`docs/tenant-costs.md`) and the second lists (`docs/mcp.md`). `admin-config-backup` names the new tables in its explanation.
+- `vm.walls` and the scope change `rbac-reads`, `rbac-effective`, `TestSeed` and `api-tokens`. The groundwork explains that for all new features, with `ourPermissions` (`docs/tenant-costs.md`) and the second lists (`docs/mcp.md`). `admin-config-backup` names the new tables in its explanation.
 - `firewall-*`, `guest-*` and `vdc-move*` must stay equal without any new explanation. That is the proof that nothing happens where no wall is.
 
 ## Not proven without a real cluster
