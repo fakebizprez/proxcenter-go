@@ -33,6 +33,7 @@ var more = []place{
 	{table: "backup_targets", column: "secret_key_enc"},
 	{table: "k8s_runs", column: "secret_enc"},
 	{table: "k8s_builds", column: "secret_enc"},
+	{table: "once_requests", column: "answer_enc"},
 	{table: "sessions", column: "id_token", clear: true},
 	{table: "vdc_pbs_namespaces", column: "pbs_token_secret", clear: true},
 }

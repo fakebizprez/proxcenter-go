@@ -9,7 +9,7 @@ A client whose connection broke does not know whether its guest was made. If it 
 3. After a lost answer it sends the same bytes with the same key to the same path.
 4. It takes a new key only for a new thing, or after a person has looked.
 
-A key is 1 to 255 visible ASCII characters. The draft puts it in quotes. The server takes it with and without them, as the same key.
+A key is 1 to 255 visible ASCII characters, but no quote and no backslash. The draft puts it in quotes. The server takes it with and without them, as the same key.
 
 ## What the server answers
 
@@ -67,11 +67,12 @@ Table `once_requests`, in `20261226020000_once.sql`:
 | `made` | what `look` shows |
 | `status`, `answer_enc` | the answer, once it is done |
 | `problem` | the error of a request whose end nobody knows |
-| `holder`, `beat` | which process works on it, and when it last said so |
+| `holder`, `beat` | a name for this one run of it, and when its process last said that it goes on |
 | `created_at`, `expires_at` | |
 
 - The body is never stored. It can hold the password of a guest, and a plain hash would let somebody who reads the table try passwords. The key of the HMAC is derived from `Keys.Pepper` with a label of its own.
-- The answer can name what only the caller may see. It is sealed with `Keys.Encrypt` like a stored secret. The job that moves secrets to a new key must know the column, so `once_requests.answer_enc` goes into the list `more` of `backend/upkeep/secrets.go`. An answer over 256 KiB is not kept.
+- The answer can name what only the caller may see. It is sealed with `Keys.Encrypt` like a stored secret. The job that moves secrets to a new key must know the column, so `once_requests.answer_enc` goes into the list `more` of `backend/upkeep/secrets.go`. An answer over 256 KiB is not kept, and neither is an empty one.
+- The texts in `made` come from the request, so they are cut at 200 characters and lose their control characters. The error in `problem` is cut at 500.
 - The table is history and no configuration. It is not in `backend/configbackup/tables.go`.
 
 ## How a request ends
