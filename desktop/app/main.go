@@ -42,10 +42,11 @@ const (
 	hosts    = "Hosts"
 	copies   = "Backup"
 	happens  = "What happens"
+	provider = "Provider"
 	setup    = "Setup"
 )
 
-var sections = []string{machines, hosts, copies, happens, setup}
+var sections = []string{machines, hosts, copies, happens, provider, setup}
 
 var native = []page{
 	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
@@ -65,6 +66,13 @@ var native = []page{
 	{in: happens, id: "alerts", title: "Alerts", view: (*App).alerts},
 	{in: happens, id: "rules", title: "Alert rules", view: (*App).alerting},
 	{in: happens, id: "audit", title: "Audit log", view: (*App).audit},
+	{in: provider, id: "tenants", title: "Tenants", view: (*App).tenants},
+	{in: provider, id: "vdcs", title: "Virtual datacenters", view: (*App).vdcs},
+	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
+	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
+	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
+	{in: provider, id: "costs", title: "Costs", view: (*App).costs},
+	{in: provider, id: "compliance", title: "Compliance", view: (*App).compliance},
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
 	{in: setup, id: "users", title: "Users", view: (*App).users},
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
@@ -78,7 +86,7 @@ var old = []page{
 	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
 	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
 	{title: "Task center", address: "/operations/task-center"}, {title: "Microsegmentation", address: "/automation/network"},
-	{title: "Own images and blueprints", address: "/automation/templates"}, {title: "Compliance", address: "/security/compliance"},
+	{title: "Own images and blueprints", address: "/automation/templates"},
 	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
 }
 
