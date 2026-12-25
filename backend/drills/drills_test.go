@@ -215,6 +215,23 @@ func TestOtherMachine(t *testing.T) {
 	}
 }
 
+// A container has no UUID, and a backup of another cluster can have its number.
+func TestOtherContainer(t *testing.T) {
+	s := standing(t)
+	box := func(card string) map[string]any {
+		return map[string]any{"hostname": "web", "memory": 512, "rootfs": "disks:vm-300-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0,hwaddr=" + card}
+	}
+	s.lab.Put(300, lab.Guest{Kind: "lxc", Config: box("BC:24:11:00:00:0A")})
+	s.vault.Add(lab.Archive{Kind: "lxc", VMID: 300, Time: 7000, Config: box("BC:24:11:00:00:0B")})
+	if d := s.drill(300); d.Status == proven || !strings.Contains(say(d.Error), "another machine") {
+		t.Errorf("a backup of another container: %s %s", d.Status, say(d.Error))
+	}
+	s.vault.Add(lab.Archive{Kind: "lxc", VMID: 300, Time: 6000, Config: box("BC:24:11:00:00:0A")})
+	if d := s.drill(300); d.Status != proven || d.BackupAt.Unix() != 6000 {
+		t.Errorf("the drill took the backup from %v: %s", d.BackupAt, say(d.Error))
+	}
+}
+
 // Only the machine of the drill is deleted.
 func TestForeign(t *testing.T) {
 	s := standing(t)

@@ -345,3 +345,42 @@ func TestRenew(t *testing.T) {
 		t.Error("a session that ended goes on")
 	}
 }
+
+// A grant on a tag lets nobody ask the cluster of another tenant.
+func TestTagsOfAnotherTenant(t *testing.T) {
+	k := testKit(t)
+	asked := 0
+	cluster := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		_, _ = w.Write([]byte(`{"data":[{"node":"n","type":"qemu","vmid":100,"tags":"prod"}]}`))
+	}))
+	t.Cleanup(cluster.Close)
+	sealed, err := k.Keys.Encrypt("root@pam!t=secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tenant := range []string{"default", "acme"} {
+		if _, err := k.DB.Exec(t.Context(), `WITH c AS (INSERT INTO "Connection" (id, tenant_id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('of-' || $1, $1, $1, 'pve', $2, true, $3, now()) RETURNING id, tenant_id)
+			INSERT INTO provider_connections (connection_id) SELECT id FROM c WHERE tenant_id = 'default'`, tenant, cluster.URL, sealed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, sql := range []string{
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('u1', 'acme', false, now())`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g2', 'u1', 'r1', 'tag', 'prod', 'acme', now())`,
+	} {
+		if _, err := k.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	user := principal.Principal{Kind: principal.Session, UserID: "u1", Tenant: "acme", Connections: principal.Connections{All: true}}
+	may := func(connection string) int {
+		return status(call(t, k, user).Can("connection.view", authz.VM(connection, "n", "qemu", "100")))
+	}
+	if got := may("of-default"); got != 403 || asked != 0 {
+		t.Errorf("the cluster of another tenant: %d, asked %d times", got, asked)
+	}
+	if got := may("of-acme"); got != 200 || asked != 1 {
+		t.Errorf("their own cluster: %d, asked %d times", got, asked)
+	}
+}

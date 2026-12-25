@@ -108,8 +108,9 @@ func (r *runner) look(ctx context.Context, conn proxmox.Connection) (*view, erro
 	slices.SortFunc(v.nodes, func(a, b seen) int { return strings.Compare(a.name, b.name) })
 	v.votes = len(v.nodes)
 	if len(v.nodes) > 1 {
-		// A cluster without a third vote answers with nothing.
-		if third, err := get[tenant.Row](ctx, r, conn, "/cluster/config/qdevice"); err == nil && len(third) > 0 {
+		// A cluster without a third vote answers with nothing. The service on the
+		// node answers too while it has no connection, and then has no vote.
+		if third, err := get[tenant.Row](ctx, r, conn, "/cluster/config/qdevice"); err == nil && third["State"] == "Connected" {
 			v.votes++
 			v.extra = 1
 		}

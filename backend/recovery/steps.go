@@ -45,6 +45,7 @@ type detail struct {
 	Board   string `json:"board,omitempty"`
 	Copy    string `json:"copy,omitempty"` // the run of replication that made it
 	Proof   string `json:"proof,omitempty"`
+	Anyway  bool   `json:"anyway,omitempty"` // a person passed over the check of the source
 
 	// How a source was before it was switched off. Seen says that this is known.
 	Seen  bool   `json:"seen,omitempty"`
@@ -210,7 +211,7 @@ func (e *engine) source(ctx context.Context, r run, c replication.Copy) (m *mark
 		if config == nil {
 			return nil, "", nil, errors.New("The guest is moving to another node")
 		}
-		if now := replication.Board(config); now != c.Board && now != "" && c.Board != "" {
+		if !marked.Same(c.Board, marked.Identity(config)) {
 			return nil, "", nil, nil
 		}
 		state, err := m.State(ctx, e.client())
@@ -323,13 +324,13 @@ func (e *engine) stop(ctx context.Context, r run, s *step) error {
 	return nil
 }
 
-// off makes sure that the source of a planned move is still off. A source that
-// does not answer was switched off by this run before.
+// off makes sure that the source of a planned move is still off. This run
+// switched it off, but somebody may have started it since, so a source that does
+// not answer is not enough.
 func (e *engine) off(ctx context.Context, r run, c replication.Copy) error {
 	m, state, _, err := e.source(ctx, r, c)
 	if err != nil {
-		e.kit.Log.Warn("a source that was switched off does not answer", "run", r.ID, "vmid", c.VMID, "error", err)
-		return nil
+		return fmt.Errorf("Nobody knows whether it is still off on the source, so its copy was not started. Go on once the source answers, or make sure that it is off and start the copy in Proxmox: %w", err)
 	}
 	if m != nil && state != "stopped" {
 		return errors.New("It is " + state + " on the source again. Two running copies would destroy its data, so its copy was not started")
@@ -626,7 +627,7 @@ func flag(on bool) string {
 // took reports whether a machine has all that it gets when it takes over.
 func (r run) took(config object, c replication.Copy) bool {
 	now := marked.OriginOf(config)
-	if now.Notes != c.Origin.Notes || now.Boots != c.Origin.Boots || now.Protected != c.Origin.Protected || replication.Board(config) != c.Board {
+	if now.Notes != c.Origin.Notes || now.Boots != c.Origin.Boots || now.Protected != c.Origin.Protected || !marked.Same(c.Board, marked.Identity(config)) {
 		return false
 	}
 	for _, key := range marked.Cards(config) {
@@ -664,13 +665,21 @@ func (e *engine) run(ctx context.Context, r run, s *step) error {
 			}
 		}
 	}
-	if r.Kind == move {
+	switch r.Kind {
+	case move:
 		c, err := e.copyOf(ctx, r, *s.VMID)
 		if err != nil {
 			return err
 		}
 		if err := e.off(ctx, r, c); err != nil {
 			return err
+		}
+	case emergency:
+		// The source may have come back since the first look.
+		if first := r.find("away", *s.VMID); first == nil || !first.Detail.Anyway {
+			if err := e.away(ctx, r, s); err != nil {
+				return err
+			}
 		}
 	}
 	s.Detail.Machine, s.Detail.Node = m.Number, m.Node
@@ -704,7 +713,7 @@ func (e *engine) taken(ctx context.Context, r run, vmid int) (m marked.Machine, 
 				m.Node = loose.Text(row["node"])
 			}
 		}
-		if config, err = m.Config(ctx, e.client()); err == nil && config != nil && replication.Board(config) != from.Detail.Board {
+		if config, err = m.Config(ctx, e.client()); err == nil && config != nil && !marked.Same(from.Detail.Board, marked.Identity(config)) {
 			err = fmt.Errorf("Machine %d is another one now", m.Number)
 		}
 	}

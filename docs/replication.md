@@ -36,7 +36,7 @@ A copy has the tag `proxcenter-copy`, and its notes start with a line that names
 - the machine carries the line of this plan and this run,
 - it is stopped and not locked, and no recovery uses it.
 
-So another machine that got the number later, or a clone of a copy, is never touched. The deletion does not pass `purge`, so Proxmox refuses it for a copy that someone put under high availability. It does not pass `destroy-unreferenced-disks` either, because another cluster may use the same storage. The same three rules hold for backups, with the mark in their note.
+So another machine that got the number later, or a clone of a copy, is never touched. A run also refuses to replace the copy when the number belongs to a new guest: a machine is known by its UUID, a container by the hardware addresses of its network cards. A container without any cannot be told apart. The deletion does not pass `purge`, so Proxmox refuses it for a copy that someone put under high availability. It does not pass `destroy-unreferenced-disks` either, because another cluster may use the same storage. The same three rules hold for backups, with the mark in their note.
 
 ## What it never does by itself
 

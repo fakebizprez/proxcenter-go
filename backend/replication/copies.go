@@ -22,7 +22,7 @@ type Copy struct {
 	Run            string
 	VMID           int // of the guest it was made of
 	Kind, Name     string
-	Moved          bool // a copy took over
+	Moved          bool // a copy took over, of this plan or of one to another cluster
 	Number         int
 	Node           string
 	Taken          time.Time
@@ -39,7 +39,7 @@ func (c Copy) Mark() marked.Mark { return markOf(c.Plan, c.Run) }
 // Copies returns the guests that a tenant copies from one cluster to another, by
 // their number.
 func Copies(ctx context.Context, db authz.Querier, tenant, source, target string) (map[int]Copy, error) {
-	rows, err := db.Query(ctx, `SELECT p.id, p.name, coalesce(r.id, ''), g.vmid, g.kind, g.name, g.state = 'moved', coalesce(r.machine, 0), coalesce(r.machine_node, ''), coalesce(r.taken_at, 'epoch'), p.limit_minutes, p.first_number,
+	rows, err := db.Query(ctx, `SELECT p.id, p.name, coalesce(r.id, ''), g.vmid, g.kind, g.name, EXISTS (SELECT 1 FROM replication_guests o WHERE o.source_id = g.source_id AND o.vmid = g.vmid AND o.state = 'moved'), coalesce(r.machine, 0), coalesce(r.machine_node, ''), coalesce(r.taken_at, 'epoch'), p.limit_minutes, p.first_number,
 			coalesce(r.origin, '{}'), coalesce(r.origin->>'board', ''), coalesce(r.missing, '[]')
 		FROM replication_guests g JOIN replication_plans p ON p.id = g.plan_id LEFT JOIN replication_runs r ON r.id = g.copy_id
 		WHERE p.tenant_id = $1 AND p.source_id = $2 AND p.target_id = $3 AND g.state <> 'leaving'`, tenant, source, target)
@@ -136,10 +136,6 @@ func StateOf(ctx context.Context, db authz.Querier, run string) (s State, err er
 	err = db.QueryRow(ctx, `SELECT status, coalesce(taken_at, 'epoch'), coalesce(error, '') FROM replication_runs WHERE id = $1`, run).Scan(&s.Status, &s.Taken, &s.Error)
 	return s, err
 }
-
-// Board returns the identity of a machine, which its copies keep and a new
-// machine does not have. A container has none.
-func Board(config map[string]any) string { return board(config) }
 
 // Work makes the copies that are due or asked for, until ctx ends. Tests of
 // other packages need it. The server starts it by itself.

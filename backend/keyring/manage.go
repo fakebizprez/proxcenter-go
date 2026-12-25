@@ -98,11 +98,12 @@ func (k *Keys) Rotate(ctx context.Context, by string, audit func(context.Context
 type field struct {
 	name                  string
 	required, secret, pem bool
+	to                    bool // the address that the credential is sent to
 }
 
 var kmsFields = map[string][]field{
 	"vault": {
-		{name: "PROXCENTER_KEK_VAULT_ADDR", required: true},
+		{name: "PROXCENTER_KEK_VAULT_ADDR", required: true, to: true},
 		{name: "PROXCENTER_KEK_VAULT_MOUNT"},
 		{name: "PROXCENTER_KEK_VAULT_KEY", required: true},
 		{name: "PROXCENTER_KEK_VAULT_NAMESPACE"},
@@ -111,7 +112,7 @@ var kmsFields = map[string][]field{
 		{name: "PROXCENTER_KEK_VAULT_CA_PEM", pem: true},
 	},
 	"ovh": {
-		{name: "PROXCENTER_KEK_OVH_ENDPOINT", required: true},
+		{name: "PROXCENTER_KEK_OVH_ENDPOINT", required: true, to: true},
 		{name: "PROXCENTER_KEK_OVH_OKMS_ID", required: true},
 		{name: "PROXCENTER_KEK_OVH_KEY_ID", required: true},
 		{name: "PROXCENTER_KEK_OVH_TOKEN", required: true, secret: true},
@@ -134,15 +135,21 @@ const Configured = "config"
 func KnownKind(kind string) bool { return kind == Configured || kmsFields[kind] != nil }
 
 // mergeSettings makes the settings of a key service from what the card sent. A
-// credential left empty stays as it is stored for the same service.
+// credential left empty stays as it is stored for the same service at the same
+// address: at another one, whoever chose the address would learn it.
 func mergeSettings(kind string, input map[string]any, stored map[string]string) (map[string]string, error) {
 	out := map[string]string{kindSetting: kind}
+	moved := false
 	for _, f := range kmsFields[kind] {
 		raw, _ := input[f.name].(string)
 		value := trim(raw)
 		if value == "" && f.secret && stored[kindSetting] == kind {
+			if moved {
+				return nil, &SettingsError{"The address changed: enter " + f.name + " again"}
+			}
 			value = stored[f.name]
 		}
+		moved = moved || f.to && value != stored[f.name]
 		switch {
 		case value == "" && f.required:
 			return nil, &SettingsError{f.name + " is required"}
@@ -157,7 +164,7 @@ func mergeSettings(kind string, input map[string]any, stored map[string]string) 
 }
 
 // check proves that a key-encrypting key gives back what it wrapped.
-func check(ctx context.Context, s settings) (ref string, err error) {
+func (k *Keys) check(ctx context.Context, s settings) (ref string, err error) {
 	p, err := newProvider(s)
 	if err != nil {
 		return "", &TestError{err}
@@ -167,10 +174,26 @@ func check(ctx context.Context, s settings) (ref string, err error) {
 	if _, err := proven(ctx, p, probe); err != nil {
 		return "", &TestError{err}
 	}
+	// Two services can have keys of one name. Keys that are wrapped under it stay
+	// as they are, so it must be the key that wrapped them.
+	var wrapped string
+	err = k.db.QueryRow(ctx, `SELECT wrapped FROM encryption_keys WHERE purpose IN ('dek', 'pepper') AND kek_ref = $1 ORDER BY state = 'active' DESC, kid LIMIT 1`, p.ref()).Scan(&wrapped)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p.ref(), nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read a wrapped key: %w", err)
+	}
+	if _, err := p.unwrap(ctx, wrapped); err != nil {
+		return "", &TestError{errOtherKey}
+	}
 	return p.ref(), nil
 }
 
-var errNotGivenBack = errors.New("the key does not come back")
+var (
+	errNotGivenBack = errors.New("the key does not come back")
+	errOtherKey     = errors.New("it has another key of the same name, which does not open the stored keys: give the new key another name")
+)
 
 // proven wraps a key and checks that it opens again.
 func proven(ctx context.Context, p provider, clear []byte) (string, error) {
@@ -226,7 +249,7 @@ func (k *Keys) SetKEK(ctx context.Context, kind string, input map[string]any, by
 	change := Change{From: p.current.ref(), Source: "config"}
 	next := &record{}
 	if kind == Configured {
-		if change.To, err = check(ctx, k.env); err != nil {
+		if change.To, err = k.check(ctx, k.env); err != nil {
 			return Change{}, err
 		}
 	} else {
@@ -234,7 +257,7 @@ func (k *Keys) SetKEK(ctx context.Context, kind string, input map[string]any, by
 		if next.Current, err = mergeSettings(kind, input, card.Current); err != nil {
 			return Change{}, err
 		}
-		if change.To, err = check(ctx, fromCard(k.env, next.Current)); err != nil {
+		if change.To, err = k.check(ctx, fromCard(k.env, next.Current)); err != nil {
 			return Change{}, err
 		}
 	}

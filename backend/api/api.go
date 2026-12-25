@@ -428,7 +428,7 @@ func (c *Call) Can(permission string, on authz.Resource) error {
 // inventory cache and refuses while that is empty. Go asks the cluster.
 func (c *Call) guestDetails(on authz.Resource) (authz.Resource, error) {
 	connection, rest, _ := strings.Cut(on.ID, ":")
-	conn, err := c.Loader.PVE(c.Context(), proxmox.System(authz.DefaultTenant), connection)
+	conn, err := c.PVE(connection) // never the cluster of a tenant the caller has nothing to do with
 	if errors.Is(err, proxmox.ErrNotFound) {
 		return on, nil
 	}

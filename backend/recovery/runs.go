@@ -437,6 +437,7 @@ func (e *engine) goOn(c *api.Call) error {
 		if s.Kind != "away" || s.Status != "failed" {
 			return bad("Only the check of the source can be passed over")
 		}
+		s.Detail.Anyway = true
 		s.Detail.Note = "It still ran on the source, and " + c.Caller.Email + " started its copy all the same."
 		err = e.take(c, r, func(tx pgx.Tx) error {
 			_, err := tx.Exec(c.Context(), `UPDATE site_steps SET status = 'done', detail = $3 WHERE run_id = $1 AND position = $2`, r.ID, s.Position, s.Detail)

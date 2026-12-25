@@ -238,15 +238,6 @@ type origin struct {
 	Board string `json:"board"` // tells a machine from a new one with its number
 }
 
-func board(config object) string {
-	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
-		if id, ok := strings.CutPrefix(part, "uuid="); ok {
-			return strings.ToLower(id)
-		}
-	}
-	return ""
-}
-
 // make does all of it. After an error, tidy finds in the row what may be left.
 func (t *try) make(ctx context.Context) (err error) {
 	p := t.e.kit.Proxmox
@@ -275,7 +266,7 @@ func (t *try) make(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	from := origin{marked.OriginOf(config), board(config)}
+	from := origin{marked.OriginOf(config), marked.Identity(config)}
 	if err := t.sameGuest(ctx, from.Board); err != nil {
 		return err
 	}
@@ -326,7 +317,7 @@ func (t *try) make(ctx context.Context) (err error) {
 func (t *try) sameGuest(ctx context.Context, now string) error {
 	var before string
 	err := t.e.kit.DB.QueryRow(ctx, `SELECT coalesce(r.origin->>'board', '') FROM replication_guests g JOIN replication_runs r ON r.id = g.copy_id WHERE g.plan_id = $1 AND g.vmid = $2`, t.plan.ID, t.vmid).Scan(&before)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && (before == "" || now == "" || before == now) {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && marked.Same(before, now) {
 		return nil
 	}
 	if err != nil {

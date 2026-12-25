@@ -198,6 +198,13 @@ func (p *providers) verify(ctx context.Context, o *connection, doc discovery, to
 	if err := checkClaims(claims, doc.Issuer, o.ClientID, time.Now()); err != nil {
 		return nil, err
 	}
+	if doc.Keys == "" { // the endpoints are typed in, and the settings have none for the keys
+		announced, err := p.discover(ctx, o)
+		if err != nil {
+			return nil, err
+		}
+		doc.Keys = announced.Keys
+	}
 	keys, err := p.signingKeys(ctx, o, doc.Keys, header.Kid)
 	if err != nil {
 		return nil, err

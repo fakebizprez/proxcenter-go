@@ -656,3 +656,33 @@ func TestSetKEK(t *testing.T) {
 		t.Errorf("%+v, %v", s, err)
 	}
 }
+
+// The stored credential goes to no other address, and another Vault with a key of
+// the same name cannot take the place of the one that wrapped the keys.
+func TestSetKEKElsewhere(t *testing.T) {
+	i := newInstall(t)
+	i.addKeys()
+	k := i.process()
+	if _, err := k.CreateRecoveryKey(t.Context(), "u", false, created); err != nil {
+		t.Fatal(err)
+	}
+	vault, _, _ := fakeVault(t)
+	other, seen, _ := fakeVault(t)
+	set := func(address, credential string) error {
+		_, err := k.SetKEK(t.Context(), "vault", map[string]any{"PROXCENTER_KEK_VAULT_ADDR": address, "PROXCENTER_KEK_VAULT_KEY": "pxc-kek", "PROXCENTER_KEK_VAULT_ROLE_ID": "role-1", "PROXCENTER_KEK_VAULT_SECRET_ID": credential}, "u", done[Change])
+		return err
+	}
+	if err := set(vault["PROXCENTER_KEK_VAULT_ADDR"], "secret-1"); err != nil {
+		t.Fatal(err)
+	}
+	// The keys have moved, and are wrapped by the first one.
+	i.exec(`UPDATE encryption_keys SET wrapped = 'vault:v1:wrapped-by-the-first', kek_ref = 'vault:transit/pxc-kek' WHERE purpose IN ('dek', 'pepper')`)
+	var refused *SettingsError
+	if err := set(other["PROXCENTER_KEK_VAULT_ADDR"], ""); !errors.As(err, &refused) || len(*seen) != 0 {
+		t.Errorf("the stored credential for another address: %v, %d calls", err, len(*seen))
+	}
+	var failed *TestError
+	if err := set(other["PROXCENTER_KEK_VAULT_ADDR"], "secret-1"); !errors.As(err, &failed) {
+		t.Errorf("another key of the same name: %v", err)
+	}
+}

@@ -73,6 +73,8 @@ type guest struct {
 	Name string `json:"name"`
 	Kind string `json:"type"`
 	To   string `json:"to,omitempty"`
+	// ID tells one that was shut down from a new one with its number.
+	ID string `json:"id,omitempty"`
 }
 
 // stop is a node of a run. What the run sets is written here before it is set,
@@ -346,7 +348,7 @@ func halt(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if err := mayRun(c, one.Kind, one.Connection, false); err != nil {
+	if err := mayRun(c, one.Kind, one.Connection, one.Choices.Off); err != nil {
 		return err
 	}
 	tag, err := c.DB.Exec(c.Context(), `UPDATE cluster_runs SET halt = true WHERE id = $1 AND status = 'running'`, one.ID)

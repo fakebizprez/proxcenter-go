@@ -198,11 +198,11 @@ func (e *esxi) close(mounted bool) {
 // login is the start of a command that signs in at the host, and what must run
 // before it.
 func (e *esxi) login() (setup, ssh string) {
-	options := e.strict() + " -o LogLevel=ERROR -o ConnectTimeout=15 -o HostKeyAlgorithms=+ssh-rsa,ssh-ed25519 " + oldExchanges + " -o PreferredAuthentications=keyboard-interactive,password"
+	options := e.strict() + " -o LogLevel=ERROR -o ConnectTimeout=15 -o HostKeyAlgorithms=+ssh-rsa,ssh-ed25519 " + oldExchanges
 	if e.key != "" {
-		return "true", "ssh " + options + " -i " + q(e.secret())
+		return "true", "ssh " + options + " -o BatchMode=yes -i " + q(e.secret())
 	}
-	return `export SSHPASS="$(cat ` + q(e.secret()) + `)"`, "sshpass -e ssh " + options
+	return `export SSHPASS="$(cat ` + q(e.secret()) + `)"`, "sshpass -e ssh " + options + " -o PreferredAuthentications=keyboard-interactive,password"
 }
 
 // onHost is a command that runs another on the host.

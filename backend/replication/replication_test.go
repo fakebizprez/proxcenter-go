@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -615,4 +616,74 @@ func TestRights(t *testing.T) {
 		}
 	}
 	_ = proxmox.ErrNotFound
+}
+
+// A new container under the number of the old one must not replace its copy.
+func TestAnotherContainer(t *testing.T) {
+	s := ready(t)
+	box := func(name, card string) lab.Guest {
+		return lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": name, "rootfs": "disks:vm-200-disk-0,size=4G", "net0": "name=eth0,bridge=vmbr0,hwaddr=" + card}}
+	}
+	s.from.Put(200, box("old", "BC:24:11:00:00:0A"))
+	s.planID = s.create(strings.Replace(strings.Replace(body, "Shop", "Box", 1), "[100]", "[200]", 1))
+	first := s.copy()
+	if first.Copy == nil {
+		t.Fatalf("no copy: %s", why(first))
+	}
+	s.from.Put(200, box("new", "BC:24:11:00:00:0B"))
+	if g := s.copy(); g.Copy == nil || g.Copy.Machine != first.Copy.Machine || !strings.Contains(why(g), "new machine") {
+		t.Errorf("the copy is %+v: %s", g.Copy, why(g))
+	}
+	if g := s.to.Guest(first.Copy.Machine); g == nil || g.Config["hostname"] != "old" {
+		t.Errorf("the good copy is %+v", g)
+	}
+}
+
+// While a recovery works on a guest, its plan stays, also before the recovery
+// holds the copy. A copy that is being made has nobody to clean up after it.
+func TestGuestsInUseStay(t *testing.T) {
+	s := ready(t)
+	s.copy()
+	without := strings.Replace(body, "[100]", "[]", 1)
+	apitest.Exec(t, s.k, `INSERT INTO site_plans (id, tenant_id, name, source_id, target_id, groups, networks, settle, shutdown, created_at, updated_at) VALUES ('sp', 'default', 'x', 'a', 'b', '[]', '[]', 1, 1, now(), now())`,
+		`INSERT INTO site_runs (id, plan_id, kind, status, snapshot, created_at) VALUES ('sr', 'sp', 'move', 'waiting', '{"source":"a","target":"b"}', now())`,
+		`INSERT INTO site_steps (run_id, position, kind, vmid, title, detail) VALUES ('sr', 100, 'stop', 100, 'x', '{}')`)
+	refused := func(what string, err error) {
+		t.Helper()
+		if no := (*api.Refusal)(nil); !errors.As(err, &no) || no.Status != http.StatusConflict {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+	refused("a guest of a recovery leaves its plan", change(apitest.Call(t, s.k, without, "id", s.planID)))
+	refused("the plan of a recovery is deleted", s.e.remove(apitest.Call(t, s.k, "", "id", s.planID)))
+	apitest.Exec(t, s.k, `UPDATE site_runs SET status = 'done'`, `UPDATE replication_runs SET status = 'restore'`)
+	refused("a guest leaves while its copy is made", change(apitest.Call(t, s.k, without, "id", s.planID)))
+	apitest.Exec(t, s.k, `UPDATE replication_runs SET status = 'done'`)
+	if err := change(apitest.Call(t, s.k, without, "id", s.planID)); err != nil {
+		t.Errorf("a guest nobody uses: %v", err)
+	}
+}
+
+// A guest whose copy took over on one cluster has not moved on another plan, but
+// its copy there must not start either.
+func TestMovedElsewhere(t *testing.T) {
+	s := ready(t)
+	third := lab.New(t, "third1", map[string]*lab.Vault{"vault": s.vault})
+	apitest.Connect(t, s.k, "c", third.URL, lab.Token)
+	s.planID = s.create(strings.NewReplacer("Shop", "Third", `"target":"b"`, `"target":"c"`, "far1", "third1").Replace(body))
+	s.copy()
+	moved := func() bool {
+		all, err := Copies(t.Context(), s.k.DB, "default", "a", "c")
+		if err != nil || all[100].Run == "" {
+			t.Fatalf("%+v %v", all, err)
+		}
+		return all[100].Moved
+	}
+	if moved() {
+		t.Error("it moved, and nobody moved it")
+	}
+	apitest.Exec(t, s.k, `UPDATE replication_guests SET state = 'moved' WHERE target_id = 'b'`)
+	if !moved() {
+		t.Error("the copy on the third cluster may start too")
+	}
 }

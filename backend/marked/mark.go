@@ -64,6 +64,35 @@ func OriginOf(config map[string]any) Origin {
 	return Origin{Notes: strings.TrimRight(loose.Text(config["description"]), "\n"), Tags: loose.Text(config["tags"]), Boots: isOn(config["onboot"]), Protected: isOn(config["protection"])}
 }
 
+// Identity tells a guest from a new one that got its number. A backup, a restore
+// and a move keep it. It is the UUID of a machine. A container has none, so the
+// hardware addresses of its network cards stand for it. It is "" for a container
+// without any.
+func Identity(config map[string]any) string {
+	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
+		if id, ok := strings.CutPrefix(part, "uuid="); ok {
+			return strings.ToLower(id)
+		}
+	}
+	var cards []string
+	for _, key := range Cards(config) {
+		if address := options(loose.Text(config[key]))["hwaddr"]; address != "" {
+			cards = append(cards, strings.ToLower(address))
+		}
+	}
+	return strings.Join(cards, ",")
+}
+
+// Same reports whether a guest is still the one it was. A container is while it
+// keeps one of its cards. Without an earlier identity nobody can tell.
+func Same(before, now string) bool {
+	if before == "" {
+		return true
+	}
+	old := strings.Split(before, ",")
+	return slices.ContainsFunc(strings.Split(now, ","), func(id string) bool { return slices.Contains(old, id) })
+}
+
 func isOn(v any) bool { return v == true || v == 1.0 || v == "1" }
 
 // TagsWith adds the tag of a mark to those of a guest.

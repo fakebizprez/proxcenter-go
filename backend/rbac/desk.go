@@ -377,7 +377,7 @@ func mayWiden(c *api.Call, tx pgx.Tx, old, d deskAssignment, tenants []string) e
 	if err != nil {
 		return err
 	}
-	if wider && !super && d.networkIdentity() {
+	if !super && d.networkIdentity() {
 		return api.Refuse(http.StatusForbidden, "Only a super admin may widen a NIC identity grant")
 	}
 	r, err := loadRole(c.Context(), tx, d.Role)

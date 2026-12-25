@@ -419,7 +419,7 @@ func TestTestForm(t *testing.T) {
 	for _, p := range f {
 		got[p[0]] = p[1]
 	}
-	if got["name"] != "web-test" || got["efidisk0"] != "files:1,efitype=4m" || !strings.HasPrefix(got["scsi0"], "files:501/vm-501-test-0.qcow2,backup=0") || got["net0"] != "" || !strings.Contains(got["description"], testMark("j")) {
+	if got["name"] != "web-test" || got["efidisk0"] != "files:1,efitype=4m" || !strings.HasPrefix(got["scsi0"], "files:501/vm-501-test-j-0.qcow2,backup=0") || got["net0"] != "" || !strings.Contains(got["description"], testMark("j")) {
 		t.Errorf("%v", got)
 	}
 }

@@ -238,6 +238,19 @@ func enTestOf(name string, body any, until string) Step {
 // enTestOver is true after the copy that follows a test.
 const enTestOver = `coalesce(test_request, 'null') = 'null' AND test_state->>'phase' IN ('ended', 'failed') AND hold_idle_at IS NOT NULL AND logs->-1->>'msg' LIKE 'Delta pass %'`
 
+// enOverlays explains the names of the overlays of a test, at these places.
+func enOverlays(places ...string) (rules []*Rewrite) {
+	for _, p := range places {
+		rules = append(rules, &Rewrite{Place: p, Match: regexp.MustCompile(`-test-<cuid[^>]*>-`), With: "-test-", Why: "Go puts the job into the name. Two clusters that share a storage can take the same number, and Node then deletes the disk of the other test."})
+	}
+	return rules
+}
+
+const (
+	enOverlaysNow    = "database.migration_jobs.added.test_state.overlays"
+	enOverlaysBefore = "database.migration_jobs.removed.test_state.overlays"
+)
+
 func enWarmTests() []Step {
 	l := newENLab()
 	files := obj{"storage": "files", "bridge": "vmbr9", "vlanTag": 5, "maxSec": 3600}
@@ -245,7 +258,7 @@ func enWarmTests() []Step {
 		return tnSend(name, "admin", "DELETE", mgOne("{{job}}", "/test"), nil, 200).tnWaits(enUntil(enTestOver))
 	}
 	const runs = `test_state->>'phase' = 'running' AND test_state->'overlayBytes' IS NOT NULL`
-	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge()), enOverlays("ssh", "proxmox", enOverlaysNow, enOverlaysBefore)...), enWarmAt(l, "esxi"),
 		enWarmRun(l, "a Windows that is tested", enTwo, enWarmWinProps, []any{"cutoverMode", "manual"}, enWarmWin(nil)).enHolds(),
 		enTestOf("test it", files, runs).enWith(enWarmUnread()),
 		stop("stop the test"),
@@ -291,7 +304,7 @@ func enWarmStops() []Step {
 			enOver(enQuiet)(t, s)
 		})
 	}
-	return enRules(append(enWarmRules(), enWarmMerge()), enWarmAt(l, "esxi"),
+	return enRules(append(append(enWarmRules(), enWarmMerge()), enOverlays("ssh", "proxmox", enOverlaysNow, "body.data.testState.overlays")...), enWarmAt(l, "esxi"),
 		stays("while a disk is copied"),
 		tnSend("cancel the copy", "admin", "POST", mgOne("{{job}}", "/cancel"), nil, 200).enWait(enQuiet),
 		enStays(l, enWarmRun(l, "while a guest is converted", enOne, nil, nil, func(l *enLab) { l.stays = "/exit" })),

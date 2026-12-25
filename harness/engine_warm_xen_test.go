@@ -102,7 +102,7 @@ func enWarmXenStops() []Step {
 	}
 	files := obj{"storage": "files", "maxSec": 3600}
 	const runs = `test_state->>'phase' = 'running' AND test_state->'overlayBytes' IS NOT NULL`
-	return enRules(enWarmXenRules(), p.warmSteps(),
+	return enRules(append(enWarmXenRules(), enOverlays("ssh", "proxmox", enOverlaysNow, enOverlaysBefore)...), p.warmSteps(),
 		stays("while a disk is copied"),
 		tnSend("cancel the copy", "admin", "POST", mgOne("{{job}}", "/cancel"), nil, 200).enWait(enQuiet),
 		p.warmly("a Windows that waits", "xen", []any{"cutoverMode", "manual"}, func(p *enPool) {

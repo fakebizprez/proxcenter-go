@@ -90,6 +90,7 @@ func (c *cold) bootFirst() (err error) {
 	}()
 	if r.kind = r.readable(&apparmor); r.kind == "" {
 		c.log(warn, "All remote boot methods failed - falling back to offline SSHFS copy")
+		c.boot = false // so that finish sets how it boots, and starts it
 		return c.copyAll(true)
 	}
 	if err := inTurn(c.check, r.allocate, c.check); err != nil {
@@ -199,9 +200,10 @@ func (r *remote) allocate() error {
 		r.node.sh("mkdir -p "+q(p.folder), 0)
 		name := r.job.disks.on(p.storage).nextDisk(config, r.vmid) + ".raw"
 		path, size := p.folder+"/"+name, (d.Size+gib-1)/gib
-		// qemu-img would empty an image that is there, so it must not be.
-		if r.node.read("test -e "+q(path)+" && echo TAKEN") == "TAKEN" {
-			return fmt.Errorf("Failed to create disk image: %s is there already", path)
+		// qemu-img would empty an image that is there. This makes the file only
+		// when there is none, so from here on it is of this run.
+		if made := r.node.sh("(set -C; : > "+q(path)+") 2>&1 && echo NEW", 0); !made.Success || strings.TrimSpace(made.Output) != "NEW" {
+			return fmt.Errorf("Failed to create disk image: %s is there already, or cannot be made: %s", path, said(made))
 		}
 		v := r.job.disks.add(&volume{id: fmt.Sprintf("%s:%d/%s", p.storage, r.vmid, name), device: path})
 		if s := r.node.sh(fmt.Sprintf("qemu-img create -f raw %s %dG 2>&1", q(path), size), 0); !s.Success {
@@ -348,12 +350,19 @@ var monitorHead = regexp.MustCompile(`(?i)^Entering.*?Monitor[^\n]*\n?`)
 // monitor gives QEMU a command. A refused one is no failure of qm, so ok also
 // needs an answer without an error.
 func (r *remote) monitor(command string) (out string, ok bool) {
+	out, ok, _ = r.tell(command)
+	return out, ok
+}
+
+// tell is monitor, and says whether QEMU answered. Without an answer it may
+// have done what it was told.
+func (r *remote) tell(command string) (out string, ok, answered bool) {
 	s := r.node.sh(fmt.Sprintf("echo %s | qm monitor %d 2>&1", q(command), r.vmid), 0)
 	if !s.Success {
-		return s.Error, false
+		return s.Error, false, false
 	}
 	out = strings.TrimSpace(monitorHead.ReplaceAllString(s.Output, ""))
-	return out, !strings.Contains(strings.ToLower(out), "error")
+	return out, !strings.Contains(strings.ToLower(out), "error"), true
 }
 
 func cut(s string, n int) string { return s[:min(len(s), n)] }
@@ -541,9 +550,11 @@ func (r *remote) pivot(all []mirror, start time.Time, done string) error {
 	for _, m := range all {
 		// From here on the copy may be the newer one.
 		r.ran = true
-		if out, ok := r.monitor("block_job_complete " + m.drive); !ok {
+		if out, ok, answered := r.tell("block_job_complete " + m.drive); !ok {
 			r.log(warn, "Warning: pivot %s failed: %s", m.drive, cut(out, 150))
-			refused = append(refused, m.drive)
+			if answered {
+				refused = append(refused, m.drive)
+			}
 		}
 	}
 	if len(refused) == len(all) {

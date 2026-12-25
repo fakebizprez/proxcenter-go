@@ -213,17 +213,19 @@ func enBoot() []Step {
 		enDrop("ssh", `^aa-enforce `, "Go puts AppArmor back after a failure too."),
 		enDrop("proxmox", `/qemu/500/status/(stop|current)"`, enHalts),
 	}
+	const offline = "Nothing boots, so the disks are copied while the machine is off. Go then sets how it boots, as after any copy. Node leaves that out."
+	copied := []*Rewrite{enDrop("proxmox", `"body":\{"boot":\["order=`, offline), enDrop("database.migration_jobs.added.logs", `"msg":"(Configuring VM \(boot order|VM configuration complete)`, offline)}
 	return enRules([]*Rewrite{enDrop("ssh", `^test -f '\S+ 1 of [^']+>-ds2/`, "Go makes sure that the node sees every disk before a machine boots from them. Node looks at the first alone."),
-		enDrop("ssh", `^test -e '.*&& echo TAKEN$`, "Go never writes over an image that is there already. Node does not look."),
+		enDrop("ssh", `^\(set -C; : > '.*&& echo NEW$`, "Go never writes over an image that is there already. Node does not look."),
 		{Place: "ssh", Match: regexp.MustCompile(`^echo 'info block(-jobs)?' \| qm monitor 500 2>&1$`), With: "<look at the disks>", Why: "Go makes sure at the end that each disk moved to its new place. Node looks whether its job is gone, which it also is after a failure."}}, enCold(l),
 		run("boot from the source", enTwo, enOn, []any{"disks", list{obj{"index": 1, "targetStorage": "files"}}}, nil),
 		run("boot a machine with UEFI", enTwo, []string{"config.firmware", "efi"}, enFiles(), nil),
 		run("boot through qemu-nbd", enOne, nil, nil, func(l *enLab) {
 			l.shell = map[string]SSHReply{"timeout 10 qemu-img info": {Output: "Permission denied", Code: 1}}
-		}),
+		}).enWith(copied...),
 		run("copy because nothing boots", enOne, nil, nil, func(l *enLab) {
 			l.shell = map[string]SSHReply{"timeout 10 qemu-img info": {Output: "Permission denied", Code: 1}, "which qemu-nbd": {Code: 1}}
-		}),
+		}).enWith(copied...),
 		run("a mirror that does not start", enOne, nil, nil, func(l *enLab) {
 			l.shell = map[string]SSHReply{"echo 'drive_mirror": {Output: "Error: Could not open '/dev/pve/vm-500-disk-0'"}}
 		}).enWith(halted...).cnAlso("database.migration_jobs.added.0.logs.39", enHalts),

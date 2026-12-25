@@ -223,3 +223,25 @@ func TestNotes(t *testing.T) {
 		t.Error("an empty mark matches")
 	}
 }
+
+func TestIdentity(t *testing.T) {
+	one := map[string]any{"net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:0A", "net1": "name=eth1,hwaddr=BC:24:11:00:00:0B"}
+	for _, tc := range []struct {
+		name          string
+		before, after map[string]any
+		same          bool
+	}{
+		{"a machine", map[string]any{"smbios1": "uuid=AAAA,serial=1"}, map[string]any{"smbios1": "uuid=aaaa"}, true},
+		{"another machine", map[string]any{"smbios1": "uuid=aaaa"}, map[string]any{"smbios1": "uuid=bbbb"}, false},
+		{"a machine without one now", map[string]any{"smbios1": "uuid=aaaa"}, map[string]any{}, false},
+		{"a machine that never had one", map[string]any{}, map[string]any{"smbios1": "uuid=aaaa"}, true},
+		{"a container", one, one, true},
+		{"a container with a new card", one, map[string]any{"net1": "hwaddr=bc:24:11:00:00:0b", "net2": "hwaddr=BC:24:11:00:00:0C"}, true},
+		{"another container", one, map[string]any{"net0": "name=eth0,hwaddr=BC:24:11:00:00:0C"}, false},
+		{"another container without cards", one, map[string]any{}, false},
+	} {
+		if got := Same(Identity(tc.before), Identity(tc.after)); got != tc.same {
+			t.Errorf("%s: %v", tc.name, got)
+		}
+	}
+}

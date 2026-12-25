@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -360,6 +361,10 @@ func newIDP(t *testing.T) *idpKeys {
 			http.Redirect(w, r, "/keys", http.StatusFound)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/.well-known/") {
+			_ = json.NewEncoder(w).Encode(map[string]any{"issuer": "http://" + r.Host, "jwks_uri": "http://" + r.Host + "/keys"})
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"keys": p.keys})
 	}))
 	t.Cleanup(p.Close)
@@ -447,6 +452,11 @@ func TestVerify(t *testing.T) {
 	delete(header, "kid")
 	if _, err := p.verify(t.Context(), o, doc, idp.sign(header, claims), ""); err == nil {
 		t.Error("two keys, and the token does not say which")
+	}
+	// With typed endpoints, only the discovery document names the keys.
+	typed, by := discovery{Issuer: doc.Issuer}, &connection{ID: home, ClientID: "cid", Issuer: idp.URL}
+	if _, err := p.verify(t.Context(), by, typed, good, ""); err != nil {
+		t.Errorf("typed endpoints: %v", err)
 	}
 	doc.Keys = idp.URL + "/moved"
 	if _, err := p.verify(t.Context(), o, doc, good, ""); err == nil {
@@ -609,5 +619,27 @@ func TestLowered(t *testing.T) {
 		if got := lowered(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
+	}
+}
+
+// An administrator sets another password while somebody signs in with the old one.
+func TestPasswordChangesDuringSignIn(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, `INSERT INTO users (id, email, role, auth_provider, password, enabled, created_at, updated_at) VALUES ('ann', 'ann@example.test', 'user', 'credentials', '00:`+saltedHash("old", "00", 100000)+`', true, now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('ann', 'default', true, now())`)
+	signIn := func() error {
+		_, err := withPassword(apitest.Call(t, k, ""), "ann@example.test", "old", "")
+		return err
+	}
+	if err := apitest.Behind(t, k, []string{`UPDATE users SET password = 'new' WHERE id = 'ann'`}, signIn); err == nil {
+		t.Error("the old password still signs in")
+	}
+	var now string
+	if err := k.DB.QueryRow(t.Context(), `SELECT password FROM users WHERE id = 'ann'`).Scan(&now); err != nil || now != "new" {
+		t.Errorf("the new password is lost: %q %v", now, err)
+	}
+	apitest.Exec(t, k, `UPDATE users SET password = '00:`+saltedHash("old", "00", 100000)+`' WHERE id = 'ann'`)
+	if err := signIn(); err != nil {
+		t.Errorf("without a change: %v", err)
 	}
 }

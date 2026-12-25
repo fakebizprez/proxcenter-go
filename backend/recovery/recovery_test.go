@@ -44,7 +44,7 @@ func standing(t *testing.T) *stage {
 	apitest.Connect(t, k, "b", s.to.URL, lab.Token)
 	s.from.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: map[string]any{"name": "db", "description": "The books", "tags": "prod", "onboot": 1, "protection": 1, "agent": "1", "smbios1": "uuid=aaaa",
 		"scsi0": "disks:vm-100-disk-0,size=4G", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr0,tag=20", "hostpci0": "0000:01:00"}})
-	s.from.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "mp0": "/srv/live,mp=/data", "net0": "name=eth0,bridge=vmbr0"}})
+	s.from.Put(101, lab.Guest{Kind: "lxc", Status: "running", Config: map[string]any{"hostname": "web", "rootfs": "disks:vm-101-disk-0,size=4G", "mp0": "/srv/live,mp=/data", "net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:02"}})
 	s.from.HA("vm:100", "started")
 
 	ctx, stop := context.WithCancel(t.Context())
@@ -267,7 +267,7 @@ func TestMove(t *testing.T) {
 	if db.Config["hostpci0"] == nil || web.Config["mp0"] == nil {
 		t.Error("a machine that takes over loses its devices")
 	}
-	if web.Status != "running" || web.Config["description"] != nil || web.Config["tags"] != nil || web.Config["onboot"] != nil || web.Config["net0"] != "name=eth0,bridge=vmbr9" {
+	if web.Status != "running" || web.Config["description"] != nil || web.Config["tags"] != nil || web.Config["onboot"] != nil || web.Config["net0"] != "name=eth0,bridge=vmbr9,hwaddr=BC:24:11:00:00:02" {
 		t.Errorf("the web server is %+v", web)
 	}
 	for _, n := range []int{100, 101} {
@@ -724,5 +724,73 @@ func TestWaits(t *testing.T) {
 	out, err := s.e.waits(t.Context())
 	if err != nil || len(out["default"]) != 1 || out["default"][0].Key != r.ID || out["default"][0].Severity != "crit" {
 		t.Errorf("after ten minutes: %v %v", out, err)
+	}
+}
+
+// far makes one kind of call to the target fail until it is called again.
+func (s *stage) far(end string) (again func()) {
+	trouble(s.to, "POST", end, &lab.Trouble{Status: 500, Message: "broken"})
+	return func() { trouble(s.to, "", "", nil) }
+}
+
+// The source comes back while an emergency start waits.
+func TestEmergencySourceComesBack(t *testing.T) {
+	for _, anyway := range []bool{false, true} {
+		s := standing(t)
+		again := s.far("/status/start")
+		var r run
+		if anyway { // a person knows that it runs
+			r = s.rest(s.begin(`{"kind":"emergency","confirm":"Site"}`))
+			r = s.goOn(r.ID, `{"do":"anyway"}`)
+		} else {
+			trouble(s.from, "GET", "", &lab.Trouble{Away: true})
+			r = s.rest(s.begin(`{"kind":"emergency","confirm":"Site"}`))
+			trouble(s.from, "", "", nil)
+		}
+		if r.Status != "waiting" || r.current().Kind != "start" {
+			t.Fatalf("%v", r)
+		}
+		again()
+		r = s.goOn(r.ID, `{"do":"go"}`)
+		if ran := s.to.Guest(r.find("claim", 100).Detail.Machine).Status == "running"; ran != anyway {
+			t.Errorf("the copy runs beside its source: %v, asked for: %v\n%v", ran, anyway, r)
+		}
+	}
+}
+
+// Nobody knows whether a source that does not answer is still off.
+func TestMoveSourceAway(t *testing.T) {
+	s := standing(t)
+	again := s.far("/status/start")
+	r := s.rest(s.begin(`{"kind":"move"}`))
+	if r.Status != "waiting" || r.current().Kind != "start" {
+		t.Fatalf("%v", r)
+	}
+	again()
+	trouble(s.from, "GET", "", &lab.Trouble{Away: true})
+	r = s.goOn(r.ID, `{"do":"go"}`)
+	if g := s.to.Guest(r.find("claim", 100).Detail.Machine); r.Status != "waiting" || g.Status == "running" || !strings.Contains(text(r.Error), "Nobody knows") {
+		t.Errorf("the copy is %s: %v", g.Status, r)
+	}
+	trouble(s.from, "", "", nil)
+	if r = s.goOn(r.ID, `{"do":"go"}`); r.Status != "done" {
+		t.Errorf("with the source: %v", r)
+	}
+}
+
+// Somebody deletes a container that took over, and a new one gets its number.
+func TestAnotherContainerOnTheTarget(t *testing.T) {
+	s := standing(t)
+	again := s.far("/lxc/90001/status/start")
+	r := s.rest(s.begin(`{"kind":"move"}`))
+	if r.Status != "waiting" || r.current().Kind != "start" || *r.current().VMID != 101 {
+		t.Fatalf("%v", r)
+	}
+	again()
+	n := r.find("claim", 101).Detail.Machine
+	s.to.Put(n, lab.Guest{Kind: "lxc", Status: "stopped", Config: map[string]any{"hostname": "other", "net0": "name=eth0,bridge=vmbr9,hwaddr=BC:24:11:00:00:0F"}})
+	r = s.goOn(r.ID, `{"do":"go"}`)
+	if s.to.Guest(n).Status == "running" || !strings.Contains(text(r.Error), "another one now") {
+		t.Errorf("%v", r)
 	}
 }

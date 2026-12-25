@@ -526,6 +526,11 @@ func change(c *api.Call) error {
 		if _, err := tx.Exec(c.Context(), `DELETE FROM replication_runs WHERE plan_id = $1 AND status = 'queued' AND (vmid = ANY($2) OR NOT $3 AND started_by IS NULL)`, p.ID, gone, w.Enabled); err != nil {
 			return err
 		}
+		if !w.Drop { // nobody would clean up after a copy that is being made
+			if err := idle(c.Context(), tx, p.ID, gone); err != nil {
+				return err
+			}
+		}
 		return addGuests(c.Context(), tx, p.ID, w, found, at)
 	})
 	if err != nil {
@@ -541,7 +546,9 @@ func same(a, b when.Schedule) bool {
 // inRecovery refuses to give up copies that an open recovery uses.
 func inRecovery(ctx context.Context, db authz.Querier, plan string, vmids []int) error {
 	var used bool
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_runs r WHERE r.plan_id = $1 AND r.vmid = ANY($2) AND `+held+`)`, plan, vmids).Scan(&used); err != nil {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_runs r WHERE r.plan_id = $1 AND r.vmid = ANY($2) AND `+held+`)
+		OR EXISTS (SELECT 1 FROM replication_guests g JOIN site_runs h ON h.snapshot->>'source' = g.source_id AND h.snapshot->>'target' = g.target_id JOIN site_steps s ON s.run_id = h.id AND s.vmid = g.vmid
+			WHERE g.plan_id = $1 AND g.vmid = ANY($2) AND h.status IN ('running', 'waiting', 'interrupted'))`, plan, vmids).Scan(&used); err != nil {
 		return fmt.Errorf("look for recoveries: %w", err)
 	}
 	if used {
@@ -590,7 +597,7 @@ func (e *engine) remove(c *api.Call) error {
 		if err := p.free(c.Context(), tx, "deleted"); err != nil {
 			return err
 		}
-		if err := idle(c.Context(), tx, p.ID); err != nil {
+		if err := idle(c.Context(), tx, p.ID, nil); err != nil {
 			return err
 		}
 		_, err := tx.Exec(c.Context(), `DELETE FROM replication_plans WHERE id = $1`, p.ID)
@@ -615,13 +622,15 @@ func (p plan) free(ctx context.Context, tx pgx.Tx, what string) error {
 	return inRecovery(ctx, tx, p.ID, all)
 }
 
-func idle(ctx context.Context, db authz.Querier, plan string) error {
+// idle refuses while a copy of one of the guests is being made. nil stands for
+// all of the plan.
+func idle(ctx context.Context, db authz.Querier, plan string, vmids []int) error {
 	var busy bool
-	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_runs WHERE plan_id = $1 AND status IN ('backup', 'restore'))`, plan).Scan(&busy); err != nil {
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM replication_runs WHERE plan_id = $1 AND ($2::int[] IS NULL OR vmid = ANY($2)) AND status IN ('backup', 'restore'))`, plan, vmids).Scan(&busy); err != nil {
 		return err
 	}
 	if busy {
-		return api.Refuse(http.StatusConflict, "A copy is being made. Wait until it has ended, or delete the plan together with its copies")
+		return api.Refuse(http.StatusConflict, "A copy is being made. Wait until it has ended, or delete the copies too")
 	}
 	return nil
 }

@@ -34,7 +34,7 @@ type machine struct {
 	name, kind, node string
 	runs, ha         bool
 	tied             bool // cannot leave
-	mac              string
+	mac, id          string
 	home             string // where high availability brings it back to
 }
 
@@ -49,6 +49,8 @@ type stage struct {
 	guests map[string]*machine
 	noout  []string
 	third  bool
+	lone   bool // the third vote has no connection
+	blind  bool // the connection does not see every guest
 	log    []string
 	// before is called before each change. A result other than nil is the answer.
 	before func(what string) *trouble
@@ -192,9 +194,15 @@ func (s *stage) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		reply(out)
+	case what == "GET /access/permissions":
+		if s.blind {
+			reply(map[string]any{"/vms": map[string]any{"VM.Migrate": 1}})
+			return
+		}
+		reply(map[string]any{"/vms": map[string]any{"VM.Audit": 1}})
 	case what == "GET /cluster/config/qdevice":
-		if s.third {
-			reply(map[string]any{"State": "Connected"})
+		if s.third || s.lone {
+			reply(map[string]any{"State": map[bool]string{true: "Connected", false: "Disconnected"}[s.third]})
 			return
 		}
 		reply(map[string]any{})
@@ -263,7 +271,7 @@ func (s *stage) guest(w http.ResponseWriter, r *http.Request, m []string, reply 
 			}
 			reply(map[string]any{"running": 1, "local_resources": tied, "local_disks": []any{}})
 		case "config":
-			reply(map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0"})
+			reply(map[string]any{"net0": "virtio=" + g.mac + ",bridge=vmbr0", "smbios1": g.id})
 		default:
 			s.t.Errorf("GET %s", what)
 		}
@@ -506,6 +514,54 @@ func TestStuck(t *testing.T) {
 	}
 }
 
+// Guests that the connection may not see would go down with the node.
+func TestBlind(t *testing.T) {
+	s := newStage(t)
+	s.blind = true
+	s.expect(s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"restart":true}`)), failed, "VM.Audit", "")
+}
+
+// While the node is empty, somebody replaces a guest that was shut down.
+func TestReplacedGuestStaysOff(t *testing.T) {
+	s := newStage(t)
+	s.guests["100"].tied, s.guests["100"].id = true, "uuid=aaaa"
+	s.before = func(what string) *trouble {
+		if what == "update pve1" {
+			s.guests["100"].id = "uuid=bbbb"
+		}
+		return nil
+	}
+	one := s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"off":true}`))
+	s.expect(one, done, "", "maintenance pve1, move dns pve1 pve2, shut down web, noout pve1, update pve1, no noout pve1, no maintenance pve1")
+}
+
+// A container is stopped for its move. When that fails, somebody has to know.
+func TestReturnFails(t *testing.T) {
+	s := newStage(t)
+	stopped := true
+	s.before = func(what string) *trouble {
+		if what == "move dns pve2 pve1" {
+			s.guests["101"].runs = !stopped
+			return &trouble{exit: "migration aborted"}
+		}
+		return nil
+	}
+	const body = `{"connection":"c","kind":"update","nodes":["pve1"],"back":true}`
+	one := s.settled(s.start(body))
+	if s.expect(one, failed, "does not run any more", "maintenance pve1, move web pve1 pve2, move dns pve1 pve2, noout pve1, update pve1, no noout pve1, no maintenance pve1, move web pve2 pve1"); len(one.Nodes[0].Moved) != 1 {
+		t.Errorf("the container is forgotten: %+v", one.Nodes[0])
+	}
+	s.press(s.r.resume, one.ID, "")
+	s.expect(s.settled(one.ID), done, "", "")
+
+	// One that still runs where it was is no reason to stop.
+	stopped, s.guests["101"].node, s.guests["101"].runs = false, "pve1", true
+	s.nodes["pve1"].packages = []pack{{"curl", "2", "3"}}
+	if one = s.settled(s.start(body)); one.Status != done {
+		t.Errorf("%+v", one)
+	}
+}
+
 func TestFailures(t *testing.T) {
 	s := newStage(t)
 	fail := func(what string, how trouble) {
@@ -616,6 +672,10 @@ func TestChecks(t *testing.T) {
 	one := s.settled(s.start(`{"connection":"c","kind":"update","nodes":["pve1"],"restart":true,"alone":true}`))
 	if one.Status != done || !strings.HasSuffix(s.changes(), "update pve1, restart pve1") {
 		t.Errorf("two nodes without high availability: %+v", one)
+	}
+	s.lone = true
+	if v, err := s.r.look(t.Context(), mustPVE(t, s)); err != nil || v.without("pve1") {
+		t.Errorf("a third vote without a connection counts: %+v %v", v, err)
 	}
 	s.third, s.guests["103"].ha, s.guests["103"].node = true, true, "pve1"
 	s.nodes["pve1"].packages, s.nodes["pve1"].kernel = []pack{{"curl", "1", "2"}}, true
@@ -780,7 +840,7 @@ func TestRights(t *testing.T) {
 		}
 	}
 	apitest.Exec(t, s.k, `UPDATE cluster_runs SET tenant_id = 'default', choices = '{"off":true}' WHERE id = 'foreign'`)
-	for name, do := range map[string]func(*api.Call) error{"continue": s.r.resume, "end": s.r.end} {
+	for name, do := range map[string]func(*api.Call) error{"continue": s.r.resume, "end": s.r.end, "stop": halt} {
 		// The choice to shut guests down belongs to the run, so it needs that right.
 		if !refused(do(as("most", "{}", "id", "foreign"))) {
 			t.Errorf("%s without the right to shut guests down", name)

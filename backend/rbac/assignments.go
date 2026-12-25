@@ -249,6 +249,9 @@ func notOneself(c *api.Call, user, verb string) error {
 
 var scopeTypes = []string{authz.ScopeGlobal, authz.ScopeConnection, authz.ScopeNode, authz.ScopeVM, authz.ScopeTag, authz.ScopePool, authz.ScopeStorage, authz.ScopeK8sCluster, authz.ScopeK8sProject, authz.ScopeInherit}
 
+// scopeParts is of how many parts a target is: connection, node, kind and number.
+var scopeParts = map[string]int{authz.ScopeConnection: 1, authz.ScopeNode: 2, authz.ScopeStorage: 2, authz.ScopeVM: 4}
+
 // parseScope checks a scope. Global and inherited ones have no target.
 func parseScope(kind, target any) (authz.Scope, error) {
 	s := authz.Scope{}
@@ -265,6 +268,13 @@ func parseScope(kind, target any) (authz.Scope, error) {
 	var ok bool
 	if s.Target, ok = target.(string); !ok {
 		return s, api.Refuse(http.StatusInternalServerError, "scope_target must be text")
+	}
+	// Lists read the parts of a target by their place, so one of another form
+	// would show more there than the check of the giver allows.
+	if parts, fixed := scopeParts[s.Type]; fixed {
+		if all := strings.Split(s.Target, ":"); len(all) != parts || slices.Contains(all, "") {
+			return s, api.Refuse(http.StatusBadRequest, "scope_target does not name a "+s.Type)
+		}
 	}
 	return s, nil
 }
@@ -595,14 +605,14 @@ func applyChange(c *api.Call, tx pgx.Tx, a *assignment, body map[string]any) err
 	if err != nil {
 		return err
 	}
-	if a.Sensitive && !super && !includes(from, to) {
-		return api.Refuse(http.StatusForbidden, "Only a super admin may widen or move a NIC identity grant")
-	}
 	if setExpiry {
 		var ok bool
 		if a.Expires, ok = parseExpiry(newExpiry); !ok {
 			return errBadDate
 		}
+	}
+	if a.Sensitive && !super && (!includes(from, to) || laterEnd(old.Expires, a.Expires)) {
+		return api.Refuse(http.StatusForbidden, "Only a super admin may widen or move a NIC identity grant")
 	}
 	if !setRole && !setType && !setTarget && !setExpiry {
 		return api.Refuse(http.StatusBadRequest, "No fields to update")

@@ -66,9 +66,9 @@ func TestSweep(t *testing.T) {
 		"a": {status: "transferring", owner: "here", started: "1 hour"},
 		"b": {status: "awaiting_cutover", owner: "here", started: "1 hour", idle: true},
 		"c": {status: "transferring", owner: "here", started: "-1 hour"}, // started after this server
-		"d": {status: "transferring", owner: "there", started: "2 days", touched: "1 hour"},
-		"e": {status: "transferring", owner: "there", started: "2 days", touched: "13 hours"},
-		"f": {status: "transferring", started: "2 days", touched: "13 hours"},
+		"d": {status: "transferring", owner: "there", started: "2 days", touched: "4 minutes"},
+		"e": {status: "transferring", owner: "there", started: "2 days", touched: "6 minutes"},
+		"f": {status: "transferring", started: "2 days", touched: "6 minutes"},
 		"g": {status: "queued", owner: "here", started: "1 hour"},
 		"h": {status: "completed", owner: "here", started: "1 hour"},
 		"i": {status: "cancelled", owner: "here", started: "1 hour"},

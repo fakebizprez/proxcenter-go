@@ -57,6 +57,8 @@ Start with a cluster that holds only test guests.
 These came over from the original as they were:
 
 - A cold migration goes on after two minutes although an ESXi host without a license still runs the machine.
+- A migration of the type `live` copies a snapshot of the running machine and then turns it off. What the machine writes in between is lost. The app says so before the start, the API does not.
+- An identity of single sign-on belongs to its connection, not to its issuer. When a connection gets another issuer that gives someone the same identifier, that person signs in to the old account. Taking the links away at a change would lock out everybody whose address the new issuer does not vouch for.
 - Changing your own password does not ask for the present one.
 - Members and tenants see the names of Proxmox nodes on their volumes.
 - A storage that a Backup Server binding makes works only with port 8007.

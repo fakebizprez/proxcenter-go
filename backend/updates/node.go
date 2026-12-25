@@ -11,6 +11,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/balance"
 	"github.com/fakebizprez/proxcenter-go/backend/ceph"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -167,6 +168,15 @@ func called(name, vmid string) string { return fmt.Sprintf("“%s” (%s)", name
 
 // clear gets all guests off the node.
 func (j *job) clear(ctx context.Context, n *stop) (string, error) {
+	// Proxmox leaves guests out of its lists that the connection may not see.
+	// Such a guest would go down with the node.
+	rights, err := get[map[string]map[string]any](ctx, j.runner, j.conn, "/access/permissions?path=%2Fvms")
+	if err != nil {
+		return "", err
+	}
+	if _, all := rights["/vms"]["VM.Audit"]; !all {
+		return "", errors.New("the connection may not see every guest (VM.Audit on /vms), so nobody knows whether the node is empty")
+	}
 	v, err := j.look(ctx, j.conn)
 	if err != nil {
 		return "", err
@@ -377,6 +387,11 @@ func (j *job) ours(ctx context.Context, node string, g guest) (bool, error) {
 }
 
 func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
+	id, err := j.identity(ctx, n.Name, g)
+	if err != nil {
+		return err
+	}
+	g.ID = id
 	if !slices.ContainsFunc(n.Off, func(o guest) bool { return o.VMID == g.VMID }) {
 		n.Off = append(n.Off, g)
 	}
@@ -384,7 +399,7 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 		return err
 	}
 	j.say(ctx, n.Name, "%s shuts down.", called(g.Name, g.VMID))
-	err := j.send(ctx, j.conn, n.Name, "/"+g.Kind+"/"+g.VMID+"/status/shutdown", proxmox.Form{{"timeout", fmt.Sprint(int(max(j.pace.shutdown, time.Second).Seconds()))}}, j.pace.shutdown+time.Minute)
+	err = j.send(ctx, j.conn, n.Name, "/"+g.Kind+"/"+g.VMID+"/status/shutdown", proxmox.Form{{"timeout", fmt.Sprint(int(max(j.pace.shutdown, time.Second).Seconds()))}}, j.pace.shutdown+time.Minute)
 	if err != nil && !proxmox.MaybeDone(err) {
 		return fmt.Errorf("%s did not shut down: %w", called(g.Name, g.VMID), err)
 	}
@@ -392,6 +407,14 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 		at, err := j.where(ctx, g.VMID)
 		return at == "", err
 	})
+}
+
+func (j *job) identity(ctx context.Context, node string, g guest) (string, error) {
+	config, err := get[map[string]any](ctx, j.runner, j.conn, at(node, "/"+g.Kind+"/"+g.VMID+"/config"))
+	if err != nil {
+		return "", fmt.Errorf("%s cannot be read: %w", called(g.Name, g.VMID), err)
+	}
+	return marked.Identity(config), nil
 }
 
 // packages lets a machine install its updates and follows it. To begin twice does
@@ -604,6 +627,16 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 			return "", err
 		}
 		if at == "" {
+			now, err := j.identity(ctx, n.Name, g)
+			if err != nil {
+				return "", err
+			}
+			if !marked.Same(g.ID, now) {
+				j.say(ctx, n.Name, "%s is another guest now, so it is not started.", called(g.Name, g.VMID))
+				at = n.Name
+			}
+		}
+		if at == "" {
 			j.say(ctx, n.Name, "%s starts.", called(g.Name, g.VMID))
 			err := j.send(ctx, j.conn, n.Name, "/"+g.Kind+"/"+g.VMID+"/status/start", nil, j.pace.shutdown)
 			if err != nil && !proxmox.MaybeDone(err) {
@@ -633,8 +666,13 @@ func (j *job) bring(ctx context.Context, n *stop) (string, error) {
 				if ctx.Err() != nil {
 					return "", err
 				}
-				// It runs where it is, so the run goes on.
 				j.say(ctx, n.Name, "%s stays on %s: %v", called(g.Name, g.VMID), g.To, err)
+				// A container is stopped for its move. If it still runs, the run goes on.
+				if at, lost := j.where(ctx, g.VMID); lost != nil {
+					return "", lost
+				} else if at == "" {
+					return "", fmt.Errorf("%s did not come back, and does not run any more. Start it, then go on: %w", called(g.Name, g.VMID), err)
+				}
 			}
 		}
 		n.Moved = n.Moved[1:]

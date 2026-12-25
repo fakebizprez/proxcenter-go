@@ -215,17 +215,14 @@ func (j *job) nextID(ctx context.Context, from int) (int, error) {
 
 // create makes the target machine without data disks, and waits for it.
 func (j *job) create(f form) error {
-	start := time.Now()
 	task, err := j.change(http.MethodPost, j.onNode()+"/qemu", f, 0)
 	if err != nil {
-		if !proxmox.MaybeDone(err) {
-			return err
-		}
-		// Only a task that made this machine now proves that it is of this run.
-		if task = j.taskOf("qmcreate", start); task == "" {
+		// Someone else may have taken the number at the same time. A machine that
+		// may be theirs is never used, and never removed.
+		if proxmox.MaybeDone(err) {
 			j.log(warn, "Proxmox did not confirm the creation of VM %d: check whether it exists, because it is not removed", j.vmid)
-			return err
 		}
+		return err
 	}
 	j.made = true
 	if task != "" && task != "null" {

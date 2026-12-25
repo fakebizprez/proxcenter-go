@@ -327,6 +327,8 @@ func (l *enLab) node(command string) SSHReply {
 	switch {
 	case command == "echo ok":
 		return out("ok\n")
+	case strings.HasPrefix(command, "(set -C; : > "):
+		return out("NEW\n")
 	case strings.HasPrefix(command, "which "):
 		return out("/usr/bin/" + strings.TrimPrefix(command, "which ") + "\n")
 	case strings.Contains(command, "test -w "):

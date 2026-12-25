@@ -217,8 +217,10 @@ func (t *trial) affordable(storage string) error {
 	return nil
 }
 
-func overlayName(storage string, vmid, i int) string {
-	return fmt.Sprintf("%[1]s:%[2]d/vm-%[2]d-test-%[3]d.qcow2", storage, vmid, i)
+// overlayName has the job in it: two clusters that share the storage can take
+// the same number for a test.
+func (t *trial) overlayName(storage string, i int) string {
+	return fmt.Sprintf("%[1]s:%[2]d/vm-%[2]d-test-%[3]s-%[4]d.qcow2", storage, t.vmid, t.id, i)
 }
 
 // places finds a number for the machine and the files of its disks.
@@ -228,7 +230,7 @@ func (t *trial) places(storage string) (err error) {
 	}
 	var ask []string
 	for i := range t.data {
-		ask = append(ask, "pvesm path "+q(overlayName(storage, t.vmid, i)))
+		ask = append(ask, "pvesm path "+q(t.overlayName(storage, i)))
 	}
 	r := t.node.sh(strings.Join(ask, " && "), 0)
 	paths := linesOf(r.Output)
@@ -280,7 +282,7 @@ func (t *trial) testForm(m machine, r migrations.TestRequest) form {
 	f := bare.form(t.vmid)
 	f = append(f, form{{"tags", "proxcenter-test"}, {"onboot", "0"}, {"description", testMark(t.id)}}...)
 	for i := range t.data {
-		f = append(f, [2]string{m.slots[i], overlayName(r.Storage, t.vmid, i) + ",backup=0" + t.driveOptions(i, m.slots[i])})
+		f = append(f, [2]string{m.slots[i], t.overlayName(r.Storage, i) + ",backup=0" + t.driveOptions(i, m.slots[i])})
 	}
 	f = append(f, [2]string{"boot", "order=" + m.boot})
 	if r.Bridge != nil {
@@ -379,7 +381,7 @@ func (j *job) removeOverlays(files []string) {
 	j.node.sh(line, 0)
 }
 
-var notThere = regexp.MustCompile(`(?i)does not exist|not found|\b404\b`)
+var notThere = regexp.MustCompile(`(?i)does not exist|not found`)
 
 // removeTest removes the machine of a test and its overlays. A machine that is
 // not of this job is left alone.

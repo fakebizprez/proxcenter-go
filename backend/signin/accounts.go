@@ -180,16 +180,23 @@ func withPassword(c *api.Call, typed, password, codeTyped string) (*person, erro
 		h := HashPassword(password)
 		fresh = &h
 	}
-	member := false
+	member, changed := false, false
 	err = c.Tx(func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE users SET last_login_at = $2, password = coalesce($3, password) WHERE id = $1`, p.id, now(), fresh); err != nil {
+		tag, err := tx.Exec(ctx, `UPDATE users SET last_login_at = $2, password = coalesce($3, password) WHERE id = $1 AND password = $4`, p.id, now(), fresh, hash)
+		if err != nil {
 			return err
+		}
+		if changed = tag.RowsAffected() == 0; changed {
+			return nil // somebody set another password since it was checked
 		}
 		member, err = adopt(ctx, tx, p.id)
 		return err
 	})
 	if err != nil {
 		return nil, err
+	}
+	if changed {
+		return fail("Password changed", true, true, errInvalid)
 	}
 	if !member {
 		return fail("No tenant membership", false, false, errNoTenant)

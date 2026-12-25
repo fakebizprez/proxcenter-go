@@ -122,10 +122,11 @@ func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 		}
 	}
 	if spec, rbd := strings.CutPrefix(device, "rbd:"); rbd {
-		if spec, _, _ = strings.Cut(spec, ":"); spec == "" {
+		spec, cluster := rbdCluster(spec)
+		if spec == "" {
 			return nil, errors.New("Cannot parse RBD path: " + device)
 		}
-		r := n.sh("rbd map "+q(spec)+" 2>&1", 0)
+		r := n.sh("rbd map "+q(spec)+cluster+" 2>&1", 0)
 		if device = strings.TrimSpace(r.Output); !r.Success || device == "" {
 			return nil, fmt.Errorf("Failed to rbd map %s: %s", spec, printed(r, ""))
 		}
@@ -151,6 +152,29 @@ func (n *node) allocate(storage, name string, bytes int64) (*volume, error) {
 		n.log(info, "Allocated volume %s → %s", v.id, device)
 	}
 	return v, nil
+}
+
+// rbdCluster splits the path of a volume on RBD into its image and the options
+// for rbd that name its cluster. Without them rbd takes the cluster of the node,
+// which may have another image of that name. A path without monitors is of that
+// cluster.
+func rbdCluster(path string) (image, options string) {
+	parts := strings.Split(strings.ReplaceAll(path, `\:`, "\x00"), ":")
+	set := map[string]string{}
+	for _, p := range parts[1:] {
+		name, value, _ := strings.Cut(strings.ReplaceAll(p, "\x00", ":"), "=")
+		set[name] = strings.ReplaceAll(value, `\`, "")
+	}
+	if set["mon_host"] == "" {
+		return parts[0], ""
+	}
+	options = " -m " + q(strings.ReplaceAll(set["mon_host"], ";", ","))
+	for _, name := range []string{"id", "keyring"} {
+		if set[name] != "" {
+			options += " --" + name + " " + q(set[name])
+		}
+	}
+	return parts[0], options
 }
 
 func (n *node) unmap(v *volume) {

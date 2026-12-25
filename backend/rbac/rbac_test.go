@@ -1,10 +1,14 @@
 package rbac
 
 import (
+	"errors"
+	"net/http"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -65,5 +69,51 @@ func TestParseWidgets(t *testing.T) {
 func TestFieldsKeepTheirOrder(t *testing.T) {
 	if got := fieldsOf([]byte(`{"name": "x", "color": {"a": 1}, "audience": null, "name": "y"}`)); !slices.Equal(got, []string{"name", "color", "audience"}) {
 		t.Errorf("got %v", got)
+	}
+}
+
+func TestParseScope(t *testing.T) {
+	for _, tc := range []struct {
+		kind, target string
+		ok           bool
+	}{
+		{"connection", "c", true}, {"connection", "c:n", false}, {"connection", "c:", false},
+		{"node", "c:n", true}, {"node", "c", false}, {"node", "c:n:qemu:1", false}, {"node", ":n", false},
+		{"vm", "c:n:qemu:1", true}, {"vm", "c:n", false},
+		{"storage", "c:s", true}, {"storage", "c", false},
+		{"tag", "a:b", true}, {"pool", "x", true}, {"global", "", true},
+	} {
+		if _, err := parseScope(tc.kind, tc.target); (err == nil) != tc.ok {
+			t.Errorf("%s %q: %v", tc.kind, tc.target, err)
+		}
+	}
+}
+
+// Only a super admin may prolong a grant that lets somebody change addresses of
+// network cards. Others may still end it sooner.
+func TestProlongSensitiveGrant(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k,
+		`INSERT INTO rbac_permissions (id, name, category) SELECT p, p, 'x' FROM unnest(ARRAY['admin.rbac', 'vm.config.nic.mac']) p ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('admin', 'admin', now(), now()), ('mac', 'mac', now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT r.id, p.id FROM rbac_permissions p, (VALUES ('admin'), ('mac')) r(id) WHERE p.name = 'vm.config.nic.mac' OR p.name = 'admin.rbac' AND r.id = 'admin'`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) SELECT u, u || '@example.test', 'user', now(), now() FROM unnest(ARRAY['ann', 'bob']) u`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) SELECT u, 'default', true, now() FROM unnest(ARRAY['ann', 'bob']) u`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at, expires_at) VALUES ('g1', 'ann', 'admin', 'global', 'default', now(), NULL), ('g2', 'bob', 'mac', 'global', 'default', now(), '2030-01-02')`)
+	change := func(user, body string) error {
+		c := apitest.Call(t, k, body, "id", "g2")
+		c.Caller.UserID = user
+		return changeAssignment(c)
+	}
+	for _, body := range []string{`{"expires_at": null}`, `{"expires_at": "2031-01-01T00:00:00Z"}`} {
+		if no := (*api.Refusal)(nil); !errors.As(change("ann", body), &no) || no.Status != http.StatusForbidden {
+			t.Errorf("an administrator of roles sends %s", body)
+		}
+	}
+	if err := change("ann", `{"expires_at": "2030-01-01T00:00:00Z"}`); err != nil {
+		t.Errorf("an earlier end: %v", err)
+	}
+	if err := change("root", `{"expires_at": null}`); err != nil {
+		t.Errorf("a super admin: %v", err)
 	}
 }

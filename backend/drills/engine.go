@@ -388,13 +388,11 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 			continue
 		}
 		kind, t.name = loose.Text(row["type"]), loose.Text(row["name"])
-		if kind == "qemu" {
-			now, err := (marked.Machine{Conn: conn, Kind: kind, Node: loose.Text(row["node"]), Number: t.vmid}).Config(ctx, p)
-			if err != nil {
-				return b, nil, fmt.Errorf("The guest cannot be read: %w", err)
-			}
-			board = boardOf(now)
+		now, err := (marked.Machine{Conn: conn, Kind: kind, Node: loose.Text(row["node"]), Number: t.vmid}).Config(ctx, p)
+		if err != nil {
+			return b, nil, fmt.Errorf("The guest cannot be read: %w", err)
 		}
+		board = marked.Identity(now)
 	}
 	if err := t.store(ctx, `kind = $3, name = $4`, kind, t.name); err != nil {
 		return b, nil, err
@@ -418,22 +416,13 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 			return b, nil, fmt.Errorf("The backup %s cannot be read: %w", b.volume, err)
 		}
 		config := parse(text)
-		if was := boardOf(config); board != "" && was != "" && was != board {
+		if !marked.Same(board, marked.Identity(config)) {
 			continue
 		}
 		t.name = cmp.Or(t.name, loose.Text(cmp.Or(config["name"], config["hostname"], any(strconv.Itoa(t.vmid)))))
 		return b, config, nil
 	}
 	return b, nil, errors.New("The backups with this number on " + t.Storage + " are of another machine")
-}
-
-func boardOf(config object) string {
-	for part := range strings.SplitSeq(loose.Text(config["smbios1"]), ",") {
-		if id, ok := strings.CutPrefix(part, "uuid="); ok {
-			return strings.ToLower(id)
-		}
-	}
-	return ""
 }
 
 // parse reads a configuration file of Proxmox up to its first snapshot.
