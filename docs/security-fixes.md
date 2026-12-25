@@ -173,6 +173,18 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
 | The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
 
+## Invitations and passwords
+
+These routes are our own, so no recording shows a difference. `docs/invites.md` has the design.
+
+| Danger | What stands in its way |
+|---|---|
+| Whoever has `admin.users` in a tenant can make an account for any address with a password they know, and would get into the next tenant of that person too. | `backend/signin/own.go` knows which passwords people set themselves. An account with another one joins no tenant with a link until its owner sets a new password. Adding a member as the provider does not ask, as before. |
+| A link gives more than its sender may give, or goes on doing so after they lost the right. | The sender is checked when the link is made, and again with the rights of that moment when somebody uses it. A role that changed since makes the link useless. No link gives a protected role. |
+| An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
+| Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |
+| Changing the own password with `PATCH users/{id}` does not ask for the old one. | That route is recorded and stays. `POST auth/password` asks for it, and only that one makes the password the person's own. |
+
 ## Phase 3
 
 These routes are replaced by our own designs. The new designs must not repeat these gaps.

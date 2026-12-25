@@ -10,7 +10,7 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 | Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | planned |
 | Safe retries | `safe-retries.md` | `backend/once` | planned |
 | AI agents over MCP | `mcp.md` | `backend/mcp` | planned |
-| Invitations and forgotten passwords | `invites.md` | `backend/invites` | planned |
+| Invitations and forgotten passwords | `invites.md` | `backend/invites` | the routes are built, the pages of the portal and of the app are not |
 | Costs that tenants see | `tenant-costs.md` | `backend/showback` | planned |
 | Public addresses | `public-addresses.md` | `backend/publicips` | planned |
 | Load balancers | `load-balancers.md` | `backend/balancers` | planned |

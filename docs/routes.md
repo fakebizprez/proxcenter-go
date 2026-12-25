@@ -21,6 +21,12 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
 
+These have no route of Node beside them:
+
+- `invites`: GET (`admin.users.view`) and POST (`admin.users` and `admin.rbac`), `invites/{id}/resend`: POST (the same), `invites/{id}`: DELETE (`admin.users`), and `invites/accept`: GET and POST (public, with the token of a link), see `docs/invites.md`
+- `auth/password/forgot` and `auth/password/reset`: POST (public), see `docs/invites.md`
+- `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
+
 ## Moved to Go
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.

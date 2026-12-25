@@ -194,7 +194,9 @@ Left out on purpose: a message from the inviter, invitations for several address
 
 ## Build order
 
-No recorded route changes, so no scenario needs `Step.Intended`. There is no new permission, no scope for API tokens and no key for retries. From the groundwork in `docs/self-service.md` this needs `Kit.Ask` for the pages in step 13. `vdc.May` was not there when step 5 was built, so its test asks the grants what `vdc.May` asks them: a permission on the connection together with the pool. `POST /api/v1/auth/password` is built with the base of the portal, in the same stage. Whichever of the two is merged second lets that route write its row, and `TestChangeOwnPassword` there checks it.
+No recorded route changes, so no scenario needs `Step.Intended`. There is no new permission, no scope for API tokens and no key for retries. From the groundwork in `docs/self-service.md` this needs `Kit.Ask` for the pages in step 13. `vdc.May` was not there when step 5 was built, so its test asks the grants what `vdc.May` asks them: a permission on the connection together with the pool. `POST /api/v1/auth/password` came together with these routes (`backend/signin/change.go`), and `TestChangeOwnPassword` checks that it writes its row.
+
+Steps 1 to 12 are built. Steps 13 and 14 are not, so a link leads to a page that is not there yet.
 
 1. `backend/rbac/give.go`: the fingerprint of a role, reading a scope with the checks above, and giving a role once. `TestFingerprint` changes with a permission and a default scope. `TestGive` gives twice and finds one row.
 2. `backend/signin/wayin.go`: which ways in a tenant has for an address. `TestWayIn` has the lines of the table on single sign-on.
