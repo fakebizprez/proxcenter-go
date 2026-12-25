@@ -571,7 +571,7 @@ func synchronize(c *api.Call) error {
 			updated += tag.RowsAffected()
 		}
 		tag, err := tx.Exec(c.Context(), `UPDATE frontend_alerts SET status = 'resolved', resolved_at = $2, updated_at = $2
-			WHERE tenant_id = $1 AND status = 'active' AND source_type <> 'rule' AND fingerprint <> ALL($3) AND last_seen_at < $2::timestamp - interval '1 minute'`, c.Caller.Tenant, at, prints)
+			WHERE tenant_id = $1 AND status = 'active' AND source_type <> ALL($4) AND fingerprint <> ALL($3) AND last_seen_at < $2::timestamp - interval '1 minute'`, c.Caller.Tenant, at, prints, lasting(c.Kit))
 		resolved = tag.RowsAffected()
 		return err
 	})

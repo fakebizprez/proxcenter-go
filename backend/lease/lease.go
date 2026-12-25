@@ -4,13 +4,9 @@ package lease
 
 import (
 	"context"
-	"os"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/fakebizprez/proxcenter-go/backend/ids"
 )
 
 // A Lease is a job that this process may hold.
@@ -23,11 +19,7 @@ type Lease struct {
 // New returns a lease that this process does not hold yet. Take it again before
 // the time runs out, or another process gets it.
 func New(db *pgxpool.Pool, getenv func(string) string, name string, time time.Duration) *Lease {
-	host := getenv("PROXCENTER_INSTANCE_ID")
-	if host == "" {
-		host, _ = os.Hostname()
-	}
-	return &Lease{db, name, host + "#" + strconv.Itoa(os.Getpid()) + "#" + ids.Nano(8), time}
+	return &Lease{db, name, Name(getenv), time}
 }
 
 // Take takes the lease, or keeps it for longer. It is false while another

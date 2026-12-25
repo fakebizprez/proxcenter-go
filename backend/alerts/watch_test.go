@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -440,4 +441,43 @@ func mailServer(t *testing.T) (<-chan string, int) {
 		}
 	}()
 	return out, l.Addr().(*net.TCPAddr).Port
+}
+
+func TestOthers(t *testing.T) {
+	k, _, w := watched(t)
+	apitest.Exec(t, k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'msp', now(), now())`)
+	found, failing := map[string][]Finding{"default": {{Key: "p:100", Severity: "warn", Message: "The copy is old", Source: "lab", Kind: "qemu", ID: "100", Name: "web"}}, "acme": {{Key: "p:7", Severity: "crit", Message: "None", Source: "lab", Kind: "qemu", ID: "7", Name: "x"}}}, false
+	Also(k, "replication", func(context.Context) (map[string][]Finding, error) {
+		if failing {
+			return nil, errors.New("away")
+		}
+		return found, nil
+	})
+	at := now()
+	pass := func() {
+		t.Helper()
+		at = at.Add(10 * time.Minute)
+		if err := w.pass(t.Context(), at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pass()
+	both := []string{"acme replication:p:7", "default replication:p:100"}
+	if got := inState(t, k, "active"); !slices.Equal(got, both) {
+		t.Errorf("the alerts are %q", got)
+	}
+	failing = true
+	pass()
+	if got := inState(t, k, "active"); !slices.Equal(got, both) {
+		t.Errorf("after a failed check the alerts are %q", got)
+	}
+	failing = false
+	delete(found, "acme")
+	pass()
+	if got := inState(t, k, "resolved"); !slices.Equal(got, both[:1]) {
+		t.Errorf("ended are %q", got)
+	}
+	if got := inState(t, k, "active"); !slices.Equal(got, both[1:]) {
+		t.Errorf("still open are %q", got)
+	}
 }

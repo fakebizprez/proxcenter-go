@@ -1,0 +1,135 @@
+// Package marked handles machines that the server makes for itself: the copies
+// of replication, the clones of a rehearsal and the temporary machines of a
+// restore drill. The notes of each start with a line that names what made it.
+// A machine without that very line is never changed, stopped or deleted, even if
+// it has the number the server used before.
+package marked
+
+import (
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+)
+
+// What a machine is for.
+const (
+	Copy      = "copy"
+	Rehearsal = "rehearsal"
+	Drill     = "drill"
+)
+
+// Mark names the run that made a machine or a backup.
+type Mark struct{ Kind, Plan, Run string }
+
+// Line is the first line of the notes.
+func (m Mark) Line() string { return "proxcenter-" + m.Kind + " plan=" + m.Plan + " run=" + m.Run }
+
+// Tag shows people what the machine is. It proves nothing.
+func (m Mark) Tag() string { return "proxcenter-" + m.Kind }
+
+// On reports whether notes start with this mark.
+func (m Mark) On(notes any) bool {
+	text, _ := notes.(string)
+	first, _, _ := strings.Cut(strings.TrimLeft(text, "\r\n"), "\n")
+	return m.Plan != "" && m.Run != "" && strings.TrimSpace(first) == m.Line()
+}
+
+const longestNotes = 8000 // Proxmox takes 8192 characters
+
+// Notes puts the mark and a sentence for people before the notes of a guest.
+func (m Mark) Notes(sentence, old string) string {
+	out := m.Line() + "\n\n" + sentence
+	if old = strings.TrimSpace(old); old == "" {
+		return out
+	}
+	if utf8.RuneCountInString(out)+utf8.RuneCountInString(old) > longestNotes {
+		return out + "\n\nThe notes of the guest are too long to stand here too."
+	}
+	return out + "\n\n" + old
+}
+
+// Origin is what a copy has to have again once it takes over, because the mark
+// hides it until then.
+type Origin struct {
+	Notes     string `json:"notes"`
+	Tags      string `json:"tags"`
+	Boots     bool   `json:"boots"` // starts with its node
+	Protected bool   `json:"protected"`
+}
+
+// OriginOf reads it from the configuration of a guest.
+func OriginOf(config map[string]any) Origin {
+	return Origin{Notes: loose.Text(config["description"]), Tags: loose.Text(config["tags"]), Boots: isOn(config["onboot"]), Protected: isOn(config["protection"])}
+}
+
+func isOn(v any) bool { return v == true || v == 1.0 || v == "1" }
+
+// TagsWith adds the tag of a mark to those of a guest.
+func (m Mark) TagsWith(tags string) string {
+	all := strings.FieldsFunc(tags, func(r rune) bool { return r == ';' || r == ',' || r == ' ' })
+	if !slices.Contains(all, m.Tag()) {
+		all = append([]string{m.Tag()}, all...)
+	}
+	return strings.Join(all, ";")
+}
+
+func isDrive(key string) bool {
+	for _, bus := range []string{"scsi", "sata", "virtio", "ide"} {
+		if n, ok := strings.CutPrefix(key, bus); ok && n != "" && strings.Trim(n, "0123456789") == "" {
+			return true
+		}
+	}
+	return false
+}
+
+func numbered(key, name string) bool {
+	n, ok := strings.CutPrefix(key, name)
+	return ok && n != "" && strings.Trim(n, "0123456789") == ""
+}
+
+// options reads a value such as "local:vm-1-disk-0,size=4G". The first part has
+// the key "" unless it has a name.
+func options(line string) map[string]string {
+	out := map[string]string{}
+	for i, part := range strings.Split(line, ",") {
+		key, value, named := strings.Cut(part, "=")
+		if !named && i == 0 {
+			key, value = "", part
+		}
+		out[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	}
+	return out
+}
+
+func isDisc(line string) bool { return options(line)["media"] == "cdrom" }
+
+// Missing says what of a guest a backup does not carry, or what may keep a copy
+// from starting elsewhere.
+func Missing(kind string, config map[string]any) []string {
+	out := []string{}
+	for _, key := range keys(config) {
+		line := loose.Text(config[key])
+		o := options(line)
+		switch {
+		case kind == "qemu" && isDrive(key) && !isDisc(line) && o["backup"] == "0":
+			out = append(out, "The disk "+key+" is not in it, because backups leave it out.")
+		case kind == "qemu" && numbered(key, "hostpci"), kind == "qemu" && numbered(key, "usb") && !strings.HasPrefix(line, "spice"):
+			out = append(out, "It uses a device of its node ("+key+"), and may not start without it.")
+		case kind == "lxc" && numbered(key, "mp") && strings.HasPrefix(line, "/"):
+			out = append(out, "The folder "+o[""]+" of the node is not in it.")
+		case kind == "lxc" && numbered(key, "mp") && o["backup"] != "1":
+			out = append(out, "The disk at "+o["mp"]+" is not in it, because backups leave it out.")
+		}
+	}
+	return out
+}
+
+func keys(config map[string]any) (out []string) {
+	for key := range config {
+		out = append(out, key)
+	}
+	slices.Sort(out)
+	return out
+}

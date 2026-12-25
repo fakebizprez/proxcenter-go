@@ -61,6 +61,22 @@ func Exec(t *testing.T, k *api.Kit, statements ...string) {
 	}
 }
 
+// Connect adds a Proxmox VE cluster of the provider.
+func Connect(t *testing.T, k *api.Kit, id, url, token string) {
+	t.Helper()
+	if err := k.Keys.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := k.Keys.Encrypt(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := k.DB.Exec(t.Context(), `WITH c AS (INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ($1, $1, 'pve', $2, true, $3, now()) RETURNING id)
+		INSERT INTO provider_connections (connection_id) SELECT id FROM c`, id, url, sealed); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Call makes a request by root. params are names and values, in turns.
 func Call(t *testing.T, k *api.Kit, body string, params ...string) *api.Call {
 	r := httptest.NewRequest("POST", "/", strings.NewReader(body)).WithContext(t.Context())
