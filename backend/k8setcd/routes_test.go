@@ -8,7 +8,7 @@ import (
 )
 
 func TestSnapshotOf(t *testing.T) {
-	of := func(spec, status k8s.Object) snapshot {
+	of := func(spec, status k8s.Object) Snapshot {
 		return snapshotOf(k8s.Object{"metadata": k8s.Object{"name": "a", "creationTimestamp": "made"}, "spec": spec, "status": status})
 	}
 	for given, want := range map[any]any{"247124k": 247124000.0, "2Ki": 2048.0, "x": nil, json.Number("5"): json.Number("5"), true: nil} {
@@ -27,7 +27,7 @@ func TestSnapshotOf(t *testing.T) {
 
 // The harness masks the times by which snapshots are sorted.
 func TestNewestFirst(t *testing.T) {
-	all := newestFirst([]snapshot{{Name: "none"}, {Name: "b", Created: "2026-01-01T00:00:00Z"}, {Name: "a", Created: "2026-01-01T00:00:00Z"}, {Name: "new", Created: "2026-01-02T00:00:00Z"}})
+	all := newestFirst([]Snapshot{{Name: "none"}, {Name: "b", Created: "2026-01-01T00:00:00Z"}, {Name: "a", Created: "2026-01-01T00:00:00Z"}, {Name: "new", Created: "2026-01-02T00:00:00Z"}})
 	for i, want := range []string{"new", "a", "b", "none"} {
 		if all[i].Name != want {
 			t.Errorf("%d is %s, want %s", i, all[i].Name, want)

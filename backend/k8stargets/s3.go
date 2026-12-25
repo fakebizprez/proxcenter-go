@@ -129,6 +129,64 @@ func (t *Target) list(ctx context.Context, guard k8s.Guard, prefix string, most 
 	return body, ""
 }
 
+// Try reads a whole file of the bucket and returns how it begins, so that someone
+// knows that it can be read before they rely on it. problem is a code of Check, or
+// empty.
+func (t *Target) Try(ctx context.Context, c *api.Call, key string, start int) (begins []byte, size int64, problem string, err error) {
+	guard, err := k8s.TenantGuard(c)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	if c.Caller.Tenant != "default" && isService(t.Endpoint) {
+		return nil, 0, blocked, nil
+	}
+	scheme := "https://"
+	if t.Insecure {
+		scheme = "http://"
+	}
+	var parts []string
+	for part := range strings.SplitSeq(key, "/") {
+		parts = append(parts, escape(part))
+	}
+	q, err := http.NewRequestWithContext(ctx, http.MethodGet, scheme+t.Endpoint+"/"+t.Bucket+"/"+strings.Join(parts, "/"), nil)
+	if err != nil {
+		return nil, 0, unreachable, nil
+	}
+	q.Header.Set("User-Agent", "ProxCenter")
+	t.sign(q, time.Now())
+	transport := guard.Transport()
+	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: t.SkipVerify, MinVersion: tls.VersionTLS12}
+	transport.DisableCompression = true
+	defer transport.CloseIdleConnections()
+	client := http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Do(q)
+	if err != nil {
+		return nil, 0, reason(err), nil
+	}
+	defer res.Body.Close()
+	switch s := res.StatusCode; {
+	case s == http.StatusUnauthorized, s == http.StatusForbidden:
+		return nil, 0, noAccess, nil
+	case s != http.StatusOK:
+		return nil, 0, badAnswer, nil
+	}
+	begins = make([]byte, start)
+	n, err := io.ReadFull(res.Body, begins)
+	size = int64(n)
+	if err == nil {
+		var rest int64
+		rest, err = io.Copy(io.Discard, res.Body)
+		size += rest
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) && res.ContentLength == size || errors.Is(err, io.EOF) { // a short file
+		err = nil
+	}
+	if err != nil || res.ContentLength >= 0 && res.ContentLength != size {
+		return nil, 0, badAnswer, nil
+	}
+	return begins[:n], size, "", nil
+}
+
 // reason says why a call failed.
 func reason(err error) string {
 	var slow net.Error

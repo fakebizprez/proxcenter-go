@@ -104,6 +104,9 @@ func judge(op Op, line string) Reason {
 		return ""
 	}
 	shapes, known := catalog()[op]
+	if op == OpSnippet {
+		shapes, known = snippetShapes, true
+	}
 	if !known {
 		return UnknownOperation
 	}

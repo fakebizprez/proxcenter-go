@@ -2,8 +2,15 @@
 package k8stest
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
@@ -48,9 +56,25 @@ func New(t *testing.T) *Server {
 	s.Server = httptest.NewUnstartedServer(s)
 	_ = s.Listener.Close()
 	s.Listener = l
+	s.TLS = &tls.Config{Certificates: []tls.Certificate{certificate(t, l.Addr().(*net.TCPAddr).IP)}}
 	s.StartTLS()
 	t.Cleanup(s.Close)
 	return s
+}
+
+// certificate is one for the name of httptest and for the address of the server.
+func certificate(t *testing.T, ip net.IP) tls.Certificate {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	about := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "k8stest"}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		DNSNames: []string{"example.com"}, IPAddresses: []net.IP{ip}, IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign}
+	raw, err := x509.CreateCertificate(rand.Reader, about, about, key.Public(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tls.Certificate{Certificate: [][]byte{raw}, PrivateKey: key}
 }
 
 func address(t *testing.T) string {
@@ -225,6 +249,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		answer(http.StatusOK, was)
 	case r.Method == http.MethodGet && isList(path):
 		answer(http.StatusOK, s.listed(path, r.URL.Query().Get("labelSelector")))
+	case r.Method == http.MethodPost && strings.HasSuffix(path, "/eviction"):
+		pod := strings.TrimSuffix(path, "/eviction")
+		if s.objects[pod] == nil {
+			answer(http.StatusNotFound, object{"reason": "NotFound"})
+			return
+		}
+		delete(s.objects, pod)
+		answer(http.StatusCreated, body)
 	case r.Method == http.MethodPost && isList(path):
 		meta, _ := body["metadata"].(object)
 		name, _ := meta["name"].(string)

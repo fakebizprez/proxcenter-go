@@ -39,7 +39,6 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: remove, Token: "k8s-cluster-delete", Audit: about},
 	})
 	k.Path(base+"/{id}/kubeconfig", map[string]api.Route{"GET": {Do: export}})
-	k.KeepInNode(base + "/provision")
 }
 
 func now() time.Time { return time.Now().UTC() }

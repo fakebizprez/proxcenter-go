@@ -1,9 +1,6 @@
 // Package k8setcd shows the snapshots of etcd, the database of a Kubernetes
-// cluster, for clusters that ProxCenter made with k3s or RKE2.
-//
-// The settings, snapshots on demand, restores and rebuilds are up to the
-// orchestrator, so those routes are still with Node. Without an orchestrator no
-// operation runs and no rebuild is possible, and Node says the same.
+// cluster, for clusters that ProxCenter made with k3s or RKE2. backend/k8sbuild
+// takes them, restores them, and has the route.
 //
 // Intended differences from Node:
 //
@@ -32,11 +29,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
-// Register adds the route.
-func Register(k *api.Kit) {
-	k.Path("/api/v1/k8s/clusters/{id}/etcd", map[string]api.Route{"GET": {Do: show}, "PUT": {InNode: true}})
-}
-
 type settings struct {
 	Cron    string         `json:"scheduleCron"`
 	Kept    int            `json:"retention"`
@@ -45,6 +37,36 @@ type settings struct {
 	Changed web.Time       `json:"updatedAt"`
 
 	target *string
+}
+
+// build is what the page needs of how a cluster was built.
+type build struct {
+	Run      *string  // that works on the machines now
+	First    *string  // the server on which a restore runs
+	Machines []string // that a rebuild makes again
+}
+
+func buildOf(c *api.Call, cluster string) (b build, err error) {
+	rows, err := c.DB.Query(c.Context(), `SELECT m.name, m.role = 'server' FROM k8s_machines m JOIN k8s_builds b ON b.id = m.build_id WHERE b.cluster_id = $1 ORDER BY m.role, length(m.name), m.name`, cluster)
+	if err != nil {
+		return b, err
+	}
+	b.Machines = []string{}
+	var name string
+	var isServer bool
+	if _, err := pgx.ForEachRow(rows, []any{&name, &isServer}, func() error {
+		if b.Machines = append(b.Machines, name); isServer && b.First == nil {
+			b.First = new(name)
+		}
+		return nil
+	}); err != nil {
+		return b, err
+	}
+	err = c.DB.QueryRow(c.Context(), `SELECT id FROM k8s_runs WHERE lock = 'cluster:' || $1::text`, cluster).Scan(&b.Run)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	return b, err
 }
 
 func settingsOf(c *api.Call, cluster string) (*settings, error) {
@@ -67,7 +89,8 @@ func settingsOf(c *api.Call, cluster string) (*settings, error) {
 	return &s, nil
 }
 
-func show(c *api.Call) error {
+// Show answers the route that shows the snapshots and their settings.
+func Show(c *api.Call) error {
 	id := c.Param("id")
 	if err := k8s.Can(c, k8s.View, id); err != nil {
 		return err
@@ -100,11 +123,15 @@ func show(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	for key, value := range map[string]any{"supported": true, "settings": s, "operation": nil, "busy": false, "firstServer": nil, "snapshots": nil, "snapshotsError": nil,
-		"s3Snapshots": nil, "s3Error": nil, "rebuild": map[string]any{"allowed": false, "nodes": []any{}}} {
+	b, err := buildOf(c, id)
+	if err != nil {
+		return err
+	}
+	for key, value := range map[string]any{"supported": true, "settings": s, "operation": b.Run, "busy": b.Run != nil, "firstServer": b.First, "snapshots": nil, "snapshotsError": nil,
+		"s3Snapshots": nil, "s3Error": nil, "rebuild": map[string]any{"allowed": b.First != nil && s != nil && s.target != nil, "nodes": b.Machines}} {
 		out[key] = value
 	}
-	all, failed := snapshots(c.Context(), cl)
+	all, failed := Snapshots(c.Context(), cl)
 	if failed == nil {
 		out["snapshots"] = all
 		return c.JSON(http.StatusOK, out)
@@ -112,7 +139,7 @@ func show(c *api.Call) error {
 	out["snapshotsError"] = k8s.Code(failed)
 	if s != nil && s.target != nil {
 		// What is in the bucket is all that is left to restore.
-		all, code, err := stored(c, cl, *s.target)
+		all, code, err := Stored(c, cl, *s.target)
 		if err != nil {
 			return err
 		}
@@ -125,7 +152,8 @@ func show(c *api.Call) error {
 	return c.JSON(http.StatusOK, out)
 }
 
-type snapshot struct {
+// Snapshot is a copy of etcd.
+type Snapshot struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"` // what a restore names
 	Node     string `json:"node"`
@@ -136,8 +164,8 @@ type snapshot struct {
 	Error    any    `json:"error"`
 }
 
-func newestFirst(all []snapshot) []snapshot {
-	slices.SortStableFunc(all, func(a, b snapshot) int {
+func newestFirst(all []Snapshot) []Snapshot {
+	slices.SortStableFunc(all, func(a, b Snapshot) int {
 		first, _ := a.Created.(string)
 		second, _ := b.Created.(string)
 		if n := loose.Compare(second, first); n != 0 {
@@ -148,8 +176,8 @@ func newestFirst(all []snapshot) []snapshot {
 	return all
 }
 
-// snapshots returns what the servers of a cluster recorded.
-func snapshots(ctx context.Context, cl *k8s.Cluster) ([]snapshot, error) {
+// Snapshots returns what the servers of a cluster recorded.
+func Snapshots(ctx context.Context, cl *k8s.Cluster) ([]Snapshot, error) {
 	client, err := cl.Client()
 	if err != nil {
 		return nil, err
@@ -158,7 +186,7 @@ func snapshots(ctx context.Context, cl *k8s.Cluster) ([]snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []snapshot{}
+	out := []Snapshot{}
 	for _, o := range list.Items {
 		if s := snapshotOf(o); s.ID != "" && s.Name != "" {
 			out = append(out, s)
@@ -167,8 +195,8 @@ func snapshots(ctx context.Context, cl *k8s.Cluster) ([]snapshot, error) {
 	return newestFirst(out), nil
 }
 
-func snapshotOf(o any) snapshot {
-	s := snapshot{ID: k8s.Name(o), Name: k8s.String(o, "spec", "snapshotName"), Node: k8s.String(o, "spec", "nodeName"), Location: "local",
+func snapshotOf(o any) Snapshot {
+	s := Snapshot{ID: k8s.Name(o), Name: k8s.String(o, "spec", "snapshotName"), Node: k8s.String(o, "spec", "nodeName"), Location: "local",
 		Created: k8s.At(o, "status", "creationTime"), Ready: k8s.At(o, "status", "readyToUse") != false, Error: k8s.At(o, "status", "error", "message")}
 	if k8s.At(o, "spec", "s3") != nil {
 		s.Location = "s3"
@@ -189,9 +217,9 @@ func snapshotOf(o any) snapshot {
 
 var file = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$`)
 
-// stored returns the snapshots in the folder of a cluster in its bucket, or why
+// Stored returns the snapshots in the folder of a cluster in its bucket, or why
 // they cannot be read. Folders in it hold data about them.
-func stored(c *api.Call, cl *k8s.Cluster, target string) ([]snapshot, string, error) {
+func Stored(c *api.Call, cl *k8s.Cluster, target string) ([]Snapshot, string, error) {
 	t, err := k8stargets.Find(c, c.DB, target)
 	if r, ok := errors.AsType[*api.Refusal](err); ok && r.Status == http.StatusNotFound {
 		return nil, "target_not_found", nil
@@ -201,10 +229,10 @@ func stored(c *api.Call, cl *k8s.Cluster, target string) ([]snapshot, string, er
 	}
 	folder := t.ClusterFolder(cl) + "/"
 	objects, code, err := t.Objects(c, folder)
-	out := []snapshot{}
+	out := []Snapshot{}
 	for _, o := range objects {
 		if name := strings.TrimPrefix(o.Key, folder); file.MatchString(name) {
-			s := snapshot{ID: "s3obj-" + name, Name: name, Location: "s3", Size: o.Size, Ready: true}
+			s := Snapshot{ID: "s3obj-" + name, Name: name, Location: "s3", Size: o.Size, Ready: true}
 			if o.Modified != "" {
 				s.Created = o.Modified
 			}

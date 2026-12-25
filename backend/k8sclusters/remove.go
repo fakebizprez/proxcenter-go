@@ -22,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8saccess"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
@@ -45,6 +46,13 @@ func remove(c *api.Call) error {
 	cl, err := k8s.Load(c, id)
 	if err != nil {
 		return err
+	}
+	var working bool
+	if err := c.DB.QueryRow(c.Context(), `SELECT EXISTS (SELECT 1 FROM k8s_runs WHERE cluster_id = $1 AND status = 'running')`, id).Scan(&working); err != nil {
+		return err
+	}
+	if working {
+		return k8sruns.ErrBusy
 	}
 	q := c.R.URL.Query()
 	destroy := q.Get("destroyNodes") == "true" && cl.Source == "deployed"
@@ -127,10 +135,18 @@ func forget(ctx context.Context, tx pgx.Tx, cl *k8s.Cluster) error {
 type node struct {
 	Name, Connection string
 	VMID             int
+	UUID             string // that backend/k8sbuild gave it, "" for an older cluster
+	Joined           bool   // it became a node
 }
 
 func nodesOf(c *api.Call, cluster string) ([]node, error) {
-	rows, err := c.DB.Query(c.Context(), `SELECT node_name, connection_id, vmid FROM kubernetes_cluster_nodes WHERE cluster_id = $1 ORDER BY "createdAt", node_name`, cluster)
+	rows, err := c.DB.Query(c.Context(), `WITH m AS (SELECT m.* FROM k8s_machines m JOIN k8s_builds b ON b.id = m.build_id WHERE b.cluster_id = $1),
+		n AS (SELECT * FROM kubernetes_cluster_nodes WHERE cluster_id = $1)
+		SELECT name, connection, vmid, uuid, joined FROM (
+			SELECT n.node_name AS name, n.connection_id AS connection, n.vmid, coalesce(m.uuid, '') AS uuid, true AS joined, n."createdAt" AS at FROM n LEFT JOIN m ON m.connection_id = n.connection_id AND m.vmid = n.vmid
+			UNION ALL
+			SELECT m.name, m.connection_id, m.vmid, m.uuid, false, m.created_at FROM m WHERE NOT EXISTS (SELECT 1 FROM n WHERE n.connection_id = m.connection_id AND n.vmid = m.vmid)
+		) AS a ORDER BY at, name`, cluster)
 	if err != nil {
 		return nil, err
 	}
@@ -213,7 +229,10 @@ func (d *destroyer) check(ctx context.Context, n node) (*found, error) {
 	}
 	text := func(key string) string { s, _ := config[key].(string); return s }
 	tags := strings.FieldsFunc(strings.ToLower(text("tags")), func(r rune) bool { return strings.ContainsRune(";, \t\n", r) })
-	if text("name") != n.Name || !slices.Contains(tags, "proxcenter") || !slices.Contains(tags, strings.ToLower(d.cluster)) {
+	if text("name") != n.Name || !slices.Contains(tags, "proxcenter") || !slices.Contains(tags, strings.ToLower(d.cluster)) || n.UUID != "" && !has(text("smbios1"), "uuid="+n.UUID) {
+		if !n.Joined { // a machine that a failed run was going to make
+			return nil, nil
+		}
 		return nil, fmt.Errorf("vm %d is no longer node %s of cluster %s", n.VMID, n.Name, d.cluster)
 	}
 	for part := range strings.SplitSeq(text("cicustom"), ",") {
@@ -223,6 +242,11 @@ func (d *destroyer) check(ctx context.Context, n node) (*found, error) {
 		}
 	}
 	return f, nil
+}
+
+// has reports whether a setting of a guest has a part.
+func has(setting, part string) bool {
+	return slices.ContainsFunc(strings.Split(setting, ","), func(p string) bool { return strings.EqualFold(strings.TrimSpace(p), part) })
 }
 
 func (d *destroyer) path(on string, n node) string {

@@ -24,13 +24,18 @@ const (
 var disabled = regexp.MustCompile(`^--disable=.*\bservicelb\b`)
 
 // K3sBalancer reports whether a node is one of k3s that runs its own load
-// balancer, which it does unless told not to.
+// balancer, which it does unless told not to. Only servers are told: a worker
+// says "agent", and nothing about the balancer. Node took each worker for one that
+// runs it.
 func K3sBalancer(node any) bool {
 	if !strings.Contains(k8s.Text(node, "status", "nodeInfo", "kubeletVersion"), "+k3s") {
 		return false
 	}
 	var args []string
 	_ = json.Unmarshal([]byte(k8s.Text(node, "metadata", "annotations", "k3s.io/node-args")), &args)
+	if len(args) > 0 && args[0] == "agent" {
+		return false
+	}
 	for i, a := range args {
 		if disabled.MatchString(a) || a == "--disable" && i+1 < len(args) && slices.Contains(strings.Split(args[i+1], ","), "servicelb") {
 			return false

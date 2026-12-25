@@ -107,13 +107,13 @@ func TestVelero(t *testing.T) {
 		updated   int
 	}{
 		"ours, and its place": {objects: map[string]string{deployment: `{}`, secret: ours, "/apis/velero.io/v1/namespaces/velero/backupstoragelocations/default": `{}`}, wrote: true, updated: 1},
-		"ours":              {objects: map[string]string{deployment: `{}`, secret: ours}, wrote: true},
-		"of someone else":   {objects: map[string]string{deployment: `{}`, secret: `{}`}},
-		"without a secret":  {objects: map[string]string{deployment: `{}`}},
-		"elsewhere":         {objects: map[string]string{"/apis/apps/v1/namespaces/x/deployments/v": `{"metadata":{"labels":{"app.kubernetes.io/name":"velero"}}}`}},
-		"gone":              {forgotten: true},
-		"nobody can say":    {refuse: "GET " + deployment},
-		"no list of others": {refuse: "GET /apis/apps/v1/deployments"},
+		"ours":                {objects: map[string]string{deployment: `{}`, secret: ours}, wrote: true},
+		"of someone else":     {objects: map[string]string{deployment: `{}`, secret: `{}`}},
+		"without a secret":    {objects: map[string]string{deployment: `{}`}},
+		"elsewhere":           {objects: map[string]string{"/apis/apps/v1/namespaces/x/deployments/v": `{"metadata":{"labels":{"app.kubernetes.io/name":"velero"}}}`}},
+		"gone":                {forgotten: true},
+		"nobody can say":      {refuse: "GET " + deployment},
+		"no list of others":   {refuse: "GET /apis/apps/v1/deployments"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			k, cluster := apitest.New(t), k8stest.New(t)

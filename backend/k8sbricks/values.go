@@ -1,7 +1,9 @@
 package k8sbricks
 
 import (
+	"context"
 	"embed"
+	"encoding/json"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8scharts"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
 )
 
 //go:embed charts/*.tgz
@@ -197,4 +200,22 @@ func announcement() k8s.Object {
 
 func metallbMeta() k8s.Object {
 	return k8s.Object{"name": "proxcenter", "namespace": "metallb-system", "labels": k8s.Object{k8s.ManagedBy: "proxcenter"}}
+}
+
+// HandsOut returns the first and the last address that MetalLB gives to Services
+// in a cluster. ok is false without the MetalLB of ProxCenter.
+func HandsOut(ctx context.Context, db k8s.Querier, cl *k8s.Row) (first, last netip.Addr, ok bool, err error) {
+	bricks, err := k8sinfra.Bricks(ctx, db, cl)
+	if err != nil {
+		return first, last, false, err
+	}
+	for _, b := range bricks {
+		var o metallbOptions
+		if b.Brick == "metallb" && json.Unmarshal(b.Options, &o) == nil {
+			if s, what := parseRange(o.Range); what == "" {
+				return s.first, s.last, true, nil
+			}
+		}
+	}
+	return first, last, false, nil
 }
