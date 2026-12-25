@@ -24,6 +24,7 @@ const (
 	cbRandom = "Encryption is random. TestConfigBackupExchange compares what is inside."
 	cbForged = "Node crashes on numbers scrypt cannot take. Go calls the file invalid."
 	cbClock  = "The name of the file has the time of the export."
+	cbOurs   = "Go also exports replication_plans, replication_guests, site_plans and drill_plans, which belong to features Node does not have."
 	cbCrash  = "Node answers a crash without a body. Go says that it failed."
 )
 
@@ -144,7 +145,7 @@ func cbBackup() []Step {
 		export("export", obj{"passphrase": cbPass}, 200).tnBefore(tnSQL(
 			`INSERT INTO settings (key, tenant_id, value) SELECT 'inside', 'default', json_build_object('a', "apiTokenEnc", 'b', 'enc:' || "apiTokenEnc", 'c', 'AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA==.AAAA') FROM "Connection"`,
 			`INSERT INTO settings (key, tenant_id, value) VALUES ('syslog_orchestrator_cursor', 'default', '1')`)).
-			tnBut("body.data", cbRandom, "body.iv", cbRandom, "body.tag", cbRandom, "body.kdf.salt", cbRandom, "headers.Content-Disposition", cbClock),
+			tnBut("body.data", cbRandom, "body.iv", cbRandom, "body.tag", cbRandom, "body.kdf.salt", cbRandom, "headers.Content-Disposition", cbClock, "database.audit_logs.added.0.details.tables", cbOurs),
 		Step{Name: "export without a database", As: "admin", Method: "POST", Path: cbPath + "/export", JSON: obj{"passphrase": cbPass}, NoDatabase: true}.tnBut("body", cbCrash, "headers.Content-Type", cbCrash),
 
 		cbRefused("inspect", func(name, as string, status int) Step { return cbSend(name, as, "inspect", good, cbPass, status) }),
