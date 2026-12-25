@@ -14,7 +14,7 @@ Everything here that takes longer than a request is a run: a row in `k8s_runs`, 
 
 ## Helm
 
-**The Helm library, not manifests of our own.** Charts depend on hooks, on conditions of subcharts, on the check of values against a schema, on CRDs that go first, and on a merge with what others changed. Writing that again would be more code than all of this feature, and each difference would break somebody's chart. A release that the library makes is also one that `helm` on a laptop can read and roll back. The price: `go.mod` grows by about 90 indirect modules, and the server from 36 MB to about 82 MB. Rendering alone, without the actions, would have added 25 MB and none of the above.
+**The Helm library, not manifests of our own.** Charts depend on hooks, on conditions of subcharts, on the check of values against a schema, on CRDs that go first, and on a merge with what others changed. Writing that again would be more code than all of this feature, and each difference would break somebody's chart. A release that the library makes is also one that `helm` on a laptop can read and roll back. The price: `go.mod` grows from 11 to 122 indirect modules, and the server from 36 MB to 97 MB. Taking only the templates from it would have added about 25 MB and none of the above.
 
 The library never opens a connection by itself:
 

@@ -31,6 +31,7 @@ func Register(k *api.Kit) {
 	k.Path(path+"/{run}/undo", map[string]api.Route{"POST": {Do: func(c *api.Call) error { return e.resume(c, true) }, Audit: row("run_undo")}})
 	// The names API tokens know them by.
 	k.Path("/api/v1/k8s/clusters/{id}/helm/operations/{opId}", map[string]api.Route{"GET": {Token: "k8s-helm-operation", Do: func(c *api.Call) error { return e.show(c, c.Param("opId"), c.Param("id")) }}})
+	k.Prefer("/api/v1/k8s/clusters/provision/")
 	k.Path("/api/v1/k8s/clusters/provision/{runId}", map[string]api.Route{"GET": {Token: "k8s-provision-get", Do: func(c *api.Call) error { return e.show(c, c.Param("runId"), "") }}})
 	k.Path("/api/v1/k8s/clusters/provision/{runId}/logs", map[string]api.Route{"GET": {Token: "k8s-provision-logs", Do: func(c *api.Call) error { return e.show(c, c.Param("runId"), "") }}})
 }

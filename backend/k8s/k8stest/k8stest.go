@@ -32,6 +32,9 @@ type Server struct {
 	calls   []string
 	refuse  map[string]int
 	answers map[string]http.HandlerFunc
+	live    bool
+	stuck   map[string]bool
+	users   map[string]string
 }
 
 // New starts a server.
@@ -112,6 +115,9 @@ func (s *Server) keep(path string, o object) {
 	if i := slices.Index(parts, "namespaces"); i >= 0 && i+2 < len(parts) {
 		meta["namespace"] = parts[i+1]
 	}
+	if s.live {
+		s.lively(path, o)
+	}
 	s.objects[path] = o
 }
 
@@ -164,6 +170,14 @@ func (s *Server) Calls() []string {
 	return out
 }
 
+// User returns who the last "METHOD path" acted as, or "" for the credential
+// itself.
+func (s *Server) User(call string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.users[call]
+}
+
 // Changes is Calls without the reads.
 func (s *Server) Changes() []string {
 	return slices.DeleteFunc(s.Calls(), func(c string) bool { return strings.HasPrefix(c, "GET ") })
@@ -173,6 +187,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	call := r.Method + " " + r.URL.Path
 	s.mu.Lock()
 	s.calls = append(s.calls, call)
+	if s.users == nil {
+		s.users = map[string]string{}
+	}
+	s.users[call] = r.Header.Get("Impersonate-User")
 	own, status := s.answers[call], s.refuse[call]
 	s.mu.Unlock()
 	switch {
@@ -182,6 +200,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(status)
 	case own != nil:
 		own(w, r)
+	case s.live && s.discover(w, r):
 	default:
 		s.serve(w, r)
 	}
@@ -192,6 +211,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	path := r.URL.Path
 	answer := func(status int, v any) {
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		_ = json.NewEncoder(w).Encode(v)
 	}
@@ -204,7 +224,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && has:
 		answer(http.StatusOK, was)
 	case r.Method == http.MethodGet && isList(path):
-		answer(http.StatusOK, object{"items": s.list(path, r.URL.Query().Get("labelSelector"))})
+		answer(http.StatusOK, s.listed(path, r.URL.Query().Get("labelSelector")))
 	case r.Method == http.MethodPost && isList(path):
 		meta, _ := body["metadata"].(object)
 		name, _ := meta["name"].(string)
@@ -214,7 +234,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.keep(path+"/"+name, body)
 		answer(http.StatusCreated, body)
-	case !has && r.Header.Get("Content-Type") != "application/apply-patch+yaml":
+	case !has && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/apply-patch+yaml"):
 		answer(http.StatusNotFound, object{"reason": "NotFound"})
 	case r.Method == http.MethodDelete:
 		for p := range s.objects {
@@ -222,7 +242,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 				delete(s.objects, p)
 			}
 		}
-		answer(http.StatusOK, object{})
+		answer(http.StatusOK, object{"kind": "Status", "apiVersion": "v1", "status": "Success"})
 	case r.Method == http.MethodPut:
 		s.keep(path, body)
 		answer(http.StatusOK, body)

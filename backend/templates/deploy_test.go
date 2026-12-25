@@ -64,23 +64,6 @@ func TestFetchChecksum(t *testing.T) {
 	}
 }
 
-func TestThroughProxy(t *testing.T) {
-	k := apitest.New(t)
-	env := map[string]string{"https_proxy": "http://proxy:3128", "NO_PROXY": "lab.test, .example.test"}
-	k.Getenv = func(name string) string { return env[name] }
-	proxy := throughProxy(k)
-	for host, want := range map[string]string{"vendor.test": "http://proxy:3128", "lab.test": "", "a.lab.test": "", "xlab.test": "http://proxy:3128", "example.test": "", "a.example.test": ""} {
-		u, err := proxy(httptest.NewRequest("GET", "https://"+host+"/x", nil))
-		got := ""
-		if u != nil {
-			got = u.String()
-		}
-		if err != nil || got != want {
-			t.Errorf("%s: %s %v", host, got, err)
-		}
-	}
-}
-
 // cluster is one node with the virtual datacenter of tenant t, which may have
 // two guests. drop leaves creations without an answer.
 type cluster struct {

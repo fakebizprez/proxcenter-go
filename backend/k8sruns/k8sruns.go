@@ -56,6 +56,9 @@ type Kind struct {
 	// May checks the rights to let a run go on, or to undo it. The rights to
 	// start one are checked where it is started.
 	May func(c *api.Call, v *View, undo bool) error
+	// Hides says that the runs hide what is secret in New.Secret themselves.
+	// Otherwise every text in it is kept out of the log.
+	Hides bool
 	// Ended hears how a run ended, after its row was written.
 	Ended func(r *Run, status string)
 }
@@ -293,6 +296,9 @@ type Run struct {
 	ID        string
 	Cluster   string // "" until there is one
 	Target    string
+	// Held is for what a step passes to the next one. It does not outlive the
+	// server.
+	Held any
 
 	engine  *Engine
 	kind    Kind
@@ -328,7 +334,7 @@ func (r *Run) load() error {
 			return fmt.Errorf("open the secrets of a run: %w", err)
 		}
 		var v any
-		if json.Unmarshal([]byte(r.secret), &v) == nil {
+		if !r.kind.Hides && json.Unmarshal([]byte(r.secret), &v) == nil {
 			r.hideAll(v)
 		}
 	}
@@ -354,12 +360,15 @@ func (r *Run) hideAll(v any) {
 // Plan reads what the run was asked to do.
 func (r *Run) Plan(to any) error { return json.Unmarshal(r.plan, to) }
 
-// Secret reads its secrets. They are gone once it is done.
+// Secret reads its secrets, with numbers as json.Number where the type leaves
+// that open. They are gone once the run is done.
 func (r *Run) Secret(to any) error {
 	if r.secret == "" {
 		return errors.New("the secrets of this run are gone")
 	}
-	return json.Unmarshal([]byte(r.secret), to)
+	d := json.NewDecoder(strings.NewReader(r.secret))
+	d.UseNumber()
+	return d.Decode(to)
 }
 
 // Keep stores something the run must still know when it goes on later.
