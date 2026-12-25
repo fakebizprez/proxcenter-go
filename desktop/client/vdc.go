@@ -419,7 +419,12 @@ func (c *Client) UsageFile(ctx context.Context, v VDC, from time.Time, every str
 
 // file reads an answer that is no JSON, such as a PDF.
 func (c *Client) file(ctx context.Context, path string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, deadline)
+	return c.fileIn(ctx, path, deadline)
+}
+
+// fileIn is file for one that may take longer.
+func (c *Client) fileIn(ctx context.Context, path string, long time.Duration) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, long)
 	defer cancel()
 	res, err := c.do(ctx, request{method: http.MethodGet, path: path, accept: "*/*"})
 	if err != nil {

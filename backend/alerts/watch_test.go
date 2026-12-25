@@ -1,12 +1,9 @@
 package alerts
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -248,7 +245,7 @@ func TestMessages(t *testing.T) {
 		got = append(got, v)
 	}))
 	defer hook.Close()
-	letters, port := mailServer(t)
+	letters, port := apitest.MailServer(t)
 	setup := fmt.Sprintf(`{"email": {"enabled": true, "host": "127.0.0.1", "port": %d, "security": "none", "user": "ada", "password": "mail-secret", "from": "ProxCenter <pc@example.test>", "to": ["a@example.test", "b@example.test"]},
 		"webhooks": [{"name": "Chat", "url": "%s/hook-secret"}], "severity": "warning", "resolved": true}`, port, hook.URL)
 	out, err := answerOf(t, k, changeMessages, setup)
@@ -387,57 +384,4 @@ func TestTheSetupOfMessages(t *testing.T) {
 	if err := changeMessages(c); err == nil {
 		t.Error("another tenant may change it")
 	}
-}
-
-// mailServer takes letters. Each comes with the commands before it.
-func mailServer(t *testing.T) (<-chan string, int) {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { l.Close() })
-	out := make(chan string, 10)
-	go func() {
-		for {
-			conn, err := l.Accept()
-			if err != nil {
-				return
-			}
-			go func() {
-				defer conn.Close()
-				r, all, inside := bufio.NewReader(conn), strings.Builder{}, false
-				say := func(s string) { _, _ = io.WriteString(conn, s+"\r\n") }
-				say("220 test")
-				for {
-					line, err := r.ReadString('\n')
-					if err != nil {
-						return
-					}
-					all.WriteString(line)
-					switch word := strings.ToUpper(strings.TrimSpace(line)); {
-					case inside:
-						if word == "." {
-							inside = false
-							out <- all.String()
-							say("250 ok")
-						}
-					case strings.HasPrefix(word, "EHLO"):
-						say("250-test\r\n250 AUTH PLAIN")
-					case strings.HasPrefix(word, "AUTH"):
-						say("235 ok")
-					case word == "DATA":
-						inside = true
-						say("354 go")
-					case word == "QUIT":
-						say("221 bye")
-						return
-					default:
-						say("250 ok")
-					}
-				}
-			}()
-		}
-	}()
-	return out, l.Addr().(*net.TCPAddr).Port
 }

@@ -52,6 +52,7 @@ type Kit struct {
 	shared  sync.Map // by type, see Shared
 	ownURLs []string
 	jobs    []func(context.Context)
+	reads   map[string]func(*Call) error // the GET routes by path, see Read
 }
 
 // Background adds work that runs beside the routes until its context ends. Add
@@ -112,6 +113,7 @@ func New(c Config) (*Kit, error) {
 		Proxmox: proxmox.New(c.DB, c.Log, proxmox.TimeoutsFromEnv(c.Getenv, c.Log)),
 		Loader:  &proxmox.Loader{DB: c.DB, Secrets: c.Keys},
 		ownURLs: []string{c.Getenv("NEXTAUTH_URL"), c.Getenv("APP_URL")},
+		reads:   map[string]func(*Call) error{},
 	}
 	k.Audit.HideHosts = k.hideHosts
 	k.Keys.Record = func(ctx context.Context, tx pgx.Tx, action, kid string, details map[string]any) error {
@@ -195,6 +197,9 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 			handlers[method] = apitoken.Methods(handlers[method])
 		}
 		if method == http.MethodGet {
+			if route.Public == "" && route.Own == "" {
+				k.reads[path] = route.Do
+			}
 			allowed = append(allowed, http.MethodHead)
 			handlers[http.MethodHead] = handlers[method]
 		}

@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -259,6 +260,7 @@ type message struct {
 	Title, Text   string
 	Opened, Ended []alert
 	at            time.Time
+	files         []File
 }
 
 var levels = map[string]int{"info": 0, "warn": 1, "crit": 2, "warning": 1, "critical": 2}
@@ -356,6 +358,29 @@ func (h hook) send(ctx context.Context, k *api.Kit, m message) error {
 	return nil
 }
 
+// ErrNoMail says that no mail server is set up.
+var ErrNoMail = errors.New("no mail server is set up under Alert rules")
+
+// File goes with a letter.
+type File struct {
+	Name, Type string // Type is that of the content
+	Content    []byte
+}
+
+// Mail sends a letter over the mail server that alerts go through. Alerts need
+// not be on for that.
+func Mail(ctx context.Context, k *api.Kit, to []string, title, text string, files ...File) error {
+	m, err := loadMessages(ctx, k.DB)
+	if err != nil {
+		return err
+	}
+	if m.Mail.Host == "" || m.Mail.From == "" {
+		return ErrNoMail
+	}
+	m.Mail.To = to
+	return m.Mail.send(ctx, k, message{Title: title, Text: text, at: now(), files: files})
+}
+
 // send mails a message to everyone.
 func (p mailer) send(ctx context.Context, k *api.Kit, m message) error {
 	password := ""
@@ -426,16 +451,42 @@ func (p mailer) send(ctx context.Context, k *api.Kit, m message) error {
 func (p mailer) letter(from *mail.Address, m message) []byte {
 	var b bytes.Buffer
 	_, host, _ := strings.Cut(from.Address, "@")
-	for _, h := range [][2]string{
-		{"From", from.String()}, {"To", strings.Join(p.To, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", oneLine(m.Title))}, {"Date", m.at.Format(time.RFC1123Z)},
-		{"Message-ID", "<" + ids.CUID() + "@" + host + ">"}, {"MIME-Version", "1.0"}, {"Content-Type", "text/plain; charset=utf-8"}, {"Content-Transfer-Encoding", "quoted-printable"}, {"Auto-Submitted", "auto-generated"},
-	} {
-		b.WriteString(h[0] + ": " + h[1] + "\r\n")
+	head := func(all ...[2]string) {
+		for _, h := range all {
+			b.WriteString(h[0] + ": " + h[1] + "\r\n")
+		}
 	}
-	b.WriteString("\r\n")
-	q := quotedprintable.NewWriter(&b)
-	_, _ = q.Write([]byte(strings.ReplaceAll(m.Text, "\n", "\r\n") + "\r\n")) // a buffer takes everything
-	_ = q.Close()
+	text := func() {
+		head([2]string{"Content-Type", "text/plain; charset=utf-8"}, [2]string{"Content-Transfer-Encoding", "quoted-printable"})
+		b.WriteString("\r\n")
+		q := quotedprintable.NewWriter(&b)
+		_, _ = q.Write([]byte(strings.ReplaceAll(m.Text, "\n", "\r\n") + "\r\n")) // a buffer takes everything
+		_ = q.Close()
+	}
+	head([][2]string{
+		{"From", from.String()}, {"To", strings.Join(p.To, ", ")}, {"Subject", mime.QEncoding.Encode("utf-8", oneLine(m.Title))}, {"Date", m.at.Format(time.RFC1123Z)},
+		{"Message-ID", "<" + ids.CUID() + "@" + host + ">"}, {"MIME-Version", "1.0"}, {"Auto-Submitted", "auto-generated"},
+	}...)
+	if len(m.files) == 0 {
+		text()
+		return b.Bytes()
+	}
+	between := "part-" + ids.CUID()
+	head([2]string{"Content-Type", `multipart/mixed; boundary="` + between + `"`})
+	b.WriteString("\r\n--" + between + "\r\n")
+	text()
+	for _, f := range m.files {
+		b.WriteString("\r\n--" + between + "\r\n")
+		head([2]string{"Content-Type", f.Type}, [2]string{"Content-Transfer-Encoding", "base64"},
+			[2]string{"Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": oneLine(f.Name)})})
+		b.WriteString("\r\n")
+		for coded := base64.StdEncoding.EncodeToString(f.Content); coded != ""; {
+			n := min(76, len(coded))
+			b.WriteString(coded[:n] + "\r\n")
+			coded = coded[n:]
+		}
+	}
+	b.WriteString("\r\n--" + between + "--\r\n")
 	return b.Bytes()
 }
 

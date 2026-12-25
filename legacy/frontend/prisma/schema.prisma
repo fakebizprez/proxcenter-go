@@ -806,6 +806,7 @@ model Tenant {
   oidcConnection OidcConfig?
   secureNotesKey SecureNotesKey?
   incidents      Incident[]
+  reportMailings ReportMailing[]
 
   @@index([slug])
   @@map("tenants")
@@ -2916,4 +2917,28 @@ model IncidentEntry {
 
   @@index([incidentId, at])
   @@map("incident_entries")
+}
+
+/// Reports that are sent by e-mail, written by the Go server. See
+/// docs/reports.md of the rewrite.
+model ReportMailing {
+  id         String    @id
+  tenantId   String    @map("tenant_id")
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name       String
+  parts      String[]
+  recipients String[]
+  every      String
+  day        Int       @default(1)
+  hour       Int
+  zone       String
+  enabled    Boolean   @default(true)
+  ownerId    String    @map("owner_id")
+  nextAt     DateTime  @map("next_at")
+  lastAt     DateTime? @map("last_at")
+  lastError  String    @default("") @map("last_error")
+
+  @@index([tenantId])
+  @@index([nextAt])
+  @@map("report_mailings")
 }
