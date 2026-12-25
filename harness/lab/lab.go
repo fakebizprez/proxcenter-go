@@ -336,6 +336,8 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		return ""
 	}
 	switch at(0) {
+	case "pools":
+		return []any{}
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":

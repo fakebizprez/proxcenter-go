@@ -305,7 +305,7 @@ func (e *engine) follow(ctx context.Context, id string, once bool) error {
 			}
 			continue
 		}
-		e.kit.Log.Warn("a step of a recovery failed", "run", id, "step", s.Kind, "vmid", s.VMID, "error", failed)
+		e.kit.Log.Warn("a step of a recovery failed", "run", id, "step", s.Title, "error", failed)
 		if err := e.mark(ctx, id, s, "failed", failed.Error()); err != nil {
 			return err
 		}

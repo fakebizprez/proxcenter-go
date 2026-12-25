@@ -396,6 +396,9 @@ func (t *try) choose(ctx context.Context, conn proxmox.Connection) (b backup, co
 			board = boardOf(now)
 		}
 	}
+	if err := t.store(ctx, `kind = $3, name = $4`, kind, t.name); err != nil {
+		return b, nil, err
+	}
 	all, err := backupsOn(ctx, p, conn, t.Node, t.Storage, t.vmid)
 	if err != nil {
 		return b, nil, fmt.Errorf("The backups on %s cannot be read: %w", t.Storage, err)

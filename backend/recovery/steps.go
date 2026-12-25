@@ -536,7 +536,7 @@ func (e *engine) away(ctx context.Context, r run, s *step) error {
 		case "unknown":
 			s.Detail.Note = "Its node on the source does not answer. Nobody knows whether the guest still runs there."
 		default:
-			return errors.New("It is " + state + " on the source. If its copy starts too, both write different data and answer under the same address. Shut it down there and try again")
+			return errors.New("It is " + state + " on the source. If its copy starts too, both write different data and answer under the same address. Shut it down there and try again.")
 		}
 	}
 	return nil
