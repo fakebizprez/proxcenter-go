@@ -81,14 +81,14 @@ Everything works as links and plain forms. `portal.js` is one file of our own an
 
 ## What the browser may do
 
-`default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+`default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
 
 - No inline script or style, no `eval`, no exception and no nonce. `data:` is for the QR code and for noVNC. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
 - Pages have `Cache-Control: no-store`. Files have a hash in their path and may be kept for a year. templ escapes all text. `templ.Raw`, its `css` and `script` blocks and `style=` are not used, and a test looks for them. Bars are `<meter>`, graphs are SVG made by the server.
 
 ## Looks
 
-- Calm and dense: system font at 14 px, tables, thin lines, much text and few boxes. One accent color, only for the main button, links and the current place. A state is a word with a shape, never a color alone.
+- An operations ledger: dense, at 14 px, with ruled lines instead of boxes and shadows. A page is a head with its facts and actions, and parts with the title at the left. Limits are rulers with ticks. The typeface is Atkinson Hyperlegible Next, with its Mono for addresses and keys, because it keeps `0` and `O`, and `1`, `l` and `I` apart. Both are inside the program (74 KB, SIL Open Font License). One accent color, only for the main button, links and the current place. A state is a word with a shape, never a color alone.
 - **Branding** comes from `settings/branding/public`: name, logo, icon, color, and the links for help. The color is a file, `/portal/look/{file}`. Its name must be six hexadecimal digits and `.css`, anything else is 404. The server darkens or lightens it until text has a contrast of 4.5 on both backgrounds.
 - Light and dark follow the system, or a choice kept in a cookie. No movement with `prefers-reduced-motion`. At 360 px the rows of a table become blocks with the name of each column, and nothing scrolls sideways but a graph.
 - Each field has a label and its error is tied to it. Every page has one heading, a link to skip the menu, visible focus, and targets of at least 24 px. Fresh parts are announced politely.
@@ -168,7 +168,7 @@ func publicIPs(v *visit) templ.Component {
 
 **templ** is `github.com/a-h/templ` v0.3.1118 (MIT). At run time it needs nothing but the standard library. The generated `*_templ.go` files are committed. `TestGenerated` makes them again in memory with the parser and generator of the same module, and compares. `go test ./backend/portal/... -run TestGenerated -update` writes them, so nobody installs a tool. This adds `github.com/a-h/parse` for tests.
 
-**noVNC** is the only copied piece: `core/` and `vendor/pako/` of the tag v1.7.0, from the source archive on GitHub, unchanged, with `LICENSE.txt`, `AUTHORS` and its license texts. It is under MPL-2.0, parts under MIT and BSD, so its files stay together in `static/novnc` and are served as they are. They are modules that browsers load without a build. A test compares them with a list of SHA-256. `packaging/notices` prints its licenses too, and the portal links to them.
+**noVNC** is the only copied program: `core/` and `vendor/pako/` of the tag v1.7.0, from the source archive on GitHub, unchanged, with `LICENSE.txt`, `AUTHORS` and its license texts. It is under MPL-2.0, parts under MIT and BSD, so its files stay together in `static/novnc` and are served as they are. They are modules that browsers load without a build. A test compares them with a list of SHA-256. `packaging/notices` prints its licenses too, and the portal links to them.
 
 ## Who, and what is stored
 
