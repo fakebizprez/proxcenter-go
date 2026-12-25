@@ -86,6 +86,40 @@ func Call(t *testing.T, k *api.Kit, body string, params ...string) *api.Call {
 	}}
 }
 
+// Ask sends a whole request as a signed-in user, so that it goes through every
+// check of its route. An empty user is nobody. headers are names and values, in
+// turns.
+func Ask(t *testing.T, k *api.Kit, user, method, path, body string, headers ...string) *httptest.ResponseRecorder {
+	t.Helper()
+	if k.Keys.Err() != nil {
+		if err := k.Keys.Refresh(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := httptest.NewRequestWithContext(t.Context(), method, path, strings.NewReader(body))
+	if body != "" {
+		r.Header.Set("Content-Type", "application/json")
+	}
+	if user != "" {
+		var email string
+		if err := k.DB.QueryRow(t.Context(), `WITH s AS (INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('ask-' || $1, $1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC') ON CONFLICT DO NOTHING)
+			SELECT email FROM users WHERE id = $1`, user).Scan(&email); err != nil {
+			t.Fatal(err)
+		}
+		cookie, err := k.Sessions.Seal("", map[string]any{"id": user, "sid": "ask-" + user, "email": email}, k.Sessions.Absolute())
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.AddCookie(&http.Cookie{Name: k.Sessions.CookieName(), Value: cookie})
+	}
+	for i := 0; i < len(headers); i += 2 {
+		r.Header.Add(headers[i], headers[i+1])
+	}
+	w := httptest.NewRecorder()
+	k.Answer(w, r)
+	return w
+}
+
 // Behind runs statements in a transaction, starts do, and commits only once do
 // waits for that transaction. It returns the result of do.
 func Behind(t *testing.T, k *api.Kit, statements []string, do func() error) error {

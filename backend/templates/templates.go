@@ -36,6 +36,8 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/settings/schema"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -76,7 +78,10 @@ func Register(k *api.Kit) {
 	k.Path(path+"/check-image", map[string]api.Route{"GET": {Do: checkImage}})
 	k.Path(path+"/hardware-hints", map[string]api.Route{"GET": {Do: hardwareHints}})
 	k.Path(path+"/network-options", map[string]api.Route{"GET": {Do: networkOptions}})
-	k.Path(path+"/deploy", map[string]api.Route{"POST": {Do: deploy, Token: "template-deploy", Audit: &audit.Route{Category: "templates", ResourceType: "template", Action: "create"}}})
+	k.Path(path+"/deploy", map[string]api.Route{"POST": {Do: deploy, Token: "template-deploy", Audit: &audit.Route{Category: "templates", ResourceType: "template", Action: "create"},
+		Once: &once.Route{Right: mayCreate, Makes: func(_ *http.Request, body loose.Object) once.Thing {
+			return once.Thing{Kind: "guest", ID: loose.Text(body["vmid"]), Name: body.String("vmName"), Connection: body.String("connectionId"), Node: body.String("node")}
+		}}}})
 	k.Path(path+"/deployments", map[string]api.Route{"GET": {Do: listDeployments}})
 	k.Path(path+"/deployments/{id}", map[string]api.Route{
 		"GET":    {Do: readDeployment, Token: "template-deployment-get"},

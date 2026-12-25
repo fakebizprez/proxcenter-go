@@ -87,16 +87,34 @@ func SetActor(ctx context.Context, a Actor) {
 	}
 }
 
+// mark is what rows say about where their action came from.
+type mark struct{ conversation, action string }
+
 type origin struct {
-	conversation, action string
-	over                 atomic.Bool
+	mark
+	over atomic.Bool
 }
 
 // WithAssistant marks every row written with the returned context as an action
 // of the assistant that a user approved. Call done when the action returns:
 // work that goes on after it is no longer part of the action.
 func WithAssistant(ctx context.Context, conversationID, actionID string) (_ context.Context, done func()) {
-	o := &origin{conversation: conversationID, action: actionID}
+	return mark{conversationID, actionID}.on(ctx)
+}
+
+// WithMark puts the mark of another context, if it has one, on ctx, and nothing
+// else of it. The new mark lasts until done is called, whatever becomes of the
+// other one.
+func WithMark(ctx, from context.Context) (_ context.Context, done func()) {
+	o, _ := from.Value(originKey{}).(*origin)
+	if o == nil || o.over.Load() {
+		return ctx, func() {}
+	}
+	return o.on(ctx)
+}
+
+func (m mark) on(ctx context.Context) (_ context.Context, done func()) {
+	o := &origin{mark: m}
 	return context.WithValue(ctx, originKey{}, o), func() { o.over.Store(true) }
 }
 

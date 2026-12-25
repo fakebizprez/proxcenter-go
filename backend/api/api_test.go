@@ -11,11 +11,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -23,7 +27,28 @@ import (
 
 func testKit(t *testing.T) *Kit {
 	t.Helper()
-	db, log := pgtest.New(t), slog.New(slog.DiscardHandler)
+	k := kitOn(t, pgtest.New(t))
+	for _, sql := range []string{
+		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'msp', now(), now())`,
+		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u1', 'u1@example.test', 'viewer', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('u1', 'default', true, now())`,
+		`INSERT INTO rbac_permissions (id, name, category, description) VALUES ('p1', 'connection.view', 'connection', ''), ('p2', 'connection.manage', 'connection', '') ON CONFLICT DO NOTHING`,
+		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r1', 'one', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r1', id FROM rbac_permissions WHERE name = 'connection.view'`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g1', 'u1', 'r1', 'connection', 'c1', 'default', now())`,
+	} {
+		if _, err := k.DB.Exec(t.Context(), sql); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	return k
+}
+
+// kitOn returns a server on a database.
+func kitOn(t *testing.T, db *pgxpool.Pool) *Kit {
+	t.Helper()
+	log := slog.New(slog.DiscardHandler)
 	getenv := func(name string) string { return map[string]string{"APP_SECRET": "unit-secret"}[name] }
 	keys, err := keyring.New(db, log, getenv)
 	if err != nil {
@@ -40,20 +65,6 @@ func testKit(t *testing.T) *Kit {
 	k, err := New(Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
 	if err != nil {
 		t.Fatal(err)
-	}
-	for _, sql := range []string{
-		`INSERT INTO tenants (id, slug, name, created_at, updated_at) VALUES ('default', 'default', 'Provider', now(), now()) ON CONFLICT DO NOTHING`,
-		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'msp', now(), now())`,
-		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('u1', 'u1@example.test', 'viewer', now(), now())`,
-		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('u1', 'default', true, now())`,
-		`INSERT INTO rbac_permissions (id, name, category, description) VALUES ('p1', 'connection.view', 'connection', ''), ('p2', 'connection.manage', 'connection', '') ON CONFLICT DO NOTHING`,
-		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('r1', 'one', false, now(), now())`,
-		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'r1', id FROM rbac_permissions WHERE name = 'connection.view'`,
-		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('g1', 'u1', 'r1', 'connection', 'c1', 'default', now())`,
-	} {
-		if _, err := db.Exec(t.Context(), sql); err != nil {
-			t.Fatalf("%s: %v", sql, err)
-		}
 	}
 	return k
 }
@@ -141,6 +152,7 @@ func TestPermissions(t *testing.T) {
 
 func TestPathRefusesUnfinishedRoutes(t *testing.T) {
 	do := func(*Call) error { return nil }
+	keys := &once.Route{Right: "x", Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{} }}
 	for name, methods := range map[string]map[string]Route{
 		"nothing to do":         {"GET": {}},
 		"no word about audit":   {"POST": {Do: do}},
@@ -151,6 +163,11 @@ func TestPathRefusesUnfinishedRoutes(t *testing.T) {
 		"own and public":        {"GET": {Do: do, Public: "why", Own: "Unauthorized"}},
 		"own with tokens":       {"GET": {Do: do, Token: "x", Own: "Unauthorized"}},
 		"enrolling, not own":    {"GET": {Do: do, Enrolling: true}},
+		"a change with a key":   {"PUT": {Do: do, NoAudit: "why", Once: keys}},
+		"a key of nobody":       {"POST": {Do: do, NoAudit: "why", Public: "why", Once: keys}},
+		"a key, no secrets":     {"POST": {Do: do, NoAudit: "why", NoKeys: true, Once: keys}},
+		"a key without a right": {"POST": {Do: do, NoAudit: "why", Once: &once.Route{Makes: keys.Makes}}},
+		"a key for nothing":     {"POST": {Do: do, NoAudit: "why", Once: &once.Route{Right: "x"}}},
 	} {
 		func() {
 			defer func() {

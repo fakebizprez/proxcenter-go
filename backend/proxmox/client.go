@@ -307,11 +307,13 @@ func (c *Client) send(ctx context.Context, q *call, baseURL string) (json.RawMes
 		status, text, err := c.roundTrip(ctx, q, a)
 		if err == nil {
 			data, err := q.result(status, text)
+			q.tell(ctx, status, err)
 			if err == nil && q.answered != nil {
 				q.answered(baseURL)
 			}
 			return data, err
 		}
+		q.tell(ctx, 0, err)
 		// A name server that did not answer in time: nothing was sent, so even
 		// a change can be tried again. Node does this for Proxmox VE only.
 		if q.server != "PVE" || err.code != "EAI_AGAIN" || attempt >= len(c.dnsWaits) {

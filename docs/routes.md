@@ -23,6 +23,15 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 
+## Requests that can be sent again
+
+These POST routes take a key in the header `Idempotency-Key`. The same request sent again with the same key never makes a second guest, see `docs/safe-retries.md`. `TestOnceRoutes` in `backend/server` holds the list.
+
+- `connections/{id}/guests/{type}/{node}`
+- `connections/{id}/guests/{type}/{node}/{vmid}/clone`
+- `connections/{id}/nodes/{node}/restore`
+- `templates/deploy`
+
 ## Moved to Go
 
 Node's version of these is deleted, and what it did is recorded in `harness/testdata/`. The `/api/internal` routes for consoles, terminals and the kubectl relay are gone, because only Node's own sockets and relay called them.

@@ -53,10 +53,11 @@ Every tool reaches its route through one function in `backend/api`. The assistan
 func (k *Kit) Ask(ctx context.Context, from *http.Request, q Question) *Answered
 ```
 
-- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or a bearer token. `Answered` has the status, the headers with `Set-Cookie`, and the body.
-- It passes on the host, the peer, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. The assistant and the portal send the cookie, MCP sends the token.
+- `Question` has the method, the path, headers, the body, and `As`: `TheCookie` or `Bearer(token)`. Without `As` it asks as nobody. `Answered` has the status, the headers with `Set-Cookie`, and the body.
+- It passes on the host, the peer, whether the connection was encrypted, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto` of `from`, and exactly one credential. A question cannot replace any of these through its own headers. The assistant and the portal send the cookie, MCP sends the token.
+- It does not pass on `Origin` and `Sec-Fetch-Site`. Whoever asks must have refused other sites before.
 - It starts from an empty context. That of the request knows of a row for its own route, so a second change could lose its audit row. Only the mark for the audit log goes along: an approved action of the assistant, or `via: mcp`.
-- Reading ends when `ctx` ends. A change goes on. A crash in the route is caught.
+- Reading ends when `ctx` ends. A change goes on, with its mark until the route returns. Either way the answer is then 504. A crash in the route is caught, and the answer is 500. So after any answer above 499 nobody knows whether a change was made.
 
 ## Tools
 
@@ -217,7 +218,7 @@ The counts live in memory, as those of the API do.
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
 1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
-2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green.
+2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green. **Built**, with `TestAskGoesThroughEveryCheck` and `TestAskEnds` beside it.
 3. `TestIdentify` in `backend/apitoken`: a token is checked without a route, with a count of its own and the usual refusals. `TestOpens`: which entries a token can use, for each reason to say no.
 4. `TestViaMCP` in `backend/audit`: rows carry `via: mcp` and the tool.
 5. `TestRows` in `backend/mcp`: each check of a row, also that what opens something asks, and that what makes something takes the key or is on the short list. Then `list_guests` and `get_guest`, and the list of entries without a tool.

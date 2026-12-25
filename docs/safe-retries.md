@@ -9,7 +9,7 @@ A client whose connection broke does not know whether its guest was made. If it 
 3. After a lost answer it sends the same bytes with the same key to the same path.
 4. It takes a new key only for a new thing, or after a person has looked.
 
-A key is 1 to 255 visible ASCII characters. The draft puts it in quotes. The server takes it with and without them, as the same key.
+A key is 1 to 255 visible ASCII characters, but no quote and no backslash. The draft puts it in quotes. The server takes it with and without them, as the same key.
 
 ## What the server answers
 
@@ -24,7 +24,7 @@ A key is 1 to 255 visible ASCII characters. The draft puts it in quotes. The ser
 | not a valid key, or sent twice | 400, `ONCE_BAD_KEY` |
 
 - The words in capitals are the field `code`, beside `error`.
-- When the key counted, the answer has the header `Idempotency-Replayed`, `true` or `false`. A request that is refused before, such as one without a sign-in, does not have it. Neither has a route that does not know keys: it ignores them, as today.
+- When the key counted, the answer has the header `Idempotency-Replayed`, `true` or `false`. `true` stands only on an answer of then. A request that is refused before, such as one without a sign-in or with a bad key, does not have it, and neither has 413 or 503. A route that does not know keys ignores them, as today.
 - `look` says what to look at, for a person and for a program: `{"kind":"guest","id":"105","name":"web-1","connectionId":"…","node":"pve1"}`. It holds only what the request itself named.
 - A body with a key may have 1 MiB, otherwise 413. If the key cannot be stored, the answer is 503 with `ONCE_NOT_STORED`, and nothing was done.
 
@@ -34,7 +34,7 @@ The answer is that of then. A guest that was deleted since still shows as made, 
 
 | Route | `look` takes from | Right |
 |---|---|---|
-| POST `connections/{id}/guests/{type}/{node}` | path, `vmid`, `name` | `vm.create` |
+| POST `connections/{id}/guests/{type}/{node}` | path, `vmid`, `name` or `hostname` | `vm.create` |
 | POST `connections/{id}/guests/{type}/{node}/{vmid}/clone` | path, `newid`, `name`, `target` | `vm.clone` |
 | POST `connections/{id}/nodes/{node}/restore` | path, `vmid`, `name` | `backup.restore` |
 | POST `templates/deploy` | `connectionId`, `node`, `vmid`, `vmName` | `vm.create` |
@@ -48,7 +48,9 @@ There is no new path and no new permission. API tokens need nothing new in the a
 `api.Route` gets a field `Once *once.Route`:
 
 - `Right`: the permission the caller must still hold somewhere in the tenant to be given a stored answer. It is asked with `Call.Scope`. So a role for one virtual datacenter, which is stored as its pool, is enough.
-- `Makes`: a function that reads path and body and returns what `look` shows.
+- `Makes`: a function that reads path and body and returns what `look` shows (`once.Thing`).
+
+`Kit.OnceRoutes` lists the routes that take a key.
 
 The check runs in `Kit.handler` as the last thing before `Do`. So the session or the token, its scope, its rate limit and the state of the stored secrets were checked before, and the row for the audit log is written around it. A route with `Once` must be a POST, must have a caller and `Right`, and may not have `NoKeys`. Otherwise the program panics at its start, as for other mistakes in a route.
 
@@ -67,11 +69,12 @@ Table `once_requests`, in `20261226020000_once.sql`:
 | `made` | what `look` shows |
 | `status`, `answer_enc` | the answer, once it is done |
 | `problem` | the error of a request whose end nobody knows |
-| `holder`, `beat` | which process works on it, and when it last said so |
+| `holder`, `beat` | a name for this one run of it, and when its process last said that it goes on |
 | `created_at`, `expires_at` | |
 
 - The body is never stored. It can hold the password of a guest, and a plain hash would let somebody who reads the table try passwords. The key of the HMAC is derived from `Keys.Pepper` with a label of its own.
-- The answer can name what only the caller may see. It is sealed with `Keys.Encrypt` like a stored secret. The job that moves secrets to a new key must know the column, so `once_requests.answer_enc` goes into the list `more` of `backend/upkeep/secrets.go`. An answer over 256 KiB is not kept.
+- The answer can name what only the caller may see. It is sealed with `Keys.Encrypt` like a stored secret. The job that moves secrets to a new key must know the column, so `once_requests.answer_enc` goes into the list `more` of `backend/upkeep/secrets.go`. An answer over 256 KiB is not kept, and neither is an empty one.
+- The texts in `made` come from the request, so they are cut at 200 characters and lose their control characters. The error in `problem` is cut at 500.
 - The table is history and no configuration. It is not in `backend/configbackup/tables.go`.
 
 ## How a request ends
@@ -88,16 +91,16 @@ The row is inserted before the route runs. Of two requests with one key, one ins
 
 The error of the route alone cannot decide this. A clone returns an error when its audit row cannot be written, but the copy is already being made. And a lookup that got no answer looks like a lost change to `proxmox.MaybeDone`. So the server notes what was sent:
 
-- **Proxmox.** The client tells the request about each call other than a GET that was done, or for which `proxmox.MaybeDone` is true. A refusal, or 595 from a proxy, does not count. `proxmox.OnChange` puts the listener into the context.
-- **The database.** `Call.Tx` tells it when a transaction was committed, or when the answer to the commit was lost.
+- **Proxmox.** The client tells the request about each call other than a GET that was done, or for which `proxmox.MaybeDone` is true. A refusal, or 595 from a proxy, does not count. `proxmox.OnChange` puts the listener into the context. Uploads and other streams go around it, so a route with them calls `once.Changed` itself.
+- **The database.** `Call.Tx` tells it when a transaction was committed, or when the answer to the commit was lost. A commit that PostgreSQL refused stored nothing.
 - **Everything else**, such as Kubernetes, SSH, a DNS server or mail: the route calls `once.Changed` before it sends.
 - A route that has surely put everything back calls `once.PutBack`.
 
 These calls do nothing for a request without a key.
 
-The rest of a clone, a restore, a deployment or a run goes on after the answer, and keeps the context of its request. Its calls still reach the listener. So the listener is safe for several goroutines, and says nothing more once the route has returned. What goes on in the background belongs to the task and not to the key.
+The rest of a clone, a restore, a deployment or a run goes on after the answer, and keeps the context of its request. Its calls still reach the listener. So the listener is safe for several goroutines, and what it hears once the route has returned no longer counts. What goes on in the background belongs to the task and not to the key.
 
-When the end is not known, the first answer is the one of the route, with `code` and `look` added. The next ones say 409.
+When the end is not known, the first answer is the one of the route, with `code` and `look` added. A `code` of the route itself gives way. The next ones say 409.
 
 ## When nobody knows
 
@@ -142,7 +145,7 @@ Both send their requests through `Kit.Ask` (`docs/mcp.md`), and set the header i
 ## Who
 
 - Nobody gets a new right. The route makes its own checks when it runs. The new ones of a virtual datacenter do that with `May` of `backend/vdc`.
-- A stored answer goes only to the same caller in the same tenant, who must be signed in or have a valid token, and must still hold `Right`. Otherwise it is 403.
+- A stored answer goes only to the same caller in the same tenant, who must be signed in or have a valid token, and must still hold `Right`. Otherwise it is 403. The same goes for every other word about an earlier request.
 - The audit log gets the row of the request that ran. A repeated answer changed nothing and gets none. The refusals 409 and 422 show as failures. A token gets its usual row for each request.
 
 ## Cleaning up
@@ -171,6 +174,8 @@ Left out on purpose: a list of keys, a route to free one, and a server that wait
 ## Build order
 
 All of this is groundwork, and is built before the features, as are `Kit.Ask`, `May` of `backend/vdc` and the own kinds of `backend/k8sruns` (`docs/self-service.md`). A feature finds `Once` in `api.Route`. It sets it on its routes, adds them to the list of step 9, and tests them in its own package.
+
+**State:** steps 1 to 9 are built, except that `Start` of `backend/k8sruns` in step 3 is changed together with the own kinds of that package. Step 10 comes with the app.
 
 No recording changes, and no step needs `Step.Intended`: the harness sends no such header.
 
