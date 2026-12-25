@@ -1,0 +1,34 @@
+package ui
+
+// Alone is a page for somebody who is not inside yet: signing in, an invitation,
+// a new password, the second factor that is due. Its contents are mostly one Form.
+type Alone struct {
+	Title string // the heading, and for the tab
+	Brand Brand
+	Look  Look   // empty follows the system
+	Line  string // of the provider, beside the form. There is one of ours.
+}
+
+templ (a Alone) With() {
+	@document(a.Title, a.Brand, a.Look) {
+		<div class="alone">
+			<div class="side">
+				<span class="brand">
+					@a.Brand.sign()
+				</span>
+				@rack()
+				<p>
+					if a.Line != "" {
+						{ a.Line }
+					} else {
+						Your machines, networks and databases in one place.
+					}
+				</p>
+			</div>
+			<main>
+				<h1>{ a.Title }</h1>
+				{ children... }
+			</main>
+		</div>
+	}
+}

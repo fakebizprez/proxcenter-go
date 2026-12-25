@@ -1,0 +1,141 @@
+package sample
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ signIn(brand ui.Brand) {
+	@ui.Alone{Title: "Sign in", Brand: brand}.With() {
+		@ui.Form{Post: post("sign-in"), Do: ui.Button{Word: "Sign in"}, Beside: ui.Link{Word: "Forgot your password?", To: address + "password"}}.With() {
+			@ui.Field{Name: "email", Label: "E-mail", Type: "email", Complete: "username"}
+			@ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "current-password"}
+			@ui.Field{Name: "code", Label: "Code", Digits: true, Complete: "one-time-code", Hint: "Only if you use a second factor."}
+		}
+		<p class="or">or</p>
+		@ui.Button{Word: "Sign in with Acme", To: address + "sign-in/with/acme"}
+	}
+}
+
+templ overview() {
+	@frame("Overview", "overview").With() {
+		@ui.Head{
+			Title: "Shop production",
+			Under: []templ.Component{ui.Text("9 machines, 7 running"), ui.Text("2 networks"), ui.Text("1 public address")},
+			Acts:  []ui.Button{{Word: "New machine", Look: ui.Main, To: address + "machines/new"}},
+		}
+		@ui.Part{Title: "Usage", Under: "What your machines hold, running or not."}.With() {
+			@ui.Limits{
+				{Name: "Processors", Used: "22", Of: "32 cores", Share: .69},
+				{Name: "Memory", Used: "58", Of: "64 GiB", Share: .91},
+				{Name: "Storage", Used: "1.2", Of: "4 TiB", Share: .3},
+				{Name: "Machines", Used: "9", Of: "20", Share: .45},
+			}
+		}
+		@ui.Part{Title: "Costs in December", Under: "Without VAT. The invoice counts."}.With() {
+			<p><b>€83.96</b> so far, <b>€133.90</b> expected <span class="quiet">of a budget of €150</span></p>
+			@ui.Graph{Label: "Costs for each day of December", Days: december(), Top: 100}
+		}
+		@ui.Part{Title: "Work that runs"}.With() {
+			@ui.Table{
+				Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}},
+				Rows: []ui.Row{
+					{Cells: []templ.Component{ui.Name(address+"activity/1", "Back up web-02", ""), ui.State(ui.Busy, "64 %"), ui.Text("4 minutes ago")}},
+					{Cells: []templ.Component{ui.Name(address+"activity/2", "Make balancer “shop”", ""), ui.State(ui.Busy, "Machines"), ui.Text("1 minute ago")}},
+				},
+			}
+		}
+		@ui.Part{Title: "Look at this"}.With() {
+			@ui.Note{Kind: ui.Care, Title: "2 machines have no recent backup"}.With() {
+				<p>db-01 and render-01 were not backed up in the last 7 days. <a href={ address + "backups" }>See backups</a></p>
+			}
+		}
+	}
+}
+
+templ machines() {
+	@frame("Machines", "machines").With() {
+		@ui.Head{
+			Title: "Machines",
+			Under: []templ.Component{ui.Text("9 in Shop production")},
+			Acts:  []ui.Button{{Word: "New machine", Look: ui.Main, To: address + "machines/new"}},
+		}
+		@ui.Search{To: address + "machines"}.With() {
+			@ui.Field{Name: "q", Label: "Name, address or tag", Type: "search"}
+			@ui.Field{Name: "state", Label: "State", Options: []ui.Option{{Value: "", Word: "All"}, {Value: "running", Word: "Running"}, {Value: "stopped", Word: "Off"}}}
+		}
+		@ui.Table{
+			Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address"}, {Name: "Cores", Number: true}, {Name: "Memory", Number: true}, {Name: "Disk", Number: true}},
+			Rows:    guestRows(),
+		}
+	}
+}
+
+templ machine() {
+	@frame("web-01", "machines").With() {
+		@ui.Head{
+			Title: "web-01",
+			Back:  ui.Link{Word: "Machines", To: address + "machines"},
+			Under: []templ.Component{ui.State(ui.On, "Running"), ui.Text("since 12 December"), ui.Text("Debian 13"), ui.Mono("10.20.0.11"), ui.Mono("203.0.113.10")},
+			Acts:  []ui.Button{{Word: "Screen", To: address + "machines/web-01/screen"}, {Word: "Restart", Post: post("machines/web-01/restart")}, {Word: "Shut down", Post: post("machines/web-01/stop")}},
+		}
+		@ui.Note{Kind: ui.On, New: true, Title: "The snapshot “before-update” is being made.", Text: "It takes a few seconds. This page follows it."}
+		@ui.Part{Title: "Size", Acts: []ui.Button{{Word: "Change", To: address + "machines/web-01/size"}}}.With() {
+			@ui.Facts{
+				{Name: "Processors", Is: ui.Text("4 cores")},
+				{Name: "Memory", Is: ui.Text("8 GiB, 3.1 GiB in use")},
+				{Name: "Disk", Is: ui.Text("80 GiB on Fast")},
+			}
+		}
+		@ui.Part{Title: "Networks", Acts: []ui.Button{{Word: "Add a card", To: address + "machines/web-01/cards/new"}}}.With() {
+			@ui.Table{
+				Columns: []ui.Column{{Name: "Card", Mono: true}, {Name: "Network"}, {Name: "Address", Mono: true}, {Name: "May use"}},
+				Rows: []ui.Row{
+					{Cells: []templ.Component{ui.Text("net0"), ui.Text("front"), ui.Text("10.20.0.11"), ui.State(ui.On, "Only its own address")}},
+					{Cells: []templ.Component{ui.Text("net1"), ui.Text("Public"), ui.Text("203.0.113.10"), ui.State(ui.On, "Only its own address")}},
+				},
+			}
+		}
+		@ui.Part{Title: "Outbound traffic"}.With() {
+			<p>
+				@ui.State(ui.Care, "Open")
+				This machine may open connections to anywhere.
+			</p>
+			<p>
+				@ui.Button{Word: "Block it", To: address + "machines/web-01/walls"}
+			</p>
+		}
+		@ui.Part{Title: "Snapshots", Acts: []ui.Button{{Word: "Make one", To: address + "machines/web-01/snapshots/new"}}}.With() {
+			@ui.Empty{Title: "No snapshots yet", Text: "A snapshot keeps the machine as it is now, so that you can go back after an update. It is no backup."}
+		}
+		@ui.Part{Title: "Delete"}.With() {
+			<p class="quiet">Deletes web-01 with its disk and snapshots. Backups and the public address stay.</p>
+			<p>
+				@ui.Button{Word: "Delete web-01", Look: ui.Danger, To: address + "machines/web-01/delete"}
+			</p>
+		}
+	}
+}
+
+templ question() {
+	@frame("Block outbound traffic", "machines").With() {
+		@ui.Question{
+			Title: "Block outbound traffic of web-01?",
+			Back:  ui.Link{Word: "web-01", To: address + "machines/web-01"},
+			Changes: ui.Changes{
+				{Is: ui.Text("web-01 can answer who calls it, but opens no connection itself.")},
+				{Is: templ.Join(ui.Text("Name servers stay reachable: "), ui.Mono("10.20.0.2"))},
+				{Is: ui.Text("Updates from the internet stop, unless you allow their address below."), Sign: ui.Goes},
+				{Is: ui.Text("Two rules that somebody wrote let traffic out. They keep working."), Sign: ui.Wakes},
+			},
+			Answer: "Still allowed",
+			Under:  "Networks or addresses, up to 30.",
+			Post:   post("machines/web-01/walls"),
+			Do:     ui.Button{Word: "Block outbound traffic"},
+			Leave:  ui.Link{Word: "Leave it open", To: address + "machines/web-01"},
+		}.With() {
+			<div class="pair">
+				@ui.Field{Name: "to", Label: "To", Value: "10.20.0.300", Mono: true, Error: "This is no address. Each part goes up to 255."}
+				@ui.Field{Name: "protocol", Label: "Protocol", Value: "tcp", Options: []ui.Option{{Value: "tcp", Word: "TCP"}}}
+				@ui.Field{Name: "ports", Label: "Ports", Value: "443", Hint: "Such as 443 or 8000:8100"}
+			</div>
+		}
+	}
+}

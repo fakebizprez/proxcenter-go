@@ -1,0 +1,49 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Head begins every page: its heading, what is worth knowing at once, and what
+// can be done with all of it. There is one on each page.
+type Head struct {
+	Title string
+	Back  Link              // the page above this one, such as the list a machine is in
+	Under []templ.Component // facts in one line: State, Text and Mono
+	Acts  []Button          // one of them may be Main. What deletes is in a Part of its own.
+}
+
+// Render implements templ.Component.
+func (h Head) Render(ctx context.Context, w io.Writer) error { return h.html().Render(ctx, w) }
+
+templ (h Head) html() {
+	<div class="head">
+		<div>
+			if h.Back.To != "" {
+				<a class="crumb" href={ h.Back.To }>{ h.Back.Word }</a>
+			}
+			<h1>{ h.Title }</h1>
+			if len(h.Under) > 0 {
+				<p class="under">
+					for _, fact := range h.Under {
+						if text, ok := fact.(Text); ok {
+							<span>
+								@text
+							</span>
+						} else {
+							@fact
+						}
+					}
+				</p>
+			}
+		</div>
+		if len(h.Acts) > 0 {
+			<div class="acts">
+				for _, act := range h.Acts {
+					@act
+				}
+			</div>
+		}
+	</div>
+}

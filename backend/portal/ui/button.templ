@@ -1,0 +1,92 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// ButtonLook is how much a button stands out.
+type ButtonLook string
+
+const (
+	Main   ButtonLook = "main"   // what most people came for. At most one on a page.
+	Danger ButtonLook = "danger" // deletes something
+	Plain  ButtonLook = "plain"  // only words, in a row or beside a title
+)
+
+// Button does something, and says what: "Delete web-01", not "OK". With To it
+// leads to a page. With Post it does the thing at once, without a page that asks
+// first, so that is for what can be undone. It is a form of its own then, and may
+// stand neither in a paragraph nor in another Form. With neither it sends the Form
+// it is in.
+type Button struct {
+	Word  string
+	Of    string // whose button it is, when several are called the same. Only read out.
+	Look  ButtonLook
+	To    string
+	Post  Post
+	Name  string // tells the server which button of a form it was
+	Value string
+}
+
+// Post is a request that changes something: where it goes, and what it carries
+// besides what a person types. That is the tenant it was made for, and mostly a
+// key that keeps it from being done twice, see "Forms" in docs/portal.md.
+type Post struct {
+	To     string
+	Hidden []Value
+}
+
+// Value is one that nobody sees or types.
+type Value struct{ Name, Value string }
+
+// Render implements templ.Component.
+func (b Button) Render(ctx context.Context, w io.Writer) error { return b.html().Render(ctx, w) }
+
+func (b Button) as(look ButtonLook) Button {
+	b.Look = look
+	return b
+}
+
+templ (b Button) html() {
+	if b.To != "" {
+		<a class={ "button", string(b.Look) } href={ b.To }>
+			@b.words()
+		</a>
+	} else if b.Post.To != "" {
+		<form method="post" action={ b.Post.To }>
+			@b.Post.hidden()
+			@b.press()
+		</form>
+	} else {
+		@b.press()
+	}
+}
+
+templ (b Button) press() {
+	<button
+		if b.Look != "" {
+			class={ string(b.Look) }
+		}
+		if b.Name != "" {
+			name={ b.Name }
+			value={ b.Value }
+		}
+	>
+		@b.words()
+	</button>
+}
+
+templ (b Button) words() {
+	if b.Of == "" {
+		{ b.Word }
+	} else {
+		{ b.Word }<span class="hidden">{ " of " + b.Of }</span>
+	}
+}
+
+templ (p Post) hidden() {
+	for _, v := range p.Hidden {
+		<input type="hidden" name={ v.Name } value={ v.Value }/>
+	}
+}

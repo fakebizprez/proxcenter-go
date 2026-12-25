@@ -1,0 +1,30 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Facts are the properties of one thing, each with its name. For several things
+// of one kind use a Table.
+type Facts []Fact
+
+// Fact is one of them, such as {Name: "Processors", Is: Text("4 cores")}.
+type Fact struct {
+	Name string
+	Is   templ.Component
+}
+
+// Render implements templ.Component.
+func (f Facts) Render(ctx context.Context, w io.Writer) error { return f.html().Render(ctx, w) }
+
+templ (f Facts) html() {
+	<dl class="facts">
+		for _, fact := range f {
+			<dt>{ fact.Name }</dt>
+			<dd>
+				@fact.Is
+			</dd>
+		}
+	</dl>
+}

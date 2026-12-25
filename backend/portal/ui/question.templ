@@ -1,0 +1,92 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Question is a whole page, inside a Frame, that asks before something is
+// changed that somebody could regret: deleting, blocking, replacing. It says
+// what changes and what else takes effect, and then has a Form. Its contents are
+// more Fields, if it needs any.
+type Question struct {
+	Title    string // "Block outbound traffic of web-01?"
+	Back     Link   // what it is about
+	Changes  Changes
+	Answer   string // the title beside the form, "Your answer" when empty
+	Under    string // a line below that
+	Post     Post
+	Wrong    string // what the route said about all of it
+	Do       Button // called as the button that led here. Danger when it deletes.
+	Leave    Link   // the way out, worded as what stays: "Leave it open"
+	Name     string // has to be typed first, and is sent as "name". For machines, networks and everything with data.
+	Mistyped bool   // it was something else
+}
+
+templ (q Question) With() {
+	@Head{Title: q.Title, Back: q.Back}
+	if len(q.Changes) > 0 {
+		@Part{Title: "What changes"}.With() {
+			@q.Changes
+		}
+	}
+	@Part{Title: q.answer(), Under: q.Under}.With() {
+		@Form{Post: q.Post, Wrong: q.Wrong, Do: q.Do, Beside: q.Leave}.With() {
+			{ children... }
+			if q.Name != "" {
+				@q.typed()
+			}
+		}
+	}
+}
+
+func (q Question) answer() string {
+	if q.Answer == "" {
+		return "Your answer"
+	}
+	return q.Answer
+}
+
+// typed is the field for the name.
+func (q Question) typed() Field {
+	f := Field{Name: "name", Label: "Name", Hint: "Type " + q.Name + " to go on.", Complete: "off", Required: true}
+	if q.Mistyped {
+		f.Error = "This is another name. Nothing was changed."
+	}
+	return f
+}
+
+// Changes lists what a change does, for a Question or a Dialog.
+type Changes []Change
+
+// Change is one line. Put a name or an address into it with templ.Join, Text and
+// Mono.
+type Change struct {
+	Is   templ.Component
+	Sign Sign
+}
+
+// Sign is what stands before a change. Without one it is a plus.
+type Sign string
+
+const (
+	Goes  Sign = "goes"  // is deleted, or stops
+	Wakes Sign = "wakes" // was there before and takes effect as well
+)
+
+// Render implements templ.Component.
+func (c Changes) Render(ctx context.Context, w io.Writer) error { return c.html().Render(ctx, w) }
+
+templ (c Changes) html() {
+	<ul class="changes">
+		for _, change := range c {
+			<li
+				if change.Sign != "" {
+					class={ string(change.Sign) }
+				}
+			>
+				@change.Is
+			</li>
+		}
+	</ul>
+}

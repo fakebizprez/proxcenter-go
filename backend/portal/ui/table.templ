@@ -1,0 +1,146 @@
+package ui
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+)
+
+// Table lists things of one kind. On a phone each row becomes a block, where the
+// first cell is the title and the others stand beside the name of their column.
+// Show an Empty instead of a table without rows, and Pages below a list that has
+// more.
+type Table struct {
+	Caption string // only when the title of the Part does not say it
+	Columns []Column
+	Rows    []Row
+	Sum     []templ.Component // a last line that adds up, with a cell for each column
+}
+
+// Column is the head of a column.
+type Column struct {
+	Name   string
+	Number bool // figures, which stand at the right
+	Mono   bool // or addresses, names of cards and codes
+}
+
+// Row is one thing. A cell is one element or only text, because on a phone it
+// stands beside the name of its column: use Text, Mono, Name, State or Unknown,
+// and put a span around anything longer. nil is an empty cell.
+type Row struct {
+	Of    string // its name, when it has buttons. Each of them says it to a screen reader.
+	Cells []templ.Component
+	Acts  []Button // what can be done with it, as plain words
+}
+
+// Render implements templ.Component. A row that does not fit the columns, or has
+// buttons and no name, is a mistake in the page, and fails it.
+func (t Table) Render(ctx context.Context, w io.Writer) error {
+	for _, row := range t.Rows {
+		if len(row.Cells) != len(t.Columns) {
+			return fmt.Errorf("ui: the row %q has %d cells for %d columns", row.Of, len(row.Cells), len(t.Columns))
+		}
+		if len(row.Acts) > 0 && row.Of == "" {
+			return errors.New("ui: a row with buttons has no name")
+		}
+	}
+	if len(t.Sum) > 0 && len(t.Sum) != len(t.Columns) {
+		return fmt.Errorf("ui: the sum has %d cells for %d columns", len(t.Sum), len(t.Columns))
+	}
+	return t.html().Render(ctx, w)
+}
+
+func (t Table) acts() bool {
+	for _, row := range t.Rows {
+		if len(row.Acts) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// class is that of a cell in this column.
+func (c Column) class(cell templ.Component) string {
+	switch code, words := cell.(Text); {
+	case c.Number:
+		return "num"
+	case c.Mono && words:
+		return mono(string(code))
+	case c.Mono:
+		return "mono"
+	}
+	return ""
+}
+
+templ (t Table) html() {
+	<table class="ledger">
+		if t.Caption != "" {
+			<caption>{ t.Caption }</caption>
+		}
+		<thead>
+			<tr>
+				for _, column := range t.Columns {
+					if column.Number {
+						<th class="num">{ column.Name }</th>
+					} else {
+						<th>{ column.Name }</th>
+					}
+				}
+				if t.acts() {
+					<th><span class="hidden">Actions</span></th>
+				}
+			</tr>
+		</thead>
+		<tbody>
+			for _, row := range t.Rows {
+				<tr>
+					@t.cells(row.Cells)
+					if len(row.Acts) > 0 {
+						<td>
+							<div class="row-acts">
+								for _, act := range row.Acts {
+									@row.act(act)
+								}
+							</div>
+						</td>
+					} else if t.acts() {
+						<td></td>
+					}
+				</tr>
+			}
+		</tbody>
+		if len(t.Sum) > 0 {
+			<tfoot>
+				<tr>
+					@t.cells(t.Sum)
+					if t.acts() {
+						<td></td>
+					}
+				</tr>
+			</tfoot>
+		}
+	</table>
+}
+
+func (r Row) act(b Button) Button {
+	b.Of = r.Of
+	return b.as(Plain)
+}
+
+templ (t Table) cells(cells []templ.Component) {
+	for i, cell := range cells {
+		<td
+			if class := t.Columns[i].class(cell); class != "" {
+				class={ class }
+			}
+			if cell != nil {
+				data-name={ t.Columns[i].Name }
+			}
+		>
+			if cell != nil {
+				@cell
+			}
+		</td>
+	}
+}

@@ -9,7 +9,7 @@ package ui
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// Kind is what a State, an Icon or a Note says at a glance.
+// Kind is what a State or a Note says at a glance.
 type Kind string
 
 const (
@@ -80,7 +80,7 @@ func State(is Kind, word string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = Icon(is).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = shape(is).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

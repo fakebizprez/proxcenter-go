@@ -1,0 +1,92 @@
+package ui
+
+import (
+	"context"
+	"io"
+	"strconv"
+)
+
+// Pick is a choice where every entry needs a line of explanation or a price, such
+// as an image, a size or a network. For a plain list of names use a Field with
+// Options. One checkbox alone is a Pick with Many, one choice and no label.
+type Pick struct {
+	Name     string // of the value
+	Label    string
+	Choices  []Choice
+	Many     bool // checkboxes, and as many values
+	Hint     string
+	Error    string
+	Required bool // one has to be chosen
+	ID       string // the name, unless two forms of a page have the same one
+}
+
+// Choice is one entry of a Pick.
+type Choice struct {
+	Value  string
+	Word   string
+	Under  string // explains it
+	Right  string // a figure at the right, such as a price
+	Chosen bool
+}
+
+// Render implements templ.Component.
+func (p Pick) Render(ctx context.Context, w io.Writer) error { return p.html().Render(ctx, w) }
+
+func (p Pick) id() string {
+	if p.ID != "" {
+		return p.ID
+	}
+	return p.Name
+}
+
+func (p Pick) kind() string {
+	if p.Many {
+		return "checkbox"
+	}
+	return "radio"
+}
+
+templ (p Pick) html() {
+	{{ told := told(p.id(), p.Hint, p.Error) }}
+	if p.Label == "" {
+		<div class="field">
+			@p.choices(told)
+			@explain(p.id(), p.Hint, p.Error)
+		</div>
+	} else {
+		<fieldset class="field" id={ p.id() }>
+			<legend>{ p.Label }</legend>
+			@p.choices(told)
+			@explain(p.id(), p.Hint, p.Error)
+		</fieldset>
+	}
+}
+
+templ (p Pick) choices(told string) {
+	{{ focus := takesFocus(ctx, p.Error) }}
+	<div class="pick">
+		for i, c := range p.Choices {
+			<label>
+				<input
+					type={ p.kind() }
+					id={ p.id() + "-" + strconv.Itoa(i+1) }
+					name={ p.Name }
+					value={ c.Value }
+					if told != "" {
+						aria-describedby={ told }
+					}
+					checked?={ c.Chosen }
+					required?={ p.Required && !p.Many }
+					autofocus?={ focus && i == 0 }
+				/>
+				<span>{ c.Word }</span>
+				if c.Right != "" {
+					<span class="num">{ c.Right }</span>
+				}
+				if c.Under != "" {
+					<small>{ c.Under }</small>
+				}
+			</label>
+		}
+	</div>
+}

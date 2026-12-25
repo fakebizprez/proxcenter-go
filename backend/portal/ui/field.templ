@@ -1,0 +1,185 @@
+package ui
+
+import (
+	"context"
+	"io"
+)
+
+// Field is one value of a Form or a Search, with its label. It is one line of
+// text, or with Options a list to choose from, or with Lines a larger box. When
+// each choice needs a word of explanation, use a Pick.
+type Field struct {
+	Name     string // of the value. main, menu and vdc are taken by the Frame.
+	Label    string
+	Value    string // as it was typed. A secret never comes back.
+	Hint     string // what fits, such as "Such as 443 or 8000:8100"
+	Error    string // what is wrong with the value, and what would be right
+	Type     string // of the input when it is not text: email, number, date, search
+	Options  []Option
+	Lines    int
+	Secret   bool   // a password or a key
+	Mono     bool   // an address, a key or a code
+	Digits   bool   // a phone shows digits
+	Complete string // what a browser may fill in: username, current-password, new-password, one-time-code
+	Required bool
+	Longest  int    // characters, 0 for no limit
+	ID       string // the name, unless two forms of a page have the same one
+}
+
+// Option is one entry of a list.
+type Option struct{ Value, Word string }
+
+// Render implements templ.Component.
+func (f Field) Render(ctx context.Context, w io.Writer) error { return f.html().Render(ctx, w) }
+
+func (f Field) id() string {
+	if f.ID != "" {
+		return f.ID
+	}
+	return f.Name
+}
+
+func (f Field) kind() string {
+	if f.Secret {
+		return "password"
+	}
+	return f.Type
+}
+
+func (f Field) shown() string {
+	if f.kind() == "password" {
+		return ""
+	}
+	return f.Value
+}
+
+func (f Field) complete() string {
+	if f.Secret && f.Complete == "" {
+		return "off"
+	}
+	return f.Complete
+}
+
+// told are the ids of the lines that explain a field.
+func told(id, hint, wrong string) string {
+	switch {
+	case hint != "" && wrong != "":
+		return id + "-h " + id + "-e"
+	case hint != "":
+		return id + "-h"
+	case wrong != "":
+		return id + "-e"
+	}
+	return ""
+}
+
+type focusKey struct{}
+
+// oneFocus lets the first wrong field of a page have the focus.
+func oneFocus(ctx context.Context) context.Context {
+	return context.WithValue(ctx, focusKey{}, new(bool))
+}
+
+func takesFocus(ctx context.Context, wrong string) bool {
+	taken, ok := ctx.Value(focusKey{}).(*bool)
+	if !ok || *taken || wrong == "" {
+		return false
+	}
+	*taken = true
+	return true
+}
+
+templ (f Field) html() {
+	{{ told, focus := told(f.id(), f.Hint, f.Error), takesFocus(ctx, f.Error) }}
+	<div class="field">
+		<label for={ f.id() }>{ f.Label }</label>
+		if f.Options != nil {
+			<select
+				id={ f.id() }
+				name={ f.Name }
+				if f.Mono {
+					class="mono"
+				}
+				if f.Error != "" {
+					aria-invalid="true"
+				}
+				if told != "" {
+					aria-describedby={ told }
+				}
+				required?={ f.Required }
+				autofocus?={ focus }
+			>
+				@options(f.Options, f.Value)
+			</select>
+		} else if f.Lines > 1 {
+			<textarea
+				id={ f.id() }
+				name={ f.Name }
+				rows={ f.Lines }
+				if f.Complete != "" || f.Secret {
+					autocomplete={ f.complete() }
+				}
+				if f.Longest > 0 {
+					maxlength={ f.Longest }
+				}
+				if f.Error != "" {
+					aria-invalid="true"
+				}
+				if told != "" {
+					aria-describedby={ told }
+				}
+				required?={ f.Required }
+				autofocus?={ focus }
+				spellcheck="false"
+			>{ f.shown() }</textarea>
+		} else {
+			<input
+				id={ f.id() }
+				name={ f.Name }
+				if f.kind() != "" {
+					type={ f.kind() }
+				}
+				if f.shown() != "" {
+					value={ f.shown() }
+				}
+				if f.Mono {
+					class="mono"
+				}
+				if f.Digits {
+					inputmode="numeric"
+				}
+				if f.complete() != "" {
+					autocomplete={ f.complete() }
+				}
+				if f.Longest > 0 {
+					maxlength={ f.Longest }
+				}
+				if f.Error != "" {
+					aria-invalid="true"
+				}
+				if told != "" {
+					aria-describedby={ told }
+				}
+				required?={ f.Required }
+				autofocus?={ focus }
+			/>
+		}
+		@explain(f.id(), f.Hint, f.Error)
+	</div>
+}
+
+// explain writes the lines below a field.
+templ explain(id, hint, wrong string) {
+	if hint != "" {
+		<p class="hint" id={ id + "-h" }>{ hint }</p>
+	}
+	if wrong != "" {
+		<p class="error" id={ id + "-e" }>{ wrong }</p>
+	}
+}
+
+templ options(list []Option, chosen string) {
+	for _, o := range list {
+		<option value={ o.Value } selected?={ o.Value == chosen }>{ o.Word }</option>
+	}
+}

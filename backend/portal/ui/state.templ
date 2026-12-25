@@ -1,6 +1,6 @@
 package ui
 
-// Kind is what a State, an Icon or a Note says at a glance.
+// Kind is what a State or a Note says at a glance.
 type Kind string
 
 const (
@@ -16,7 +16,7 @@ const (
 // as State(Wrong, "Locked by a backup").
 templ State(is Kind, word string) {
 	<span class={ "state is-" + string(is) }>
-		@Icon(is)
+		@shape(is)
 		{ word }
 	</span>
 }
