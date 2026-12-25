@@ -94,7 +94,7 @@ func TestKubes(t *testing.T) {
 	_, err = c.AddKube(ctx, "two", TokenConfig("https://192.0.2.1:1", "x", "", false), "proxcenter", false)
 	refused(t, err, "does not answer")
 
-	if left, err := c.RemoveKube(ctx, id); err != nil {
+	if left, err := c.RemoveKube(ctx, id, false); err != nil {
 		t.Errorf("removed with %+v %v", left, err)
 	}
 	if all, err := c.Kubes(ctx); err != nil || len(all) > 0 {

@@ -54,8 +54,8 @@ func at(t *time.Time) string {
 func (a *App) kubes(open func(kubeRef)) {
 	l := load(a, kubesEvery, func(ctx context.Context, c *client.Client) ([]client.Kube, error) { return c.Kubes(ctx) })
 	id, name := func(k client.Kube) string { return k.ID }, func(k client.Kube) string { return k.Name }
-	chosen, joining, sure, renaming := ui.NewSignal(""), ui.NewSignal[*client.Kube](nil), ui.NewSignal[*typed](nil), ui.NewSignal[*client.Kube](nil)
-	left := ui.NewSignal[*client.Leftovers](nil)
+	chosen, joining, removing, renaming := ui.NewSignal(""), ui.NewSignal[*client.Kube](nil), ui.NewSignal[*client.Kube](nil), ui.NewSignal[*client.Kube](nil)
+	left, building, run := ui.NewSignal[*client.Leftovers](nil), ui.NewSignal(false), ui.NewSignal("")
 	current := ui.NewMemoFunc(func() *client.Kube { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	none := func() bool { return current.Get() == nil }
 	with := func(f func(client.Kube)) func() {
@@ -87,28 +87,14 @@ func (a *App) kubes(open func(kubeRef)) {
 		ui.Button("Rename").Disabled(none).OnClick(with(func(k client.Kube) { renaming.Set(&k) }))
 		ui.Button("Replace the credential").Disabled(none).OnClick(with(func(k client.Kube) { joining.Set(&k) }))
 		ui.Button("Remove").Disabled(none).OnClick(with(func(k client.Kube) {
-			detail := "ProxCenter forgets the cluster with its projects, the roles in them and the kubectl access it gave. The cluster and what runs in it stay."
-			if k.Source == "deployed" {
-				detail += " Its machines stay too: delete them as guests if you do not need them."
-			}
-			sure.Set(&typed{"Remove the cluster “" + k.Name + "”?", detail, k.Name, "Remove it", func() {
-				var rest client.Leftovers
-				a.change("“"+k.Name+"” is removed", func(ctx context.Context, c *client.Client) (err error) {
-					rest, err = c.RemoveKube(ctx, k.ID)
-					return err
-				}, func() {
-					l.again()
-					if len(rest.Items) > 0 {
-						left.Set(&rest)
-					}
-				})
-			}})
+			removing.Set(&k)
 		}))
 		ui.Box().Style(push)
 		ui.Button("Add a cluster").OnClick(func() { joining.Set(&client.Kube{}) })
+		ui.Button("Build a cluster").OnClick(func() { building.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
-	l.shows("No Kubernetes clusters. Add one with its kubeconfig, or with its address and a token.")
+	l.shows("No Kubernetes clusters. Add one with its kubeconfig, or with its address and a token, or let ProxCenter build one.")
 	ui.Table(l.list, id, []ui.TableColumn{{Title: "Name", MinWidth: 110}, {Title: "State", Width: 150}, {Title: "Version", Width: 110}, {Title: "Nodes", Width: 75, Align: s.End}, {Title: "Pods", Width: 60, Align: s.End}, {Title: "Address", MinWidth: 180}, {Title: "Asked", Width: 145}}, func(k client.Kube, col int) {
 		nodes := count(k.Health.Total)
 		if k.Health.Ready != nil {
@@ -120,7 +106,14 @@ func (a *App) kubes(open func(kubeRef)) {
 		}
 	}).Select(chosen).OnActivate(show).RowLabel(name).Label("Kubernetes clusters").Style(s.Grow(1))
 
-	a.typing(sure)
+	a.removingKube(removing, func(rest client.Leftovers) {
+		l.again()
+		if len(rest.Items) > 0 {
+			left.Set(&rest)
+		}
+	})
+	a.building(building, run)
+	a.following(run, l.again)
 	a.joiningKube(joining, l.again)
 	a.naming(renaming, l.again)
 	ui.DialogFor(left, func(rest *client.Leftovers, panel ui.Element) {
@@ -177,6 +170,43 @@ func (a *App) typing(opened *ui.Signal[*typed]) {
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { opened.Set(nil) })
 			ui.PrimaryButton(t.button).Disabled(func() bool { return name.Get() != t.name }).OnClick(do)
+		})
+	})
+}
+
+// removingKube asks before a cluster is forgotten, and whether its machines go too.
+func (a *App) removingKube(opened *ui.Signal[*client.Kube], done func(client.Leftovers)) {
+	ui.DialogFor(opened, func(k *client.Kube, panel ui.Element) {
+		panel.Label("Are you sure?").Style(s.Width(480))
+		name, machines := ui.NewSignal(""), ui.NewSignal(false)
+		ui.Text("Remove the cluster “" + k.Name + "”?").Style(title)
+		ui.Text("ProxCenter forgets the cluster with its projects, the roles in them and the kubectl access it gave.")
+		if k.Source == "deployed" {
+			ui.Checkbox(machines, "Destroy its machines too")
+			ui.Text(func() string {
+				if machines.Get() {
+					return "Everything in the cluster is lost for good, with the disks of its machines."
+				}
+				return "The cluster keeps running on its machines. ProxCenter forgets the key it signs in to them with."
+			}).Style(warning)
+		} else {
+			ui.Text("The cluster and what runs in it stay.")
+		}
+		ui.Field("Type its name to go on", func() { ui.TextInput(name).Placeholder(k.Name).Focus() })
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { opened.Set(nil) })
+			ui.PrimaryButton("Remove it").Disabled(func() bool { return name.Get() != k.Name }).OnClick(func() {
+				all := machines.Peek()
+				opened.Set(nil)
+				if all {
+					a.notify("The machines of “" + k.Name + "” are being destroyed")
+				}
+				var rest client.Leftovers
+				a.change("“"+k.Name+"” is removed", func(ctx context.Context, c *client.Client) (err error) {
+					rest, err = c.RemoveKube(ctx, k.ID, all)
+					return err
+				}, func() { done(rest) })
+			})
 		})
 	})
 }
@@ -350,7 +380,8 @@ type kubeView struct {
 	trail     []client.KubeRef // where Back leads
 	tab       string           // to show first of the next object
 	asking    *ui.Signal[*asked]
-	changed   *ui.Signal[int] // counts what was added, so that lists are read again
+	changed   *ui.Signal[int]    // counts what was added, so that lists are read again
+	run       *ui.Signal[string] // the run that shows, "" for none
 }
 
 // open shows an object.
@@ -403,12 +434,19 @@ var kubePages = []struct {
 	{"Use and costs", []kubePage{{"Use now", (*kubeView).use}, {"Costs", (*kubeView).costs}}},
 	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
 	{"Copies", []kubePage{{"Application backups", (*kubeView).saved}, {"Database", (*kubeView).database}}},
+	{"Cluster", []kubePage{{"Machines", (*kubeView).machines}, {"Version", (*kubeView).version}, {"Add-ons", (*kubeView).addOns}, {"Work", func(k *kubeView) { k.follows(k.a.runs(k.id, k.run)) }}}},
 	{"People", []kubePage{{"Projects", (*kubeView).projects}, {"Namespaces", (*kubeView).spaces}, {"kubectl", (*kubeView).kubectl}}},
 }
 
 // kube shows one cluster.
-func (a *App) kube(at kubeRef, back func()) {
-	k := &kubeView{a: a, id: at.id, name: at.name, namespace: ui.NewSignal(""), opened: ui.NewSignal(client.KubeRef{}), asking: ui.NewSignal[*asked](nil), changed: ui.NewSignal(0)}
+func (a *App) kube(at kubeRef, back func()) { a.kubeAt(at, client.KubeRef{}, back) }
+
+// kubeAt shows one cluster, and an object of it first when that has a name.
+func (a *App) kubeAt(at kubeRef, first client.KubeRef, back func()) {
+	k := &kubeView{a: a, id: at.id, name: at.name, namespace: ui.NewSignal(""), opened: ui.NewSignal(client.KubeRef{}), asking: ui.NewSignal[*asked](nil), changed: ui.NewSignal(0), run: ui.NewSignal("")}
+	if first.Name != "" {
+		k.opened.Set(first)
+	}
 	k.names = load(a, 0, func(ctx context.Context, c *client.Client) ([]string, error) { return c.Namespaces(ctx, at.id) })
 	group, writing := ui.NewSignal(0), ui.NewSignal(false)
 	tabs := make([]*ui.Signal[int], len(kubePages))
@@ -441,4 +479,5 @@ func (a *App) kube(at kubeRef, back func()) {
 	})
 	k.importing(writing)
 	k.containers()
+	a.following(k.run, func() { k.changed.Update(func(n int) int { return n + 1 }) })
 }

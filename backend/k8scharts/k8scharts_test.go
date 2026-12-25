@@ -1,14 +1,7 @@
 package k8scharts
 
 import (
-	"archive/tar"
-	"bytes"
-	"compress/gzip"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"io"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -23,106 +16,20 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/outside"
 )
 
-// pack makes the archive of a chart from its files.
-func pack(t *testing.T, name string, files map[string]string) (archive []byte, digest string) {
-	t.Helper()
-	var b bytes.Buffer
-	z := gzip.NewWriter(&b)
-	w := tar.NewWriter(z)
-	for file, text := range files {
-		if err := w.WriteHeader(&tar.Header{Name: name + "/" + file, Mode: 0o644, Size: int64(len(text))}); err != nil {
-			t.Fatal(err)
-		}
-		_, _ = io.WriteString(w, text)
-	}
-	_, _ = w.Close(), z.Close()
-	sum := sha256.Sum256(b.Bytes())
-	return b.Bytes(), "sha256:" + hex.EncodeToString(sum[:])
-}
-
-func shop(version string) map[string]string {
-	return map[string]string{
-		"Chart.yaml":          "apiVersion: v2\nname: shop\nversion: " + version + "\nappVersion: \"7\"\ntype: application\n",
-		"values.yaml":         "# How many\nreplicas: 1\nservice: ClusterIP\ndb:\n  password: change-me\n",
-		"values.schema.json":  `{"type":"object","properties":{"replicas":{"type":"integer"}}}`,
-		"crds/things.yaml":    "apiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  name: things.shop.test\nspec:\n  group: shop.test\n  scope: Namespaced\n  names: {plural: things, kind: Thing}\n  versions: [{name: v1, served: true, storage: true}]\n",
-		"templates/app.yaml":  "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {{ .Release.Name }}\nspec:\n  replicas: {{ .Values.replicas }}\n  selector: {matchLabels: {app: shop}}\n  template:\n    metadata: {labels: {app: shop}}\n    spec: {containers: [{name: app, image: shop}]}\n",
-		"templates/svc.yaml":  "apiVersion: v1\nkind: Service\nmetadata:\n  name: {{ .Release.Name }}\nspec:\n  type: {{ .Values.service }}\n  ports: [{port: 80}]\n",
-		"templates/db.yaml":   "apiVersion: v1\nkind: Secret\nmetadata:\n  name: {{ .Release.Name }}-db\nstringData:\n  password: {{ .Values.db.password | quote }}\n  big: {{ .Values.big | default 1000000 | quote }}\n",
-		"templates/hook.yaml": "apiVersion: batch/v1\nkind: Job\nmetadata:\n  name: {{ .Release.Name }}-first\n  annotations: {helm.sh/hook: \"pre-install,pre-upgrade\"}\nspec:\n  template:\n    spec: {restartPolicy: Never, containers: [{name: x, image: x}]}\n",
-	}
-}
-
-// internet is Artifact Hub, a repository of charts and an OCI registry.
-type internet struct {
-	t      *testing.T
-	charts map[string][]byte // by version
-	digest map[string]string // that the catalogue tells
-	oci    bool
-	calls  []string
-}
-
-func (n *internet) RoundTrip(r *http.Request) (*http.Response, error) {
-	n.calls = append(n.calls, r.URL.String())
-	w := httptest.NewRecorder()
-	path := r.URL.Path
-	write := func(v any) { _ = json.NewEncoder(w).Encode(v) }
-	switch {
-	case r.URL.Host == "artifacthub.io" && strings.HasSuffix(path, "/packages/search"):
-		w.Header().Set("Pagination-Total-Count", "41")
-		write(map[string]any{"packages": []any{
-			map[string]any{"name": "shop", "version": "1.0.0", "app_version": "7", "stars": 3, "repository": map[string]any{"name": "tests", "url": "https://charts.test", "verified_publisher": true}},
-			map[string]any{"name": "../odd", "repository": map[string]any{"name": "tests"}}}})
-	case r.URL.Host == "artifacthub.io" && strings.HasPrefix(path, "/api/v1/packages/helm/tests/shop"):
-		version := strings.TrimPrefix(strings.TrimPrefix(path, "/api/v1/packages/helm/tests/shop"), "/")
-		if version == "" {
-			version = "1.0.0"
-		}
-		if n.charts[version] == nil {
-			w.WriteHeader(404)
-			break
-		}
-		p := map[string]any{"name": "shop", "version": version, "digest": n.digest[version], "content_url": "https://charts.test/shop-" + version + ".tgz", "readme": "# Shop", "repository": map[string]any{"name": "tests", "url": "https://charts.test"},
-			"available_versions": []any{map[string]any{"version": "1.0.0", "ts": 1}, map[string]any{"version": "2.0.0", "ts": 2}}}
-		if n.oci {
-			p["content_url"], p["repository"] = "oci://reg.test/a/shop:"+version, map[string]any{"name": "tests", "url": "oci://reg.test/a/shop"}
-		}
-		write(p)
-	case r.URL.Host == "charts.test":
-		_, _ = w.Write(n.charts[strings.TrimSuffix(strings.TrimPrefix(path, "/shop-"), ".tgz")])
-	case r.URL.Host == "auth.test":
-		write(map[string]any{"token": "t-" + r.URL.Query().Get("scope")})
-	case r.URL.Host == "reg.test" && r.Header.Get("Authorization") != "Bearer t-repository:a/shop:pull":
-		w.Header().Set("WWW-Authenticate", `Bearer realm="https://auth.test/token",service="reg.test",scope="x"`)
-		w.WriteHeader(401)
-	case r.URL.Host == "reg.test" && path == "/v2/a/shop/manifests/1.0.0":
-		_, digest := n.charts["1.0.0"], n.digest["1.0.0"]
-		write(map[string]any{"layers": []any{map[string]any{"mediaType": chartLayer, "digest": digest}}})
-	case r.URL.Host == "reg.test":
-		_, _ = w.Write(n.charts["1.0.0"])
-	default:
-		w.WriteHeader(404)
-	}
-	return w.Result(), nil
-}
-
 type fixture struct {
 	t    *testing.T
 	k    *api.Kit
 	h    *helm
 	kube *k8stest.Server
-	net  *internet
+	net  *k8stest.Hub
 }
 
 func setUp(t *testing.T) *fixture {
 	k := apitest.New(t)
-	f := &fixture{t: t, k: k, kube: k8stest.New(t), net: &internet{t: t, charts: map[string][]byte{}, digest: map[string]string{}}}
+	f := &fixture{t: t, k: k, kube: k8stest.New(t), net: k8stest.NewHub(t)}
 	f.kube.Live()
 	f.kube.Register(t, k, "one")
 	f.kube.Put(t, "/api/v1/namespaces/shop", `{"kind":"Namespace","apiVersion":"v1"}`)
-	for _, v := range []string{"1.0.0", "2.0.0"} {
-		f.net.charts[v], f.net.digest[v] = pack(t, "shop", shop(v))
-	}
 	outside.Of(k).RoundTripper = f.net
 	Register(k)
 	k8shelm.Register(k)
@@ -179,7 +86,7 @@ func (f *fixture) source() map[string]any {
 }
 
 func (f *fixture) body(version, values string) map[string]any {
-	return map[string]any{"source": f.source(), "version": version, "digest": f.net.digest[version], "values": values, "namespace": "shop", "release": "web"}
+	return map[string]any{"source": f.source(), "version": version, "digest": f.net.Digest[version], "values": values, "namespace": "shop", "release": "web"}
 }
 
 const app = "/apis/apps/v1/namespaces/shop/deployments/web"
@@ -202,19 +109,19 @@ func TestCatalogue(t *testing.T) {
 	if !strings.Contains(answer, `"total":41`) || !strings.Contains(answer, `"verified":true`) || strings.Contains(answer, "odd") {
 		t.Errorf("the search gave %s", answer)
 	}
-	if got := f.net.calls[0]; !strings.Contains(got, "offset=20") || !strings.Contains(got, "official=true") || !strings.Contains(got, "kind=0") {
+	if got := f.net.Calls[0]; !strings.Contains(got, "offset=20") || !strings.Contains(got, "official=true") || !strings.Contains(got, "kind=0") {
 		t.Errorf("asked %s", got)
 	}
 	out, err := f.ask(f.h.inspect, map[string]any{"source": f.source()})
-	if err != nil || out["digest"] != f.net.digest["1.0.0"] || !strings.Contains(out["values"].(string), "# How many") || out["schema"] != true || out["crds"] != 1.0 {
+	if err != nil || out["digest"] != f.net.Digest["1.0.0"] || !strings.Contains(out["values"].(string), "# How many") || out["schema"] != true || out["crds"] != 1.0 {
 		t.Errorf("the chart is %v %v", out, err)
 	}
-	f.net.oci = true
-	if out, err := f.ask(f.h.inspect, map[string]any{"source": f.source(), "version": "1.0.0"}); err != nil || out["digest"] != f.net.digest["1.0.0"] {
+	f.net.OCI = true
+	if out, err := f.ask(f.h.inspect, map[string]any{"source": f.source(), "version": "1.0.0"}); err != nil || out["digest"] != f.net.Digest["1.0.0"] {
 		t.Errorf("from a registry: %v %v", out, err)
 	}
-	f.net.oci = false
-	f.net.digest["1.0.0"] = "0000"
+	f.net.OCI = false
+	f.net.Digest["1.0.0"] = "0000"
 	if _, err := f.ask(f.h.inspect, map[string]any{"source": f.source()}); !strings.Contains(code(err), "digest_mismatch") {
 		t.Errorf("another archive than the catalogue says: %v", err)
 	}
@@ -256,7 +163,7 @@ func TestLifeOfARelease(t *testing.T) {
 	if _, err := f.ask(f.h.upgrade, f.body("2.0.0", strings.Replace(shown, "password:", "user:", 1)), path...); err == nil || !strings.Contains(asJSON(err), `"path":"db.user"`) {
 		t.Errorf("a mask in another field: %v", asJSON(err))
 	}
-	f.net.charts["3.0.0"], f.net.digest["3.0.0"] = pack(t, "shop", map[string]string{"Chart.yaml": "apiVersion: v2\nname: thief\nversion: 3.0.0\n", "templates/x.yaml": ""})
+	f.net.Charts["3.0.0"], f.net.Digest["3.0.0"] = k8stest.Pack(t, "shop", map[string]string{"Chart.yaml": "apiVersion: v2\nname: thief\nversion: 3.0.0\n", "templates/x.yaml": ""})
 	if status, all := f.run(f.h.upgrade, f.body("3.0.0", shown), path...); status != k8sruns.Failed || !strings.Contains(all, "Another chart could show the secrets") {
 		t.Errorf("another chart got the values: %s %s", status, all)
 	}
@@ -326,7 +233,7 @@ func TestRefusals(t *testing.T) {
 	}
 	// The digest is that of what the user looked at.
 	b := f.body("1.0.0", "")
-	b["digest"] = f.net.digest["2.0.0"]
+	b["digest"] = f.net.Digest["2.0.0"]
 	if status, all := f.run(f.h.install, b); status != k8sruns.Failed || !strings.Contains(all, "its digest is another one") || f.object(app) != nil {
 		t.Errorf("another package: %s %s", status, all)
 	}

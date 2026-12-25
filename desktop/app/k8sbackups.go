@@ -23,14 +23,19 @@ func spaces(all []string) string { return cmp.Or(strings.Join(all, ", "), "all")
 // saved shows the backups of applications.
 func (k *kubeView) saved() {
 	l := just(k.a, objectsEvery, func(ctx context.Context, c *client.Client) (client.Velero, error) { return c.Velero(ctx, k.id) })
-	part := ui.NewSignal(0)
+	k.follows(l.again)
+	part, placing, sure := ui.NewSignal(0), ui.NewSignal(false), losses()
+	k.placing(placing)
 	l.failed()
 	ui.DynamicOn(func() string { return l.now().Present }, func(present string) {
 		switch present {
 		case "":
 			return
 		case "absent":
-			ui.Text("Velero, which backs up applications, is not in this cluster.").Style(muted, s.Padding(8, 12))
+			ui.Row().Style(bar).Children(func() {
+				ui.Text("Velero, which backs up applications, is not in this cluster.").Style(muted, push)
+				ui.PrimaryButton("Install Velero").Disabled(func() bool { return !l.now().CanManage }).OnClick(func() { placing.Set(true) })
+			})
 			return
 		case "foreign":
 			ui.Text("This Velero was not installed by ProxCenter, so ProxCenter leaves its backups alone.").Style(muted, s.Padding(8, 12))
@@ -50,10 +55,57 @@ func (k *kubeView) saved() {
 				}
 				return ""
 			}).Style(warning, push)
+			ui.Button("Change the storage").Disabled(func() bool { return !l.now().CanManage }).OnClick(func() { placing.Set(true) })
+			ui.Button("Remove Velero").Disabled(func() bool { return !l.now().CanManage }).OnClick(func() {
+				sure.Set(&loss{name: "Velero", what: "Remove Velero?", label: "Remove it", lost: "Nothing in this cluster is backed up any more, and its schedules go. The backups stay in the bucket. Install Velero with the same storage to see them again.", do: func() {
+					k.starts(func(ctx context.Context, c *client.Client) (string, error) { return c.RemoveVelero(ctx, k.id) })
+				}})
+			})
 			ui.Button("Refresh").OnClick(l.again)
 		})
 		ui.TabPanels(part, func() { k.backups(l) }, func() { k.schedules(l) }, func() { k.restores(l) }).Style(s.Grow(1), s.Align(s.Stretch))
 	})
+}
+
+// placing asks for the storage of Velero.
+func (k *kubeView) placing(opened *ui.Signal[bool]) {
+	ui.Dialog(opened, func(panel ui.Element) {
+		panel.Label("Storage of the backups").Style(s.Width(460))
+		target := ui.NewSignal("")
+		ui.Text("Storage of the backups").Style(title)
+		ui.Text("Velero writes the backups to a bucket. Its keys go into the cluster, where its administrators can read them.")
+		k.bucket(target, nil)
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { opened.Set(false) })
+			ui.PrimaryButton("Use it").Disabled(func() bool { return target.Get() == "" }).OnClick(func() {
+				id := target.Peek()
+				opened.Set(false)
+				k.starts(func(ctx context.Context, c *client.Client) (string, error) { return c.InstallVelero(ctx, k.id, id) })
+			})
+		})
+	})
+}
+
+// bucket asks for a backup target, after some others.
+func (k *kubeView) bucket(target *ui.Signal[string], before []client.Named) {
+	l := load(k.a, 0, func(ctx context.Context, c *client.Client) ([]client.BackupTarget, error) {
+		return c.BackupTargets(ctx)
+	})
+	all := func() []client.Named {
+		out := slices.Clone(before)
+		for _, t := range l.list.Get() {
+			out = append(out, client.Named{ID: t.ID, Name: t.Name})
+		}
+		return out
+	}
+	ui.Watch(func() int { return len(all()) }, func(n, _ int) {
+		if target.Peek() == "" && n > 0 {
+			target.Set(ui.Untrack(all)[0].ID)
+		}
+	})
+	l.failed()
+	choice("Backup target", target, all)()
+	ui.Show(func() bool { return !l.first.Get() && len(l.list.Get()) == 0 }, func() { ui.Text("There is no target yet. Add one under Backup targets.").Style(warning) })
 }
 
 func (k *kubeView) backups(l *loaded[client.Velero]) {
@@ -291,10 +343,37 @@ func (k *kubeView) database() {
 		v := l.now()
 		return append(slices.Clone(v.Snapshots), v.InBucket...)
 	}, nil)
+	k.follows(l.again)
+	key := func(v client.EtcdSnapshot) string { return v.ID }
+	chosen, setting, back, sure := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal[*comeBack](nil), losses()
+	current := ui.NewMemoFunc(func() *client.EtcdSnapshot { return pick(rows.Get(), key, chosen.Get()) }, nil)
+	fixed := func() bool { v := l.now(); return v.First == "" || v.Busy }
+	usable := func() bool { v := current.Get(); return !fixed() && v != nil && v.Ready }
+	with := func(f func(client.EtcdSnapshot)) func() {
+		return func() {
+			if v := current.Peek(); v != nil {
+				f(*v)
+			}
+		}
+	}
 	ui.Row().Style(bar).Children(func() {
-		ui.Text("Copies of etcd, in which a cluster keeps all its objects.").Style(muted, push)
+		ui.Button("Copy it now").Disabled(fixed).OnClick(func() {
+			k.starts(func(ctx context.Context, c *client.Client) (string, error) { return c.CopyEtcd(ctx, k.id) })
+		})
+		ui.Button("Restore").Disabled(func() bool { return !usable() }).OnClick(with(func(v client.EtcdSnapshot) { back.Set(&comeBack{v, false}) }))
+		ui.Button("Rebuild the cluster").Disabled(func() bool { v := current.Get(); return !usable() || v.Location != "s3" }).OnClick(with(func(v client.EtcdSnapshot) { back.Set(&comeBack{v, true}) }))
+		ui.Button("Delete the copy").Disabled(func() bool { return fixed() || current.Get() == nil }).OnClick(with(func(v client.EtcdSnapshot) {
+			sure.Set(&loss{name: v.Name, what: "Delete the copy “" + v.Name + "”?", lost: "The cluster cannot go back to this moment any more.", label: "Delete it", do: func() {
+				k.starts(func(ctx context.Context, c *client.Client) (string, error) { return c.DeleteEtcdCopy(ctx, k.id, v) })
+			}})
+		}))
+		ui.Button("Schedule").Disabled(fixed).OnClick(func() { setting.Set(true) })
+		ui.Box().Style(push)
 		ui.Button("Refresh").OnClick(l.again)
 	})
+	ui.Text("Copies of etcd, in which a cluster keeps all its objects.").Style(muted, s.Padding(0, 12, 4))
+	k.comingBack(back, l)
+	k.scheduling(setting, l)
 	l.failed()
 	ui.DynamicOn(func() [2]string {
 		v := l.now()
@@ -326,7 +405,7 @@ func (k *kubeView) database() {
 			ui.Text(text[1]).Style(warning, s.Padding(0, 12, 8))
 		}
 	})
-	ui.Table(rows, func(v client.EtcdSnapshot) string { return v.ID }, []ui.TableColumn{{Title: "Copy", MinWidth: 260}, {Title: "Made", Width: 150}, {Title: "Where", Width: 130}, {Title: "Size", Width: 90, Align: s.End}, {Title: "Problem", MinWidth: 160}}, func(v client.EtcdSnapshot, col int) {
+	ui.Table(rows, key, []ui.TableColumn{{Title: "Copy", MinWidth: 260}, {Title: "Made", Width: 150}, {Title: "Where", Width: 130}, {Title: "Size", Width: 90, Align: s.End}, {Title: "Problem", MinWidth: 160}}, func(v client.EtcdSnapshot, col int) {
 		where, problem := cmp.Or(v.Node, "server"), v.Error
 		if v.Location == "s3" {
 			where = "bucket"
@@ -338,5 +417,94 @@ func (k *kubeView) database() {
 		if col == 4 {
 			t.Style(warning)
 		}
-	}).RowLabel(func(v client.EtcdSnapshot) string { return v.Name }).Label("Copies of the database").Style(s.Grow(1))
+	}).Select(chosen).RowLabel(func(v client.EtcdSnapshot) string { return v.Name }).Label("Copies of the database").Style(s.Grow(1))
+}
+
+// comeBack is a copy of the database to go back to.
+type comeBack struct {
+	client.EtcdSnapshot
+	rebuild bool // with new machines
+}
+
+func (k *kubeView) comingBack(opened *ui.Signal[*comeBack], l *loaded[client.Etcd]) {
+	ui.DialogFor(opened, func(v *comeBack, panel ui.Element) {
+		panel.Label("Go back to a copy").Style(s.Width(520))
+		name, password, code := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+		when := clock(v.Created.Time)
+		heading, lost, button := "Restore the database of “"+k.name+"”?", "Everything that changed in the cluster since "+when+" is lost, such as new applications, their settings and secrets. The servers stop for some minutes. Volumes keep what is on them.", "Restore it"
+		if v.rebuild {
+			heading, button = "Rebuild “"+k.name+"”?", "Destroy and rebuild it"
+			lost = "These machines are destroyed with their disks, and made again: " + strings.Join(ui.Untrack(l.now).Rebuild.Machines, ", ") + ". The cluster comes back as it was on " + when + ". Volumes that are only on the machines are lost. Those on a storage of Proxmox stay."
+		}
+		ui.Text(heading).Style(title)
+		ui.Text(lost).Style(warning)
+		ui.Field("Type the name of the cluster", func() { ui.TextInput(name).Placeholder(k.name).Focus() })
+		beside(func() { ui.Field("Your password", func() { ui.TextInput(password).Password(true) }) }, func() {
+			ui.Field("Code of your second factor", func() { ui.TextInput(code).Placeholder("123456") })
+		})
+		ui.Watch(k.run.Get, func(run, _ string) {
+			if run != "" {
+				opened.Set(nil)
+			}
+		})
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { opened.Set(nil) })
+			ui.PrimaryButton(button).Disabled(func() bool { return name.Get() != k.name || strings.TrimSpace(code.Get()) == "" }).OnClick(func() {
+				secret, digits := password.Peek(), strings.TrimSpace(code.Peek())
+				k.starts(func(ctx context.Context, c *client.Client) (string, error) {
+					return c.RestoreEtcd(ctx, k.id, v.ID, k.name, secret, digits, v.rebuild)
+				})
+			})
+		})
+	})
+}
+
+// scheduling asks when copies of the database are made, and where they go.
+func (k *kubeView) scheduling(opened *ui.Signal[bool], l *loaded[client.Etcd]) {
+	ui.Dialog(opened, func(panel ui.Element) {
+		panel.Label("Schedule of the copies").Style(s.Width(460))
+		const here = "-"
+		cron, kept, far, target := ui.NewSignal(crons[1].cron), ui.NewSignal("5"), ui.NewSignal("5"), ui.NewSignal(here)
+		if t := ui.Untrack(l.now).Settings; t != nil {
+			cron.Set(t.Cron)
+			kept.Set(itoa(t.Kept))
+			far.Set(itoa(t.KeptS3))
+			if t.Target != nil {
+				target.Set(t.Target.ID)
+			}
+		}
+		number := func(v *ui.Signal[string]) int {
+			n, err := strconv.Atoi(strings.TrimSpace(v.Get()))
+			if err != nil || n < 1 || n > 100 {
+				return 0
+			}
+			return n
+		}
+		ui.Text("Schedule of the copies").Style(title)
+		ui.Field("When", func() {
+			var all []string
+			for _, c := range crons[:len(crons)-1] {
+				all = append(all, c.cron)
+			}
+			ui.SelectNamed(cron, func() []string {
+				if now := cron.Get(); !slices.Contains(all, now) {
+					return append([]string{now}, all...)
+				}
+				return all
+			}, cronName).Style(s.Width(s.Fill))
+		}).Description("In the time of the servers, which is usually UTC.")
+		k.bucket(target, []client.Named{{ID: here, Name: "On the servers only"}})
+		beside(entry("Kept on each server", kept), entry("Kept in the bucket", far))
+		ui.Text("The servers restart one after the other to take this.").Style(muted)
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { opened.Set(false) })
+			ui.PrimaryButton("Save").Disabled(func() bool { return number(kept) == 0 || number(far) == 0 }).OnClick(func() {
+				at, n, m, id := cron.Peek(), ui.Untrack(func() int { return number(kept) }), ui.Untrack(func() int { return number(far) }), strings.TrimPrefix(target.Peek(), here)
+				opened.Set(false)
+				k.starts(func(ctx context.Context, c *client.Client) (string, error) {
+					return c.SaveEtcd(ctx, k.id, at, n, m, id)
+				})
+			})
+		})
+	})
 }

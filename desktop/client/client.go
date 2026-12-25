@@ -207,7 +207,11 @@ func Get[T any](ctx context.Context, c *Client, path string) (T, error) {
 // Send sends a body as JSON, or none when it is nil, and reads the answer into
 // a T.
 func Send[T any](ctx context.Context, c *Client, method, path string, body any) (out T, err error) {
-	ctx, cancel := context.WithTimeout(ctx, deadline)
+	return sendWithin[T](ctx, c, deadline, method, path, body)
+}
+
+func sendWithin[T any](ctx context.Context, c *Client, within time.Duration, method, path string, body any) (out T, err error) {
+	ctx, cancel := context.WithTimeout(ctx, within)
 	defer cancel()
 	q := request{method: method, path: path, kind: "application/json", accept: "application/json"}
 	if body != nil {

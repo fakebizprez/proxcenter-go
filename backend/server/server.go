@@ -68,6 +68,9 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 	return &Server{Handler: e.Plain(), Edge: e, kit: kit}, nil
 }
 
+// Kit is what the routes are built on. Tests reach stand-ins through it.
+func (s *Server) Kit() *api.Kit { return s.kit }
+
 // Run does the background work until ctx ends. It returns once the stored
 // secrets were read for the first time, or could not be: then the routes that
 // Go has taken over answer 503 until they can. wait returns when the work has

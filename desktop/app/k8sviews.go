@@ -233,12 +233,36 @@ func (k *kubeView) releases() {
 		return slices.DeleteFunc(slices.Clone(l.list.Get()), func(v client.Release) bool { return in != "" && v.Namespace != in })
 	}, nil)
 	chosen, opened := ui.NewSignal(""), ui.NewSignal[*client.Release](nil)
+	installing, upgrading, rolling, sure := ui.NewSignal(false), ui.NewSignal[*client.Release](nil), ui.NewSignal[*client.Release](nil), losses()
 	open := func(v client.Release) { opened.Set(&v) }
+	k.follows(l.again)
+	with := func(name string, fits func(client.Release) bool, f func(client.Release)) {
+		current := func() *client.Release { return pick(shown.Get(), key, chosen.Get()) }
+		ui.Button(name).Disabled(func() bool { v := current(); return v == nil || !fits(*v) }).OnClick(func() {
+			if v := ui.Untrack(current); v != nil {
+				f(*v)
+			}
+		})
+	}
+	every := func(client.Release) bool { return true }
 	ui.Row().Style(bar).Children(func() {
 		details(shown, key, chosen, open)
+		with("Upgrade", every, func(v client.Release) { upgrading.Set(&v) })
+		with("Go back", func(v client.Release) bool { return v.Revision > 1 }, func(v client.Release) { rolling.Set(&v) })
+		with("Uninstall", every, func(v client.Release) {
+			sure.Set(&loss{name: v.Name, what: "Uninstall “" + v.Name + "”?", label: "Uninstall it", lost: "What Helm made for it in “" + v.Namespace + "” is deleted, also its secrets and settings. Volumes of a database may go too.", do: func() {
+				k.starts(func(ctx context.Context, c *client.Client) (string, error) {
+					return c.UninstallRelease(ctx, k.id, v.Namespace, v.Name)
+				})
+			}})
+		})
+		ui.Button("Install an application").OnClick(func() { installing.Set(true) })
 		ui.Box().Style(push)
 		ui.Button("Refresh").OnClick(l.again)
 	})
+	k.charts(installing)
+	k.upgrading(upgrading)
+	k.rolling(rolling)
 	l.shows("Helm installed nothing here.")
 	ui.Table(shown, key, []ui.TableColumn{{Title: "Release", MinWidth: 140}, {Title: "Namespace", Width: 130}, {Title: "State", Width: 110}, {Title: "Chart", MinWidth: 140}, {Title: "Application", Width: 100}, {Title: "Changed", Width: 140}, {Title: "Version", Width: 70, Align: s.End}}, func(v client.Release, col int) {
 		t := ui.Text([...]string{v.Name, v.Namespace, named(releaseWords, v.Status), strings.TrimSpace(v.Chart + " " + v.Version), v.AppVersion, clock(v.Updated.Time), itoa(v.Revision)}[col]).Style(single)

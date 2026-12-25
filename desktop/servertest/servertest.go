@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -32,6 +33,13 @@ func Start(t testing.TB) *httptest.Server {
 // through the server.
 func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	t.Helper()
+	out, kit := startKit(t, nil)
+	return out, kit.DB
+}
+
+// startKit starts a server. ready gets what its routes are built on before it runs.
+func startKit(t testing.TB, ready func(*api.Kit)) (*httptest.Server, *api.Kit) {
+	t.Helper()
 	out := httptest.NewUnstartedServer(nil)
 	env := map[string]string{"APP_SECRET": appSecret, "NEXTAUTH_SECRET": appSecret, "PROXCENTER_SETUP_TOKEN": SetupToken, "NEXTAUTH_URL": "https://" + out.Listener.Addr().String(), "APP_URL": "https://" + out.Listener.Addr().String()}
 	log := slog.New(slog.NewTextHandler(t.Output(), nil))
@@ -48,10 +56,13 @@ func StartDB(t testing.TB) (*httptest.Server, *pgxpool.Pool) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if ready != nil {
+		ready(s.Kit())
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	wait := s.Run(ctx, log)
 	out.Config.Handler = s
 	out.StartTLS()
 	t.Cleanup(func() { out.CloseClientConnections(); out.Close(); cancel(); wait(); s.Close() })
-	return out, db
+	return out, s.Kit()
 }
