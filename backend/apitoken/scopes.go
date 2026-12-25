@@ -87,9 +87,12 @@ var scopes = []scope{
 	{"identity:idp", "identity:write", write | adminData | fleet, "admin.settings.view admin.settings.identity"},
 }
 
+// allScopes has those of Node first, which is the order people see.
+var allScopes = slices.Concat(scopes, ownScopes)
+
 var scopesByID = func() map[string]scope {
-	m := make(map[string]scope, len(scopes))
-	for _, s := range scopes {
+	m := make(map[string]scope, len(allScopes))
+	for _, s := range allScopes {
 		m[s.id] = s
 	}
 	return m
@@ -98,9 +101,11 @@ var scopesByID = func() map[string]scope {
 // is reports whether the scope has any of the flags. An unknown scope has none.
 func is(id string, flags int) bool { return scopesByID[id].flags&flags != 0 }
 
-func scopeIDs(keep func(scope) bool) []string {
+func scopeIDs(keep func(scope) bool) []string { return idsOf(allScopes, keep) }
+
+func idsOf(list []scope, keep func(scope) bool) []string {
 	var ids []string
-	for _, s := range scopes {
+	for _, s := range list {
 		if keep(s) {
 			ids = append(ids, s.id)
 		}

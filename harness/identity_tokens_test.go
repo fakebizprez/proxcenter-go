@@ -220,7 +220,7 @@ func apiTokens() []Step {
 		sql(`INSERT INTO tenants (id, slug, name, operating_model, enabled, created_at, updated_at) VALUES ('off', 'off', 'Off', 'msp', false, now(), now())`))
 	saved := mint("add", "alma", obj{"name": " First ", "scopes": []any{"vms:read", "vms:snapshot"}, "connectionIds": []any{"c1"}, "expiresInDays": 1, "writeRateLimitPerMin": 5}, 201)
 	saved.Save = map[string]string{"secret": "data.secret"}
-	return append(steps,
+	return oursWithout(append(steps,
 		idGet("visitor lists", "", path, 401),
 		idGet("reader lists", "otto", path, 403),
 		idGet("a grant on one connection lists", "pier", path, 403),
@@ -276,5 +276,5 @@ func apiTokens() []Step {
 		secRefused(remove("delete", "alma", "firsta", 200), secProtected),
 		remove("delete again", "alma", "firsta", 404),
 		remove("the provider deletes one of a tenant", "alma", "vapora", 200),
-	)
+	), ourScopes, "body.data.grantable")
 }

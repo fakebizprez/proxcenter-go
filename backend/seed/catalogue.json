@@ -485,6 +485,84 @@
       "category": "sdn",
       "description": "Delete VNets that have no NIC attached",
       "isDangerous": true
+    },
+    {
+      "id": "costs.view",
+      "name": "costs.view",
+      "category": "costs",
+      "description": "View what own vDCs cost, with the forecast and the months before"
+    },
+    {
+      "id": "costs.manage",
+      "name": "costs.manage",
+      "category": "costs",
+      "description": "Set the monthly budget of own vDCs"
+    },
+    {
+      "id": "vm.walls",
+      "name": "vm.walls",
+      "category": "vm",
+      "description": "Hold a VM to its own addresses and block its outbound traffic",
+      "isDangerous": true
+    },
+    {
+      "id": "vm.firewall",
+      "name": "vm.firewall",
+      "category": "vm",
+      "description": "Change the firewall rules of a VM in own vDCs",
+      "isDangerous": true
+    },
+    {
+      "id": "publicip.view",
+      "name": "publicip.view",
+      "category": "sdn",
+      "description": "View the public addresses of own vDCs"
+    },
+    {
+      "id": "publicip.manage",
+      "name": "publicip.manage",
+      "category": "sdn",
+      "description": "Take and give back public addresses of own vDCs, and put them on VMs",
+      "isDangerous": true
+    },
+    {
+      "id": "balancer.view",
+      "name": "balancer.view",
+      "category": "balancer",
+      "description": "View the load balancers of own vDCs"
+    },
+    {
+      "id": "balancer.manage",
+      "name": "balancer.manage",
+      "category": "balancer",
+      "description": "Create, change and delete load balancers and their certificates in own vDCs",
+      "isDangerous": true
+    },
+    {
+      "id": "dns.view",
+      "name": "dns.view",
+      "category": "dns",
+      "description": "View the DNS zones and records of own vDCs"
+    },
+    {
+      "id": "dns.manage",
+      "name": "dns.manage",
+      "category": "dns",
+      "description": "Create and delete DNS zones of own vDCs, and change their records",
+      "isDangerous": true
+    },
+    {
+      "id": "database.view",
+      "name": "database.view",
+      "category": "database",
+      "description": "View the databases of own vDCs, never their passwords"
+    },
+    {
+      "id": "database.manage",
+      "name": "database.manage",
+      "category": "database",
+      "description": "Create, change and delete databases in own vDCs, and read their passwords",
+      "isDangerous": true
     }
   ],
   "roles": [
@@ -577,7 +655,8 @@
         "reports.view",
         "reports.manage",
         "k8s.view",
-        "k8s.manage"
+        "k8s.manage",
+        "vm.walls"
       ]
     },
     {
@@ -666,7 +745,19 @@
         "sdn.vnet.view",
         "sdn.vnet.create",
         "sdn.vnet.edit",
-        "sdn.vnet.delete"
+        "sdn.vnet.delete",
+        "costs.view",
+        "costs.manage",
+        "vm.walls",
+        "vm.firewall",
+        "publicip.view",
+        "publicip.manage",
+        "balancer.view",
+        "balancer.manage",
+        "dns.view",
+        "dns.manage",
+        "database.view",
+        "database.manage"
       ]
     },
     {
@@ -693,7 +784,12 @@
         "tasks.view",
         "alerts.view",
         "reports.view",
-        "sdn.vnet.view"
+        "sdn.vnet.view",
+        "costs.view",
+        "publicip.view",
+        "balancer.view",
+        "dns.view",
+        "database.view"
       ]
     },
     {
@@ -713,7 +809,12 @@
         "tasks.view",
         "alerts.view",
         "reports.view",
-        "sdn.vnet.view"
+        "sdn.vnet.view",
+        "costs.view",
+        "publicip.view",
+        "balancer.view",
+        "dns.view",
+        "database.view"
       ]
     },
     {

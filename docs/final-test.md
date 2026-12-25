@@ -18,6 +18,7 @@ Read these files in this order. The first ones can do the most harm.
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
+| Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
 | Signs users in | `backend/signin`, `backend/session` |
 | Writes files into running guests | `backend/filerestore` |

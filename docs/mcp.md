@@ -98,7 +98,7 @@ It takes two new files, and the name of the entry as `Token` in its route. The s
 | Databases | `databases:read` `databases:write` | `list_databases` `get_database` `create_database`* `change_database`* `delete_database`* |
 | Walls of a guest | the scopes that read a guest, and `walls:write` | `get_guest_walls` `set_guest_walls`* |
 
-The paths and the permissions behind a scope come from the design of each feature. `walls:write` is a scope of its own, because `firewall:write` needs `node.manage`, which no tenant has. The routes of the provider under `/api/v1/admin/…` get no tool.
+The paths come from the design of each feature. `walls:write` is a scope of its own, because `firewall:write` needs `node.manage`, which no tenant has. The routes of the provider under `/api/v1/admin/…` get no tool.
 
 **First file**, `backend/apitoken/ours_publicips.go`: the entries of the allowlist.
 
@@ -109,7 +109,24 @@ func init() {
 }
 ```
 
-The lists `allowlist` and `scopes` stay as they are, because a test compares them with Node's. The groundwork makes a second list of each, which is asked after the first. That of the scopes is complete, and `add` puts entries into the other one. All our scopes check the maker of the token on each call. A right that the route needs beside those of its scope stands in `otherPermissions`, so that the maker is checked for it too. `byHandler` means that the route itself looks whether the token may use the connection of the virtual datacenter. `vdc.May` does that.
+The lists `allowlist` and `scopes` stay as they are, because a test compares them with Node's. The groundwork makes a second list of each, which is asked after the first. That of the scopes is complete, and `add` puts entries into the other one. All our scopes check the maker of the token on each call, also when a scope that writes only reads. A right that the route needs beside those of its scope stands in `otherPermissions`, so that the maker is checked for it too. A token that does not have that right goes on to the route, which refuses it. `byHandler` means that the route itself looks whether the token may use the connection of the virtual datacenter. `vdc.May` does that.
+
+What a scope stands for is in `ours_<feature>.go` too. A scope that reads has the `….view` of its feature, and one that writes has `….manage` beside it. Two are different:
+
+- `balancers:write` also has `vm.view`, because whoever names a guest as a target must see it.
+- `walls:write` has `vm.view` and `vm.walls`, because there is no right only for looking.
+
+None of our scopes opens `task-status`, which every scope of Node that writes does. Our routes answer with the thing they change and not with a task of Proxmox.
+
+`TestOwnEntries` goes through everything that `add` was given, so a feature writes nothing there. It refuses an entry that:
+
+- another entry hides, of Node or of ours, or whose id is there twice
+- lies under `/api/v1/admin/`
+- does not say who looks at the connection, or has a guest in its path and does not check it
+- changes something and is open to a scope of Node. A token that was made before must not be able to do more than its maker saw
+- names a scope or a permission that does not exist
+
+Then it calls each entry with and without its scope, and with a maker who holds everything, a part of it and nothing. What the route itself refuses is tested in the package of the feature.
 
 **Second file**, `backend/mcp/tools_publicips.go`: the rows.
 
@@ -178,7 +195,7 @@ The counts live in memory, as those of the API do.
 
 `/mcp` and the two routes are new, and no recorded route changes. MCP alone breaks no scenario.
 
-- The groundwork adds all our scopes at once, and that changes `api-tokens`: the steps "what super admin may grant" and "what super admin may grant in a tenant" need an explained difference at `body.data.grantable`. The other steps with that list have one already, and its text should name the new scopes. The entries of a feature change nothing there.
+- The groundwork adds all our scopes at once, and that changes `api-tokens`: "what super admin may grant", "what super admin may grant in a tenant" and "what may be granted in the own tenant" list them. `oursWithout` in `harness/ours_test.go` takes exactly our names out, so the rest of each list stays compared. The entries of a feature change nothing there.
 - `admin-config-backup` already allows other names in its list of tables. Its explanation should name the new table.
 - `TestAllowlistIsNodes`, `TestScopesAreNodes` and `TestMatchesLikeNode` stay as they are.
 
@@ -199,7 +216,7 @@ The counts live in memory, as those of the API do.
 
 Each step starts with the test that fails. The first two belong to the groundwork that is built before all features. `backend/once`, `vdc.May` and the new permissions are built there too, so nothing below waits for another feature.
 
-1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the two steps of `api-tokens` get their explained difference.
+1. Groundwork: `TestOwnEntries` in `backend/apitoken`: the second lists with all our scopes, `add`, and `TestScopes` counting both. An entry with `otherPermissions` refuses a maker who lost that right. Node's three tests stay green, and the steps of `api-tokens` get their explained difference.
 2. Groundwork: `TestAskKeepsTheCaller` in `backend/api`: what `Kit.Ask` passes on, with the cookie and with a token, and never both. Two changes asked from one request leave two audit rows, with their mark. A crash, a reading whose `ctx` ends, and a change that goes on. The assistant then uses it, and its tests stay green.
 3. `TestIdentify` in `backend/apitoken`: a token is checked without a route, with a count of its own and the usual refusals. `TestOpens`: which entries a token can use, for each reason to say no.
 4. `TestViaMCP` in `backend/audit`: rows carry `via: mcp` and the tool.
@@ -214,4 +231,4 @@ Each step starts with the test that fails. The first two belong to the groundwor
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then the other tools that make something.
 14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
-16. For each new feature, once its routes are there: its two files, its entries in `TestOwnEntries` and its rows in `TestRows`.
+16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`.

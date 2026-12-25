@@ -62,7 +62,8 @@ func rbacReads() []Step {
 		member("mia", "vapor"), reader.add, toms.add, other.add)
 	boss := idPerson{id: "boss", grants: []string{"role_provider_admin"}}
 	steps := start([]idPerson{rita, ralf, vera, tom, mia, rory}, boss.add, desk)
-	return append(steps,
+	counted := func(s Step) Step { return s.except("body.meta.total", oursAdded) }
+	return oursWithout(append(steps,
 		idGet("visitor lists roles", "", base+"/roles", 401),
 		open("viewer lists roles", "vera", "/roles"),
 		open("a grant on one connection lists roles", "rory", "/roles"),
@@ -86,8 +87,8 @@ func rbacReads() []Step {
 
 		idGet("visitor lists permissions", "", base+"/permissions", 401),
 		open("viewer lists permissions", "vera", "/permissions"),
-		idGet("list permissions", "tom", base+"/permissions", 200),
-		idGet("list permissions with a token", "", base+"/permissions", 200).token(reader.secret()),
+		counted(idGet("list permissions", "tom", base+"/permissions", 200)),
+		counted(idGet("list permissions with a token", "", base+"/permissions", 200).token(reader.secret())),
 
 		idGet("visitor lists assignments", "", base+"/assignments", 401),
 		idGet("viewer lists assignments", "vera", base+"/assignments", 200),
@@ -100,7 +101,7 @@ func rbacReads() []Step {
 		idGet("list assignments as super admin", "admin", base+"/assignments", 200),
 		idGet("list assignments in a tenant", "tom", base+"/assignments", 200),
 		idGet("list assignments with a token", "", base+"/assignments", 200).token(reader.secret()),
-	)
+	), ourPermissions, "body.data.permissions", "body.data", "body.categories.permissions")
 }
 
 func rbacEffective() []Step {
@@ -114,7 +115,7 @@ func rbacEffective() []Step {
 		sql(`INSERT INTO rbac_user_permissions (id, user_id, permission_id, scope_type, scope_target, tenant_id, granted_at) VALUES ('direct', 'vera', 'vm.start', 'tag', 'web', 'default', now())`))
 	const vm = "resource_type=vm&resource_id=c1:pve1:qemu:100"
 	hiddenUser := "Node tells an administrator of roles about any user. Go hides protected users, and users of other tenants from a customer."
-	return append(steps,
+	return oursWithout(append(steps,
 		idGet("visitor reads own rights", "", base+"/effective", 401),
 		idGet("own rights", "vera", base+"/effective", 200),
 		idGet("own rights on a machine", "vera", base+"/effective?"+vm, 200),
@@ -142,7 +143,7 @@ func rbacEffective() []Step {
 		idGet("read an assignment of a tenant", "tom", base+"/assignments/sd_sda1_acme", 200),
 		idGet("read an unknown assignment", "rita", base+"/assignments/nope", 404),
 		idGet("read an assignment with a token", "", base+"/assignments/as-start", 200).token(reader.secret()),
-	)
+	), ourPermissions, "body.data.permissions", "body.data.permission_details")
 }
 
 func rbacAssignments() []Step {

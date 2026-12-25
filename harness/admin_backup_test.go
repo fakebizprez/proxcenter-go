@@ -25,6 +25,7 @@ const (
 	cbForged = "Node crashes on numbers scrypt cannot take. Go calls the file invalid."
 	cbClock  = "The name of the file has the time of the export."
 	cbOurs   = "Go also exports replication_plans, replication_guests, site_plans and drill_plans, which belong to features Node does not have."
+	cbMore   = "The roles have 59 more rows, because Go has 12 permissions that Node does not have. 47 are in the system roles, and 12 in the role of this scenario that has all."
 	cbCrash  = "Node answers a crash without a body. Go says that it failed."
 )
 
@@ -145,7 +146,10 @@ func cbBackup() []Step {
 		export("export", obj{"passphrase": cbPass}, 200).tnBefore(tnSQL(
 			`INSERT INTO settings (key, tenant_id, value) SELECT 'inside', 'default', json_build_object('a', "apiTokenEnc", 'b', 'enc:' || "apiTokenEnc", 'c', 'AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA==.AAAA') FROM "Connection"`,
 			`INSERT INTO settings (key, tenant_id, value) VALUES ('syslog_orchestrator_cursor', 'default', '1')`)).
-			tnBut("body.data", cbRandom, "body.iv", cbRandom, "body.tag", cbRandom, "body.kdf.salt", cbRandom, "headers.Content-Disposition", cbClock, "database.audit_logs.added.0.details.tables", cbOurs),
+			tnBut("body.data", cbRandom, "body.iv", cbRandom, "body.tag", cbRandom, "body.kdf.salt", cbRandom, "headers.Content-Disposition", cbClock, "database.audit_logs.added.0.details.tables", cbOurs).
+			with(func(s *Step) {
+				s.Rewrites = []*Rewrite{{Place: "database.audit_logs.added", Match: regexp.MustCompile(`"rows":500\b`), With: `"rows":441`, Why: cbMore}}
+			}),
 		Step{Name: "export without a database", As: "admin", Method: "POST", Path: cbPath + "/export", JSON: obj{"passphrase": cbPass}, NoDatabase: true}.tnBut("body", cbCrash, "headers.Content-Type", cbCrash),
 
 		cbRefused("inspect", func(name, as string, status int) Step { return cbSend(name, as, "inspect", good, cbPass, status) }),

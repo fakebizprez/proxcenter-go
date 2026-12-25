@@ -173,12 +173,13 @@ Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. I
 ## The comparison with Node
 
 - `showback`, `showback-settings`, `vdc-usage-history`, `admin-vdc-usage` and `vdc-gpu` stay as they are. No answer of theirs changes while nothing is metered, and the settings of the prices keep their form.
-- New permissions change `rbac-reads`, `rbac-effective` and `TestSeed`, which list all of them. They need an explained difference. One list `ourPermissions` in the harness serves every new feature. It makes a `Rewrite` for each name, so there is an error when one does not appear:
+- New permissions change `rbac-reads`, `rbac-effective` and `TestSeed`, which list all of them. They need an explained difference. One list `ourPermissions` in `harness/ours_test.go` serves every new feature. `oursWithout` makes a `Rewrite` for each name and place, so there is an error when one does not appear:
   - It drops the names from every list of permissions, on both sides. Then it drops the entries of `body.categories` that held only them and are empty now.
   - `body.meta.total` is a number and no list. `Step.Intended` explains it in “list permissions” and “list permissions with a token”. “viewer lists permissions” needs nothing, because Go refuses that one already.
   - `TestSeed` compares tables, so its SQL leaves out the same rows of `rbac_permissions` and `rbac_role_permissions`.
+  - `admin-config-backup` counts the rows it exports. The roles have 59 more, and a `Rewrite` allows exactly these. A further permission changes that number.
 - The categories are `costs`, `balancer`, `dns` and `database` for the permissions of these features, `vm` for `vm.walls` and `vm.firewall`, and `sdn` for `publicip.view` and `publicip.manage`. New names go to the end of the catalogue and of each role, because the recordings compare the order.
-- The scope `costs:read` changes two steps of `api-tokens`, together with the other new scopes, see `docs/mcp.md`.
+- The scope `costs:read` changes three steps of `api-tokens`, together with the other new scopes, see `docs/mcp.md`.
 - The job writes nothing while no costs are shown and nothing is metered. It asks no cluster, so `holdJobs` needs no change.
 
 ## Not proven
@@ -212,5 +213,5 @@ Each step starts with the test that fails. All are in `backend/showback` on `api
 8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. Then `TestRework`: both totals in the answer, and a history that is not whole.
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
 10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter.
-11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` gets them. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
+11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
 12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.
