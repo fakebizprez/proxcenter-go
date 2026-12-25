@@ -6,6 +6,7 @@
 //   - run.go has the life of a run: its start, its log, its end
 //   - node.go has the steps on one node
 //   - cluster.go asks and tells the cluster
+//   - server.go updates a Backup Server
 package updates
 
 import (
@@ -30,6 +31,7 @@ import (
 const (
 	update  = "update"
 	emptied = "empty" // only empties one node, until somebody goes on
+	backup  = "backup-server"
 )
 
 // States of a run.
@@ -117,6 +119,7 @@ func Register(k *api.Kit) {
 		"POST": {Do: r.start, Audit: &audit.Route{Category: "nodes", Action: "cluster_run.start", ResourceType: "connection", ResourceBodyField: "connection"}},
 	})
 	k.Path("/api/v1/cluster-runs/preview", map[string]api.Route{"GET": {Do: r.preview}})
+	k.Path("/api/v1/cluster-runs/backup-server", map[string]api.Route{"GET": {Do: r.previewServer}})
 	k.Path("/api/v1/cluster-runs/{id}", map[string]api.Route{"GET": {Do: read}})
 	k.Path("/api/v1/cluster-runs/{id}/continue", change("cluster_run.continue", r.resume))
 	k.Path("/api/v1/cluster-runs/{id}/stop", change("cluster_run.stop", halt))
@@ -134,9 +137,17 @@ func maySee(c *api.Call) error {
 	return c.NotIaaS()
 }
 
-func mayRun(c *api.Call, connection string, off bool) error {
+func mayRun(c *api.Call, kind, connection string, off bool) error {
 	if err := maySee(c); err != nil {
 		return err
+	}
+	if kind == backup {
+		for _, permission := range []string{"automation.execute", "node.manage"} {
+			if err := c.Can(permission, authz.Resource{Kind: authz.KindPBS, ID: connection}); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 	needed := []string{"automation.execute", "node.manage", "vm.migrate"}
 	if off {
@@ -234,12 +245,18 @@ func (r *runner) start(c *api.Call) error {
 	if in.Connection == "" {
 		return bad("Name a cluster")
 	}
-	if err := mayRun(c, in.Connection, in.Off); err != nil {
+	if err := mayRun(c, in.Kind, in.Connection, in.Off); err != nil {
 		return err
+	}
+	if in.Kind == backup {
+		if _, err := c.PBS(in.Connection); err != nil {
+			return err
+		}
+		return r.begin(c, in.Connection, backup, choices{Restart: in.Restart, Ask: "never"}, []*stop{{Name: theServer, State: next, Moved: []guest{}, Off: []guest{}}})
 	}
 	switch {
 	case in.Kind != update && in.Kind != emptied:
-		return bad("The kind is update or empty")
+		return bad("The kind is update, empty or backup-server")
 	case !slices.Contains([]string{"first", "every", "never"}, in.Ask):
 		return bad("Ask after the first node, every node or never")
 	case len(in.Nodes) == 0:
@@ -265,7 +282,12 @@ func (r *runner) start(c *api.Call) error {
 		}
 		stops = append(stops, &stop{Name: name, State: next, Moved: []guest{}, Off: []guest{}})
 	}
-	chosen, err := json.Marshal(in.choices)
+	return r.begin(c, in.Connection, in.Kind, in.choices, stops)
+}
+
+// begin stores a run and starts it.
+func (r *runner) begin(c *api.Call, connection, kind string, how choices, stops []*stop) error {
+	chosen, err := json.Marshal(how)
 	if err != nil {
 		return err
 	}
@@ -275,10 +297,10 @@ func (r *runner) start(c *api.Call) error {
 	}
 	id := ids.CUID()
 	_, err = c.DB.Exec(c.Context(), `INSERT INTO cluster_runs (id, tenant_id, connection_id, kind, status, choices, nodes, owner, created_by, created_at, touched_at)
-		VALUES ($1, $2, $3, $4, 'running', $5, $6, $7, $8, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')`, id, c.Caller.Tenant, in.Connection, in.Kind, chosen, nodes, r.owner, c.Caller.UserID)
+		VALUES ($1, $2, $3, $4, 'running', $5, $6, $7, $8, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')`, id, c.Caller.Tenant, connection, kind, chosen, nodes, r.owner, c.Caller.UserID)
 	var twice *pgconn.PgError
 	if errors.As(err, &twice) && twice.ConstraintName == "cluster_runs_open_key" {
-		return api.Refuse(http.StatusConflict, "Another run for this cluster is not finished yet")
+		return api.Refuse(http.StatusConflict, "Another run for this connection is not finished yet")
 	}
 	if err != nil {
 		return fmt.Errorf("store a run: %w", err)
@@ -293,7 +315,7 @@ func (r *runner) taken(c *api.Call, set string, states ...string) error {
 	if err != nil {
 		return err
 	}
-	if err := mayRun(c, one.Connection, one.Choices.Off); err != nil {
+	if err := mayRun(c, one.Kind, one.Connection, one.Choices.Off); err != nil {
 		return err
 	}
 	tag, err := c.DB.Exec(c.Context(), `UPDATE cluster_runs SET `+set+`, owner = $2, touched_at = now() AT TIME ZONE 'UTC' WHERE id = $1 AND finished_at IS NULL AND status = ANY($3)`, one.ID, r.owner, states)
@@ -324,7 +346,7 @@ func halt(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	if err := mayRun(c, one.Connection, false); err != nil {
+	if err := mayRun(c, one.Kind, one.Connection, false); err != nil {
 		return err
 	}
 	tag, err := c.DB.Exec(c.Context(), `UPDATE cluster_runs SET halt = true WHERE id = $1 AND status = 'running'`, one.ID)

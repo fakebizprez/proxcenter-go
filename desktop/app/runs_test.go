@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
+	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
 	"github.com/fakebizprez/proxcenter-go/harness"
 )
 
@@ -28,7 +29,7 @@ func TestUpdatesPage(t *testing.T) {
 	pve.Answer("GET /nodes/pve1/qemu/100/migrate", map[string]any{"running": 1, "local_resources": []any{"hostpci0"}, "local_disks": []any{}})
 
 	w.click("Updates")
-	w.until("No cluster was updated from here yet.", true)
+	w.until("Nothing was updated from here yet.", true)
 	w.click("Update nodes")
 	w.until("1 update waits. 1 guest runs there. It cannot be reached over SSH.", true)
 	w.until("It would go to Proxmox VE 10.0.1", true)
@@ -69,6 +70,37 @@ func TestUpdatesPage(t *testing.T) {
 	if _, err := c.StartRun(ctx, client.NewRun{Cluster: cluster, Kind: client.UpdateNodes, Ask: "first"}); err == nil {
 		t.Error("a run without nodes begins")
 	}
+}
+
+func TestUpdateOfABackupServer(t *testing.T) {
+	w, c, _, _ := ada(t)
+	id, err := client.Send[struct {
+		Data struct{ ID string }
+	}](t.Context(), c, "POST", "/api/v1/connections", servertest.NewBackup(t).Connection())
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.click("Updates")
+	w.until("Update a backup server", true)
+	w.click("Update a backup server")
+	w.choose("Backup server", "vault")
+	w.until("1 update waits.", true)
+	w.until("The run waits for: backup vm/100.", true)
+	// The stand-in has no SSH, so no run can begin.
+	w.until("The server cannot be reached over SSH: SSH not enabled for this connection.", true)
+	w.picture("updates-server")
+	run, err := c.StartRun(t.Context(), client.NewRun{Cluster: id.Data.ID, Kind: client.UpdateServer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.click("Back")
+	w.until("vault", true)
+	w.until("stopped", true)
+	if err := c.EndRun(t.Context(), run, false); err != nil {
+		t.Error(err)
+	}
+	w.click("Refresh")
+	w.until("ended", true)
 }
 
 func TestLeftBehind(t *testing.T) {

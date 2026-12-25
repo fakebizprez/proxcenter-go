@@ -9,8 +9,9 @@ import (
 
 // Kinds of runs over the nodes of a cluster.
 const (
-	UpdateNodes = "update"
-	EmptyNode   = "empty"
+	UpdateNodes  = "update"
+	EmptyNode    = "empty"
+	UpdateServer = "backup-server"
 )
 
 // NodeRun is a run that updates the nodes of a cluster one after another, or
@@ -113,6 +114,21 @@ func (c *Client) NodeRun(ctx context.Context, id string) (NodeRun, []RunLine, er
 // Ahead looks at what a run would meet. It changes nothing.
 func (c *Client) Ahead(ctx context.Context, cluster string) (Ahead, error) {
 	return read[Ahead](ctx, c, nodeRuns+"/preview?connection="+url.QueryEscape(cluster))
+}
+
+// ServerAhead is what a run would meet on a Backup Server.
+type ServerAhead struct {
+	Version  string   `json:"version"`
+	Packages int      `json:"packages"`
+	Leap     string   `json:"leap"`
+	Restart  bool     `json:"restart"`
+	Tasks    []string `json:"tasks"` // what it does now
+	Problem  string   `json:"problem"`
+}
+
+// ServerAhead looks at a Backup Server. It changes nothing.
+func (c *Client) ServerAhead(ctx context.Context, server string) (ServerAhead, error) {
+	return read[ServerAhead](ctx, c, nodeRuns+"/backup-server?connection="+url.QueryEscape(server))
 }
 
 // StartRun starts a run and returns its id.

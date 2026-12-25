@@ -139,6 +139,9 @@ func leap(packs []pack) string {
 // overSSH sends a command to a node. With sure, it first checks that the machine
 // which answers is that node. A command that ran and failed is an error too.
 func (r *runner) overSSH(ctx context.Context, conn proxmox.Connection, node string, sure bool, command nodessh.Command) (string, error) {
+	if node == theServer {
+		return r.toServer(ctx, conn, command)
+	}
 	to := nodessh.Connection{ID: conn.ID, BaseURL: conn.BaseURL, BehindProxy: conn.BehindProxy}
 	where, err := r.SSHNodes.Endpoint(ctx, to, node)
 	if err != nil {

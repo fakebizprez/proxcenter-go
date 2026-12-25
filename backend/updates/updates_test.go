@@ -764,7 +764,7 @@ func TestRights(t *testing.T) {
 		return errors.As(err, &no) && no.Status == http.StatusForbidden
 	}
 	for user, want := range map[string][4]bool{"half": {}, "see": {true}, "most": {true, true, false, true}, "all": {true, true, true, true}} {
-		plain, off := mayRun(as(user, ""), "c", false), mayRun(as(user, ""), "c", true)
+		plain, off := mayRun(as(user, ""), update, "c", false), mayRun(as(user, ""), update, "c", true)
 		if got := [4]bool{list(as(user, "")) == nil, plain == nil, off == nil, plain == nil}; got != want {
 			t.Errorf("%s may %v, not %v", user, got, want)
 		}

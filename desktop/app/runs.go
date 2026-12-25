@@ -25,6 +25,8 @@ func (a *App) updateRuns() {
 		opened, making := ui.NewSignal(""), ui.NewSignal("")
 		ui.DynamicOn(func() string { return opened.Get() + " " + making.Get() }, func(string) {
 			switch id, kind := ui.Untrack(opened.Get), ui.Untrack(making.Get); {
+			case kind == client.UpdateServer:
+				a.newServerRun(func(id string) { opened.Set(id); making.Set("") })
 			case kind != "":
 				a.newRun(kind, func(id string) { opened.Set(id); making.Set("") })
 			case id != "":
@@ -49,15 +51,16 @@ func (a *App) nodeRuns(h client.Held, opened, making *ui.Signal[string]) {
 	id := func(r client.NodeRun) string { return r.ID }
 	chosen, may := ui.NewSignal(""), h.Has("automation.execute")
 	ui.Row().Style(bar).Children(func() {
-		ui.Text("Updates").Style(title)
-		ui.Text("One node after another, while the guests go on elsewhere.").Style(muted, push, single)
+		ui.Text("Updates").Style(title, push)
 		ui.Button("Open").Disabled(func() bool { return chosen.Get() == "" }).OnClick(func() { opened.Set(chosen.Peek()) })
 		ui.Button("Empty a node").Disabled(func() bool { return !may }).OnClick(func() { making.Set(client.EmptyNode) })
+		ui.Button("Update a backup server").Disabled(func() bool { return !may }).OnClick(func() { making.Set(client.UpdateServer) })
 		ui.PrimaryButton("Update nodes").Disabled(func() bool { return !may }).OnClick(func() { making.Set(client.UpdateNodes) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
-	l.shows("No cluster was updated from here yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Cluster", MinWidth: 130}, {Title: "What", Width: 90}, {Title: "Nodes", MinWidth: 200}, {Title: "State", Width: 120}, {Title: "Started", Width: 135}, {Title: "By", MinWidth: 120}}, func(r client.NodeRun, col int) {
+	ui.Text("Nodes take their turn one after another, while the guests go on elsewhere.").Style(muted, s.Padding(0, 12, 8))
+	l.shows("Nothing was updated from here yet.")
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Where", MinWidth: 130}, {Title: "What", Width: 90}, {Title: "Nodes", MinWidth: 200}, {Title: "State", Width: 120}, {Title: "Started", Width: 135}, {Title: "By", MinWidth: 120}}, func(r client.NodeRun, col int) {
 		what := "update"
 		if r.Kind == client.EmptyNode {
 			what = "empty"
@@ -134,19 +137,11 @@ func (a *App) newRun(kind string, done func(id string)) {
 			}
 			q.ask(heading+": "+strings.Join(run.Nodes, ", ")+"?", text, func() {
 				busy.Set(true)
-				id := ""
-				on := a.client
-				a.work(func(ctx context.Context) (err error) { id, err = on.StartRun(ctx, run); return err }, func(err error) {
+				a.startRun(run, func(id string) {
 					busy.Set(false)
-					if client.SignedOut(err) {
-						a.leave(sessionOver)
-						return
+					if id != "" {
+						done(id)
 					}
-					if err != nil {
-						a.notify(err.Error())
-						return
-					}
-					done(id)
 				})
 			})
 		})
@@ -164,6 +159,99 @@ func (a *App) newRun(kind string, done func(id string)) {
 					return []client.Ahead{v}, err
 				})
 				settled(l, func(v client.Ahead) { a.runForm(kind, v, picked, restart, back, off, alone, ask) })
+			})
+		})
+	})
+}
+
+// startRun starts a run and tells its id, or "" when it could not begin.
+func (a *App) startRun(run client.NewRun, then func(id string)) {
+	id := ""
+	on := a.client
+	a.work(func(ctx context.Context) (err error) { id, err = on.StartRun(ctx, run); return err }, func(err error) {
+		if client.SignedOut(err) {
+			a.leave(sessionOver)
+			return
+		}
+		if err != nil {
+			a.notify(err.Error())
+			id = ""
+		}
+		then(id)
+	})
+}
+
+// newServerRun is the form that updates a Backup Server.
+func (a *App) newServerRun(done func(id string)) {
+	server, restart, busy, ready, q := ui.NewSignal(""), ui.NewSignal(true), ui.NewSignal(false), ui.NewSignal(false), questions()
+	servers := load(a, 0, func(ctx context.Context, c *client.Client) (out []client.Named, err error) {
+		all, err := c.Connections(ctx)
+		for _, v := range all {
+			if v.Kind == "pbs" {
+				out = append(out, client.Named{ID: v.ID, Name: v.Name})
+			}
+		}
+		return out, err
+	})
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Back").OnClick(func() { done("") })
+		ui.Text("Update a backup server").Style(title, push)
+		ui.PrimaryButton("Start").Disabled(func() bool { return busy.Get() || !ready.Get() }).OnClick(func() {
+			run := client.NewRun{Cluster: server.Peek(), Kind: client.UpdateServer, Restart: restart.Peek()}
+			name := ""
+			if v := pick(servers.list.Peek(), func(v client.Named) string { return v.ID }, run.Cluster); v != nil {
+				name = v.Name
+			}
+			text := "It waits until no backup or restore runs."
+			if run.Restart {
+				text += " The server restarts when it needs to, and takes no backups for some minutes."
+			}
+			q.ask("Update “"+name+"”?", text, func() {
+				busy.Set(true)
+				a.startRun(run, func(id string) {
+					busy.Set(false)
+					if id != "" {
+						done(id)
+					}
+				})
+			})
+		})
+	})
+	servers.shows("No Backup Server is connected.")
+	ui.Column().Style(s.Padding(12), s.Gap(12), s.MaxWidth(720)).Children(func() {
+		choice("Backup server", server, servers.list.Get)()
+		ui.DynamicOn(server.Get, func(on string) {
+			ready.Set(false)
+			if on == "" {
+				return
+			}
+			l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.ServerAhead, error) {
+				v, err := c.ServerAhead(ctx, on)
+				return []client.ServerAhead{v}, err
+			})
+			settled(l, func(v client.ServerAhead) {
+				ready.Set(v.Problem == "" && v.Leap == "")
+				if v.Version != "" {
+					ui.Text("It runs Proxmox Backup Server " + v.Version + ".")
+				}
+				switch {
+				case v.Leap != "":
+					ui.Text("It would go to " + v.Leap + ", a new main version. That needs Proxmox's own guide.").Style(warning)
+				case v.Packages > 0:
+					ui.Text(counted(v.Packages, "update waits", "updates wait") + ".")
+				default:
+					ui.Text("No updates are known. A run looks for new ones first.")
+				}
+				if v.Restart {
+					ui.Text("It needs a restart already.")
+				}
+				if len(v.Tasks) > 0 {
+					ui.Text("The run waits for: " + strings.Join(v.Tasks, ", ") + ".")
+				}
+				if v.Problem != "" {
+					ui.Text(v.Problem).Style(warning)
+				}
+				ui.Checkbox(restart, "Restart the server when its updates need it")
 			})
 		})
 	})

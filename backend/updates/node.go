@@ -394,16 +394,17 @@ func (j *job) shutdown(ctx context.Context, n *stop, g guest) error {
 	})
 }
 
-// install lets the node install its updates and follows it. To begin twice does
-// no harm: then there is nothing left to install.
-func (j *job) install(ctx context.Context, n *stop) (string, error) {
+// packages lets a machine install its updates and follows it. To begin twice does
+// no harm: then there is nothing left to install. restart tells whether the
+// machine needs one.
+func (j *job) packages(ctx context.Context, n *stop) (restart bool, err error) {
 	now, err := j.progress(ctx, j.conn, n.Name)
 	if err != nil {
-		return "", err
+		return false, err
 	}
 	if now.status != "RUNNING" {
 		if _, err := j.shell(ctx, j.conn, n.Name, true, nodessh.Command{Op: nodessh.OpUpgrade, Line: nodessh.UpgradeCommand(false)}); err != nil {
-			return "", fmt.Errorf("the updates of %s could not begin: %w", n.Name, err)
+			return false, fmt.Errorf("the updates of %s could not begin: %w", n.Name, err)
 		}
 		j.say(ctx, n.Name, "The updates are being installed.")
 	}
@@ -413,7 +414,7 @@ func (j *job) install(ctx context.Context, n *stop) (string, error) {
 		if err != nil {
 			// The updates may restart SSH or the network of the node.
 			if time.Since(heard) > j.pace.silent {
-				return false, fatal{fmt.Errorf("node %s does not answer any more over SSH: %w", n.Name, err)}
+				return false, fatal{fmt.Errorf("%s does not answer any more over SSH: %w", n.Name, err)}
 			}
 			return false, err
 		}
@@ -426,6 +427,12 @@ func (j *job) install(ctx context.Context, n *stop) (string, error) {
 		}
 		return false, fatal{fmt.Errorf("the updates of %s failed. The end of its log: %s", n.Name, tail(p.log, 8))}
 	})
+	return now.restart, err
+}
+
+// install installs the updates of a node.
+func (j *job) install(ctx context.Context, n *stop) (string, error) {
+	restart, err := j.packages(ctx, n)
 	if err != nil {
 		return "", err
 	}
@@ -436,7 +443,7 @@ func (j *job) install(ctx context.Context, n *stop) (string, error) {
 		j.say(ctx, n.Name, "The updates are installed.")
 	}
 	switch {
-	case !now.restart:
+	case !restart:
 		return settling, nil
 	case !j.Choices.Restart:
 		j.say(ctx, n.Name, "The node still has to restart for its new kernel. This run does not do that.")

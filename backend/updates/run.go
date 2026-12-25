@@ -138,7 +138,11 @@ func (j *job) open(ctx context.Context, id string) error {
 	if j.run, err = pgx.CollectExactlyOneRow(rows, scan); err != nil {
 		return err
 	}
-	j.conn, err = j.Loader.PVE(ctx, proxmox.System(j.Tenant), j.Connection)
+	if j.Kind == backup {
+		j.conn, err = j.Loader.PBS(ctx, proxmox.System(j.Tenant), j.Connection)
+	} else {
+		j.conn, err = j.Loader.PVE(ctx, proxmox.System(j.Tenant), j.Connection)
+	}
 	return err
 }
 
@@ -188,6 +192,12 @@ func (p pause) Error() string { return p.why }
 
 // all takes the nodes in turn. It returns nil when nothing is left to do.
 func (j *job) all(ctx context.Context) error {
+	if j.Kind == backup {
+		if j.Ending {
+			return nil // it sets nothing that would have to be taken back
+		}
+		return j.server(ctx, j.Nodes[0])
+	}
 	if j.Ending {
 		return j.takeBack(ctx)
 	}
@@ -250,7 +260,7 @@ func (j *job) finish(err error) {
 		return // it is not ours any more
 	}
 	j.say(ctx, "", map[string]string{
-		done: "All nodes are done.", ended: "The run has ended.", waiting: "Waiting. " + problem, failed: "Stopped. " + problem, interrupted: problem,
+		done: map[bool]string{true: "The server is done.", false: "All nodes are done."}[j.Kind == backup], ended: "The run has ended.", waiting: "Waiting. " + problem, failed: "Stopped. " + problem, interrupted: problem,
 	}[status])
 }
 

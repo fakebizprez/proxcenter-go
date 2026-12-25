@@ -16,6 +16,18 @@ This is our own design. ProxCenter's closed service did the same job, and nothin
 
 After the first node the run waits for somebody to look at it, unless something else was chosen: after each node, or never.
 
+## A Backup Server
+
+A run can also update one Proxmox Backup Server. It has the same log, the same decisions and the same way to continue.
+
+1. The machine that answers over SSH must be the server at the address of the connection. Both must say that they have run for the same time. A connection through a proxy has no such address, so it cannot be updated from here.
+2. The list of packages is read anew. A new main version is refused.
+3. The run waits up to an hour until no backup, restore, check or other task runs. Then the server installs its updates.
+4. When the server needs a restart and this was chosen, the run waits again until nothing runs, and restarts it once.
+5. At the end every datastore must be usable.
+
+Backups that begin during the restart fail, and Proxmox tries them at their next time. Choose an hour without backups. Ending such a run only closes it, because it sets nothing that would have to be taken back.
+
 ## When something goes wrong
 
 - The run stops where it is, says why, and touches no other node. The node stays as it is, for instance in maintenance.
@@ -34,6 +46,7 @@ One run for each cluster. A move may take four hours, the updates of a node two,
 
 - To look: `automation.view`, `node.view` and `vm.view` over the whole tenant.
 - To start, continue, stop and end: also `automation.execute`, `node.manage` and `vm.migrate` for the connection, and `vm.start` and `vm.stop` when guests may be shut down.
+- For a Backup Server: `automation.execute` and `node.manage` for its connection.
 - Tenants with virtual datacenters never see this, because the nodes belong to the provider.
 
 Every start and decision is in the audit log. What the run does itself is in its own log.

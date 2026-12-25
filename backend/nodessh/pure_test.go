@@ -223,7 +223,7 @@ func TestCatalogGivesNodesVerdicts(t *testing.T) {
 	same(t, "migration", judge(OpMigrateVMware, "echo ok"), Reason(""))
 
 	ops := []Op{OpSensors, OpPower, OpToolCheck, OpMaintenance, OpUpgrade, OpUpgradeStatus, OpReboot, OpScreenshot, OpUnlock, OpGuestMACs, OpCephFlag, OpCephOKToStop,
-		OpCephProvision, OpSFlowProbe, OpSFlowSetup, OpTest, OpSudoCheck, OpCompliance, OpReachability, OpConfigStamps, OpPackages, OpCards}
+		OpCephProvision, OpSFlowProbe, OpSFlowSetup, OpTest, OpSudoCheck, OpCompliance, OpReachability, OpConfigStamps, OpPackages, OpCards, OpServer}
 	same(t, "operations", len(catalog()), len(ops))
 	for _, op := range ops {
 		if len(catalog()[op]) == 0 {

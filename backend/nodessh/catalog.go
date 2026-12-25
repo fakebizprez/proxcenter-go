@@ -54,9 +54,10 @@ func (op Op) migration() bool {
 const (
 	OpPackages Op = "node.packages"
 	OpCards    Op = "node.graphics-cards"
+	OpServer   Op = "backup-server.identity"
 )
 
-var own = map[Op][]string{OpPackages: {PackagesCommand}, OpCards: {CardsCommand}}
+var own = map[Op][]string{OpPackages: {PackagesCommand}, OpCards: {CardsCommand}, OpServer: {ServerCommand}}
 
 // catalog.json is a copy of legacy/frontend/src/lib/ssh/catalog/ssh-catalog.json.
 //

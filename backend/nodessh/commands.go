@@ -91,6 +91,10 @@ const PackagesCommand = `hostname -s; . /etc/os-release; echo "$VERSION_CODENAME
 // would change, so it runs in guests too.
 const CardsCommand = "nvidia-smi --query-gpu=pci.bus_id,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits"
 
+// ServerCommand prints the version of Proxmox Backup Server on the machine and
+// for how many seconds it has run. It fails on any other machine.
+const ServerCommand = `dpkg-query -W -f='${Version}\n' proxmox-backup-server && cat /proc/uptime`
+
 // RebootCommand reboots the node one second after the session has closed.
 func RebootCommand() string {
 	return "nohup bash -c 'sleep 1 && " + AsRoot("reboot") + "' > /dev/null 2>&1 &"
