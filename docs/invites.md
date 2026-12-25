@@ -50,9 +50,10 @@ POST must not tell who has an account elsewhere. It runs `rbac.Check` without a 
 Without a scope, the role applies as when it is given under “Users”: at the default places of the role, or in the whole tenant.
 
 - A connection, node, guest or storage must be on a connection of the tenant.
-- `vdc` names a virtual datacenter of the tenant. It is stored as the pool behind it, as the group mapping of single sign-on does. `vdc.May` asks with this pool too, so the role also counts for the public addresses, balancers, DNS zones and databases of this virtual datacenter, and of no other. In a tenant with virtual datacenters, a pool must belong to one of them.
+- `vdc` names a virtual datacenter of the tenant. It is stored as the pool behind it, as the group mapping of single sign-on does. `vdc.May` asks with this pool too, so the role also counts for the public addresses, balancers, DNS zones and databases of this virtual datacenter, and of no other. In a tenant with virtual datacenters, a pool must belong to one of them. One that is switched off counts as none.
 - A Kubernetes cluster or project must be one of the tenant. The three roles for members of a project are refused without a project, because they would hold in every cluster.
 - A tag, and a pool in a tenant with clusters of its own, is not checked, as today.
+- Somebody who has the very same role there gets no second one. What they have until a date, or through their groups or the service desk, does not count, because it can go away.
 
 All of this is checked when the invitation is made, and again when it is accepted.
 
