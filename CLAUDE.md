@@ -73,6 +73,7 @@ Go packages so far:
 - `backend/incidents`: the register of what went wrong, with alerts, notes and tasks, see `docs/incidents.md`
 - `backend/reports`: files about the infrastructure, also sent by e-mail, see `docs/reports.md`. It reads other routes with `Call.Read`, and `Kit.Acting` gives work without a request the rights of a user
 - `backend/changelog`: what was changed in the clusters, also by hand in Proxmox, see `docs/changes.md`
+- `backend/weaknesses`: compares the packages of nodes with Debian's list of known weaknesses, see `docs/weaknesses.md`
 - `backend/assistant`: the chat, its tools, which only read, and signed cards for actions. An approved card runs once, through the usual route with `Kit.Answer`. `backend/modelhost`: the address of a model server
 - `backend/hypervisors`: machines of VMware, Hyper-V, Nutanix and XCP-ng. It reads vSphere's XML with patterns as Node does, because govmomi gives other results
 - `backend/migrations`: lists, checks, batches and the operator's decisions. `backend/migrations/engine` runs the jobs: cold copies, virt-v2v, XCP-ng and warm migrations, the batch pump and the sweep after a restart. Its package comment says how a run ends and what is undone
