@@ -60,7 +60,7 @@ func (a *App) provenGuests() {
 		ui.Text(func() string { return "These clusters do not answer: " + silent.Get() }).Style(warning, s.Padding(4, 12))
 	})
 	l.shows("There are no guests.")
-	ui.Table(shown, key, []ui.TableColumn{{Title: "Guest", MinWidth: 150}, {Title: "Cluster", Width: 110}, {Title: "Proven", Width: 110}, {Title: "Backup from", Width: 135}, {Title: "Last drill", Width: 100}, {Title: "Why", MinWidth: 220}}, func(g client.Proven, col int) {
+	ui.Table(shown, key, []ui.TableColumn{{Title: "Guest", MinWidth: 150}, {Title: "Cluster", Width: 110}, {Title: "Proven", Width: 110}, {Title: "Backup from", Width: 140}, {Title: "Last drill", Width: 100}, {Title: "Why", MinWidth: 220}}, func(g client.Proven, col int) {
 		name, last, why := labelled(g.VMID, g.Name), "–", ""
 		if g.Gone {
 			name += " (deleted)"
@@ -170,7 +170,7 @@ func (a *App) drillList() {
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	l.shows("No backup was tried yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Guest", MinWidth: 130}, {Title: "Asked for", Width: 135}, {Title: "Backup from", Width: 135}, {Title: "Node", Width: 80}, {Title: "Machine", Width: 75, Align: s.End}, {Title: "Result", Width: 90}, {Title: "Why", MinWidth: 220}}, func(d client.Drill, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Guest", MinWidth: 130}, {Title: "Asked for", Width: 140}, {Title: "Backup from", Width: 140}, {Title: "Node", Width: 80}, {Title: "Machine", Width: 75, Align: s.End}, {Title: "Result", Width: 90}, {Title: "Why", MinWidth: 220}}, func(d client.Drill, col int) {
 		machine := "–"
 		if d.Machine != nil {
 			machine = itoa(*d.Machine)
@@ -245,7 +245,7 @@ func (a *App) drillPlans() {
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	l.shows("There is no plan. With one, backups are tried by themselves.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 110}, {Title: "Cluster", Width: 90}, {Title: "Backups on", Width: 95}, {Title: "Guests", Width: 165}, {Title: "When", Width: 130}, {Title: "Next", Width: 135}, {Title: "Problem", MinWidth: 140}}, func(p client.DrillPlan, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 110}, {Title: "Cluster", Width: 90}, {Title: "Backups on", Width: 95}, {Title: "Guests", Width: 165}, {Title: "When", Width: 140}, {Title: "Next", Width: 140}, {Title: "Problem", MinWidth: 140}}, func(p client.DrillPlan, col int) {
 		who, next := "all with a backup", dated(p.Next)
 		if p.Guests != nil {
 			who = itoa(len(p.Guests)) + " chosen"

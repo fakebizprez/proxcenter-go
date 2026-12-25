@@ -78,7 +78,7 @@ func (a *App) jobs() {
 		ui.Text(func() string { return "Not everything could be read: " + missing.Get() }).Style(warning, s.Padding(8, 12))
 	})
 	l.shows("No backup jobs.")
-	ui.Table(l.list, key, []ui.TableColumn{{Title: "On", Width: 50}, {Title: "Guests", MinWidth: 150}, {Title: "Storage", Width: 110}, {Title: "When", Width: 110}, {Title: "Next", Width: 130}, {Title: "Last run", Width: 140}, {Title: "Cluster", Width: 90}, {Title: "Comment", MinWidth: 100}}, func(j client.Job, col int) {
+	ui.Table(l.list, key, []ui.TableColumn{{Title: "On", Width: 50}, {Title: "Guests", MinWidth: 150}, {Title: "Storage", Width: 110}, {Title: "When", Width: 110}, {Title: "Next", Width: 140}, {Title: "Last run", Width: 140}, {Title: "Cluster", Width: 90}, {Title: "Comment", MinWidth: 100}}, func(j client.Job, col int) {
 		on := "yes"
 		if !j.Enabled {
 			on = "no"

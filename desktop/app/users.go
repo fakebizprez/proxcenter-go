@@ -180,7 +180,7 @@ func (a *App) signedIn(back func()) {
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	l.shows("Nobody.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "User", MinWidth: 190}, {Title: "Tenant", Width: 130}, {Title: "With", MinWidth: 150}, {Title: "From", Width: 130}, {Title: "Since", Width: 150}, {Title: "Last seen", Width: 150}}, func(v client.SignedIn, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "User", MinWidth: 190}, {Title: "Tenant", Width: 130}, {Title: "With", MinWidth: 150}, {Title: "From", Width: 140}, {Title: "Since", Width: 150}, {Title: "Last seen", Width: 150}}, func(v client.SignedIn, col int) {
 		with := strings.TrimSuffix(cmp.Or(v.Browser, "another program")+" on "+v.System, " on ")
 		if v.Here {
 			with = "this app"

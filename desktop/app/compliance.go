@@ -294,7 +294,7 @@ func (a *App) standings(t client.Audited) {
 		})
 	})
 	l.shows("The server knows no framework for this cluster.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Framework", MinWidth: 260}, {Title: "Score", Width: 90, Align: s.End}, {Title: "Met", Width: 70, Align: s.End}, {Title: "In part", Width: 70, Align: s.End}, {Title: "Not met", Width: 80, Align: s.End}, {Title: "Checked", Width: 130, Align: s.End}}, func(v client.Standing, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Framework", MinWidth: 260}, {Title: "Score", Width: 90, Align: s.End}, {Title: "Met", Width: 70, Align: s.End}, {Title: "In part", Width: 70, Align: s.End}, {Title: "Not met", Width: 80, Align: s.End}, {Title: "Checked", Width: 140, Align: s.End}}, func(v client.Standing, col int) {
 		score := "–"
 		if v.Score != nil {
 			score = itoa(*v.Score) + " %"

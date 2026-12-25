@@ -76,7 +76,7 @@ func (a *App) recoveryPlans(show func(client.RecoveryPlan, string)) {
 		}))
 	})
 	l.shows("There is no recovery plan yet. Replicate some guests first, and then say here in which order they start.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 120}, {Title: "From", Width: 95}, {Title: "To", Width: 95}, {Title: "Guests", Width: 65, Align: s.End}, {Title: "Last run", Width: 120}, {Title: "Result", Width: 105}, {Title: "When", Width: 135}, {Title: "Last good rehearsal", MinWidth: 140}}, func(p client.RecoveryPlan, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 120}, {Title: "From", Width: 95}, {Title: "To", Width: 95}, {Title: "Guests", Width: 65, Align: s.End}, {Title: "Last run", Width: 120}, {Title: "Result", Width: 105}, {Title: "When", Width: 140}, {Title: "Last good rehearsal", MinWidth: 140}}, func(p client.RecoveryPlan, col int) {
 		n, last, result, at := 0, "never", "–", "–"
 		for _, g := range p.Groups {
 			n += len(g.Guests)

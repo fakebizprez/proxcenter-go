@@ -88,7 +88,7 @@ func (a *App) checkedNodes(h client.Held, open func(client.CheckedNode)) {
 		return "Once a day the packages of each node are compared with Debian's list of known weaknesses."
 	}).Style(muted, s.Padding(0, 12, 8))
 	l.shows("No node was checked yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Node", Width: 110}, {Title: "Cluster", Width: 110}, {Title: "Fix available", Width: 110, Align: s.End}, {Title: "No fix yet", Width: 80, Align: s.End}, {Title: "Packages", Width: 90, Align: s.End}, {Title: "Checked", Width: 130}, {Title: "Problem", MinWidth: 220}}, func(n client.CheckedNode, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Node", Width: 110}, {Title: "Cluster", Width: 110}, {Title: "Fix available", Width: 110, Align: s.End}, {Title: "No fix yet", Width: 80, Align: s.End}, {Title: "Packages", Width: 90, Align: s.End}, {Title: "Checked", Width: 140}, {Title: "Problem", MinWidth: 220}}, func(n client.CheckedNode, col int) {
 		text := ui.Text([...]string{n.Node, n.Cluster, itoa(n.Fixable), itoa(n.Unfixed), itoa(n.Packages), clock(n.At), n.Problem}[col]).Style(single)
 		if col == 2 && n.Fixable > 0 || col == 6 {
 			text.Style(warning)

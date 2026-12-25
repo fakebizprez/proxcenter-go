@@ -251,7 +251,7 @@ func (a *App) pastVDCs(open func(client.VDC), back func()) {
 	})
 	l.shows("There are none.")
 	day := func(t time.Time) string { return t.Local().Format("2006-01-02") }
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Name", MinWidth: 160}, {Title: "Tenant", MinWidth: 160}, {Title: "Measured from", Width: 130}, {Title: "To", Width: 130}, {Title: "Measurements", Width: 110, Align: s.End}}, func(v client.Past, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Name", MinWidth: 160}, {Title: "Tenant", MinWidth: 160}, {Title: "Measured from", Width: 140}, {Title: "To", Width: 140}, {Title: "Measurements", Width: 110, Align: s.End}}, func(v client.Past, col int) {
 		ui.Text([...]string{v.Name, v.TenantName, day(v.First), day(v.Last), itoa(v.Count)}[col]).Style(single)
 	}).Select(chosen).OnActivate(show).RowLabel(func(v client.Past) string { return v.Name }).Label("Deleted datacenters").Style(s.Grow(1))
 }

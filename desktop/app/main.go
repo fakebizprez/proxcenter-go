@@ -23,7 +23,7 @@ var (
 	cards   = s.Of(s.Padding(12), s.Gap(12), s.Wrap(true))
 	tile    = s.Of(s.Padding(16), s.Gap(4), s.MinWidth(150), s.Grow(1), s.Radius(10), s.Background(s.Palette.Surface))
 	big     = s.Of(s.FontSize(28), s.FontWeight(s.Bold))
-	single  = s.Of(s.NoWrap(true))
+	single  = s.Of(s.SingleLine(true))
 	push    = s.Of(s.Grow(1))
 )
 

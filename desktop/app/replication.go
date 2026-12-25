@@ -68,7 +68,7 @@ func (a *App) replication() {
 		ui.Button("Delete").Disabled(none).OnClick(with(func(p client.ReplicationPlan) { removing.Set(&p) }))
 	})
 	l.shows("Nothing is replicated yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 140}, {Title: "From", Width: 110}, {Title: "To", Width: 170}, {Title: "When", Width: 150}, {Title: "Next", Width: 130}, {Title: "Copies", MinWidth: 130}}, func(p client.ReplicationPlan, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Plan", MinWidth: 140}, {Title: "From", Width: 110}, {Title: "To", Width: 170}, {Title: "When", Width: 150}, {Title: "Next", Width: 140}, {Title: "Copies", MinWidth: 130}}, func(p client.ReplicationPlan, col int) {
 		next := dated(p.Next)
 		if !p.Enabled {
 			next = "off"
@@ -99,7 +99,7 @@ func (a *App) replication() {
 			}
 		})
 	})
-	ui.Table(rows, copiedGuest.key, []ui.TableColumn{{Title: "Guest", MinWidth: 140}, {Title: "Plan", MinWidth: 100}, {Title: "Copy", Width: 130}, {Title: "Last good copy", Width: 130}, {Title: "Allowed", Width: 90}, {Title: "Last try", Width: 110}, {Title: "Why", MinWidth: 170}}, func(g copiedGuest, col int) {
+	ui.Table(rows, copiedGuest.key, []ui.TableColumn{{Title: "Guest", MinWidth: 140}, {Title: "Plan", MinWidth: 100}, {Title: "Copy", Width: 130}, {Title: "Last good copy", Width: 140}, {Title: "Allowed", Width: 90}, {Title: "Last try", Width: 110}, {Title: "Why", MinWidth: 170}}, func(g copiedGuest, col int) {
 		copy, at, last, why := "none", "never", "–", ""
 		late := g.State == client.Copying
 		if g.Copy != nil {
@@ -347,7 +347,7 @@ func (a *App) copyHistory(opened *ui.Signal[*client.ReplicationPlan]) {
 		l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.CopyRun, error) { return c.CopyRuns(ctx, p.ID) })
 		ui.Text("Earlier copies of “" + p.Name + "”").Style(title)
 		l.shows("There are none.")
-		ui.Table(l.list, func(r client.CopyRun) string { return r.ID }, []ui.TableColumn{{Title: "Guest", Width: 140}, {Title: "Asked for", Width: 130}, {Title: "Took", Width: 80}, {Title: "Size", Width: 80, Align: s.End}, {Title: "Result", Width: 95}, {Title: "Why", MinWidth: 160}}, func(r client.CopyRun, col int) {
+		ui.Table(l.list, func(r client.CopyRun) string { return r.ID }, []ui.TableColumn{{Title: "Guest", Width: 140}, {Title: "Asked for", Width: 140}, {Title: "Took", Width: 80}, {Title: "Size", Width: 80, Align: s.End}, {Title: "Result", Width: 95}, {Title: "Why", MinWidth: 160}}, func(r client.CopyRun, col int) {
 			took, big := "–", "–"
 			if r.Started != nil && r.Finished != nil {
 				took = r.Finished.Sub(*r.Started).Round(time.Second).String()

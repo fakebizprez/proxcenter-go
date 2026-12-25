@@ -60,7 +60,7 @@ func (a *App) nodeRuns(h client.Held, opened, making *ui.Signal[string]) {
 	})
 	ui.Text("Nodes take their turn one after another, while the guests go on elsewhere.").Style(muted, s.Padding(0, 12, 8))
 	l.shows("Nothing was updated from here yet.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Where", MinWidth: 130}, {Title: "What", Width: 90}, {Title: "Nodes", MinWidth: 200}, {Title: "State", Width: 120}, {Title: "Started", Width: 135}, {Title: "By", MinWidth: 120}}, func(r client.NodeRun, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Where", MinWidth: 130}, {Title: "What", Width: 90}, {Title: "Nodes", MinWidth: 200}, {Title: "State", Width: 120}, {Title: "Started", Width: 140}, {Title: "By", MinWidth: 120}}, func(r client.NodeRun, col int) {
 		what := "update"
 		if r.Kind == client.EmptyNode {
 			what = "empty"

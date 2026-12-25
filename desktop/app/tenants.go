@@ -204,7 +204,7 @@ func (a *App) tenantList(open func(client.Tenant)) {
 		}))
 	})
 	l.shows("No tenants.")
-	ui.Table(l.list, id, []ui.TableColumn{{Title: "Tenant", MinWidth: 160}, {Title: "Has", Width: 140}, {Title: "Open", Width: 60}, {Title: "Ids of guests", Width: 130}, {Title: "API tokens", Width: 90}, {Title: "Since", Width: 135}, {Title: "Description", MinWidth: 140}}, func(t client.Tenant, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Tenant", MinWidth: 160}, {Title: "Has", Width: 140}, {Title: "Open", Width: 60}, {Title: "Ids of guests", Width: 130}, {Title: "API tokens", Width: 90}, {Title: "Since", Width: 140}, {Title: "Description", MinWidth: 140}}, func(t client.Tenant, col int) {
 		numbers := "any"
 		if t.First != nil && t.Last != nil {
 			numbers = fmt.Sprintf("%d to %d", *t.First, *t.Last)

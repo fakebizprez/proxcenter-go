@@ -482,7 +482,7 @@ func (a *App) zoneRefused(at zonePlace) {
 		ui.Show(func() bool { return !l.first.Get() && l.problem.Get() == "" && len(rows.Get()) == 0 }, func() {
 			ui.Text("The logs have nothing. Zones must be applied and watched or enforced before anything is written.").Style(muted, s.Padding(8, 12))
 		})
-		ui.Table(rows, key, []ui.TableColumn{{Title: "Last", Width: 135}, {Title: "To", MinWidth: 110}, {Title: "Its zone", MinWidth: 90}, {Title: "From", MinWidth: 170}, {Title: "Of the zone", MinWidth: 90}, {Title: "What", Width: 90}, {Title: "Seen", Width: 55, Align: s.End}, {Title: "It was", Width: 95}}, func(v client.ZoneStranger, col int) {
+		ui.Table(rows, key, []ui.TableColumn{{Title: "Last", Width: 140}, {Title: "To", MinWidth: 110}, {Title: "Its zone", MinWidth: 90}, {Title: "From", MinWidth: 170}, {Title: "Of the zone", MinWidth: 90}, {Title: "What", Width: 90}, {Title: "Seen", Width: 55, Align: s.End}, {Title: "It was", Width: 95}}, func(v client.ZoneStranger, col int) {
 			of, was, what := "–", "refused", v.Proto
 			if v.FromZone != "" {
 				of = zoneCalled(ui.Untrack(zones), v.FromZone)

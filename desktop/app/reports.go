@@ -93,7 +93,7 @@ func (a *App) reports() {
 			ui.Button("Refresh").OnClick(l.again)
 		})
 		l.shows("No report is sent.")
-		ui.Table(l.list, id, []ui.TableColumn{{Title: "Report", MinWidth: 130}, {Title: "When", Width: 185}, {Title: "Next time", Width: 130}, {Title: "To", MinWidth: 130}, {Title: "With the rights of", Width: 125}, {Title: "Last time", MinWidth: 140}}, func(m client.Mailing, col int) {
+		ui.Table(l.list, id, []ui.TableColumn{{Title: "Report", MinWidth: 130}, {Title: "When", Width: 185}, {Title: "Next time", Width: 140}, {Title: "To", MinWidth: 130}, {Title: "With the rights of", Width: 125}, {Title: "Last time", MinWidth: 140}}, func(m client.Mailing, col int) {
 			next, last := "off", "never"
 			if m.On && m.Next != nil {
 				next = clock(*m.Next)

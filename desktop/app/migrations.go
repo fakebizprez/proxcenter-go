@@ -141,7 +141,7 @@ func (a *App) migrationList(open func(string)) {
 
 func migrated(m client.Migration) string { return cmp.Or(m.Name, m.Machine) }
 
-var migrationColumns = []ui.TableColumn{{Title: "Machine", MinWidth: 110}, {Title: "State", MinWidth: 175}, {Title: "Progress", Width: 90}, {Title: "From", MinWidth: 90}, {Title: "To", MinWidth: 130}, {Title: "Way", Width: 75}, {Title: "Begun", Width: 130}, {Title: "Took", Width: 80}}
+var migrationColumns = []ui.TableColumn{{Title: "Machine", MinWidth: 110}, {Title: "State", MinWidth: 175}, {Title: "Progress", Width: 90}, {Title: "From", MinWidth: 90}, {Title: "To", MinWidth: 130}, {Title: "Way", Width: 75}, {Title: "Begun", Width: 140}, {Title: "Took", Width: 80}}
 
 func migrationCell(m client.Migration, col int, name func(string) string) {
 	if col == 2 {

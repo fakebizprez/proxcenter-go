@@ -111,7 +111,7 @@ func (a *App) changeLog() {
 			l.shows("Nothing was changed. The first reading of a cluster only remembers how it is.")
 			chosen := ui.NewSignal("")
 			id := func(c client.ConfigChange) string { return itoa(int(c.ID)) }
-			ui.Table(shown, id, []ui.TableColumn{{Title: "Found", Width: 130}, {Title: "Cluster", Width: 100}, {Title: "Kind", Width: 130}, {Title: "What", MinWidth: 150}, {Title: "Change", MinWidth: 250}, {Title: "Who worked on it", Width: 140}}, func(c client.ConfigChange, col int) {
+			ui.Table(shown, id, []ui.TableColumn{{Title: "Found", Width: 140}, {Title: "Cluster", Width: 100}, {Title: "Kind", Width: 130}, {Title: "What", MinWidth: 150}, {Title: "Change", MinWidth: 250}, {Title: "Who worked on it", Width: 140}}, func(c client.ConfigChange, col int) {
 				text := ui.Text([...]string{clock(c.At), c.Cluster, kindName(c.Kind), subject(c), inShort(c), strings.Join(c.Who, ", ")}[col]).Style(single)
 				if col == 4 && c.Action == "removed" {
 					text.Style(warning)

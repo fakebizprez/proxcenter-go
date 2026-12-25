@@ -394,7 +394,7 @@ func (a *App) alertPicker(id string, opened *ui.Signal[bool], done func()) {
 		ui.Text("Add an alert").Style(title)
 		ui.SearchField(search).Label("Search alerts").Focus()
 		l.shows("No alerts.")
-		ui.Table(shown, func(v client.Alert) string { return v.ID }, []ui.TableColumn{{Title: "Severity", Width: 80}, {Title: "Alert", MinWidth: 240}, {Title: "First seen", Width: 130}, {Title: "Last seen", Width: 130}}, func(v client.Alert, col int) {
+		ui.Table(shown, func(v client.Alert) string { return v.ID }, []ui.TableColumn{{Title: "Severity", Width: 80}, {Title: "Alert", MinWidth: 240}, {Title: "First seen", Width: 140}, {Title: "Last seen", Width: 140}}, func(v client.Alert, col int) {
 			ui.Text([...]string{cmp.Or(severities[v.Severity], v.Severity), v.Message, clock(v.First), clock(v.Last)}[col]).Style(single)
 		}).Select(chosen).RowLabel(func(v client.Alert) string { return v.Message }).Label("Alerts to choose from").Style(s.Grow(1))
 		ui.Row().Style(buttons).Children(func() {
