@@ -7,12 +7,15 @@
 package netguard
 
 import (
+	"sync"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 )
 
 // Guard is the one guard of a server.
 type Guard struct {
-	kit *api.Kit
+	kit   *api.Kit
+	sites sync.Map // by the address of the cluster
 }
 
 // Of returns the guard of a server.

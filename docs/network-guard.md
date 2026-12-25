@@ -22,11 +22,14 @@ Nobody's change is applied or taken back by itself. A person applies it on the p
 | Zones, networks, controllers | `/cluster/sdn/zones`, `vnets` and `controllers`, with `?pending=1` | the row has a `state` or `pending` |
 | Subnets | `/cluster/sdn/vnets/{vnet}/subnets?pending=1`, for each network | the same |
 | Fabrics and their nodes | `/cluster/sdn/fabrics/all?pending=1` | the same |
-| Prefix lists and route maps | `/cluster/sdn/prefix-lists?pending=1`, `/cluster/sdn/route-maps/entries?pending=1` | the same |
+| Prefix lists and route maps | `/cluster/sdn/prefix-lists?pending=1&verbose=1`, `/cluster/sdn/route-maps/entries?pending=1` | the same |
 | Cards of a node | `/nodes`, then `/nodes/{node}/network` | the answer has a text `changes` beside `data` |
 
 - The first four rows are the seven parts of the configuration that Proxmox writes when it applies (`commit_config` in `pve-network`). Name servers and address managers are not among them. They count at once.
 - `changes` is the difference between `/etc/network/interfaces` and `interfaces.new`. It needs the whole answer, so `Request.Envelope`.
+- Without `verbose` Proxmox names the prefix lists that wait, and not what changes in them. Then somebody could change one again after a person has seen it, and the digest would stay the same.
+- Proxmox writes the nodes of a zone in any order, so the guard sorts them.
+- An older Proxmox answers that a network "does not exist" when it is asked for the subnets of one that waits to be deleted. Then the network alone is on the list. When a network goes away while the guard looks, it looks again.
 - A node that is off is not asked, because no apply reaches it. Every other state is asked.
 - Proxmox answers 501 for a path that its version does not have. Then nothing of that kind can wait. An empty list and no data mean the same. Any other error means that nobody knows.
 - Subnets and nodes are asked eight at a time. A cluster with 300 networks and three nodes needs 310 reads for one look.
@@ -35,15 +38,19 @@ Nobody's change is applied or taken back by itself. A person applies it on the p
 
 Ours is what ProxCenter itself put aside for a vDC, an EVPN zone or a stretched network. All these writes go through one function already, `cluster.send` in `backend/vdcnet/sdn.go`. It tells the guard before it sends:
 
-- **Making**: the kind and the name. Everything in the new object is ours.
+- **Making**: the kind, the name and the fields. Everything in an object that waits as new is ours. When it ran before, because we deleted it and made it again, only the fields we wrote are.
 - **Changing**: the kind, the name and the fields. A zone whose peers we changed is ours only for `peers` and `mtu`. If `nodes` changed too, somebody else did that, and the zone is on the list.
 - **Deleting**: the kind and the name. The subnets of a deleted network go with it. A network of a vDC that waits to be deleted is foreign when we did not delete it.
 
+A write below `/cluster/sdn` that the guard does not understand is refused as a mistake of the program. A switch of the firewall leaves no note, because it counts at once.
+
 Before the first write the guard has looked, and the object had nothing waiting from others. So a name and the fields are enough afterwards.
 
-A note goes away when Proxmox refused the write, but not when `proxmox.MaybeDone` says that it may be done. It also goes away when an apply took it, or when a later look finds that the object waits no more. After an apply without an answer the notes stay, and the next look decides. A write that is still on its way keeps its note.
+A note goes away when Proxmox refused the write, but not when `proxmox.MaybeDone` says that it may be done. It also goes away when an apply took it, or when a later look finds that the object waits no more. After an apply without an answer the notes stay, and the next look decides. A write that is still on its way keeps its note, and so does one without an answer until a look finds nothing of it. A note that goes away while a look runs still counts for that look, because the look may have read the change before.
 
-The notes are in memory, as the quota is. Only one server is in charge (`docs/standby.md`). After a restart, an object that waits as new still counts as ours when the database has it on this connection with the same zone and number, bridge or VRF. A change or a deletion that was not applied before the restart is on the list, and a person decides.
+Connections with the same address share their notes.
+
+The notes are in memory, as the quota is. Only one server is in charge (`docs/standby.md`). After a restart, an object that waits as new still counts as ours when the database has it on this connection with the same zone and number, bridge or VRF. The zone of a vDC must be of the type `vxlan`, and a controller must be one that we made (`controller_created`). A change or a deletion that was not applied before the restart is on the list, and a person decides.
 
 What somebody puts aside on the page "Networks" is not ours, although it went through ProxCenter. It waits for their "Apply", and a tenant must not finish it.
 

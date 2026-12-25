@@ -88,21 +88,36 @@ func (g *Guard) Look(ctx context.Context, conn proxmox.Connection) (Look, error)
 		all    []Change
 		unread []string
 		err    error
+		s      = g.at(conn)
+		began  = s.begin()
 	)
 	for range tries {
 		if all, unread, err = g.read(ctx, conn); !errors.Is(err, errMoved) {
 			break
 		}
 	}
+	ours, rest := s.end(began, all, err)
 	if err != nil {
 		return Look{}, err
 	}
-	l := Look{Waiting: []Change{}, Ours: []Change{}, Unread: append([]string{}, unread...)}
-	slices.SortFunc(all, func(a, b Change) int {
-		return cmp.Or(slices.Index(kinds, a.Kind)-slices.Index(kinds, b.Kind), cmp.Compare(a.within(), b.within()), cmp.Compare(a.ID, b.ID))
-	})
+	l := Look{Waiting: []Change{}, Ours: append([]Change{}, ours...), Unread: append([]string{}, unread...)}
+	for _, c := range rest {
+		known, err := g.known(ctx, conn.ID, c)
+		if err != nil {
+			return Look{}, fmt.Errorf("look up what waits on a cluster: %w", err)
+		}
+		if known {
+			l.Ours = append(l.Ours, c)
+		} else {
+			l.Waiting = append(l.Waiting, c)
+		}
+	}
+	for _, list := range [][]Change{l.Waiting, l.Ours} {
+		slices.SortFunc(list, func(a, b Change) int {
+			return cmp.Or(slices.Index(kinds, a.Kind)-slices.Index(kinds, b.Kind), cmp.Compare(a.within(), b.within()), cmp.Compare(a.ID, b.ID))
+		})
+	}
 	slices.Sort(l.Unread)
-	l.Waiting = append(l.Waiting, all...)
 	if err := g.name(ctx, conn, l.Waiting, l.Ours); err != nil {
 		return Look{}, err
 	}
