@@ -1,7 +1,6 @@
 package secret
 
 import (
-	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -34,20 +33,6 @@ func load(t *testing.T) (vectors, *Keyring) {
 		t.Fatal(err)
 	}
 	return v, k
-}
-
-func TestVectorsMatchLegacyCopy(t *testing.T) {
-	ours, err := os.ReadFile("testdata/kek-vectors.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	theirs, err := os.ReadFile("../../legacy/frontend/src/lib/crypto/keyring/testdata/kek-vectors.json")
-	if errors.Is(err, os.ErrNotExist) {
-		t.Skip("the legacy copy has been removed")
-	}
-	if err != nil || !bytes.Equal(ours, theirs) {
-		t.Fatalf("vectors differ from the legacy copy (%v)", err)
-	}
 }
 
 func TestOpensValuesSealedByNode(t *testing.T) {

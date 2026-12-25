@@ -51,3 +51,7 @@ __debug_bin*
 
 # Builds of the desktop app
 /desktop/build/
+/desktop/resources/*.txt
+
+# The settings and secrets of an installation
+/packaging/.env

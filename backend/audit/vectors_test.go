@@ -22,7 +22,7 @@ import (
 const vectors = "testdata/vectors.json"
 
 // TestNodeVectors compares with rows the real Node code wrote and read. To
-// make them again, with legacy/frontend set up and Node on the path:
+// make them again, with Node on the path, after harness/setup-reference.sh:
 //
 //	UPDATE_VECTORS=1 go test ./backend/audit -run TestNodeVectors
 func TestNodeVectors(t *testing.T) {
@@ -31,7 +31,7 @@ func TestNodeVectors(t *testing.T) {
 	if os.Getenv("UPDATE_VECTORS") != "" {
 		script, _ := filepath.Abs("testdata/vectors.mts")
 		cmd := exec.Command("node", "--import", "tsx", script)
-		cmd.Dir = "../../legacy/frontend"
+		cmd.Dir = "../../.reference/legacy/frontend"
 		cmd.Env = append(os.Environ(), "DATABASE_URL="+pgtest.URL(db), "TSX_TSCONFIG_PATH=tsconfig.json", "NODE_ENV=production", "TZ=UTC")
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr

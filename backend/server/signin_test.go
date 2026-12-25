@@ -19,7 +19,7 @@ import (
 func signinServer(t *testing.T, db *pgxpool.Pool) *Server {
 	t.Helper()
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "NEXTAUTH_URL": "http://px.example"}
-	s, err := New(Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string { return env[k] }}, db, slog.New(slog.DiscardHandler))
+	s, err := New(Config{Getenv: func(k string) string { return env[k] }}, db, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}

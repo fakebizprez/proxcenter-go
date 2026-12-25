@@ -4,36 +4,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-This repository is a planned rewrite of ProxCenter, a Proxmox datacenter management platform. As of December 2026 it contains `strategy.md`, what is left of the reference code in `legacy/`, the route list in `docs/routes.md`, the Go server in `backend/`, the desktop app in `desktop/` and the comparison harness in `harness/`. Go answers the routes listed under "Moved to Go" in `docs/routes.md`. What Node still answers only forwards to the closed orchestrator, or serves the web pages. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
+This repository is a rewrite of ProxCenter, a Proxmox datacenter management platform. The Go server in `backend/` and the macOS app in `desktop/` replace all of it, and nothing of Node is left. `docs/routes.md` lists the routes, `docs/install.md` says how to install it, and `packaging/` has the container setup. What is missing is the test on a real cluster. Read `strategy.md` before starting any work, because it is the source of truth for scope, order and finish criteria. Its "Decisions made" section records what the owner chose to keep and drop.
 
-### Go commands
+### Commands
 
-There is one Go module, at the root. The tests start their own temporary PostgreSQL 16, one per test process. The harness runs two builds of the Node app. `harness/setup-legacy.sh` builds what is left in `legacy/`: run it again after any change there. `harness/setup-reference.sh` builds the original app with every route in `.reference/`, once. Recordings come only from that one.
+There is one Go module, at the root. The tests start their own temporary PostgreSQL 16, one per test process. Never use npm, npx, pnpm or yarn.
 
 ```bash
 go build ./backend/cmd/proxcenter
+packaging/app.sh                                 # the app, in desktop/build
 go vet ./...
 go test -race ./...                              # everything, about 5 minutes
 go test ./backend/authz -run TestCan             # one test
-go test ./harness -run 'TestHarness/go_matches'  # Go against Node only
+go test ./harness -run 'TestHarness/go_matches'  # Go against the recordings of Node
 ```
 
-To port a route:
+To change the database, add a file to `backend/migrate/sql` whose name begins with the time. Never change one that was released. The server runs them when it starts.
 
-1. Write its scenario in a new `harness/<area>_test.go` and add it to `scenarios` in `init`.
-2. Record Node with `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten: delete it first, and never to hide a difference.
-3. Write the Go version in `backend/<area>` on top of `backend/api`, add it from `backend/server/<area>.go`, and explain each intended difference in the scenario.
-4. Delete Node's route and its entries in `routeAuthz.ts` and `readOnlyRoutes.ts`, run `harness/setup-legacy.sh`, and run the harness again.
-5. Update `docs/routes.md` and `docs/security-fixes.md`.
+To add a route:
 
-Go packages so far:
+1. Write it in `backend/<area>` on top of `backend/api`, and add it from `backend/server/<area>.go`.
+2. Test it with `backend/api/apitest`, also for users who may not.
+3. When it changes what a recorded route does, explain the intended difference in its scenario.
+4. Update `docs/routes.md`, and `docs/security-fixes.md` if it is about security.
 
-- `backend/gateway`: answers the routes Go has taken over and passes the rest to Node, which must be on a loopback address
+Go packages:
+
+- `backend/gateway`: finds the route for a request. `backend/migrate`: brings the database to its newest form
 - `backend/server`: puts the parts together. Each area adds its routes from its own file
 - `backend/api`: what every route is built on. A `Call` knows the caller and has the checks: `Can`, `CanGlobally`, `Scope` for lists, `Infra` for the tenant, `PVE` and `PBS` to load a connection. A route that changes something must say how it is audited
 - `backend/keyring`, `backend/audit`, `backend/apitoken`, `backend/principal`, `backend/tenant`, `backend/proxmox`, `backend/nodessh`: the shared code behind `api`
 - `backend/web`: security headers, refusal of writes from other sites, and the form of answers
-- `backend/session`: reads the session cookie Node issues and checks the row behind it
+- `backend/session`: the session cookie, in the form of Node, and the row behind it
 - `backend/database`: opens `DATABASE_URL` the way Node does
 - `backend/favorites`: the first ported route, and the shortest example
 - `backend/signin`: sign-in, single sign-on, the LDAP directory (see `docs/ldap.md`), second factor, first-run setup and own sessions. `signin/ldaptest` is a directory for tests
@@ -50,7 +52,7 @@ Go packages so far:
 - `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
 - `backend/quota`: limits of a virtual datacenter and the room held for work in progress. That lives in memory, as other state does, so only one Go server may be in charge
 - `backend/standby`: which of several servers on one database is in charge, see `docs/standby.md`. The others start nothing. Only `backend/cmd` uses it to wait, so tests with `server.New` are always in charge
-- `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards with their billing and load (see `docs/cards.md`), addresses of guests, and the lease Node uses for background jobs
+- `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards with their billing and load (see `docs/cards.md`), addresses of guests, and the lease of background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
 - `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser
@@ -61,7 +63,7 @@ Go packages so far:
 - `backend/k8sclusters`, `backend/k8sobjects`, `backend/k8sprojects`, `backend/k8spolicies`: clusters and their removal, objects with YAML and daily work, projects with their network, and the rules for Services of members
 - `backend/k8saccess`: personal kubectl accounts, and the relay that acts as a user in the cluster. `backend/kubectl` only marks an account for removal, in the transaction of the change that causes it
 - `backend/k8spods`: terminals and files of pods. `backend/k8sregistry`, `backend/k8stargets`, `backend/k8ssettings`: registries with pull secrets, S3 targets of backups, and settings
-- `backend/k8sviews`: applications, GitOps, vulnerability reports, certificates and history. `backend/k8shelm`: Helm releases, read only and without their secrets
+- `backend/k8sviews`: applications, GitOps, vulnerability reports, certificates and history. `backend/k8shelm`: reads Helm releases, without their secrets
 - `backend/k8sruns`: long work on Kubernetes clusters as runs with steps, a log and a lock. A run never goes on by itself after a restart, see `docs/kubernetes-build.md`. Add a kind with `Engine.Add`
 - `backend/k8scharts`: search of charts, and installing, upgrading, rolling back and removing releases with the Helm library. `Fixed` is a chart that is in the program. `backend/outside`: the client for the internet, which reaches no private address
 - `backend/k8sbuild`: builds k3s clusters on Proxmox, adds and removes workers, upgrades, and saves, restores and rebuilds etcd. A machine is ours only with the identifier in `k8s_machines`. `k8stest.Machines` plays the machines
@@ -106,79 +108,25 @@ Go packages so far:
 - `harness/pgtest`: a migrated database for tests
 - `harness/lab`: a stand-in cluster that keeps state, for tests that make, start and delete guests. Two of them can share a backup storage
 
-Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of Node's usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors`, `migrations` and `engine` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. `Step.Wait` waits for work in the background, `Side.Restart` stops the server as a crash does, `Rewrite` explains a difference inside a list of commands or log lines, and `SSH.Decodes` shows scripts that are sent in base64. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. A Kubernetes scenario starts with `kbStage`, `kbKube(s).Serve` gives its cluster the groups of add-ons, and its stand-in cluster is in `harness/kube.go`. To test against another Node build, set `PROXCENTER_LEGACY` to its folder.
+Harness notes: list a scenario in `licensed` when Node serves it only with a license. Give every user a role through SQL, because Node makes users without one super administrators. A scenario with a vDC must hold the lease of the usage sampler, as `tnAcmeVDC` does. `PVERefusal` and `PVEReply` make the stand-in refuse a call or work out an answer from what was sent, and `SSH.ReplyWith` does so for commands. `PVEPage` answers part of a list with its length, `prepared` gives a scenario settings of its own, and a path in the base URL plays a second cluster. Use `onlyReads` or `onlyMACs` instead of an intended difference for all calls to Proxmox. `SSH.AnyOrder` sorts the commands of a step. A licensed scenario with SSH needs `cpRelay` and Node 26, because Node 24 cannot send SSH through the orchestrator. Record the `hypervisors`, `migrations` and `engine` scenarios with Node 26 too, and hold the lease of the batch pump with `mgHoldPump` when a job is queued. `Step.Wait` waits for work in the background, `Side.Restart` stops the server as a crash does, `Rewrite` explains a difference inside a list of commands or log lines, and `SSH.Decodes` shows scripts that are sent in base64. The harness sorts the calls of a step, so it does not prove their order. Record the `connection` scenarios with Node 26, because Node 24 cannot reach the ESXi stand-in. Helpers of an area carry its prefix, such as `si`, `id` or `tn`. A Kubernetes scenario starts with `kbStage`, `kbKube(s).Serve` gives its cluster the groups of add-ons, and its stand-in cluster is in `harness/kube.go`. To use another build of the original, set `PROXCENTER_REFERENCE` to its folder.
 
 The stand-in Proxmox server in `harness/pve.go` has hand-written answers. Add an answer for each call a route makes. `harness/pbs.go` is the same for Proxmox Backup Server.
 
-## The plan in brief
+## Rules
 
-- **Stage 0:** freeze the reference, list every route, settle licensing, and build the comparison harness.
-- **Phase 1:** a Go server replaces the Node backend one route group at a time.
-- **Phase 2:** a MyGo desktop app replaces the web interface and talks only to the Go server, through a generated client.
-- **Phase 3:** new designs for the features of the closed-source orchestrator.
-- **Final test:** everything runs against a real Proxmox VE 9 cluster after it is built. No cluster exists before then.
-
-Planned folders:
-
-- `legacy/`: ProxCenter copied at commit `8e9b48f6`, shrinking as Go replaces it
-- `backend/`: the Go server, one program with a package per area
-- `desktop/`: the MyGo app
-- `harness/`: black-box tests that compare Node with Go
-- `docs/`: the route list and design decisions
-
-Planned backend stack: the standard library HTTP server, `pgx` with `sqlc`, `golang.org/x/crypto/ssh`, `client-go` and `govmomi`.
-
-## Rules for the rewrite
-
-- Go sits in front and passes everything it does not handle to Node, including WebSockets and live streams.
-- Port behavior faithfully, oddities included. Write down why any difference is intended. The exception is the security gaps in `docs/security-fixes.md`, which Go must fix.
-- Record Node's behavior in the harness before porting a route. Switch the route to Go and delete the Node version in the same change.
-- Never weaken, skip or delete a comparison test. Harness changes are reviewed separately.
+- Never weaken, skip or delete a comparison test, and never change a recording to hide a difference. Harness changes are reviewed separately.
 - After a failed change, ask `proxmox.MaybeDone` before undoing or giving anything back: Proxmox may have done it.
-- Never send the same change to Node and Go against one cluster, because a VM action could run twice.
-- Prisma owns the database schema until Node no longer touches the database.
-- Go and Node must each be able to read the secrets and sessions the other writes.
-- Only one side may own a background job at a time.
+- Only one server may own a background job at a time. Use `backend/lease`.
 - Test every permission both ways: allowed users succeed and others are refused.
-- Port paid features whose code is in `legacy/` as free features. Leave out every license check, edition test and node limit, and note the missing check as an intended difference. Never copy or guess at the closed orchestrator's code. Keep ProxCenter's `LICENSE` and copyright notices.
+- There are no license checks, editions or node limits. Never copy or guess at the closed orchestrator's code. Keep ProxCenter's `LICENSE` and copyright notices.
+- Each new feature gets a short design in `docs/` before code. Automatic actions start as recommendations only.
 - A person reviews permissions, encryption, SSH commands and anything that deletes data.
+- The server still reads what Node wrote: its secrets, sessions and database.
 
-## The reference codebase
+## The original
 
-The source being ported is `legacy/`, a copy of ProxCenter at commit `8e9b48f6`. The sibling checkout `../proxcenter-ui` is the original. **Treat that checkout as read-only.** The application is in `legacy/frontend/`, and the paths below are relative to that folder.
+`harness/setup-reference.sh` builds the original Node app in `.reference/`, from the history of this repository. It needs Bun and Node 24.7 or later. Comments such as "ported from `legacy/frontend/src/lib/…`" mean files there. The sibling checkout `../proxcenter-ui` is the original repository: **treat it as read-only.**
 
-### How a request flows
+It is needed to look up how something worked, and to record it: `go test ./harness -run TestRecord -record <scenario>`. A recording is never overwritten. A few tests start it too, and prove that the harness catches mistakes.
 
-1. `start.js` is the production entry point and serves Next.js. The sockets and the kubectl relay it also served are in Go.
-2. `src/proxy.ts` is the network gate (Next 16's name for middleware). It handles session cookies, cross-origin write refusal and the API token allowlist, and it deliberately makes no database calls.
-3. `src/app/api/v1/**/route.ts` holds the handlers. They usually check permissions, resolve tenant scope, call `src/lib`, and then filter results to what the caller may see.
-
-### Behavior that spans many files
-
-- **Identity:** `src/lib/auth/principal.ts` resolves both browser sessions and API tokens.
-- **Permissions:** `src/lib/rbac/` checks permissions and also narrows results by infrastructure scope. `routeAuthz.ts` lists the guard functions and gives the reason for each route that has no check. Its coverage test proves a check exists, not that it is the right one.
-- **Tenancy:** `src/lib/tenant/` scopes data. The `default` tenant is the provider, and MSP and IaaS tenants see different subsets of connections.
-- **Audit:** `src/lib/audit/withAudit.ts` wraps mutating routes and writes a row even on refusal or failure, unless the route called `audit()` itself.
-- **Encryption:** `src/lib/crypto/secret.ts` reads two formats: `v2:<kid>:iv.tag.data` under a keyring key, and the legacy `iv.tag.data` under the SHA-256 of `APP_SECRET`. Both use AES-256-GCM. `keyring/testdata/kek-vectors.json` beside it holds cross-language test vectors that the Go port should also pass.
-- **Proxmox access:** `src/lib/proxmox/client.ts` and `pbs-client.ts` are the clients for Proxmox VE and Proxmox Backup Server, and `tlsTrust.ts` holds the certificate trust rules.
-- **Orchestrator:** `src/lib/orchestrator/client.ts` calls a closed-source Go service that is not in the checkout. Routes that depend on it belong to Phase 3, including ones outside the `orchestrator` route folder.
-- **Background jobs:** `src/instrumentation-node.ts` starts them in the web process. Only some take the database lease in `src/lib/scheduler/lease.ts`.
-
-### Commands
-
-Never use npm, npx, pnpm or yarn. `harness/setup-legacy.sh` installs and builds with Bun. The app still runs on Node 24.7 or later. Run the rest in `legacy/frontend/`, not in the read-only checkout.
-
-```bash
-bunx --no-install eslint src
-bunx --no-install tsc --noEmit
-
-# One test file, with PostgreSQL
-bunx --no-install vitest run src/lib/rbac/infraScope.test.ts
-
-# One pure unit test file, without a database
-bunx --no-install vitest run --config vitest.unit.config.ts src/lib/proxmox/diskSize.test.ts
-```
-
-The full suite needs `psql` on the path and `POSTGRES_TEST_URL_BASE` set to a writable PostgreSQL. It creates a temporary schema and drops it afterwards.
-
-Most API route tests mock internal modules. Use them to learn intended behavior, not as proof that a Go port matches.
+A request there goes through `src/proxy.ts`, which checks cookies and the origin, to `src/app/api/v1/**/route.ts`. Permissions are in `src/lib/rbac/`, tenants in `src/lib/tenant/`, the audit log in `src/lib/audit/withAudit.ts`, encryption in `src/lib/crypto/`, and access to Proxmox in `src/lib/proxmox/`. `src/lib/orchestrator/client.ts` calls the closed service, whose source nobody here has.

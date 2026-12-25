@@ -32,10 +32,14 @@ func existing(ctx context.Context, db authz.Querier) (map[string]bool, error) {
 }
 
 func lastMigration(ctx context.Context, db authz.Querier, present map[string]bool) (*string, error) {
+	var name string
+	if present["schema_migrations"] {
+		err := db.QueryRow(ctx, `SELECT name FROM schema_migrations ORDER BY name DESC LIMIT 1`).Scan(&name)
+		return &name, err
+	}
 	if !present["_prisma_migrations"] {
 		return nil, nil
 	}
-	var name string
 	err := db.QueryRow(ctx, `SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name DESC LIMIT 1`).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

@@ -23,7 +23,7 @@ func TestSeed(t *testing.T) {
 		},
 		"Node": func(db *pgxpool.Pool) {
 			cmd := exec.Command("node", "node_modules/tsx/dist/cli.mjs", "prisma/seed.ts")
-			cmd.Dir, cmd.Env = app(true), environment("DATABASE_URL="+pgtest.URL(db))
+			cmd.Dir, cmd.Env = app(), environment("DATABASE_URL="+pgtest.URL(db))
 			if out, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("%v\n%s", err, out)
 			}

@@ -232,19 +232,6 @@ func TestCatalogGivesNodesVerdicts(t *testing.T) {
 	}
 }
 
-func TestCatalogIsNodesFile(t *testing.T) {
-	for ours, theirs := range map[string]string{"catalog.json": "ssh-catalog.json", "testdata/catalog-corpus.json": "ssh-catalog-corpus.json"} {
-		want, err := os.ReadFile(filepath.Join("../../legacy/frontend/src/lib/ssh/catalog", theirs))
-		if errors.Is(err, os.ErrNotExist) {
-			t.Skip("the Node code is gone")
-		}
-		got, err2 := os.ReadFile(ours)
-		if err != nil || err2 != nil || string(got) != string(want) {
-			t.Errorf("%s differs from %s", ours, theirs)
-		}
-	}
-}
-
 func TestSudoRulesMatchNode(t *testing.T) {
 	v := load[vectors](t, "vectors.json")
 	for _, c := range v.SudoRules {

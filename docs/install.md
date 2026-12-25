@@ -1,0 +1,88 @@
+# Installing ProxCenter
+
+ProxCenter is a server, a PostgreSQL 16 database, a small program that makes PDF files, and an app for macOS. People use the app. In a browser, the server only shows its address.
+
+## The server with Docker
+
+1. Write the settings into `packaging/.env`:
+
+   ```sh
+   cd packaging
+   umask 077
+   cat > .env <<END
+   POSTGRES_PASSWORD=$(openssl rand -hex 24)
+   APP_SECRET=$(openssl rand -hex 32)
+   NEXTAUTH_SECRET=$(openssl rand -hex 32)
+   PROXCENTER_SETUP_TOKEN=$(openssl rand -hex 16)
+   NEXTAUTH_URL=https://proxcenter.example.com
+   END
+   ```
+
+2. Start it with `docker compose up -d --build`.
+3. Open the app, enter the address of `NEXTAUTH_URL`, look at the certificate, and make the first user with the setup token.
+4. Under "Server", give it a real certificate: one of your own or one from an ACME service.
+
+**Keep a copy of `.env` in a safe place.** `APP_SECRET` protects the keys of all stored passwords and tokens. Without it, a copy of the database is of little use.
+
+## The server without Docker
+
+`go build ./backend/cmd/proxcenter` makes one program without other files. Give it the settings below as environment variables, and start it as a user without rights of its own. It makes its tables itself.
+
+## Settings
+
+Needed:
+
+| Setting | What it is |
+|---|---|
+| `DATABASE_URL` | `postgresql://user:password@host:5432/name`. With `?sslmode=verify-full` it checks the certificate of the database |
+| `APP_SECRET` | Protects the keys of stored secrets. It must not change |
+| `NEXTAUTH_SECRET` | Protects sessions. When it changes, everybody signs in again |
+| `NEXTAUTH_URL` | The address people use, with `https://` |
+
+Often useful:
+
+| Setting | What it is | Without it |
+|---|---|---|
+| `PROXCENTER_LISTEN` | Where plain HTTP is served | `127.0.0.1:3000` |
+| `TLS_ENABLED` | `true` turns HTTPS on at the very first start. Later, the app does | off |
+| `TLS_PORT` | The port of HTTPS | `8443` |
+| `PROXCENTER_SETUP_TOKEN` | Needed to make the first user | the server makes one and writes it to its log |
+| `PROXCENTER_REPORTING_URL` | Where the PDF program is | reports are HTML files |
+| `PROXCENTER_SERVER_NAME`, `PROXCENTER_SERVER_ADDRESS` | Name and address of this server, see `standby.md` | the host name |
+| `PROXCENTER_INSTANCE_ID` | Stays the same when a container is replaced, so that the new one ends what the old one left at once | the host name |
+| `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT` | Seconds until a session ends | 12 hours and 7 days |
+| `PG_POOL_MAX` | Most connections to the database | the default of the library |
+| `HTTPS_PROXY`, `NO_PROXY` | The way to the internet. Proxmox is always reached directly | direct |
+| `NODE_EXTRA_CA_CERTS` | A file with more certificate authorities, for ACME and identity providers | those of the system |
+| `PROXCENTER_OFFLINE` | `true` for a server without internet | online |
+| `PROXCENTER_DEBIAN_TRACKER` | A mirror of Debian's list of weaknesses, see `weaknesses.md` | Debian's own |
+| `TEMPLATE_CATALOG_URL`, `TEMPLATE_CATALOG_INSECURE_TLS`, `TEMPLATE_CATALOG_AUTO_UPDATE` | A mirror of the cloud images | the public ones |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | The model server of the assistant, until it is set in the app | none |
+| `PROXCENTER_KEK_PROVIDER` and more | Keeps the key of stored secrets in a file, Vault, OVH or Scaleway instead of `APP_SECRET`. The page "Server" shows the settings of each | `appsecret` |
+
+Behind a reverse proxy, the proxy must send `X-Forwarded-Proto` and `X-Forwarded-For`, and pass on WebSockets.
+
+## Copies
+
+- **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
+- **The configuration alone** can be exported and restored in the app.
+
+## A new version
+
+Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy.
+
+With several servers, stop those that stand by, update the one in charge, then start the others with the new version.
+
+A database of the original ProxCenter is taken over if it has all migrations of its version 1.6.0. Copy it first. Nothing goes the other way.
+
+## The app
+
+`packaging/app.sh` builds `desktop/build/darwin-arm64/ProxCenter.app` and a disk image. `-platform darwin/universal` also runs on Macs with Intel.
+
+- **Signing.** Without a Developer ID from Apple, macOS asks on each Mac whether to open the app: right-click it and choose Open. With one, set `macos.signingIdentity` in `desktop/mygo.json` and the credentials for notarization, as MyGo's guide to distribution says.
+- **Updates.** The app can update itself, but only from an HTTPS address that needs no sign-in, and with a key that you make:
+  1. `go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.15 keygen` makes the key and says where it is. Keep it safe: whoever has it can send you a changed app.
+  2. Add `"updates": {"publicKey": "…", "url": "https://downloads.example.com/proxcenter"}` to `desktop/mygo.json`.
+  3. For each version, raise `version` there, run `packaging/app.sh` with `MYGO_UPDATER_PRIVATE_KEY` set to the text of the key, and put the files of `desktop/build` at that address, the `.json` files last.
+
+  Without these steps the app never looks for updates.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -335,10 +336,7 @@ func TestRestart(t *testing.T) {
 		t.Fatalf("the machines are %v", got)
 	}
 	f.pve.Machine = machine
-	front, err := gateway.New("http://127.0.0.1:1", f.k.Log)
-	if err != nil {
-		t.Fatal(err)
-	}
+	front := gateway.New(http.NotFoundHandler())
 	next, err := api.New(api.Config{DB: f.k.DB, Log: f.k.Log, Keys: f.k.Keys, Sessions: f.k.Sessions, Front: front, Getenv: f.k.Getenv})
 	if err != nil {
 		t.Fatal(err)

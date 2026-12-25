@@ -11,7 +11,7 @@ import (
 // match the allowlist panics.
 func TestEveryRouteRegisters(t *testing.T) {
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_DATA_DIR": t.TempDir()}
-	if _, err := New(Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler)); err != nil {
+	if _, err := New(Config{Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 }

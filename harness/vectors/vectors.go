@@ -13,8 +13,8 @@ import (
 
 // Load reads testdata/vectors.json of the package under test. With
 // UPDATE_VECTORS=1, it first makes the file again with testdata/vectors.mts,
-// which prints it. That needs Node on the path and an installed frontend, in
-// legacy/frontend or where PROXCENTER_LEGACY says.
+// which prints it. That needs Node on the path and the app of
+// setup-reference.sh, in .reference or where PROXCENTER_REFERENCE says.
 func Load(t *testing.T, into any) {
 	t.Helper()
 	const file = "testdata/vectors.json"
@@ -24,9 +24,9 @@ func Load(t *testing.T, into any) {
 			t.Fatal(err)
 		}
 		cmd := exec.CommandContext(t.Context(), "node", "--import", "tsx", script)
-		cmd.Dir = os.Getenv("PROXCENTER_LEGACY")
+		cmd.Dir = os.Getenv("PROXCENTER_REFERENCE")
 		if cmd.Dir == "" {
-			cmd.Dir = "../../legacy/frontend"
+			cmd.Dir = "../../.reference/legacy/frontend"
 		}
 		cmd.Env = append(os.Environ(), "TSX_TSCONFIG_PATH=tsconfig.json", "NODE_ENV=production", "TZ=UTC", "DATABASE_URL=postgresql://none@127.0.0.1:1/none")
 		var stderr bytes.Buffer

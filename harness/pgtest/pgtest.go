@@ -1,5 +1,5 @@
-// Package pgtest gives a test its own PostgreSQL database with the schema the
-// Node server creates. The tests of one process share a private server in a
+// Package pgtest gives a test its own PostgreSQL database with the schema of
+// the Go server. The tests of one process share a private server in a
 // temporary folder, or use the one named by PROXCENTER_TEST_DATABASE_URL. macOS
 // allows only 32 PostgreSQL servers at once, so processes wait for a free slot.
 package pgtest
@@ -8,13 +8,12 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
-	"sort"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -24,6 +23,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/fakebizprez/proxcenter-go/backend/migrate"
 )
 
 // Server is a PostgreSQL server for tests.
@@ -63,7 +64,9 @@ func New(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	if os.Getenv("PROXCENTER_TEST_DATABASE_URL") != "" {
 		pool := Start(t).Create(t, "") // a template would stay on that server
-		migrate(t, pool)
+		if err := migrate.Run(context.Background(), pool, slog.New(slog.DiscardHandler)); err != nil {
+			t.Fatal(err)
+		}
 		return pool
 	}
 	server, template := migrated(t)
@@ -78,7 +81,9 @@ func migrated(t testing.TB) (*Server, string) {
 	if shared.template == "" {
 		pool := server.create(t, "")
 		defer pool.Close()
-		migrate(t, pool)
+		if err := migrate.Run(context.Background(), pool, slog.New(slog.DiscardHandler)); err != nil {
+			t.Fatal(err)
+		}
 		shared.template = pool.Config().ConnConfig.Database
 	}
 	return server, shared.template
@@ -150,25 +155,6 @@ func URL(pool *pgxpool.Pool) string {
 	}
 	u.Host = net.JoinHostPort(c.Host, strconv.Itoa(int(c.Port)))
 	return u.String()
-}
-
-func migrate(t testing.TB, pool *pgxpool.Pool) {
-	t.Helper()
-	_, self, _, _ := runtime.Caller(0)
-	files, err := filepath.Glob(filepath.Join(filepath.Dir(self), "../../legacy/frontend/prisma/migrations/*/migration.sql"))
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no Prisma migrations found (%v)", err)
-	}
-	sort.Strings(files)
-	for _, file := range files {
-		sql, err := os.ReadFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := pool.Exec(context.Background(), string(sql)); err != nil {
-			t.Fatalf("migration %s: %v", filepath.Base(filepath.Dir(file)), err)
-		}
-	}
 }
 
 func start(t testing.TB) string {

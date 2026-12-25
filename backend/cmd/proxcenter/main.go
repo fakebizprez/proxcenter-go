@@ -1,10 +1,10 @@
-// Command proxcenter is the Go server that replaces ProxCenter's Node backend
-// route by route.
+// Command proxcenter is the server. docs/install.md lists its settings.
 package main
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -16,6 +16,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/database"
 	"github.com/fakebizprez/proxcenter-go/backend/edge"
+	"github.com/fakebizprez/proxcenter-go/backend/migrate"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/backend/server"
 	"github.com/fakebizprez/proxcenter-go/backend/standby"
@@ -28,6 +29,13 @@ const version = "1.6.0"
 const longestEnd = 10 * time.Second
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "health" {
+		if err := healthy(env("PROXCENTER_LISTEN", edge.DefaultListen)); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	again, err := run(log)
 	if again {
@@ -66,6 +74,17 @@ func run(log *slog.Logger) (again bool, err error) {
 		return false, err
 	}
 	defer own.Close()
+	// What says which server is in charge must be there first. An older server may
+	// still work on any other database, so that one has to wait for its turn.
+	fresh, err := migrate.Fresh(ctx, db)
+	if err != nil {
+		return false, fmt.Errorf("look at the database: %w", err)
+	}
+	if fresh {
+		if err := migrate.Run(ctx, db, log); err != nil {
+			return false, err
+		}
+	}
 	me, err := standby.New(own, log, standby.Config{Getenv: os.Getenv, Version: version})
 	if err != nil {
 		return false, err
@@ -79,12 +98,14 @@ func run(log *slog.Logger) (again bool, err error) {
 	}
 	over := me.Lead()
 	defer me.Leave()
+	if err := migrate.Run(ctx, db, log); err != nil {
+		return false, err
+	}
 	if err := seed.Run(ctx, db); err != nil {
 		return false, err
 	}
 
-	node := env("PROXCENTER_NODE_URL", "http://127.0.0.1:3100")
-	handler, err := server.New(server.Config{NodeURL: node, Getenv: os.Getenv, Version: version}, db, log)
+	handler, err := server.New(server.Config{Getenv: os.Getenv, Version: version}, db, log)
 	if err != nil {
 		return false, err
 	}
@@ -99,7 +120,7 @@ func run(log *slog.Logger) (again bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	log.Info("listening", "node", node)
+	log.Info("ready")
 
 	select {
 	case err := <-failed:
@@ -141,6 +162,28 @@ func waitForCharge(ctx context.Context, me *standby.Member) error {
 	go func() { _ = s.Serve(l) }()
 	defer func() { _ = s.Close() }()
 	return me.Wait(ctx)
+}
+
+// healthy asks the server on this computer whether it lives, for the health check
+// of a container. One that stands by lives too.
+func healthy(listen string) error {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return err
+	}
+	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
+		host = "127.0.0.1"
+	}
+	client := http.Client{Timeout: 4 * time.Second}
+	res, err := client.Get("http://" + net.JoinHostPort(host, port) + "/api/health/live")
+	if err != nil {
+		return err
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return errors.New(res.Status)
+	}
+	return nil
 }
 
 func env(name, fallback string) string {

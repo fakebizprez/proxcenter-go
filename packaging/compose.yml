@@ -1,0 +1,63 @@
+# ProxCenter with its database and the program that makes PDF files.
+# docs/install.md says how to start it. The settings are in .env.
+name: proxcenter
+
+services:
+  server:
+    build: { context: .., dockerfile: packaging/Dockerfile }
+    image: proxcenter
+    restart: unless-stopped
+    ports:
+      - "${HTTP_BIND:-127.0.0.1:3000}:3000"
+      - "${HTTPS_BIND:-443}:8443"
+    # All other settings of docs/install.md can be in .env too.
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://proxcenter:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/proxcenter
+      APP_SECRET: ${APP_SECRET:?set it in .env}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set it in .env}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:?set it in .env}
+      TLS_ENABLED: ${TLS_ENABLED:-true}
+      PROXCENTER_LISTEN: 0.0.0.0:3000
+      PROXCENTER_REPORTING_URL: http://pdf:5000
+      PROXCENTER_SERVER_NAME: ${PROXCENTER_SERVER_NAME:-proxcenter}
+      # Without it, a new container would wait before it cleans up after the old one.
+      PROXCENTER_INSTANCE_ID: ${PROXCENTER_SERVER_NAME:-proxcenter}
+    networks: [default, inside]
+    depends_on:
+      postgres: { condition: service_healthy }
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  pdf:
+    build: pdf
+    image: proxcenter-pdf
+    restart: unless-stopped
+    networks: [inside]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: proxcenter
+      POSTGRES_DB: proxcenter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [inside]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U proxcenter]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  # The database and the PDF program reach nothing outside.
+  inside: { internal: true }
+  default: {}
+
+volumes:
+  database:

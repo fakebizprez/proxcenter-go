@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"net"
 	"net/http"
@@ -29,7 +31,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/fakebizprez/proxcenter-go/backend/migrate"
 	"github.com/fakebizprez/proxcenter-go/backend/secret"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 	"github.com/fakebizprez/proxcenter-go/harness/acmetest"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
@@ -43,8 +47,8 @@ const (
 // Tables that each process writes on a timer, whatever is asked of it.
 var backgroundTables = map[string]bool{"encryption_key_holders": true, "scheduler_leases": true}
 
-// Front is what stands before Node on one side, such as the Go server. It gets
-// the address of Node.
+// Front answers instead of Node, or stands before it. It gets the address of
+// Node, where nothing listens unless the lab is an original one.
 type Front func(node string, s *Side) (http.Handler, error)
 
 // Side is one complete copy of ProxCenter.
@@ -95,49 +99,42 @@ type Lab struct {
 
 	server   *pgtest.Server
 	template string
-	original bool
+	node     bool // with Node
 }
 
-// app is the folder of a built Node app: the shrinking one in legacy, or the
-// original with every route. A second checkout can use the builds of the first
-// through the environment.
-func app(original bool) string {
-	name, dir := "PROXCENTER_LEGACY", "../legacy/frontend"
-	if original {
-		name, dir = "PROXCENTER_REFERENCE", "../.reference/legacy/frontend"
-	}
-	if set := os.Getenv(name); set != "" {
+// app is the folder of the built Node app. Another checkout can use the build of
+// the first through the environment.
+func app() string {
+	if set := os.Getenv("PROXCENTER_REFERENCE"); set != "" {
 		return set
 	}
 	_, self, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(self), dir)
+	return filepath.Join(filepath.Dir(self), "../.reference/legacy/frontend")
 }
 
-// Original returns a lab whose Node still has every route, for recording.
+// Original returns a lab whose sides run Node, for recording.
 func (l *Lab) Original() *Lab {
 	lab := *l
-	lab.original = true
+	lab.node = true
 	return &lab
 }
 
-// NewLab prepares the database. It needs the apps built by setup-legacy.sh and
-// setup-reference.sh.
+// NewLab prepares the database. The one that Node is started on needs the app
+// built by setup-reference.sh.
 func NewLab(t testing.TB) *Lab {
 	t.Helper()
-	for original, script := range map[bool]string{false: "setup-legacy.sh", true: "setup-reference.sh"} {
-		if _, err := os.Stat(filepath.Join(app(original), ".next/BUILD_ID")); err != nil {
-			t.Fatalf("a Node app is not built: run harness/%s", script)
-		}
-	}
 	server := pgtest.Start(t)
 	pool := server.Create(t, "")
 	name := pool.Config().ConnConfig.Database
-	for _, args := range [][]string{{"scripts/migrate-with-lock.js"}, {"node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"}} {
-		cmd := exec.Command("node", args...)
-		cmd.Dir, cmd.Env = app(false), environment("DATABASE_URL="+pgtest.URL(pool))
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("%s: %v\n%s", args, err, out)
-		}
+	ctx := context.Background()
+	if err := errors.Join(migrate.Run(ctx, pool, slog.New(slog.DiscardHandler)), seed.Run(ctx, pool)); err != nil {
+		t.Fatal(err)
+	}
+	// It looks as Prisma would have left it.
+	if _, err := pool.Exec(ctx, `CREATE TABLE _prisma_migrations (id VARCHAR(36) PRIMARY KEY, checksum VARCHAR(64) NOT NULL, finished_at TIMESTAMPTZ, migration_name VARCHAR(255) NOT NULL, logs TEXT, rolled_back_at TIMESTAMPTZ, started_at TIMESTAMPTZ NOT NULL DEFAULT now(), applied_steps_count INTEGER NOT NULL DEFAULT 0);
+		INSERT INTO _prisma_migrations (id, checksum, migration_name, finished_at, applied_steps_count) SELECT gen_random_uuid()::text, sum, name, now(), 1 FROM schema_migrations;
+		DROP TABLE schema_migrations`); err != nil {
+		t.Fatal(err)
 	}
 	addKeys(t, pool)
 	holdJobs(t, pool)
@@ -240,11 +237,10 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 	_, port, _ := net.SplitHostPort(nodeAddress)
 	_ = nodeListener.Close()
 
-	var exited chan struct{}
-	var kill func()
+	exited, kill := make(chan struct{}), func() {}
 	start := func(t testing.TB) {
 		cmd := exec.Command("node", "start.js")
-		cmd.Dir, cmd.Stdout, cmd.Stderr = app(l.original), s.log, s.log
+		cmd.Dir, cmd.Stdout, cmd.Stderr = app(), s.log, s.log
 		cmd.Env = environment("DATABASE_URL="+pgtest.URL(s.DB), "HOSTNAME=127.0.0.1", "PORT="+port)
 		for name, value := range s.settings {
 			cmd.Env = append(cmd.Env, name+"="+value)
@@ -256,7 +252,12 @@ func (l *Lab) Start(t testing.TB, name string, front Front) *Side {
 		go func() { _ = cmd.Wait(); close(done) }()
 		exited, kill = done, func() { _ = cmd.Process.Kill(); <-done }
 	}
-	start(t)
+	if l.node {
+		if _, err := os.Stat(filepath.Join(app(), ".next/BUILD_ID")); err != nil {
+			t.Fatal("the original app is not built: run harness/setup-reference.sh")
+		}
+		start(t)
+	}
 	if front == nil {
 		s.restart = func(t testing.TB) {
 			kill()
@@ -317,8 +318,7 @@ func (s *Side) awaitHealth(t testing.TB, exited <-chan struct{}) {
 }
 
 // Restart stops the server without a warning, as a crash does, and starts it
-// again. On a side with a front that is the front. The rest of such a side goes
-// on.
+// again. On a side with a front that is the front.
 func (s *Side) Restart(t testing.TB) {
 	t.Helper()
 	s.restart(t)
@@ -343,7 +343,6 @@ func (s *Side) stopBackground() {
 
 // ready waits for the first certificate and the settings of HTTPS, which the
 // server stores in the background as the last thing it does when it starts.
-// The original Node does it, and Go does it in front of what is left of Node.
 func (s *Side) ready() bool {
 	var stored bool
 	err := s.DB.QueryRow(context.Background(), `SELECT EXISTS (SELECT FROM tls_certificates) AND EXISTS (SELECT FROM settings WHERE key = 'tls')`).Scan(&stored)

@@ -1,0 +1,6 @@
+*
+!go.mod
+!go.sum
+!backend
+!packaging/notices
+!LICENSE

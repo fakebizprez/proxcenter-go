@@ -36,10 +36,7 @@ func testKit(t *testing.T) *Kit {
 	if err != nil {
 		t.Fatal(err)
 	}
-	front, err := gateway.New("http://127.0.0.1:1", log)
-	if err != nil {
-		t.Fatal(err)
-	}
+	front := gateway.New(http.NotFoundHandler())
 	k, err := New(Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
 	if err != nil {
 		t.Fatal(err)
@@ -294,22 +291,6 @@ func TestTokenOnAMethodForUsers(t *testing.T) {
 		k.front.ServeHTTP(w, r)
 		if w.Code != want || token != "" && w.Header().Get("Allow") != "DELETE" {
 			t.Errorf("token %q: %d %v, want %d", token, w.Code, w.Header(), want)
-		}
-	}
-}
-
-func TestInNode(t *testing.T) {
-	k := testKit(t)
-	k.Path("/api/v1/half", map[string]Route{
-		"GET":  {InNode: true},
-		"POST": {Do: func(c *Call) error { return c.JSON(http.StatusOK, nil) }, NoAudit: "a test"},
-	})
-	// Node is not running here, so what goes to it fails with 502.
-	for method, want := range map[string]int{"GET": http.StatusBadGateway, "HEAD": http.StatusBadGateway, "POST": http.StatusUnauthorized, "PUT": http.StatusUnauthorized} {
-		w := httptest.NewRecorder()
-		k.front.ServeHTTP(w, httptest.NewRequest(method, "/api/v1/half", nil))
-		if w.Code != want {
-			t.Errorf("%s answered %d, want %d", method, w.Code, want)
 		}
 	}
 }

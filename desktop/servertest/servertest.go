@@ -47,7 +47,7 @@ func startKit(t testing.TB, ready func(*api.Kit)) (*httptest.Server, *api.Kit) {
 	if err := seed.Run(t.Context(), db); err != nil {
 		t.Fatal(err)
 	}
-	s, err := server.New(server.Config{NodeURL: "http://127.0.0.1:1", Getenv: func(k string) string {
+	s, err := server.New(server.Config{Getenv: func(k string) string {
 		if k == "PROXCENTER_REPORTING_URL" { // a test sets it to have PDF files
 			return os.Getenv(k)
 		}

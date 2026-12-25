@@ -4,5 +4,6 @@
   "identifier": "com.fakebizprez.proxcenter",
   "version": "0.1.0",
   "out": "build",
+  "copyright": "© 2026 AdminSysPro and contributors. GNU AGPL 3.",
   "macos": { "minimumSystemVersion": "13.0" }
 }

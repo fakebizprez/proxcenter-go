@@ -17,9 +17,9 @@ func report(t *testing.T, found []Difference) {
 	}
 }
 
-func goServer(node string, s *Side) (http.Handler, error) {
+func goServer(_ string, s *Side) (http.Handler, error) {
 	log := slog.New(slog.NewTextHandler(s.log, nil))
-	g, err := server.New(server.Config{NodeURL: node, Getenv: s.Setting, Version: "1.6.0"}, s.DB, log)
+	g, err := server.New(server.Config{Getenv: s.Setting, Version: "1.6.0"}, s.DB, log)
 	if err != nil {
 		return nil, err
 	}

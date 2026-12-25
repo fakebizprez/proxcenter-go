@@ -61,10 +61,7 @@ func stage(t *testing.T) (networks, *[]string, map[string]bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	front, err := gateway.New("http://127.0.0.1:1", log)
-	if err != nil {
-		t.Fatal(err)
-	}
+	front := gateway.New(http.NotFoundHandler())
 	k, err := api.New(api.Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
 	if err != nil {
 		t.Fatal(err)

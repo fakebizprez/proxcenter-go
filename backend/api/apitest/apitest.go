@@ -5,6 +5,7 @@ package apitest
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -34,10 +35,7 @@ func New(t *testing.T) *api.Kit {
 	if err != nil {
 		t.Fatal(err)
 	}
-	front, err := gateway.New("http://127.0.0.1:1", log)
-	if err != nil {
-		t.Fatal(err)
-	}
+	front := gateway.New(http.NotFoundHandler())
 	k, err := api.New(api.Config{DB: db, Log: log, Keys: keys, Sessions: sessions, Front: front, Getenv: getenv})
 	if err != nil {
 		t.Fatal(err)

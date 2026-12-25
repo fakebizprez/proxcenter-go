@@ -16,6 +16,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
+	"github.com/egoist/mygo/plugins/updater"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -196,6 +197,7 @@ func web(address string) bool {
 }
 
 func main() {
+	mygo.Use(updater.Plugin) // it does nothing in a build without updates
 	mygo.App.WhenReady(func() {
 		open := windows{}
 		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, OpenFile: openFile, CloseWindows: open.close})

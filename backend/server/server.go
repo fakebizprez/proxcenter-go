@@ -22,8 +22,7 @@ import (
 
 // Config has the settings of the server.
 type Config struct {
-	NodeURL string
-	// Getenv reads the settings Go shares with Node, such as os.Getenv.
+	// Getenv reads the settings, such as os.Getenv.
 	Getenv  func(string) string
 	Version string
 }
@@ -40,10 +39,7 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 	if err := checkEnvironment(c.Getenv); err != nil {
 		return nil, err
 	}
-	front, err := gateway.New(c.NodeURL, log)
-	if err != nil {
-		return nil, err
-	}
+	front := gateway.New(http.HandlerFunc(rest))
 	sessions, err := session.New(db, log, session.Config{
 		Secret:    c.Getenv("NEXTAUTH_SECRET"),
 		PublicURL: c.Getenv("NEXTAUTH_URL"),
@@ -72,8 +68,8 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 func (s *Server) Kit() *api.Kit { return s.kit }
 
 // Run does the background work until ctx ends. It returns once the stored
-// secrets were read for the first time, or could not be: then the routes that
-// Go has taken over answer 503 until they can. wait returns when the work has
+// secrets were read for the first time, or could not be: then the
+// routes answer 503 until they can. wait returns when the work has
 // stopped.
 func (s *Server) Run(ctx context.Context, log *slog.Logger) (wait func()) {
 	if err := s.kit.Keys.Refresh(ctx); err != nil {
@@ -95,7 +91,7 @@ func seconds(setting string) time.Duration {
 	return time.Duration(n * float64(time.Second))
 }
 
-// checkEnvironment refuses settings whose behavior Go does not have yet.
+// checkEnvironment refuses settings that mean something else than the server does.
 func checkEnvironment(get func(string) string) error {
 	if strings.EqualFold(get("DEMO_MODE"), "true") {
 		return errors.New("DEMO_MODE: demo mode was dropped")

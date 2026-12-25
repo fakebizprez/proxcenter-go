@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -30,7 +31,7 @@ func start(t *testing.T, program, database, name string) *process {
 	address := l.Addr().String()
 	_ = l.Close()
 	p := &process{Cmd: exec.Command(program), url: "http://" + address, ended: make(chan error, 1)}
-	p.Env = append(os.Environ(), "DATABASE_URL="+database, "PROXCENTER_LISTEN="+address, "PROXCENTER_SERVER_NAME="+name, "PROXCENTER_NODE_URL=http://127.0.0.1:1",
+	p.Env = append(os.Environ(), "DATABASE_URL="+database, "PROXCENTER_LISTEN="+address, "PROXCENTER_SERVER_NAME="+name,
 		"APP_SECRET=a-secret-for-this-test-only-0001", "NEXTAUTH_SECRET=a-secret-for-this-test-only-0001", "NEXTAUTH_URL="+"http://"+address)
 	p.Stdout, p.Stderr = t.Output(), t.Output()
 	if err := p.Start(); err != nil {
@@ -66,11 +67,19 @@ func TestTwoServers(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", program, ".").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	db := pgtest.New(t)
+	db := pgtest.Start(t).Create(t, "") // it makes its own tables
 	one := start(t, program, pgtest.URL(db), "one")
 	one.answers(t, http.StatusOK)
 	two := start(t, program, pgtest.URL(db), "two")
 	two.answers(t, http.StatusServiceUnavailable)
+	check := func(p *process) error {
+		c := exec.Command(program, "health")
+		c.Env = p.Env
+		return c.Run()
+	}
+	if err := errors.Join(check(one), check(two)); err != nil {
+		t.Error("the health check fails: ", err)
+	}
 	if _, err := db.Exec(t.Context(), `UPDATE servers SET wanted = now() WHERE name = 'two'`); err != nil {
 		t.Fatal(err)
 	}
@@ -101,5 +110,8 @@ func TestTwoServers(t *testing.T) {
 	}
 	if err := <-one.ended; err != nil {
 		t.Error(fmt.Errorf("the first ended with %w", err))
+	}
+	if check(one) == nil {
+		t.Error("a server that has ended is healthy")
 	}
 }
