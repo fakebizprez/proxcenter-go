@@ -93,13 +93,30 @@ func (a *App) curves(at func() client.Ref) {
 	})
 }
 
-// curve draws one or two lines over time. A share goes from 0 to 100 percent,
-// and anything else is bytes per second. The second line is all NaN without one.
+// unit is what a curve measures.
+type unit int
+
+const (
+	inBytes unit = iota // per second
+	inShare             // from 0 to 100 percent
+	inCount             // per second
+)
+
 func curve(name, second string, times []time.Time, one, two []float64, hours int, share bool) {
+	in := inBytes
+	if share {
+		in = inShare
+	}
+	curveIn(in, name, second, times, one, two, hours)
+}
+
+// curveIn draws one or two lines over time. The second line is all NaN without
+// one.
+func curveIn(in unit, name, second string, times []time.Time, one, two []float64, hours int) {
 	from, to := time.Now().Add(-time.Duration(hours)*time.Hour), time.Now()
 	x := chart.NewTime(from, to)
 	top := 1.0
-	if !share {
+	if in != inShare {
 		top = 0
 		for i := range one {
 			top = max(top, one[i])
@@ -107,18 +124,21 @@ func curve(name, second string, times []time.Time, one, two []float64, hours int
 				top = max(top, two[i])
 			}
 		}
-		top = max(top, 1024)
+		top = max(top, map[unit]float64{inBytes: 1024, inCount: 10}[in])
 	}
-	unit := 1.0 // so that the ticks are round
-	for !share && top/unit >= 1024 {
-		unit *= 1024
+	scale := 1.0 // so that the ticks are round
+	for in == inBytes && top/scale >= 1024 {
+		scale *= 1024
 	}
-	y := chart.NewLinear(0, top/unit)
+	y := chart.NewLinear(0, top/scale)
 	y.Format = func(v float64) string {
-		if share {
+		switch in {
+		case inShare:
 			return fmt.Sprintf("%.0f %%", v*100)
+		case inCount:
+			return fmt.Sprintf("%.0f/s", v)
 		}
-		return size(v*unit) + "/s"
+		return size(v*scale) + "/s"
 	}
 	// A gap of more than three steps is time without numbers.
 	gap := 3 * time.Hour
@@ -134,7 +154,7 @@ func curve(name, second string, times []time.Time, one, two []float64, hours int
 			nan := float32(math.NaN())
 			xs, ys, zs = append(xs, x.At(t)), append(ys, nan), append(zs, nan)
 		}
-		xs, ys, zs = append(xs, x.At(t)), append(ys, y.At(one[i]/unit)), append(zs, y.At(two[i]/unit))
+		xs, ys, zs = append(xs, x.At(t)), append(ys, y.At(one[i]/scale)), append(zs, y.At(two[i]/scale))
 	}
 	highest := 0.0
 	for _, v := range one {
@@ -145,7 +165,7 @@ func curve(name, second string, times []time.Time, one, two []float64, hours int
 		text += ", and " + second + " in grey"
 	}
 	ui.Column().Style(s.Gap(4)).Children(func() {
-		ui.Text(text + ". Highest: " + y.Format(highest/unit)).Style(muted)
+		ui.Text(text + ". Highest: " + y.Format(highest/scale)).Style(muted)
 		ticks := y.Ticks(4)
 		label := func(_ chart.Side, tick chart.Tick) {
 			ui.Text(tick.Label).Style(s.NoWrap(true), s.FontSize(11), s.TextColor(s.Palette.TextMuted))

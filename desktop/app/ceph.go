@@ -16,8 +16,19 @@ import (
 // cephs shows the Ceph of one cluster at a time.
 func (a *App) cephs() { a.byCluster("Ceph", a.ceph) }
 
-// byCluster is a page about one cluster at a time.
+// byCluster is a page about one cluster at a time. It waits for the inventory.
 func (a *App) byCluster(name string, view func(cluster string)) {
+	ui.DynamicOn(func() bool { return a.inventory.Get() != nil }, func(known bool) {
+		if known {
+			a.oneCluster(name, view)
+			return
+		}
+		ui.Row().Style(bar).Children(func() { ui.Text(name).Style(title) })
+		ui.Text("Reading…").Style(muted, s.Padding(8, 12))
+	})
+}
+
+func (a *App) oneCluster(name string, view func(cluster string)) {
 	places, labels := map[string]string{}, []string{}
 	if inv := a.inventory.Peek(); inv != nil {
 		for _, c := range inv.Clusters {
@@ -88,8 +99,8 @@ func (a *App) ceph(cluster string) {
 			return size(v.Capacity.Total-v.Capacity.Used) + " of " + size(v.Capacity.Total) + " free. Reading " + size(v.Work.Read) + "/s, writing " + size(v.Work.Written) + "/s."
 		}).Style(muted, s.Padding(0, 12))
 		tab := ui.NewSignal(0)
-		ui.Tabs(tab, "Problems", "Disks", "Pools").Style(s.Padding(0, 12))
-		ui.TabPanels(tab, func() { a.cephProblems(cluster, state) }, func() { a.osds(cluster, state, l.again) }, func() { cephPools(state) }).Style(s.Grow(1), s.Align(s.Stretch))
+		ui.Tabs(tab, "Problems", "Disks", "Pools", "Load").Style(s.Padding(0, 12))
+		ui.TabPanels(tab, func() { a.cephProblems(cluster, state) }, func() { a.osds(cluster, state, l.again) }, func() { cephPools(state) }, func() { a.cephLoad(cluster) }).Style(s.Grow(1), s.Align(s.Stretch))
 	})
 }
 

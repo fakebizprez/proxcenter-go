@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 func TestMeasure(t *testing.T) {
@@ -48,11 +49,16 @@ type lab struct {
 	sync.Mutex
 	away bool
 	rows []tenant.Row
+	ceph any
 }
 
 func (l *lab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	l.Lock()
 	defer l.Unlock()
+	if !l.away && l.ceph != nil && r.URL.Path == "/api2/json/cluster/ceph/status" {
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": l.ceph})
+		return
+	}
 	if l.away || r.URL.Path != "/api2/json/cluster/resources" {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
@@ -210,5 +216,42 @@ func TestLoadIsNarrowed(t *testing.T) {
 	}
 	if err := top(as("eve", "")); err == nil {
 		t.Error("someone without a role sees guests")
+	}
+}
+
+func TestLoadOfCeph(t *testing.T) {
+	k, l, r := recorded(t)
+	at := time.Now().UTC().Truncate(time.Hour)
+	state := func(health string, numbers map[string]any) {
+		l.change(func() { l.ceph = map[string]any{"health": map[string]any{"status": health}, "pgmap": numbers} })
+		if err := r.pass(t.Context(), at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apitest.Exec(t, k, `INSERT INTO ceph_hours VALUES ('c', now() - interval '500 days', 1, 1, 1, 1, 1, 1, 1, 1)`)
+	if err := r.pass(t.Context(), at); err != nil { // no Ceph yet
+		t.Fatal(err)
+	}
+	state("HEALTH_OK", map[string]any{"bytes_used": 10, "bytes_total": 100, "read_bytes_sec": 1000, "write_bytes_sec": 400, "read_op_per_sec": 20, "write_op_per_sec": 8})
+	state("HEALTH_WARN", map[string]any{"bytes_used": 20, "bytes_total": 100}) // idle
+	state("HEALTH_ERR", nil)                                                   // it cannot tell
+	got := ask[[]cephPoint](t, pastCeph, call(t, k, "connection=c&hours=9000"))
+	if len(got) != 1 {
+		t.Fatalf("%+v", got)
+	}
+	got[0].At = web.Time{}
+	if want := (cephPoint{Used: 20, Size: 100, Read: 500, Written: 200, ReadOps: 10, WriteOps: 4, Unwell: 0.5}); got[0] != want {
+		t.Errorf("%+v, not %+v", got[0], want)
+	}
+	var rows int
+	if err := k.DB.QueryRow(t.Context(), `SELECT count(*) FROM ceph_hours`).Scan(&rows); err != nil || rows != 1 {
+		t.Errorf("%d rows, %v", rows, err)
+	}
+	apitest.Exec(t, k, `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('bob', 'bob@example.test', 'user', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bob', 'default', true, now())`)
+	c := call(t, k, "connection=c")
+	c.Caller.UserID = "bob"
+	if no := (*api.Refusal)(nil); !errors.As(pastCeph(c), &no) || no.Status != http.StatusForbidden {
+		t.Errorf("someone without a role: %+v", no)
 	}
 }

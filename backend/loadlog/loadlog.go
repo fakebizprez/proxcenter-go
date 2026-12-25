@@ -54,6 +54,7 @@ func Register(k *api.Kit) {
 		})
 	})
 	k.Path("/api/v1/load/top", map[string]api.Route{"GET": {Do: top}})
+	k.Path("/api/v1/load/ceph", map[string]api.Route{"GET": {Do: pastCeph}})
 	k.Path("/api/v1/load/history", map[string]api.Route{"GET": {Do: past}})
 }
 
@@ -82,7 +83,7 @@ func (r *recorder) pass(ctx context.Context, at time.Time) error {
 	if err != nil {
 		return fmt.Errorf("list the clusters: %w", err)
 	}
-	read := make([][]tenant.Row, len(ids))
+	read, cephs := make([][]tenant.Row, len(ids)), make([]error, len(ids))
 	var work sync.WaitGroup
 	for i, id := range ids {
 		work.Go(func() {
@@ -92,13 +93,16 @@ func (r *recorder) pass(ctx context.Context, at time.Time) error {
 			if err == nil {
 				read[i], err = proxmox.Get[[]tenant.Row](ctx, r.kit.Proxmox, conn, "/cluster/resources")
 			}
+			if err == nil {
+				cephs[i] = r.ceph(ctx, conn, at.Truncate(time.Hour))
+			}
 			if err != nil {
 				r.kit.Log.Warn("the load of a cluster is not recorded", "connection", id, "error", err)
 			}
 		})
 	}
 	work.Wait()
-	var failed error
+	failed := errors.Join(cephs...)
 	next := map[string]counters{}
 	for i, id := range ids {
 		var all []reading
@@ -122,6 +126,9 @@ func (r *recorder) pass(ctx context.Context, at time.Time) error {
 	if failed == nil && at.Sub(r.cleaned) > 24*time.Hour {
 		if _, err := r.kit.DB.Exec(ctx, `DELETE FROM load_hours WHERE at < $1`, at.Add(-keep)); err != nil {
 			return fmt.Errorf("delete the old load: %w", err)
+		}
+		if _, err := r.kit.DB.Exec(ctx, `DELETE FROM ceph_hours WHERE at < $1`, at.Add(-keep)); err != nil {
+			return fmt.Errorf("delete the old load of Ceph: %w", err)
 		}
 		r.cleaned = at
 	}

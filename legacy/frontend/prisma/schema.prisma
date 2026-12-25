@@ -122,6 +122,7 @@ model Connection {
   cardPlaces    CardPlace[]
   cardReadings  CardReading[]
   taskLog       TaskLog[]
+  cephHours     CephHour[]
 
   replicationsFrom ReplicationPlan[] @relation("ReplicationSource")
   replicationsTo   ReplicationPlan[] @relation("ReplicationTarget")
@@ -3286,4 +3287,22 @@ model TaskLog {
   @@id([connectionId, upid])
   @@index([connectionId, started])
   @@map("task_log")
+}
+
+/// How busy the Ceph of a cluster was, see docs/load.md.
+model CephHour {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  at           DateTime
+  readings     Int
+  used         Float
+  size         Float
+  readSum      Float      @map("read_sum")
+  writtenSum   Float      @map("written_sum")
+  readOpsSum   Float      @map("read_ops_sum")
+  writeOpsSum  Float      @map("write_ops_sum")
+  unwell       Int        @default(0)
+
+  @@id([connectionId, at])
+  @@map("ceph_hours")
 }
