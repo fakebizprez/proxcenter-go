@@ -155,7 +155,7 @@ func howGood(p client.ReplicationPlan) string {
 	case p.Leaving:
 		return "are deleted"
 	case all == 0:
-		return "no guests"
+		return "none is copied now"
 	case good == all:
 		return "all new enough"
 	}

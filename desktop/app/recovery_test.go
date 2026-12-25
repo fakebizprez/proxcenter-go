@@ -174,6 +174,7 @@ func TestReplicationAndRecovery(t *testing.T) {
 
 	w.click("Replication")
 	w.until("Its copy runs in its place now.", true)
+	w.until("none is copied now", true)
 	w.click("Shop")
 	w.click("Delete")
 	w.until("Delete the plan “Shop”?", true)
