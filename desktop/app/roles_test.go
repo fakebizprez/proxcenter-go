@@ -69,6 +69,7 @@ func TestRolesForCustomers(t *testing.T) {
 	w.click("Help desk")
 	w.until("Nobody.", true)
 	w.click("Add someone")
+	w.until("Reading…", false)
 	w.choose("Who", "Bob")
 	w.choose("Role", "First line")
 	w.click("Chosen customers")
