@@ -26,6 +26,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
@@ -54,6 +55,9 @@ type Kit struct {
 	ownURLs []string
 	jobs    []func(context.Context)
 	reads   map[string]func(*Call) error // the GET routes by path, see Read
+
+	requests *once.Store // those with a key
+	once     []string    // see OnceRoutes
 }
 
 // Background adds work that runs beside the routes until its context ends. Add
@@ -114,6 +118,8 @@ func New(c Config) (*Kit, error) {
 		Loader:  &proxmox.Loader{DB: c.DB, Secrets: c.Keys},
 		ownURLs: []string{c.Getenv("NEXTAUTH_URL"), c.Getenv("APP_URL")},
 		reads:   map[string]func(*Call) error{},
+
+		requests: &once.Store{DB: c.DB, Keys: c.Keys, Log: c.Log, Getenv: c.Getenv},
 	}
 	k.Audit.HideHosts = k.hideHosts
 	k.Keys.Record = func(ctx context.Context, tx pgx.Tx, action, kid string, details map[string]any) error {
@@ -154,6 +160,10 @@ type Route struct {
 	OtherSites string
 	// NoKeys lets the route answer while the stored secrets cannot be read.
 	NoKeys bool
+	// Once lets a client send a request again without having it done twice. It is
+	// for a POST that makes something which could be there twice. Such a route
+	// answers with JSON that has no secret, because the answer is kept.
+	Once *once.Route
 }
 
 // Path takes over a path, with every method it has. GET also answers HEAD.
@@ -173,6 +183,12 @@ func (k *Kit) Path(path string, methods map[string]Route) {
 			panic(fmt.Sprintf("api: %s %s is public and takes tokens", method, path))
 		case route.Own != "" && (route.Public != "" || route.Token != "") || route.Own == "" && route.Enrolling:
 			panic(fmt.Sprintf("api: %s %s mixes who may call it", method, path))
+		case route.Once != nil && (method != http.MethodPost || route.Public != "" || route.NoKeys || route.Once.Right == "" || route.Once.Makes == nil):
+			panic(fmt.Sprintf("api: %s %s cannot take keys", method, path))
+		}
+		if route.Once != nil {
+			k.once = append(k.once, method+" "+path)
+			route.Do = route.onlyOnce
 		}
 		if entries := apitoken.Entries(method, path); route.Token == "" && len(entries) > 0 || route.Token != "" && !slices.Contains(entries, route.Token) {
 			panic(fmt.Sprintf("api: %s %s has the token entry %q, but the allowlist has %q", method, path, route.Token, entries))
@@ -588,6 +604,3 @@ func (c *Call) loaderCaller(id string) (proxmox.Caller, error) {
 	}
 	return proxmox.User(c.Caller.Tenant, g), nil
 }
-
-// Tx runs f in a transaction.
-func (c *Call) Tx(f func(pgx.Tx) error) error { return pgx.BeginFunc(c.Context(), c.DB, f) }

@@ -20,7 +20,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -252,16 +252,15 @@ func (s *Store) find(ctx context.Context, id, mac string) (*Earlier, error) {
 }
 
 // Work is a request that runs. It may be told of changes from several
-// goroutines.
+// goroutines, also after its end: then they belong to a task that goes on, and
+// nobody listens any more.
 type Work struct {
 	store      *Store
 	id, holder string
 	made       Thing
 	rest       func() // ends the beat
 
-	mu      sync.Mutex
-	changed bool
-	over    bool
+	changed atomic.Bool
 }
 
 // Made is what the request is about.
@@ -273,24 +272,7 @@ type workKey struct{}
 // leaves, because the route runs to its end, and it hears what is changed.
 func (w *Work) Context(ctx context.Context) context.Context {
 	ctx = context.WithValue(context.WithoutCancel(ctx), workKey{}, w)
-	return proxmox.OnChange(ctx, func() { w.note(true) })
-}
-
-// note remembers a change, or that all of it was put back. Once the route has
-// returned it does nothing: what goes on after the answer belongs to its task.
-func (w *Work) note(changed bool) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if !w.over {
-		w.changed = changed
-	}
-}
-
-func (w *Work) close() (changed bool) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	w.over = true
-	return w.changed
+	return proxmox.OnChange(ctx, func() { w.changed.Store(true) })
 }
 
 // Changed says that the request of a context has changed something, or may
@@ -303,7 +285,7 @@ func PutBack(ctx context.Context) { note(ctx, false) }
 
 func note(ctx context.Context, changed bool) {
 	if w, _ := ctx.Value(workKey{}).(*Work); w != nil {
-		w.note(changed)
+		w.changed.Store(changed)
 	}
 }
 
@@ -311,12 +293,11 @@ func note(ctx context.Context, changed bool) {
 // request did. The answer may go out after that. When the row cannot be written,
 // it stays as one that runs until its beat is old.
 func (w *Work) End(status int, answer []byte) (known bool) {
-	changed := w.close()
 	switch {
 	case status >= http.StatusOK && status < http.StatusMultipleChoices:
 		w.done(status, answer)
 		return true
-	case !changed:
+	case !w.changed.Load():
 		w.rest()
 		w.free()
 		return true
@@ -330,10 +311,7 @@ func (w *Work) End(status int, answer []byte) (known bool) {
 }
 
 // Broke stores that the route ended with a crash.
-func (w *Work) Broke() {
-	w.close()
-	w.lose("the route broke off")
-}
+func (w *Work) Broke() { w.lose("the route broke off") }
 
 func (w *Work) done(status int, answer []byte) {
 	var sealed *string

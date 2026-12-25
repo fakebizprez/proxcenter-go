@@ -18,13 +18,23 @@ import (
 
 // paper takes an answer that stays in the server.
 type paper struct {
-	head http.Header
-	body bytes.Buffer
+	head   http.Header
+	status int
+	body   bytes.Buffer
 }
 
-func (p *paper) Header() http.Header         { return p.head }
-func (p *paper) Write(b []byte) (int, error) { return p.body.Write(b) }
-func (p *paper) WriteHeader(int)             {}
+func (p *paper) Header() http.Header { return p.head }
+
+func (p *paper) WriteHeader(status int) {
+	if p.status == 0 && status >= http.StatusOK {
+		p.status = status
+	}
+}
+
+func (p *paper) Write(b []byte) (int, error) {
+	p.WriteHeader(http.StatusOK)
+	return p.body.Write(b)
+}
 
 // Read answers a GET of another route as its caller gets it, and puts the
 // answer into out. The route makes its checks as always. Only a user can read this way, and no API
