@@ -2,6 +2,7 @@ package invites
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/rbac"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/backend/signin"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -140,8 +142,15 @@ func (o *office) stands(c *api.Call, p *promise) (reason string, err error) {
 func refusalText(err error) (string, bool) {
 	var own *api.Refusal
 	var scope *tenant.Refusal
-	if errors.As(err, &own) || errors.As(err, &scope) && scope.Unwrap() == nil {
-		return err.Error(), true
+	switch {
+	case errors.As(err, &own):
+		var body struct{ Error string }
+		if text, err := json.Marshal(own.Body); err == nil && json.Unmarshal(text, &body) == nil && body.Error != "" {
+			return body.Error, true
+		}
+		return own.Error(), true
+	case errors.As(err, &scope) && scope.Unwrap() == nil:
+		return scope.Message, true
 	}
 	return "", false
 }
@@ -195,9 +204,9 @@ func (o *office) look(c *api.Call) error {
 
 func (o *office) accept(c *api.Call) error {
 	var in struct {
-		Token    string `json:"token"`
-		Name     string `json:"name"`
-		Password string `json:"password"`
+		Token    string  `json:"token"`
+		Name     string  `json:"name"`
+		Password *string `json:"password"` // only from somebody new
 	}
 	if err := decode(c, &in); err != nil {
 		audit.HasRow(c.Context()) // anybody can send this
@@ -207,7 +216,10 @@ func (o *office) accept(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	return o.welcome(c, p, strings.TrimSpace(in.Name), in.Password)
+	if in.Password == nil {
+		return o.join(c, p)
+	}
+	return o.welcome(c, p, strings.TrimSpace(in.Name), *in.Password)
 }
 
 var (
@@ -234,7 +246,7 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 	ctx := c.Context()
 	switch {
 	case !p.way.Password:
-		return refuse(http.StatusConflict, "SIGN_IN_THERE", "Sign in through "+p.way.Provider.Name+" to join this tenant")
+		return errSignInThere
 	case name == "" || utf8.RuneCountInString(name) > longestName || strings.ContainsFunc(name, unicode.IsControl):
 		return signin.RefuseField("name", "NAME", fmt.Sprintf("Enter a name of up to %d characters.", longestName))
 	}
@@ -269,6 +281,95 @@ func (o *office) welcome(c *api.Call, p *promise, name, password string) error {
 		return err
 	}
 	return joined(c, p, true)
+}
+
+// These are for somebody who is signed in, and so has shown who they are.
+var (
+	errSignIn      = refuse(http.StatusUnauthorized, "SIGN_IN", "Sign in with the address of the invitation first")
+	errSignInThere = refuse(http.StatusConflict, "SIGN_IN_THERE", "Sign in through the identity provider of this tenant to join it")
+	errOther       = refuse(http.StatusForbidden, "OTHER_ACCOUNT", "This invitation is for another address than the one you are signed in with")
+	errOwn         = refuse(http.StatusConflict, "OWN_INVITE", "You cannot accept an invitation that you sent yourself")
+	errProvider    = refuse(http.StatusConflict, "OTHER_PROVIDER", "The identity provider of another tenant signs you in, and whoever runs it could get in here too. The provider of this platform can add you.")
+	errDesk        = refuse(http.StatusConflict, "SERVICE_DESK_ACCOUNT", "This is an account of the service desk. The provider assigns it to tenants.")
+	errHigh        = refuse(http.StatusConflict, "PROTECTED_ACCOUNT", "An administrator of the provider joins no tenant with a link")
+	errNotOwn      = refuse(http.StatusConflict, "PASSWORD_NOT_OWN", "Somebody else set the password of your account and may know it. Set one of your own, then accept again.")
+)
+
+// join adds the account that is signed in.
+func (o *office) join(c *api.Call, p *promise) error {
+	ctx := c.Context()
+	u, err := c.Sessions.Find(c.R, session.Rules{Own: true})
+	if session.IsSignedOut(err) {
+		return errSignIn
+	}
+	if err != nil {
+		return err
+	}
+	audit.SetActor(ctx, audit.Actor{UserID: u.ID, Email: u.Email, Tenant: u.Tenant})
+	err = c.Tx(func(tx pgx.Tx) error {
+		if err := p.end(ctx, tx, u.ID); err != nil {
+			return err
+		}
+		if err := mayJoin(ctx, tx, p, u.ID); err != nil {
+			return err
+		}
+		return o.admit(c, tx, p, u.ID, false)
+	})
+	if errors.Is(err, errTaken) {
+		return o.wrong(c, acceptAction, errLink)
+	}
+	if err != nil {
+		if reason, is := refusalText(err); is {
+			return o.hidden(c, p, reason, err)
+		}
+		return err
+	}
+	return joined(c, p, false)
+}
+
+// mayJoin refuses an account that may not take an invitation. The account stays
+// locked until the end of the transaction. So nobody sets its password between
+// the look at whose it is and the membership, and after that it belongs to two
+// tenants, and neither of them can.
+func mayJoin(ctx context.Context, tx pgx.Tx, p *promise, user string) error {
+	var email, via, connection, hash string
+	err := tx.QueryRow(ctx, `SELECT email, auth_provider, coalesce(oidc_connection_id, ''), coalesce(password, '') FROM users WHERE id = $1 AND enabled AND NOT service_account FOR UPDATE`, user).Scan(&email, &via, &connection, &hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errSignIn
+	}
+	if err != nil {
+		return fmt.Errorf("look up a user: %w", err)
+	}
+	switch {
+	case email != p.Email:
+		return errOther
+	case user == p.inviter:
+		return errOwn
+	case connection != "" && connection != authz.DefaultTenant && connection != p.Tenant:
+		return errProvider
+	}
+	if desk, err := rbac.DeskAccount(ctx, tx, user); err != nil {
+		return err
+	} else if desk {
+		return errDesk
+	}
+	if high, err := rbac.Protected(ctx, tx, user); err != nil {
+		return err
+	} else if high {
+		return errHigh
+	}
+	if !p.way.Admits(via, connection) {
+		return errSignInThere
+	}
+	if hash == "" {
+		return nil
+	}
+	if own, err := signin.IsOwnPassword(ctx, tx, user, hash); err != nil {
+		return err
+	} else if !own {
+		return errNotOwn
+	}
+	return nil
 }
 
 func joined(c *api.Call, p *promise, fresh bool) error {

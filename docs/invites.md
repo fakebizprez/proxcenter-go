@@ -65,12 +65,14 @@ The server looks up the token first. Then it asks whether the inviter could stil
 
 **A new person** sends a name of up to 200 characters and a password. In one transaction the invitation ends, the account is made with the address of the invitation, and it becomes a member with the role. Nobody is signed in by this.
 
-**Somebody with an account** must be signed in as that very address. The address is read from the table `users`, not from the cookie. They become a member and get the role in addition to those they have. This is refused, with the reason, because they have shown who they are:
+**Somebody with an account** sends only the token, and must be signed in as that very address. Otherwise the answer is 401 `SIGN_IN` or 403 `OTHER_ACCOUNT`, which tells nothing that GET does not. The address is read from the table `users`, not from the cookie. They become a member and get the role in addition to those they have. This is refused with 409, a code and the reason, because they have shown who they are:
 
-- The account belongs to the identity provider of another tenant. Whoever runs that one could sign in as this person, and so get into this tenant. The provider can still add the account by hand. The sign-in through LDAP has the same rule today.
-- An account of the provider's service desk. The provider assigns those.
-- The inviter accepts their own invitation.
-- Somebody else set the password of the account. This refusal has a way out, which comes next.
+- The account belongs to the identity provider of another tenant (`OTHER_PROVIDER`). Whoever runs that one could sign in as this person, and so get into this tenant. The provider can still add the account by hand. The sign-in through LDAP has the same rule today.
+- An account of the provider's service desk (`SERVICE_DESK_ACCOUNT`). The provider assigns those.
+- A super admin or a provider admin (`PROTECTED_ACCOUNT`), whoever invited them. No link changes what such an account has.
+- The inviter accepts their own invitation (`OWN_INVITE`).
+- The tenant hides local sign-in, and the account signs in another way than through its identity provider (`SIGN_IN_THERE`). Somebody new who sends a password gets the same.
+- Somebody else set the password of the account (`PASSWORD_NOT_OWN`). This refusal has a way out, which comes next.
 
 ## Whose password it is
 
