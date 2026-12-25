@@ -2,6 +2,7 @@ package server
 
 import (
 	"log/slog"
+	"slices"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
@@ -13,6 +14,25 @@ func TestEveryRouteRegisters(t *testing.T) {
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_DATA_DIR": t.TempDir()}
 	if _, err := New(Config{Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A route that takes keys has a test of its own that sends it twice. Add both
+// together, see docs/safe-retries.md.
+func TestOnceRoutes(t *testing.T) {
+	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "PROXCENTER_DATA_DIR": t.TempDir()}
+	s, err := New(Config{Getenv: func(k string) string { return env[k] }}, pgtest.New(t), slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"POST /api/v1/connections/{id}/guests/{type}/{node}",              // TestCreateOnce in backend/provision
+		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
+		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
+		"POST /api/v1/templates/deploy",                                   // TestDeployOnce in backend/templates
+	}
+	if got := s.Kit().OnceRoutes(); !slices.Equal(slices.Sorted(slices.Values(got)), want) {
+		t.Errorf("these routes take keys: %q, want %q", got, want)
 	}
 }
 
