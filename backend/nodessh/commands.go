@@ -86,6 +86,11 @@ func ScreenshotCommand(vmid string) (string, error) {
 // It only reads, and needs no root.
 const PackagesCommand = `hostname -s; . /etc/os-release; echo "$VERSION_CODENAME"; dpkg-query -W -f='${db:Status-Abbrev}|${Package}|${source:Package}|${source:Version}\n'`
 
+// CardsCommand prints a line for each graphics card that the NVIDIA driver of
+// the machine holds. It only reads, needs no root, and has no word that a shell
+// would change, so it runs in guests too.
+const CardsCommand = "nvidia-smi --query-gpu=pci.bus_id,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits"
+
 // RebootCommand reboots the node one second after the session has closed.
 func RebootCommand() string {
 	return "nohup bash -c 'sleep 1 && " + AsRoot("reboot") + "' > /dev/null 2>&1 &"

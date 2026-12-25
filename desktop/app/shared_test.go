@@ -211,3 +211,34 @@ func TestGraphicsPage(t *testing.T) {
 	bob.click("Tenants")
 	bob.until("Only the provider of this server sees this page", true)
 }
+
+func TestCardLoad(t *testing.T) {
+	w, _, pve, cluster, db := adaDB(t)
+	pve.Graphics()
+	if _, err := db.Exec(t.Context(), `INSERT INTO card_readings (connection_id, card, vmid, at, load, memory, memory_size, temperature, power, power_limit)
+		SELECT $1, $1 || ':pve1:0000:01:00', 0, (now() AT TIME ZONE 'UTC') - n * interval '5 minutes', 0.5 + 0.4 * sin(n / 9.0), 1e10 + n * 1e7, 25769803776, 50 + n % 20, 210, 350 FROM generate_series(0, 280) n`, cluster); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Graphics cards")
+	w.until("How busy", true)
+	w.click("How busy")
+	w.until("210 of 350 W", true)
+	w.click("GeForce RTX 3090 as seen by its node")
+	w.until("The highest temperature was 69 °C.", true)
+	w.picture("card-load")
+	w.click("What is read")
+	w.until("Places with cards", true)
+	w.until("Node pve1", true)
+	w.click("pve1")
+	w.click("Read its cards")
+	w.until("The node cannot be asked", true)
+	w.until("Stop reading", true)
+	w.picture("card-places")
+	w.click("Stop reading")
+	w.until("Read its cards", true)
+	w.click("Done")
+	var left int
+	if err := db.QueryRow(t.Context(), `SELECT count(*) FROM card_places`).Scan(&left); err != nil || left != 0 {
+		t.Errorf("%d places are left, %v", left, err)
+	}
+}

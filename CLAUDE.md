@@ -49,7 +49,7 @@ Go packages so far:
 - `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
 - `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
 - `backend/quota`: limits of a virtual datacenter and the room held for work in progress. That lives in memory, so only one Go server may run until it is in PostgreSQL
-- `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards and their billing, addresses of guests, and the lease Node uses for background jobs
+- `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards with their billing and load (see `docs/cards.md`), addresses of guests, and the lease Node uses for background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
 - `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser

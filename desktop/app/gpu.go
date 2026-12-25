@@ -18,13 +18,13 @@ import (
 func (a *App) graphics() {
 	a.guarded("Graphics cards", true, []string{"node.view", "vm.view"}, func(h client.Held) {
 		ui.Row().Style(bar).Children(func() { ui.Text("Graphics cards").Style(title) })
-		if !h.Has("reports.view") {
-			a.graphicsCards()
-			return
-		}
 		tab := ui.NewSignal(0)
-		ui.Tabs(tab, "In the nodes", "What they cost").Style(s.Padding(0, 12))
-		ui.TabPanels(tab, a.graphicsCards, func() { a.cardCosts(h.Has("admin.settings")) }).Style(s.Grow(1), s.Align(s.Stretch))
+		names, panels := []string{"In the nodes", "How busy"}, []func(){a.graphicsCards, func() { a.cardLoads(h.Has("admin.settings")) }}
+		if h.Has("reports.view") {
+			names, panels = append(names, "What they cost"), append(panels, func() { a.cardCosts(h.Has("admin.settings")) })
+		}
+		ui.Tabs(tab, names...).Style(s.Padding(0, 12))
+		ui.TabPanels(tab, panels...).Style(s.Grow(1), s.Align(s.Stretch))
 	})
 }
 

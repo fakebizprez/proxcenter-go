@@ -119,6 +119,8 @@ model Connection {
   changeSeen ChangeSeen[]
   changeLog ChangeLog[]
   weaknessNodes WeaknessNode[]
+  cardPlaces    CardPlace[]
+  cardReadings  CardReading[]
 
 }
 
@@ -3006,4 +3008,35 @@ model WeaknessNode {
 
   @@id([connectionId, node])
   @@map("weakness_nodes")
+}
+
+/// Graphics cards whose load is read, see docs/cards.md.
+model CardPlace {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String
+  name         String
+  at           DateTime?
+  problem      String     @default("")
+
+  @@id([connectionId, kind, name])
+  @@map("card_places")
+}
+
+model CardReading {
+  connectionId String     @map("connection_id")
+  connection   Connection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  card         String
+  vmid         Int
+  at           DateTime
+  load         Float?
+  memory       Float?
+  memorySize   Float?     @map("memory_size")
+  temperature  Float?
+  power        Float?
+  powerLimit   Float?     @map("power_limit")
+
+  @@id([connectionId, card, vmid, at])
+  @@index([at])
+  @@map("card_readings")
 }

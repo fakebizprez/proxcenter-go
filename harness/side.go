@@ -191,7 +191,7 @@ func addKeys(t testing.TB, pool *pgxpool.Pool) {
 func holdJobs(t testing.TB, pool *pgxpool.Pool) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), `INSERT INTO scheduler_leases (name, holder, expires_at)
-		SELECT unnest(ARRAY['gpu-usage-sampler', 'vdc-moves', 'load-log', 'uptime', 'change-log', 'reports', 'weaknesses']), 'harness', '2100-01-01'`); err != nil {
+		SELECT unnest(ARRAY['gpu-usage-sampler', 'vdc-moves', 'load-log', 'uptime', 'change-log', 'reports', 'weaknesses', 'card-load']), 'harness', '2100-01-01'`); err != nil {
 		t.Fatal(err)
 	}
 }

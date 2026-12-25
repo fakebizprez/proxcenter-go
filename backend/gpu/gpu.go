@@ -52,6 +52,7 @@ func Register(k *api.Kit) {
 		"POST": {Do: actOwn, Audit: &audit.Route{Category: "vms", ResourceType: "gpu"}},
 	})
 	k.Background(func(ctx context.Context) { sample(ctx, k) })
+	registerLoad(k)
 }
 
 type data struct {

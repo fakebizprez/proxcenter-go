@@ -51,9 +51,12 @@ func (op Op) migration() bool {
 }
 
 // Operations of our own, which Node does not know. Each has the exact commands.
-const OpPackages Op = "node.packages"
+const (
+	OpPackages Op = "node.packages"
+	OpCards    Op = "node.graphics-cards"
+)
 
-var own = map[Op][]string{OpPackages: {PackagesCommand}}
+var own = map[Op][]string{OpPackages: {PackagesCommand}, OpCards: {CardsCommand}}
 
 // catalog.json is a copy of legacy/frontend/src/lib/ssh/catalog/ssh-catalog.json.
 //

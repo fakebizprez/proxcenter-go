@@ -15,6 +15,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `reports` and what is below it: `orchestrator/reports`, see `docs/reports.md`
 - `change-log`: `changes`, `changes/recent` and `changes/settings`, see `docs/changes.md`
 - `weaknesses` and what is below it: `cve/{connectionId}`, see `docs/weaknesses.md`
+- `gpu/load`, `gpu/load/history` and `gpu/load/places`: `gpu/metrics/*`, see `docs/cards.md`
 
 ## Moved to Go
 
