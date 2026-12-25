@@ -102,6 +102,29 @@ func TestInviteRequests(t *testing.T) {
 	if n := one[int](t, k, `SELECT count(*) FROM invites`); n != 1 {
 		t.Errorf("%d invitations", n)
 	}
+	// What anybody can send does not fill the log.
+	o.guesses.by = nil
+	apitest.Exec(t, k, `DELETE FROM audit_logs`)
+	rows := func() int { return one[int](t, k, `SELECT count(*) FROM audit_logs`) }
+	for n := range mostGuesses + 5 {
+		want := 404
+		if n >= mostGuesses {
+			want = 429
+		}
+		unkeptAnswer(t, "a guess", send(t, k, "POST", path+"/accept", `{"token":"wrong"}`, nil), want)
+		unkeptAnswer(t, "nonsense", send(t, k, "POST", path+"/accept", `{"tokens":"wrong"}`, nil), 400)
+	}
+	if rows() != mostGuesses {
+		t.Errorf("%d rows after many guesses", rows())
+	}
+	late := tokenIn(t, send(t, k, "POST", path, `{"email":"late@example.test","role":"role_tenant_viewer"}`, boss).Link, invitePage)
+	apitest.Exec(t, k, `UPDATE users SET enabled = false WHERE id = 'boss'`, `DELETE FROM audit_logs`)
+	for range 3 {
+		unkeptAnswer(t, "the inviter left", send(t, k, "POST", path+"/accept", `{"token":"`+late+`","name":"Ann","password":"`+goodPassword+`"}`, nil), 404)
+	}
+	if rows() != 1 {
+		t.Errorf("%d rows about one reason", rows())
+	}
 	// A body has an end.
 	if got := send(t, k, "POST", path+"/accept", `{"token":"`+strings.Repeat("a", longest)+`"}`, nil); got.status != 400 {
 		t.Errorf("a long body: %d", got.status)
