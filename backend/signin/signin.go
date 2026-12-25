@@ -198,6 +198,17 @@ func publicOrigin(c *api.Call) string {
 	return requestOrigin(c.R)
 }
 
+// PublicAddress is where people find the server, such as https://host, or ""
+// when NEXTAUTH_URL does not say it. It never comes from a request, so it is
+// right for a letter: a request can name any host.
+func PublicAddress(k *api.Kit) string {
+	u, ok := parseHTTP(k.Getenv("NEXTAUTH_URL"))
+	if !ok {
+		return ""
+	}
+	return shownAddress(u)
+}
+
 func requestOrigin(r *http.Request) string {
 	scheme := "http"
 	if first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ","); strings.EqualFold(strings.TrimSpace(first), "https") || r.TLS != nil {

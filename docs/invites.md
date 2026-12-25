@@ -29,7 +29,7 @@ An administrator of a tenant, or the provider, invites an e-mail address into a 
 | POST `/api/v1/auth/password/forgot` | public | asks for a link |
 | POST `/api/v1/auth/password/reset` | public | sets the new password. The token is in the body |
 
-POST takes `email`, `role`, and if wanted `scope` (`type` and `target`), `vdc`, `days` and `tenant`. It answers `{"data": {…}, "mail": "sent"}`. GET `accept` answers the names of the tenant and the role, both addresses, the end, and the ways to sign in (`password`, and the `provider` with its address), but not whether there is an account. Every answer about an invitation has `Cache-Control: no-store`.
+POST takes `email`, `role`, and if wanted `scope` (`type` and `target`), `vdc`, `days` and `tenant`. It answers `{"data": {…}, "mail": "sent"}`. GET `accept` answers the names of the tenant and the role, both addresses, the end, and the ways to sign in: `password` for somebody new, and the `provider` that knows the address, with its id, its name and the address `/portal/sign-in/with/{provider}` on this server. It does not say whether there is an account. Every answer about an invitation has `Cache-Control: no-store`.
 
 API tokens reach none of these routes. They have no entry in the allowlist, because the answer can hold a link that makes an account, and a token has `POST /api/v1/users` already.
 
@@ -105,7 +105,7 @@ An empty list of domains means all of them.
 
 “Only through it” means that the page shows one button. The person signs in there, that sign-in makes the account as today, and “Join” adds the role. An identity provider that makes no accounts by itself (`auto_provision` off) lets nobody new in, so the answer to the inviter has a `warning`. When local sign-in is hidden, an account that signs in another way cannot join either.
 
-The provider's own single sign-on links accounts by their address, so a local account locks nobody out there. An invitation into the provider's tenant works only through it when local sign-in is hidden, and otherwise with a password too.
+The provider's own single sign-on links accounts by their address, so a local account locks nobody out there. An invitation into the provider's tenant works only through it when local sign-in is hidden, and otherwise with a password too. Its list of domains does not count, as today. While local sign-in is hidden, an account of the directory cannot join either.
 
 ## Without a mail server
 
