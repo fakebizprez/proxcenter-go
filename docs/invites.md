@@ -169,7 +169,7 @@ A job (lease `invites`) deletes invitations that ended or ran out 30 days ago, a
 
 ## Audit log
 
-`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request`, `password_reset.mail` and `password_reset.done` are in the log of the provider. Tokens and passwords show as `[redacted]`. An answer 429 leaves no row, so that nobody fills the log.
+`invite.create`, `invite.resend`, `invite.revoke` and `invite.accept` are in the log of the tenant, the last one with the new member as the actor and the inviter in the details. A refused acceptance is there or in the log of the provider, depending on the reason, as above. A token nobody knows leaves a row with the provider. `password_reset.request`, `password_reset.mail` and `password_reset.done` are in the log of the provider. The public routes leave out the body of the request, so tokens and passwords are in no row, also when a page puts one into the wrong field. An answer 429 and a body that nobody can read leave no row, so that nobody fills the log. For the same reason a refusal of the same link for the same reason is written into the log of the tenant once, and there are at most 20 rows about the accounts behind one invitation in 10 minutes.
 
 ## When something goes wrong
 
