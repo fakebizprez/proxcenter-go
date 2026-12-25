@@ -53,6 +53,7 @@ func (a *App) alerts() {
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	silencing := ui.NewSignal[*client.Alert](nil)
+	adding, name, about := ui.NewSignal(false), ui.NewSignal(""), "" // about is the alert of a new incident
 	ui.Tabs(tab, "Open", "Acknowledged", "Resolved").Style(s.Padding(0, 12))
 	ui.Row().Style(bar).Children(func() {
 		for _, one := range []struct{ label, action, done, not string }{
@@ -73,7 +74,15 @@ func (a *App) alerts() {
 				silencing.Set(&alert)
 			}
 		})
+		ui.Button("New incident").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
+			if v := current.Peek(); v != nil {
+				about = v.ID
+				name.Set(v.Message)
+				adding.Set(true)
+			}
+		})
 	})
+	a.openIncident(adding, name, func() string { return about }, func(string) {})
 	l.shows("No alerts.")
 	a.muting(silencing)
 	table := ui.Table(l.list, id, []ui.TableColumn{{Title: "Severity", Width: 90}, {Title: "Alert", MinWidth: 260}, {Title: "On", Width: 140}, {Title: "Source", Width: 120}, {Title: "Last seen", Width: 150}, {Title: "Times", Width: 70, Align: s.End}}, func(v client.Alert, col int) {

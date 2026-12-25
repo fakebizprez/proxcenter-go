@@ -43,3 +43,25 @@ func TestPrint(t *testing.T) {
 		t.Error("printed without a printer")
 	}
 }
+
+func TestSheet(t *testing.T) {
+	const evil = `<script>"x"</script>&`
+	s := Sheet{Color: "#123456", Logo: `data:x" onload="y`, Title: evil, Meta: evil}
+	s.Heading(evil)
+	s.Small(evil)
+	s.Text(evil)
+	s.Note(evil)
+	s.Boxes(Box{evil, Cell{evil, `ok" onclick="x`}})
+	s.Table(evil, []string{evil}, [][]Cell{{{evil, Bad}}})
+	s.Table(evil, nil, nil)
+	page := s.HTML()
+	if strings.Contains(page, "<script") || strings.Contains(page, `" on`) {
+		t.Error("a text is not escaped")
+	}
+	if n := strings.Count(page, "&lt;script&gt;"); n != 12 {
+		t.Errorf("%d texts, not 12", n)
+	}
+	if !strings.Contains(page, "color: #123456") || !strings.Contains(page, `<td class="crit">`) {
+		t.Error("the looks are not there")
+	}
+}

@@ -455,11 +455,8 @@ func (a *App) planning(opened *ui.Signal[bool], policies *ui.Signal[[]client.Nam
 				choice("Cluster", cluster, a.clusters)()
 			}
 		})
-		moment := func(label string, at *ui.Signal[time.Time]) {
-			beside(func() { ui.Field(label, func() { ui.DateInput(at) }) }, func() { ui.Field(label+" at", func() { ui.TimeInput(at) }) })
-		}
-		moment("From", from)
-		moment("To", to)
+		moments("From", from)
+		moments("To", to)
 		entry("Why", why)()
 		ui.Text(func() string { _, problem := wanted(); return problem }).Style(muted)
 		ui.Row().Style(buttons).Children(func() {

@@ -11,6 +11,7 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `balance`, `balance/{id}/empty`: `orchestrator/drs` in part, see `docs/balancing.md`
 - `cluster-runs` and what is below it: `orchestrator/rolling-updates` and `orchestrator/host-drains`, see `docs/updates.md`
 - `availability/overview`, `availability/settings`, and GET of `sla/policies` and `sla/policies/{id}`: the routes of the same names, with other answers, see `docs/availability.md`
+- `incidents` and what is below it: the routes of the same names, with other answers, see `docs/incidents.md`
 
 ## Moved to Go
 

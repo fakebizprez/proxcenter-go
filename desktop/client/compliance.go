@@ -218,6 +218,8 @@ func (c *Client) Standings(ctx context.Context, t Audited) ([]Standing, error) {
 	return all, unreadable(err)
 }
 
+var errNoPrinter = &Error{Message: "This server cannot make PDF files. Its administrator must run the report service and set PROXCENTER_REPORTING_URL."}
+
 // Report makes a report of a cluster by a framework, as a PDF file. The server
 // makes it in the background, which can take minutes.
 func (c *Client) Report(ctx context.Context, t Audited, framework string) (name string, pdf []byte, err error) {
@@ -251,7 +253,7 @@ func (c *Client) Report(ctx context.Context, t Audited, framework string) (name 
 	}
 	switch {
 	case r.Status != "done" && r.Error == "PDF renderer not configured (PROXCENTER_REPORTING_URL unset)":
-		return "", nil, &Error{Message: "This server cannot make PDF files. Its administrator must run the report service and set PROXCENTER_REPORTING_URL."}
+		return "", nil, errNoPrinter
 	case r.Status != "done":
 		return "", nil, unreadable(&Error{Message: r.Error})
 	}

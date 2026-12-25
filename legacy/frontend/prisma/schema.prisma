@@ -805,6 +805,7 @@ model Tenant {
   rolePublications RbacRolePublication[]
   oidcConnection OidcConfig?
   secureNotesKey SecureNotesKey?
+  incidents      Incident[]
 
   @@index([slug])
   @@map("tenants")
@@ -2863,4 +2864,56 @@ model UptimeSeen {
 
   @@id([connectionId, fromAt])
   @@map("uptime_seen")
+}
+
+/// Incidents with their alerts, notes and tasks, written by the Go server. See
+/// docs/incidents.md of the rewrite.
+model Incident {
+  id        String          @id
+  tenantId  String          @map("tenant_id")
+  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title     String
+  severity  String
+  startedAt DateTime        @map("started_at")
+  endedAt   DateTime?       @map("ended_at")
+  cause     String          @default("")
+  effect    String          @default("")
+  createdBy String          @map("created_by")
+  createdAt DateTime        @map("created_at")
+  alerts    IncidentAlert[]
+  entries   IncidentEntry[]
+
+  @@index([tenantId, startedAt])
+  @@map("incidents")
+}
+
+model IncidentAlert {
+  incidentId  String   @map("incident_id")
+  incident    Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  alertId     String   @map("alert_id")
+  fingerprint String
+  severity    String
+  message     String
+  firstSeenAt DateTime @map("first_seen_at")
+  lastSeenAt  DateTime @map("last_seen_at")
+
+  @@id([incidentId, alertId])
+  @@map("incident_alerts")
+}
+
+model IncidentEntry {
+  id         String    @id
+  incidentId String    @map("incident_id")
+  incident   Incident  @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  kind       String
+  text       String
+  at         DateTime  @db.Timestamp(6)
+  authorId   String    @map("author_id")
+  author     String
+  editedAt   DateTime? @map("edited_at")
+  doneAt     DateTime? @map("done_at")
+  doneBy     String    @default("") @map("done_by")
+
+  @@index([incidentId, at])
+  @@map("incident_entries")
 }
