@@ -126,17 +126,27 @@ func (a *App) vdcs() {
 				a.vdc(which, back)
 			case "form":
 				a.vdcForm(which, back)
+			case "past":
+				a.pastVDCs(show("was"), back)
+			case "was":
+				ui.Row().Style(bar).Children(func() {
+					ui.Button("Back").OnClick(func() { showing.Set("past") })
+					ui.Text(which.Name).Style(title)
+					ui.Text("was for "+which.TenantName+" and is deleted").Style(muted, push)
+				})
+				a.vdcUse(which)
 			default:
-				a.vdcList(show("details"), show("form"))
+				a.vdcList(show("details"), show("form"), func() { showing.Set("past") })
 			}
 		})
 	})
 }
 
-func (a *App) vdcList(open, edit func(client.VDC)) {
+func (a *App) vdcList(open, edit func(client.VDC), past func()) {
 	l := load(a, time.Minute, func(ctx context.Context, c *client.Client) ([]client.VDC, error) { return c.VDCs(ctx) })
 	id := func(v client.VDC) string { return v.ID }
-	chosen, gone, ruling := ui.NewSignal(""), losses(), ui.NewSignal(false)
+	chosen, gone, ruling, measuring := ui.NewSignal(""), losses(), ui.NewSignal(false), ui.NewSignal(false)
+	a.measuring(measuring)
 	current := ui.NewMemoFunc(func() *client.VDC { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	none := func() bool { return current.Get() == nil }
 	with := func(f func(client.VDC)) func() {
@@ -152,6 +162,8 @@ func (a *App) vdcList(open, edit func(client.VDC)) {
 		ui.Button("New datacenter").OnClick(func() {
 			edit(client.VDC{Enabled: true, Edge: "tenant", Processors: client.Processors{Mode: "unrestricted", Advanced: true}})
 		})
+		ui.Button("Deleted ones").OnClick(past)
+		ui.Button("Measuring").OnClick(func() { measuring.Set(true) })
 		ui.Button("Rules for moves").OnClick(func() { ruling.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
@@ -504,10 +516,14 @@ func (a *App) vdcUse(v client.VDC) {
 				limit *int
 				show  func(float64) string
 			}
-			for _, row := range [][]figure{
+			rows := [][]figure{
 				{{"Processors", used.CPUs, most.CPUs, plainNumber}, {"Memory", used.Memory, most.Memory, fromMB}, {"Storage", used.Storage, most.Storage, fromMB}},
 				{{"Guests", used.Guests, most.Guests, plainNumber}, {"Snapshots", used.Snapshots, most.Snapshots, plainNumber}, {"Backups", used.Backups, most.Backups, plainNumber}},
-			} {
+			}
+			if v.Used == nil && v.Limits == nil { // it was never counted, or is deleted
+				rows = nil
+			}
+			for _, row := range rows {
 				ui.Row().Style(s.Gap(12), wide, s.Align(s.Stretch)).Children(func() {
 					for _, f := range row {
 						ui.Column().Style(tile, s.Gap(6)).Children(func() {
@@ -912,9 +928,15 @@ func (a *App) vdcBackups(v client.VDC) {
 	}).Select(chosen).RowLabel(func(b client.Binding) string { return b.Datastore + " " + b.Namespace }).Label("Places for backups").Style(s.Grow(1))
 	ui.Dialog(adding, func(panel ui.Element) {
 		panel.Label("Add a place for backups").Style(s.Width(440))
-		on, datastore, namespace := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
+		on, datastore, namespace, there, storage := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal(0), ui.NewSignal("")
 		ui.Text("Add a place for backups").Style(title)
-		ui.Text("The datacenter gets a namespace and an access token of its own, so it sees only its own backups.").Style(muted)
+		ui.Segmented(there, "Make one", "Use one that is there")
+		ui.Text(func() string {
+			if there.Get() == 1 {
+				return "You made the namespace, its access token and the storage in Proxmox yourself. The server does not check that the token sees only this namespace."
+			}
+			return "The datacenter gets a namespace and an access token of its own, so it sees only its own backups."
+		}).Style(muted)
 		choice("Backup Server", on, servers.list.Get)()
 		ui.DynamicOn(on.Get, func(id string) {
 			if id == "" {
@@ -924,12 +946,39 @@ func (a *App) vdcBackups(v client.VDC) {
 			choice("Datastore", datastore, func() []client.Named { return strung(stores.list.Get()) })()
 			ui.Text(stores.problem).Style(warning)
 		})
-		ui.Field("Namespace", func() { ui.TextInput(namespace).Placeholder("the server chooses") })
+		ui.DynamicOn(there.Get, func(own int) {
+			if own == 0 {
+				ui.Field("Namespace", func() { ui.TextInput(namespace).Placeholder("the server chooses") })
+				return
+			}
+			entry("Namespace", namespace)()
+			storages := load(a, 0, func(ctx context.Context, c *client.Client) (out []string, err error) {
+				all, _, err := c.Storages(ctx)
+				for _, s := range all {
+					if s.Cluster == v.Cluster && s.Type == "pbs" && !slices.Contains(out, s.Name) {
+						out = append(out, s.Name)
+					}
+				}
+				return out, err
+			})
+			choice("Its storage in Proxmox", storage, func() []client.Named {
+				return append([]client.Named{{ID: "", Name: "None yet"}}, strung(storages.list.Get())...)
+			})()
+		})
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { adding.Set(false) })
-			ui.PrimaryButton("Add").Disabled(func() bool { return on.Get() == "" || datastore.Get() == "" }).OnClick(func() {
+			ui.PrimaryButton("Add").Disabled(func() bool {
+				return on.Get() == "" || datastore.Get() == "" || there.Get() == 1 && strings.TrimSpace(namespace.Get()) == ""
+			}).OnClick(func() {
 				where, store, space, problem := on.Peek(), datastore.Peek(), strings.TrimSpace(namespace.Peek()), ""
 				adding.Set(false)
+				if there.Peek() == 1 {
+					in := storage.Peek()
+					a.change("The place for backups is noted", func(ctx context.Context, c *client.Client) error {
+						return c.BindExisting(ctx, v, where, store, space, in)
+					}, l.again)
+					return
+				}
 				a.change("The datacenter can make backups there", func(ctx context.Context, c *client.Client) (err error) {
 					if problem, err = c.Bind(ctx, v, where, store, space); err == nil && problem != "" {
 						err = fmt.Errorf("the place is there, but not its storage in Proxmox: %s", problem)

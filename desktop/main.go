@@ -4,15 +4,12 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"io"
 	"log"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/terminal"
@@ -47,6 +44,32 @@ func saveFile(name string, content []byte) (bool, error) {
 	return true, os.WriteFile(path, content, 0o600)
 }
 
+func saveAs(name string, write func(io.Writer) error) (bool, error) {
+	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: name, CreateDirectories: true})
+	if err != nil || path == "" {
+		return false, err
+	}
+	return true, writeWhole(path, write)
+}
+
+// writeWhole writes a file next to its place and moves it there once it is
+// whole, so that what was there stays until then.
+func writeWhole(path string, write func(io.Writer) error) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".saving-*")
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(write(f), f.Close()); err != nil {
+		_ = os.Remove(f.Name())
+		return err
+	}
+	if err := os.Rename(f.Name(), path); err != nil {
+		_ = os.Remove(f.Name())
+		return err
+	}
+	return nil
+}
+
 // largest is the largest file the app reads whole. The server takes no larger
 // one either.
 const largest = 100 << 20
@@ -66,6 +89,23 @@ func openFile() (string, []byte, error) {
 		err = errors.New("it is too large")
 	}
 	return filepath.Base(paths[0]), content, err
+}
+
+func pickFile() (*app.File, error) {
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{})
+	if err != nil || len(paths) == 0 {
+		return nil, err
+	}
+	f, err := os.Open(paths[0])
+	if err != nil {
+		return nil, err
+	}
+	about, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return &app.File{Name: filepath.Base(paths[0]), Size: about.Size(), Body: f}, nil
 }
 
 // windows are the open windows besides the main one.
@@ -103,54 +143,6 @@ func (p windows) shell(title string, shell io.ReadWriteCloser) error {
 	return nil
 }
 
-// page opens a page of the web interface.
-func (p windows) page(page app.Page) error {
-	server, err := url.Parse(page.Address)
-	if err != nil {
-		return err
-	}
-	// Each window has cookies of its own, which are never on the disk.
-	session := mygo.NewEphemeralSession()
-	for _, c := range page.Cookies {
-		if err := session.Cookies.Set(mygo.Cookie{Name: c.Name, Value: c.Value, Domain: server.Hostname(), Path: "/", Secure: server.Scheme == "https", HTTPOnly: true, SameSite: mygo.CookieSameSiteLax}); err != nil {
-			return err
-		}
-	}
-	shown := ui.NewSignal[*mygo.WebView](nil)
-	w := mygo.NewWindow(mygo.WindowOptions{Title: page.Title, Width: 1280, Height: 820, Content: ui.View(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Dynamic(func() {
-				if v := shown.Get(); v != nil {
-					ui.WebView(v).Style(s.Grow(1))
-				}
-			})
-		})
-	})})
-	v, err := w.NewWebView(mygo.WebViewOptions{Page: mygo.PageOptions{Session: session}})
-	if err != nil {
-		w.Close()
-		return err
-	}
-	v.Page().SetCertificateErrorHandler(func(e mygo.CertificateError) bool {
-		return trusts(server, page.Fingerprint, e.Host, e.Certificate)
-	})
-	v.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
-		if !within(server, e.URL) {
-			e.PreventDefault()
-			if e.UserInitiated && web(e.URL) {
-				_ = mygo.Shell.OpenExternal(e.URL)
-			}
-		}
-	})
-	if err := v.Page().LoadURL(page.Address); err != nil {
-		w.Close()
-		return err
-	}
-	shown.Set(v)
-	p.add(w)
-	return nil
-}
-
 // signIn opens the page of an identity provider. The window never gets the
 // session: the app itself follows the way back.
 func (p windows) signIn(address string, arrived func(string) bool, done func(string)) error {
@@ -178,19 +170,6 @@ func (p windows) signIn(address string, arrived func(string) bool, done func(str
 	return nil
 }
 
-// trusts reports whether a certificate is the one the user trusts for the
-// server.
-func trusts(server *url.URL, fingerprint, host string, certificate []byte) bool {
-	sum := sha256.Sum256(certificate)
-	return fingerprint != "" && strings.EqualFold(host, server.Hostname()) && strings.EqualFold(hex.EncodeToString(sum[:]), fingerprint)
-}
-
-// within reports whether an address is on the server.
-func within(server *url.URL, address string) bool {
-	u, err := url.Parse(address)
-	return err == nil && (u.Scheme == server.Scheme && strings.EqualFold(u.Host, server.Host) || address == "about:blank")
-}
-
 func web(address string) bool {
 	u, err := url.Parse(address)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http")
@@ -200,7 +179,7 @@ func main() {
 	mygo.Use(updater.Plugin) // it does nothing in a build without updates
 	mygo.App.WhenReady(func() {
 		open := windows{}
-		a := app.New(app.Host{Vault: keychain{}, OpenPage: open.page, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, OpenFile: openFile, CloseWindows: open.close})
+		a := app.New(app.Host{Vault: keychain{}, OpenShell: open.shell, OpenScreen: open.screen, OpenSignIn: open.signIn, SaveFile: saveFile, SaveAs: saveAs, OpenFile: openFile, PickFile: pickFile, CloseWindows: open.close})
 		mygo.NewWindow(mygo.WindowOptions{Title: "ProxCenter", Width: 1200, Height: 780, MinWidth: 760, MinHeight: 480, Content: ui.View(a.View)})
 	})
 	if err := mygo.App.Run(); err != nil {

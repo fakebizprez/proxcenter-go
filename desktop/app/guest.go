@@ -41,7 +41,7 @@ func (a *App) guest(r Row) {
 		ui.Button("Delete").Disabled(func() bool { g := now.Get(); return g == nil || g.Status != "stopped" }).OnClick(func() { deleting.Set(true) })
 	})
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Configuration", "Load", "Snapshots", "Backups", "Firewall", "Tasks").Style(s.Padding(0, 12))
+	ui.Tabs(tab, "Configuration", "Load", "Snapshots", "Backups", "Firewall", "Tasks", "Notes").Style(s.Padding(0, 12))
 	// Work in the background asks where it is, so it is no signal.
 	var place atomic.Pointer[client.Ref]
 	ui.Effect(func() {
@@ -57,7 +57,7 @@ func (a *App) guest(r Row) {
 	a.deleting(r, deleting, ref)
 	ui.TabPanels(tab, func() { a.config(r, ref) }, func() { a.curves(ref) }, func() { a.snapshots(r, ref) }, func() { a.guestBackups(ref) }, func() {
 		a.wall(func() client.Wall { at := ref(); return client.Wall{Cluster: at.Cluster, Guest: &at} })
-	}, func() { a.guestTasks(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
+	}, func() { a.guestTasks(ref) }, func() { a.notes(ref) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 type setting struct{ name, value string }
@@ -106,6 +106,7 @@ func (a *App) config(r Row, ref func() client.Ref) {
 		fields := []*field{
 			{key: called, label: "Name", was: now(called, "")}, {key: "cores", label: "Processors", was: now("cores", "1")},
 			{key: "memory", label: "Memory in MB", was: now("memory", "512")}, {key: "onboot", label: "", was: now("onboot", "0")},
+			{key: "tags", label: "Tags, with a space between them", was: strings.Join(tags(client.Guest{Tags: now("tags", "")}), " ")},
 		}
 		if sockets != "1" {
 			fields[1].label = "Processors in each of " + sockets + " sockets"
@@ -133,6 +134,10 @@ func (a *App) config(r Row, ref func() client.Ref) {
 				}
 				out[f.key] = n
 			}
+			if had, wanted := fields[4].was, strings.Join(tags(client.Guest{Tags: fields[4].text.Get()}), " "); wanted != had {
+				// The server keeps the tags that somebody else has added since.
+				out["tags"], out["baseTags"] = strings.ReplaceAll(wanted, " ", ";"), strings.ReplaceAll(had, " ", ";")
+			}
 			if on := map[bool]string{true: "1", false: "0"}[start.Get()]; on != fields[3].was {
 				out["onboot"] = on
 			}
@@ -147,7 +152,7 @@ func (a *App) config(r Row, ref func() client.Ref) {
 			a.change(r.Name+" is changed", func(ctx context.Context, c *client.Client) error { return c.Change(ctx, ref(), settings) }, l.again)
 		}
 		ui.Text("Change “" + r.Name + "”").Style(title)
-		for _, f := range fields[:3] {
+		for _, f := range append(slices.Clone(fields[:3]), fields[4]) {
 			ui.Field(f.label, func() { ui.TextInput(f.text).OnSubmit(save) })
 		}
 		ui.Checkbox(start, "Start it together with its node")
@@ -299,15 +304,35 @@ func (a *App) snapshots(r Row, ref func() client.Ref) {
 }
 
 func (a *App) guestBackups(ref func() client.Ref) {
-	missing, asking := ui.NewSignal(""), ui.NewSignal(false)
+	inside := ui.NewSignal[*client.Backup](nil)
+	ui.DynamicOn(inside.Get, func(b *client.Backup) {
+		if b != nil {
+			a.inBackup(*b, ref, func() { inside.Set(nil) })
+		} else {
+			a.backupsOf(ref, func(b client.Backup) { inside.Set(&b) })
+		}
+	})
+}
+
+func (a *App) backupsOf(ref func() client.Ref, open func(client.Backup)) {
+	missing, asking, chosen := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal("")
+	id := func(b client.Backup) string { return b.Server + "/" + b.ID }
 	c := ui.Current()
 	l := load(a, time.Minute, func(ctx context.Context, on *client.Client) ([]client.Backup, error) {
 		all, late, err := on.Backups(ctx, ref())
 		c.Post(func() { missing.Set(strings.Join(late, ", ")) })
 		return all, err
 	})
+	// Only a Backup Server gives single files.
+	files := func() *client.Backup {
+		if b := pick(l.list.Get(), id, chosen.Get()); b != nil && b.Server != "" {
+			return b
+		}
+		return nil
+	}
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Back up now").OnClick(func() { asking.Set(true) })
+		ui.Button("Files").Label("Files of the backup").Disabled(func() bool { return files() == nil }).OnClick(func() { open(*files()) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
 	ui.Show(func() bool { return missing.Get() != "" }, func() {
@@ -315,8 +340,12 @@ func (a *App) guestBackups(ref func() client.Ref) {
 	})
 	l.shows("No backups.")
 	yes := map[bool]string{true: "yes", false: "no"}
-	ui.Table(l.list, func(b client.Backup) string { return b.Server + "/" + b.ID }, []ui.TableColumn{{Title: "Made", Width: 150}, {Title: "Place", MinWidth: 180}, {Title: "Size", Width: 100, Align: s.End}, {Title: "Checked", Width: 80}, {Title: "Protected", Width: 90}, {Title: "Note", MinWidth: 150}}, func(b client.Backup, col int) {
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "Made", Width: 150}, {Title: "Place", MinWidth: 180}, {Title: "Size", Width: 100, Align: s.End}, {Title: "Checked", Width: 80}, {Title: "Protected", Width: 90}, {Title: "Note", MinWidth: 150}}, func(b client.Backup, col int) {
 		ui.Text([...]string{when(int64(b.Time)), b.Place(), size(b.Size), yes[b.Verified], yes[b.Protected], strings.TrimSpace(b.Comment)}[col]).Style(single)
+	}).Select(chosen).OnActivate(func(b client.Backup) {
+		if b.Server != "" {
+			open(b)
+		}
 	}).RowLabel(func(b client.Backup) string { return when(int64(b.Time)) }).Label("Backups").Style(s.Grow(1))
 
 	ui.Dialog(asking, func(panel ui.Element) {

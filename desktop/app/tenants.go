@@ -59,6 +59,9 @@ func settled[T any](l *loaded[T], view func(T)) {
 type loss struct {
 	name, what, lost, label string
 	do                      func()
+	more                    func()      // draws more about it, such as options
+	blocked                 func() bool // it may not go on yet
+	mild                    bool        // it can be undone, so no name is asked for
 }
 
 // losses is the dialog that asks for the name.
@@ -68,11 +71,20 @@ func losses() *ui.Signal[*loss] {
 		panel.Label(v.what).Style(s.Width(420))
 		typed := ui.NewSignal("")
 		ui.Text(v.what).Style(title)
-		ui.Text(v.lost + " This cannot be undone.")
-		ui.Field("Type its name to go on", func() { ui.TextInput(typed).Focus() }).Description(v.name)
+		if v.mild {
+			ui.Text(v.lost)
+		} else {
+			ui.Text(v.lost + " This cannot be undone.")
+		}
+		if v.more != nil {
+			v.more()
+		}
+		if !v.mild {
+			ui.Field("Type its name to go on", func() { ui.TextInput(typed).Focus() }).Description(v.name)
+		}
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { open.Set(nil) })
-			ui.Button(v.label).Disabled(func() bool { return typed.Get() != v.name }).OnClick(func() {
+			ui.Button(v.label).Disabled(func() bool { return !v.mild && typed.Get() != v.name || v.blocked != nil && v.blocked() }).OnClick(func() {
 				open.Set(nil)
 				v.do()
 			})

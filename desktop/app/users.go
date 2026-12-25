@@ -3,7 +3,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -17,27 +19,31 @@ func (a *App) users() {
 	opened := ui.NewSignal("") // whose roles show
 	var who client.Account
 	ui.DynamicOn(opened.Get, func(id string) {
-		if id != "" {
-			a.roles(who, func() { opened.Set("") })
-		} else {
+		switch id {
+		case "":
 			a.accounts(func(v client.Account) {
 				who = v
 				opened.Set(v.ID)
-			})
+			}, func() { opened.Set("sessions") })
+		case "sessions":
+			a.signedIn(func() { opened.Set("") })
+		default:
+			a.roles(who, func() { opened.Set("") })
 		}
 	})
 }
 
-func (a *App) accounts(open func(client.Account)) {
+func (a *App) accounts(open func(client.Account), sessions func()) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Account, error) { return c.Accounts(ctx) })
 	q := questions()
-	chosen, adding, password := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Account{})
+	chosen, adding, password, demanding := ui.NewSignal(""), ui.NewSignal(false), ui.NewSignal(client.Account{}), ui.NewSignal(client.Account{})
 	id := func(v client.Account) string { return v.ID }
 	current := ui.NewMemoFunc(func() *client.Account { return pick(l.list.Get(), id, chosen.Get()) }, nil)
 	me := a.user.Peek().ID
 	ui.Row().Style(bar).Children(func() {
 		ui.Text("Users").Style(title)
 		ui.Box().Style(push)
+		ui.Button("Who is signed in").OnClick(sessions)
 		ui.Button("Add a user").OnClick(func() { adding.Set(true) })
 		ui.Button("Refresh").OnClick(l.again)
 	})
@@ -52,7 +58,7 @@ func (a *App) accounts(open func(client.Account)) {
 		}
 	}
 	other := func(v client.Account) bool { return v.ID != me }
-	ui.Row().Style(bar).Children(func() {
+	ui.Row().Style(bar, s.Wrap(true)).Children(func() {
 		for _, b := range []struct {
 			label string
 			may   func(client.Account) bool
@@ -65,6 +71,7 @@ func (a *App) accounts(open func(client.Account)) {
 			{"Set password", func(v client.Account) bool { return v.Provider == "credentials" && other(v) }, password.Set},
 			{"Sign out everywhere", func(v client.Account) bool { return v.Sessions > 0 && other(v) }, ask("Sign % out everywhere?", "They have to sign in again. Their kubectl access ends too.",
 				do("is signed out", func(ctx context.Context, c *client.Client, id string) error { return c.EndSessions(ctx, id) }))},
+			{"Demand second factor", func(v client.Account) bool { return !v.Factor && other(v) }, demanding.Set},
 			{"Remove second factor", func(v client.Account) bool { return v.Factor && other(v) }, ask("Remove the second factor of %?", "Their password alone is then enough to sign in, until they set one up again.",
 				do("has no second factor", func(ctx context.Context, c *client.Client, id string) error { return c.RemoveFactor(ctx, id) }))},
 			{"Delete", other, ask("Delete %?", "The account and its roles are gone for good.",
@@ -114,6 +121,22 @@ func (a *App) accounts(open func(client.Account)) {
 			ui.PrimaryButton("Add").Disabled(func() bool { return !ready() }).OnClick(add)
 		})
 	})
+	ui.DialogFor(demanding, func(v client.Account, panel ui.Element) {
+		panel.Label("Demand a second factor").Style(s.Width(420))
+		ui.Text("Demand a second factor from " + called(v)).Style(title)
+		ui.Text("They are signed out everywhere, and must set one up when they sign in again. You can also take back an earlier demand.")
+		set := func(on bool, done string) func() {
+			return func() {
+				demanding.Set(client.Account{})
+				do(done, func(ctx context.Context, c *client.Client, id string) error { return c.DemandFactor(ctx, id, on) })(v)
+			}
+		}
+		ui.Row().Style(buttons).Children(func() {
+			ui.Button("Cancel").OnClick(func() { demanding.Set(client.Account{}) })
+			ui.Button("Take it back").OnClick(set(false, "needs no second factor"))
+			ui.PrimaryButton("Demand it").OnClick(set(true, "must set up a second factor"))
+		})
+	})
 	ui.DialogFor(password, func(v client.Account, panel ui.Element) {
 		panel.Label("Set password").Style(s.Width(380))
 		secret := ui.NewSignal("")
@@ -132,6 +155,38 @@ func (a *App) accounts(open func(client.Account)) {
 			ui.PrimaryButton("Set it").Disabled(func() bool { return len(secret.Get()) < leastPassword }).OnClick(set)
 		})
 	})
+}
+
+// signedIn lists the sessions of everyone.
+func (a *App) signedIn(back func()) {
+	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.SignedIn, error) { return c.AllSessions(ctx) })
+	id := func(v client.SignedIn) string { return v.ID }
+	chosen, q := ui.NewSignal(""), questions()
+	current := ui.NewMemoFunc(func() *client.SignedIn { return pick(l.list.Get(), id, chosen.Get()) }, nil)
+	ui.Row().Style(bar).Children(func() {
+		ui.Button("Back").OnClick(back)
+		ui.Text("Who is signed in").Style(title, push)
+		ui.Button("Sign out").Label("End the session").Disabled(func() bool { v := current.Get(); return v == nil || v.Here }).OnClick(func() {
+			v := *current.Peek()
+			q.ask("Sign “"+v.Email+"” out there?", "Only this session ends. Their personal kubectl access ends too.", func() {
+				a.change("The session is over", func(ctx context.Context, c *client.Client) error { return c.EndAny(ctx, v.ID) }, l.again)
+			})
+		})
+		ui.Button("Sign everyone out").OnClick(func() {
+			q.ask("Sign everyone out?", "All sessions on this server end, also yours, and all personal kubectl access. Everyone has to sign in again.", func() {
+				a.change("Everyone is signed out", func(ctx context.Context, c *client.Client) error { return c.EndAll(ctx) }, func() { a.leave("Everyone is signed out. Sign in again.") })
+			})
+		})
+		ui.Button("Refresh").OnClick(l.again)
+	})
+	l.shows("Nobody.")
+	ui.Table(l.list, id, []ui.TableColumn{{Title: "User", MinWidth: 190}, {Title: "Tenant", Width: 130}, {Title: "With", MinWidth: 150}, {Title: "From", Width: 130}, {Title: "Since", Width: 150}, {Title: "Last seen", Width: 150}}, func(v client.SignedIn, col int) {
+		with := strings.TrimSuffix(cmp.Or(v.Browser, "another program")+" on "+v.System, " on ")
+		if v.Here {
+			with = "this app"
+		}
+		ui.Text([...]string{v.Email, v.Tenant, with, v.IP, clock(v.Since), clock(v.Last)}[col]).Style(single)
+	}).Select(chosen).RowLabel(func(v client.SignedIn) string { return v.Email }).Label("Sessions").Style(s.Grow(1))
 }
 
 // leastPassword is how long the server wants a password to be.
@@ -175,9 +230,13 @@ func (a *App) roles(v client.Account, back func()) {
 	}).Select(chosen).RowLabel(func(v client.Assignment) string { return v.Role.Name }).Label("Roles").Style(s.Grow(1))
 
 	ui.Dialog(giving, func(panel ui.Element) {
-		panel.Label("Give a role").Style(s.Width(420))
-		role, where := ui.NewSignal(""), ui.NewSignal(client.AsRole)
-		all := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Role, error) { return c.Roles(ctx) })
+		panel.Label("Give a role").Style(s.Width(460))
+		role, where := ui.NewSignal(""), ui.NewSignal(client.Hold{Kind: client.AsRole})
+		limited, until := ui.NewSignal(false), ui.NewSignal(time.Now().AddDate(0, 1, 0))
+		all := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Role, error) {
+			list, err := c.Roles(ctx)
+			return slices.DeleteFunc(list, func(r client.Role) bool { return r.Audience == client.ForDesk }), err
+		})
 		ui.Text("Give a role").Style(title)
 		all.shows("No roles.")
 		ui.ScrollView().Style(s.Height(220), s.Width(s.Fill)).Children(func() {
@@ -185,50 +244,29 @@ func (a *App) roles(v client.Account, back func()) {
 				ui.For(all.list, func(r client.Role) string { return r.ID }, func(r client.Role) { ui.Radio(role, r.ID, r.Name) })
 			}).Label("Role")
 		})
-		ui.Text("It holds").Style(muted)
-		ui.RadioGroup(func() {
-			ui.Radio(where, client.AsRole, "Where the role says")
-			ui.Radio(where, client.Everywhere, "Everywhere")
-			if inv := a.inventory.Peek(); inv != nil {
-				for _, c := range inv.Clusters {
-					ui.Radio(where, c.ID, "In the cluster "+c.Name)
-				}
-			}
-		}).Label("It holds")
+		a.place("It holds", where, client.Named{ID: client.AsRole, Name: "Where the role says"}, client.Named{ID: client.Everywhere, Name: "Everywhere"})
+		ui.Checkbox(limited, "Only until a day")
+		ui.Show(limited.Get, func() { ui.Field("Until", func() { ui.DateInput(until) }) })
 		ui.Row().Style(buttons).Children(func() {
 			ui.Button("Cancel").OnClick(func() { giving.Set(false) })
-			ui.PrimaryButton("Give it").Disabled(func() bool { return role.Get() == "" }).OnClick(func() {
-				role, scope, target := role.Peek(), where.Peek(), ""
-				if scope != client.AsRole && scope != client.Everywhere {
-					scope, target = client.OneCluster, scope
-				}
+			ui.PrimaryButton("Give it").Disabled(func() bool { return role.Get() == "" || !placed(where.Get()) }).OnClick(func() {
+				g := client.Grant{User: v.ID, Role: role.Peek(), Scope: where.Peek().Kind, Target: where.Peek().Target, Until: day(limited, until)}
 				giving.Set(false)
-				a.change(called(v)+" has the role", func(ctx context.Context, c *client.Client) error { return c.GiveRole(ctx, v.ID, role, scope, target) }, l.again)
+				a.change(called(v)+" has the role", func(ctx context.Context, c *client.Client) error { return c.Give(ctx, g) }, l.again)
 			})
 		})
 	})
 }
 
-var scopeNames = map[string]string{
-	"node": "On the node ", "vm": "For the guest ", "tag": "For guests tagged ", "pool": "In the pool ", "storage": "On the storage ", "k8s_cluster": "In the Kubernetes cluster ", "k8s_project": "In the Kubernetes project ",
+// day is the end of the chosen day, or nil when there is no end.
+func day(limited *ui.Signal[bool], on *ui.Signal[time.Time]) *time.Time {
+	if !limited.Peek() {
+		return nil
+	}
+	y, m, d := on.Peek().Date()
+	return new(time.Date(y, m, d, 23, 59, 59, 0, time.Local))
 }
 
-// holds says where a role holds.
 func (a *App) holds(v client.Assignment) string {
-	switch v.Scope {
-	case client.Everywhere:
-		return "Everywhere"
-	case client.AsRole:
-		return "Where the role says"
-	case client.OneCluster:
-		if inv := a.inventory.Get(); inv != nil {
-			for _, c := range inv.Clusters {
-				if c.ID == v.Target {
-					return "In the cluster " + c.Name
-				}
-			}
-		}
-		return "In the cluster " + v.Target
-	}
-	return cmp.Or(scopeNames[v.Scope], v.Scope+" ") + v.Target
+	return a.where(client.Hold{Kind: v.Scope, Target: v.Target})
 }

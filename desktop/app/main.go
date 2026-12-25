@@ -2,6 +2,7 @@ package app
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strconv"
@@ -12,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
+	"github.com/fakebizprez/proxcenter-go/desktop/client/sealed"
 )
 
 var (
@@ -27,13 +29,11 @@ var (
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// page is a part of the app. One without a view is still a page of the web
-// interface.
+// page is a part of the app.
 type page struct {
 	in        string // its section
 	id, title string
 	view      func(*App)
-	address   string
 }
 
 // The sections of the sidebar, in their order.
@@ -64,6 +64,7 @@ var native = []page{
 	{in: machines, id: "overview", title: "Overview", view: (*App).overview},
 	{in: machines, id: "guests", title: "Guests", view: (*App).guests},
 	{in: machines, id: "busiest", title: "Busiest guests", view: (*App).busiest},
+	{in: machines, id: "assistant", title: "Assistant", view: (*App).assistant},
 	{in: machines, id: "images", title: "Images", view: (*App).images},
 	{in: hosts, id: "nodes", title: "Nodes", view: (*App).nodes},
 	{in: hosts, id: "balance", title: "Balance", view: (*App).balance},
@@ -72,6 +73,7 @@ var native = []page{
 	{in: hosts, id: "storage", title: "Storage", view: (*App).storage},
 	{in: hosts, id: "ceph", title: "Ceph", view: (*App).cephs},
 	{in: hosts, id: "networks", title: "Networks", view: (*App).networks},
+	{in: hosts, id: "topology", title: "Topology", view: (*App).topology},
 	{in: hosts, id: "firewall", title: "Firewall", view: (*App).firewalls},
 	{in: hosts, id: "zones", title: "Guest zones", view: (*App).guestZones},
 	{in: moving, id: "foreign", title: "Other machines", view: (*App).foreign},
@@ -83,6 +85,8 @@ var native = []page{
 	{in: copies, id: "drills", title: "Restore drills", view: (*App).drills},
 	{in: copies, id: "replication", title: "Replication", view: (*App).replication},
 	{in: copies, id: "recovery", title: "Recovery plans", view: (*App).recovery},
+	{in: copies, id: "uncovered", title: "Without a backup", view: (*App).uncovered},
+	{in: copies, id: "restored", title: "Restored files", view: (*App).restored},
 	{in: happens, id: "tasks", title: "Running tasks", view: (*App).tasks},
 	{in: happens, id: "taskhistory", title: "Task history", view: (*App).taskHistory},
 	{in: happens, id: "events", title: "Events", view: (*App).events},
@@ -103,6 +107,7 @@ var native = []page{
 	{in: provider, id: "shared", title: "Shared networks", view: (*App).sharedNetworks},
 	{in: provider, id: "policies", title: "Storage policies", view: (*App).policies},
 	{in: provider, id: "graphics", title: "Graphics cards", view: (*App).graphics},
+	{in: provider, id: "sites", title: "Sites", view: (*App).sites},
 	{in: provider, id: "costs", title: "Costs", view: (*App).costs},
 	{in: provider, id: "compliance", title: "Compliance", view: (*App).compliance},
 	{in: setup, id: "connections", title: "Connections", view: (*App).connections},
@@ -110,24 +115,13 @@ var native = []page{
 	{in: setup, id: "roles", title: "Rights", view: (*App).kinds},
 	{in: setup, id: "signin", title: "Sign-in", view: (*App).signingIn},
 	{in: setup, id: "programs", title: "Programs", view: (*App).programs},
+	{in: setup, id: "notices", title: "Notices", view: (*App).posts},
 	{in: setup, id: "server", title: "Server", view: (*App).server},
 }
 
-// old are the pages that still open from the web interface.
-var old = []page{
-	{title: "Inventory", address: "/infrastructure/inventory"}, {title: "Topology", address: "/infrastructure/topology"}, {title: "Storage", address: "/storage/overview"},
-	{title: "Set up Ceph", address: "/storage/ceph"}, {title: "Backups", address: "/operations/backups"},
-	{title: "Own images and blueprints", address: "/automation/templates"},
-	{title: "Roles for tenants", address: "/security/rbac"}, {title: "Settings", address: "/settings"},
-}
-
-func (a *App) openPage(title, path string) {
-	if err := a.host.OpenPage(Page{Title: title, Address: a.client.Server() + path, Fingerprint: a.kept.Fingerprint, Cookies: a.client.Cookies()}); err != nil {
-		a.notify("The page did not open: " + err.Error())
-	}
-}
-
 func (a *App) main() {
+	// Of another tenant, or of someone else.
+	a.talk, a.keys = newTalk(), ui.NewSignalFunc([]*sealed.Key(nil), nil)
 	ui.Row().Style(fill).Children(func() {
 		ui.Column().Style(side).Children(func() {
 			ui.Sidebar(a.page, func() {
@@ -140,10 +134,10 @@ func (a *App) main() {
 						}
 					})
 				}
-				ui.SidebarItem("web", nil, "More pages")
 			}).Label("Pages").Style(s.Width(s.Fill), s.Grow(1))
+			a.whereIWork()
 			ui.Row().Style(bar).Children(func() {
-				ui.Text(func() string { return cmp.Or(a.user.Get().Name, a.user.Get().Email) }).Style(muted, single, push)
+				ui.Button(func() string { return cmp.Or(a.user.Get().Name, a.user.Get().Email) }).OnClick(func() { a.page.Set("me") }).Style(single, push)
 				ui.Button("Sign out").OnClick(a.signOut)
 			})
 		})
@@ -154,11 +148,13 @@ func (a *App) main() {
 					ui.Button("Try again").OnClick(func() { a.refresh(true) })
 				})
 			})
+			a.notices()
+			a.sending()
 			ui.DynamicOn(a.page.Get, func(id string) {
-				if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
+				if id == "me" {
+					a.me()
+				} else if i := slices.IndexFunc(native, func(p page) bool { return p.id == id }); i >= 0 {
 					native[i].view(a)
-				} else {
-					a.webPages()
 				}
 			})
 		})
@@ -174,16 +170,6 @@ func (a *App) head(name string, more func()) {
 			more()
 		}
 		ui.Button("Refresh").OnClick(func() { a.refresh(true) })
-	})
-}
-
-func (a *App) webPages() {
-	ui.Row().Style(bar).Children(func() { ui.Text("More pages").Style(title) })
-	ui.Text("These pages open from the web interface, in windows of their own. You are signed in there too.").Style(muted, s.Padding(0, 12))
-	ui.Row().Style(cards).Children(func() {
-		for _, p := range old {
-			ui.Button(p.title).OnClick(func() { a.openPage(p.title, p.address) })
-		}
 	})
 }
 
@@ -223,7 +209,7 @@ func (a *App) overview() {
 }
 
 var guestColumns = []ui.TableColumn{
-	{Title: "ID", Width: 70, Sortable: true, Align: s.End}, {Title: "Name", MinWidth: 130, Sortable: true}, {Title: "Kind", Width: 85, Sortable: true}, {Title: "State", Width: 90, Sortable: true},
+	{Title: "ID", Width: 70, Sortable: true, Align: s.End}, {Title: "Name", MinWidth: 130, Sortable: true}, {Title: "Tags", Width: 100}, {Title: "Kind", Width: 85, Sortable: true}, {Title: "State", Width: 90, Sortable: true},
 	{Title: "Cluster", Width: 110, Sortable: true}, {Title: "Node", Width: 90, Sortable: true}, {Title: "CPU", Width: 75, Sortable: true, Align: s.End},
 	{Title: "Memory", Width: 140, Sortable: true, Align: s.End}, {Title: "Up", Width: 85, Sortable: true, Align: s.End},
 }
@@ -274,9 +260,15 @@ func (a *App) guests() {
 func (a *App) guestList() {
 	order := ui.NewSignal(ui.SortOrder{Column: "Name"})
 	chosen := ui.NewSignal([2]string{})
+	only := ui.NewSignal(false)
+	marks := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Favorite, error) { return c.Favorites(ctx) })
 	shown := ui.NewMemoFunc(func() []Row {
-		search := a.search.Get()
-		rows := slices.DeleteFunc(guestsOf(a.inventory.Get()), func(r Row) bool { return !finds(r, search) })
+		search, few, marked := a.search.Get(), only.Get(), marks.list.Get()
+		rows := guestsOf(a.inventory.Get())
+		for i, r := range rows {
+			rows[i].Marked = slices.ContainsFunc(marked, func(f client.Favorite) bool { return f.Is(r.ref()) })
+		}
+		rows = slices.DeleteFunc(rows, func(r Row) bool { return !finds(r, search) || few && !r.Marked })
 		sortGuests(rows, order.Get())
 		return rows
 	}, nil)
@@ -295,10 +287,19 @@ func (a *App) guestList() {
 	a.creating(creating)
 	a.head("Guests", func() {
 		ui.Text(func() string { return itoa(len(shown.Get())) }).Style(muted)
+		ui.Checkbox(only, "Only favorites")
 		ui.SearchField(a.search).Label("Search guests").Style(s.Width(240))
 		ui.Button("New guest").OnClick(func() { creating.Set(true) })
 	})
 	details := func(r Row) { a.opened.Set(r.key()) }
+	mark := func(r Row) {
+		if !r.Marked {
+			a.change("“"+r.Name+"” is a favorite", func(ctx context.Context, c *client.Client) error { return c.Mark(ctx, r.ref(), r.Name) }, marks.again)
+			return
+		}
+		all := slices.DeleteFunc(slices.Clone(marks.list.Peek()), func(f client.Favorite) bool { return !f.Is(r.ref()) })
+		a.change("“"+r.Name+"” is no favorite any more", func(ctx context.Context, c *client.Client) error { return c.Unmark(ctx, all) }, marks.again)
+	}
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Details").Disabled(func() bool { return current.Get() == nil }).OnClick(func() {
 			if r := current.Peek(); r != nil {
@@ -312,9 +313,19 @@ func (a *App) guestList() {
 				}
 			})
 		}
+		ui.Button(func() string {
+			if r := current.Get(); r != nil && r.Marked {
+				return "No favorite"
+			}
+			return "Favorite"
+		}).Disabled(func() bool { return current.Get() == nil }).OnClick(func() { mark(*current.Peek()) })
 	})
 	table := ui.Table(shown, Row.key, guestColumns, func(r Row, col int) {
-		ui.Text([...]string{itoa(r.VMID), r.Name, kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
+		name := r.Name
+		if r.Marked {
+			name = "★ " + name
+		}
+		ui.Text([...]string{itoa(r.VMID), name, strings.Join(tags(r.Guest), ", "), kinds[r.Kind], r.Status, r.ClusterName, r.Node, percent(r.CPU, r.Status), memory(r), since(r.Uptime)}[col]).Style(single)
 	}).Sort(order).Select(chosen).OnActivate(details).RowLabel(func(r Row) string { return r.Name }).Label("Guests")
 	table.CellMenu(func(m *ui.Menu, r Row, _ int) {
 		m.Item("Details").OnClick(func() { details(r) })

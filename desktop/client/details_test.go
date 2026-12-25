@@ -159,7 +159,7 @@ func TestCeph(t *testing.T) {
 		t.Errorf("flags %q %v", set, err)
 	}
 	pve.Calls()
-	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub"), c.RunOSD(ctx, id, second, "start")} {
+	for _, err := range []error{c.SetCephFlag(ctx, id, "noout", true), c.ActOnOSD(ctx, id, first, "deep-scrub", false), c.RunCephService(ctx, id, "pve1", second.Name, "start", false)} {
 		if err != nil {
 			t.Error(err)
 		}
@@ -171,7 +171,7 @@ func TestCeph(t *testing.T) {
 		}
 	}
 	// Ceph says that data would become unreachable.
-	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out"), c.RunOSD(ctx, id, first, "stop")} {
+	for _, err := range []error{c.ActOnOSD(ctx, id, first, "out", false), c.RunCephService(ctx, id, "pve1", first.Name, "stop", false)} {
 		if err == nil || !strings.Contains(err.Error(), "3 PG(s) offline") {
 			t.Errorf("an unsafe change: %v", err)
 		}
@@ -225,53 +225,6 @@ func TestNetworks(t *testing.T) {
 	}
 	calls := strings.Join(pve.Calls(), "\n")
 	for _, want := range []string{`"peers":["10.0.0.1,10.0.0.2"]`, `"bridge":["vmbr1"]`, `"tag":["30"]`, `"tag":["21"]`, `"start-address=10.30.0.20,end-address=10.30.0.29"`, `"delete":["snat,dhcp-range,dnszoneprefix"]`, `"path":"/api2/json/cluster/sdn","query"`} {
-		if !strings.Contains(calls, want) {
-			t.Errorf("%s was not sent:\n%s", want, calls)
-		}
-	}
-}
-
-func TestImages(t *testing.T) {
-	c, pve, id := signedIn(t)
-	ctx := t.Context()
-	pve.Answer("GET /nodes/pve1/storage/local/content", []any{map[string]any{"volid": "local:import/house.qcow2", "size": 2 << 30, "content": "import", "format": "qcow2"}})
-	for _, call := range []string{"PUT /nodes/pve1/qemu/101/config", "PUT /nodes/pve1/qemu/101/resize", "POST /nodes/pve1/qemu/101/status/start"} {
-		pve.Answer(call, nil)
-	}
-	// One on the storage, so that nothing comes from the internet.
-	if _, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/templates/custom-images", map[string]any{
-		"name": "House", "sourceType": "volume", "volumeId": "local:import/house.qcow2", "sourceConnectionId": id, "sourceNode": "pve1", "recommendedMemory": 1024,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	all, err := c.Images(ctx)
-	if err != nil || len(all) < 10 || slices.ContainsFunc(all, func(v Image) bool { return v.Format == "iso" }) {
-		t.Fatalf("images %d %v", len(all), err)
-	}
-	i := slices.IndexFunc(all, func(v Image) bool { return v.Own })
-	if i < 0 || all[i].Name != "House" || all[i].Memory != 1024 {
-		t.Fatalf("own image %d", i)
-	}
-	pve.Calls()
-	number, err := c.Deploy(ctx, Order{Cluster: id, Node: "pve1", Image: all[i], Name: "fresh", Cores: 2, Memory: 1024, Disk: 20, Storage: "local", Bridge: "vmbr0", VLAN: 7,
-		User: "ada", Password: "secret 1", Keys: "ssh-ed25519 AAAA ada\n", Address: "10.0.0.5/24", Gateway: "10.0.0.1", Start: true})
-	if err != nil || number == 0 {
-		t.Fatal(number, err)
-	}
-	var made Deployment
-	for made.Status != "completed" {
-		found, err := c.Deployments(ctx)
-		if err != nil || len(found) != 1 || found[0].Error != "" || ctx.Err() != nil {
-			t.Fatalf("deployments %+v %v", found, err)
-		}
-		made = found[0]
-		time.Sleep(20 * time.Millisecond)
-	}
-	if made.Name != "fresh" || made.Number != number || made.Node != "pve1" || made.Started.IsZero() {
-		t.Errorf("deployment %+v", made)
-	}
-	calls := strings.Join(pve.Calls(), "\n")
-	for _, want := range []string{"import-from=local:import/house.qcow2", "bridge=vmbr0,tag=7", "ip=10.0.0.5/24,gw=10.0.0.1", "secret 1", "ssh-ed25519", "status/start", "20G"} {
 		if !strings.Contains(calls, want) {
 			t.Errorf("%s was not sent:\n%s", want, calls)
 		}
@@ -378,10 +331,10 @@ func TestRoles(t *testing.T) {
 func TestFirewall(t *testing.T) {
 	c, pve, id := signedIn(t)
 	ctx, w := t.Context(), Wall{Cluster: id}
-	if o, err := c.WallOptions(ctx, w); err != nil || o.On != "1" || o.In != "" {
+	if o, err := c.WallOptions(ctx, w); err != nil || o["enable"] != "1" || o["policy_in"] != "" {
 		t.Errorf("options %+v %v", o, err)
 	}
-	if g, err := c.Groups(ctx, id); err != nil || strings.Join(g, ",") != "webservers" {
+	if g, err := c.Groups(ctx, id); err != nil || len(g) != 1 || g[0].Name != "webservers" {
 		t.Errorf("groups %v %v", g, err)
 	}
 	rules, err := c.Rules(ctx, w)

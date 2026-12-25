@@ -30,6 +30,8 @@ type Pool struct {
 	Keeps float64 `json:"size"`
 	Needs float64 `json:"minSize"`
 	PGs   float64 `json:"pgNum"`
+	Rule  string  `json:"crushRuleName"`
+	Scale string  `json:"pgAutoscaleMode"` // "on", "warn" or "off"
 	Used  float64 `json:"bytesUsed"`
 	Free  float64 `json:"maxAvail"`
 }
@@ -64,12 +66,25 @@ type Ceph struct {
 		List []OSD `json:"list"`
 	} `json:"osds"`
 	Monitors struct {
-		All    int `json:"total"`
-		Quorum int `json:"inQuorum"`
+		All    int           `json:"total"`
+		Quorum int           `json:"inQuorum"`
+		List   []CephService `json:"list"`
 	} `json:"monitors"`
+	Managers struct {
+		Active   *CephService  `json:"active"`
+		Standbys []CephService `json:"standbys"`
+		Stopped  []CephService `json:"stopped"`
+	} `json:"managers"`
+	FileServers struct {
+		List []CephService `json:"list"`
+	} `json:"mds"`
 	Pools struct {
 		List []Pool `json:"list"`
 	} `json:"pools"`
+	Rules []struct {
+		Name string `json:"name"`
+	} `json:"crushRules"`
+	Nodes []string `json:"pveNodes"`
 }
 
 func onCeph(cluster string) string {
@@ -108,15 +123,9 @@ func (c *Client) SetCephFlag(ctx context.Context, cluster, flag string, on bool)
 }
 
 // ActOnOSD takes an OSD "in" or "out", or checks its data with "scrub" or
-// "deep-scrub". The server refuses when data would become unreachable.
-func (c *Client) ActOnOSD(ctx context.Context, cluster string, o OSD, action string) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, onNode(cluster, o.Node)+"/ceph/osd/"+strconv.Itoa(o.ID), map[string]string{"action": action})
-	return err
-}
-
-// RunOSD starts, stops or restarts the service of an OSD. The server refuses
-// when data would become unreachable.
-func (c *Client) RunOSD(ctx context.Context, cluster string, o OSD, action string) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, onNode(cluster, o.Node)+"/ceph/service", map[string]string{"action": action, "service": "osd." + strconv.Itoa(o.ID)})
+// "deep-scrub". Without force the server refuses when data would become
+// unreachable.
+func (c *Client) ActOnOSD(ctx context.Context, cluster string, o OSD, action string, force bool) error {
+	_, err := Send[struct{}](ctx, c, http.MethodPost, onNode(cluster, o.Node)+"/ceph/osd/"+strconv.Itoa(o.ID), map[string]any{"action": action, "force": force})
 	return err
 }

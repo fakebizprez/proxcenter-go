@@ -79,7 +79,9 @@ func adaDB(t *testing.T, sql ...string) (w *window, c *client.Client, pve *serve
 	if err != nil {
 		t.Fatal(err)
 	}
-	return windowOf(t, c, fingerprint), c, pve, made.Data.ID, db
+	w = windowOf(t, c, fingerprint)
+	w.db = db
+	return w, c, pve, made.Data.ID, db
 }
 
 // customer makes a user in a tenant and opens their window.

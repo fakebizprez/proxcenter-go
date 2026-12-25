@@ -334,8 +334,12 @@ func tellsOfPorts(class string) bool {
 	return class == "unreachable" || class == "timeout" || class == "error"
 }
 
-// testSSH signs in and tells what the guest is.
+// testSSH signs in and tells what the guest is, or only shows its host key.
 func testSSH(ctx context.Context, l login, within time.Duration) (row, error) {
+	if l.OnlyKey {
+		key, err := nodessh.GuestKey(ctx, l.Host, l.Port, within)
+		return row{"ok": true, "hostKeyFingerprint": key}, err
+	}
 	g, err := nodessh.DialGuest(ctx, l.access(), within)
 	if err != nil {
 		return nil, err

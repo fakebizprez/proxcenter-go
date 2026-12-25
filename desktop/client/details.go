@@ -195,12 +195,17 @@ func (c *Client) MoveThrough(ctx context.Context, r Ref, node string) error {
 	if err != nil {
 		return err
 	}
+	return c.Finish(ctx, r.Cluster, r.Node, a.Data)
+}
+
+// Finish waits until a task is over. Its error is what the task ended with.
+func (c *Client) Finish(ctx context.Context, cluster, node, task string) error {
 	for failed := 0; ; {
-		t, err := c.Task(ctx, r.Cluster, r.Node, a.Data)
+		t, err := c.Task(ctx, cluster, node, task)
 		if err == nil {
 			failed = 0
 		} else if failed++; failed == 5 {
-			return fmt.Errorf("it moves, but its task cannot be read: %w", err)
+			return fmt.Errorf("it is under way, but its task cannot be read: %w", err)
 		}
 		if err == nil && t.Status != "running" {
 			if t.Exit != "OK" && !strings.HasPrefix(t.Exit, "WARNINGS") {

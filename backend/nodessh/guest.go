@@ -36,6 +36,33 @@ type Guest struct {
 // HostKeyMismatch starts the error for a guest with another key.
 const HostKeyMismatch = "SSH host key does not match the fingerprint confirmed in the dialog"
 
+// GuestKey reads the fingerprint of a guest's host key and signs in nowhere: the
+// connection ends before anything about the user is sent.
+func GuestKey(ctx context.Context, host string, port int, within time.Duration) (string, error) {
+	seen, enough := "", errors.New("seen")
+	run, cancel := context.WithTimeout(ctx, within)
+	defer cancel()
+	address := net.JoinHostPort(host, strconv.Itoa(firstPort(port)))
+	conn, err := new(net.Dialer).DialContext(run, "tcp", address)
+	if err == nil {
+		defer conn.Close()
+		defer context.AfterFunc(run, func() { _ = conn.Close() })()
+		_, _, _, err = ssh.NewClientConn(conn, address, &ssh.ClientConfig{User: "-", HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
+			seen = ssh.FingerprintSHA256(key)
+			return enough
+		}})
+	}
+	switch {
+	case seen != "":
+		return seen, nil
+	case ctx.Err() != nil:
+		return "", ctx.Err()
+	case run.Err() != nil:
+		err = failure("Timed out while waiting for handshake")
+	}
+	return "", fmt.Errorf("SSH connection failed: %s", message(err))
+}
+
 // DialGuest connects and signs in within a time. Its errors are worded for the
 // user, and hold no credential.
 func DialGuest(ctx context.Context, a GuestAccess, within time.Duration) (*Guest, error) {

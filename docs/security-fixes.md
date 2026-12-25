@@ -164,6 +164,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The right to see, restore or delete backups on any one object opened those of a whole Kubernetes cluster. | Closed in `backend/k8svelero` and `backend/k8setcd`: it must hold for the cluster. |
 | The list of custom resources did not check the namespace in its address. | Closed in `backend/k8sviews`. |
 | The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
+| The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
 
 ## Phase 3
 

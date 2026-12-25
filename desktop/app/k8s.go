@@ -66,7 +66,10 @@ func (a *App) kubes(open func(kubeRef)) {
 		}
 	}
 	show := func(k client.Kube) { open(kubeRef{k.ID, k.Name}) }
-	ui.Row().Style(bar).Children(func() { ui.Text("Kubernetes clusters").Style(title) })
+	ui.Row().Style(bar).Children(func() {
+		ui.Text("Kubernetes clusters").Style(title, push)
+		a.forEveryKube()
+	})
 	ui.Row().Style(bar).Children(func() {
 		ui.Button("Open").Disabled(none).OnClick(with(show))
 		ui.Button("Check").Disabled(none).OnClick(with(func(k client.Kube) {
@@ -432,7 +435,7 @@ var kubePages = []struct {
 	}},
 	{"Applications", []kubePage{{"By application", (*kubeView).applications}, {"GitOps", (*kubeView).gitOps}, {"Helm releases", (*kubeView).releases}}},
 	{"Use and costs", []kubePage{{"Use now", (*kubeView).use}, {"Costs", (*kubeView).costs}}},
-	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
+	{"Safety", []kubePage{{"Rules", (*kubeView).rules}, {"Broken rules", (*kubeView).violations}, {"Network rules", (*kubeView).network}, {"Traffic", (*kubeView).traffic}, {"Vulnerabilities", (*kubeView).vulnerabilities}}},
 	{"Copies", []kubePage{{"Application backups", (*kubeView).saved}, {"Database", (*kubeView).database}}},
 	{"Cluster", []kubePage{{"Machines", (*kubeView).machines}, {"Version", (*kubeView).version}, {"Add-ons", (*kubeView).addOns}, {"Work", func(k *kubeView) { k.follows(k.a.runs(k.id, k.run)) }}}},
 	{"People", []kubePage{{"Projects", (*kubeView).projects}, {"Namespaces", (*kubeView).spaces}, {"kubectl", (*kubeView).kubectl}}},

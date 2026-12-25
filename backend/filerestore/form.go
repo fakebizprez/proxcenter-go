@@ -68,6 +68,7 @@ type login struct {
 	Key        string `json:"privateKey"`
 	Passphrase string `json:"passphrase"`
 	HostKey    string `json:"hostKeyFingerprint"`
+	OnlyKey    bool   `json:"onlyHostKey"` // a test then only shows the host key, and gets no password
 }
 
 func (l login) access() nodessh.GuestAccess {
@@ -142,7 +143,7 @@ var (
 		s.Field{Name: "windowsDrive", Type: s.String().Pattern("/^[A-Za-z]$/", driveForm.MatchString, "Invalid string: must match pattern /^[A-Za-z]$/").Optional()},
 	)
 	// A test shows the host key, and a job needs the one that was confirmed.
-	testLogin = loginForm(hostKey.Optional())
+	testLogin = loginForm(hostKey.Optional(), s.Field{Name: "onlyHostKey", Type: s.Bool().Optional()})
 	jobLogin  = loginForm(hostKey)
 	hostKey   = s.String().Pattern("/^SHA256:[A-Za-z0-9+/]{43}$/", printForm.MatchString, "Invalid host key fingerprint")
 
@@ -153,18 +154,18 @@ var (
 	)
 )
 
-func loginForm(hostKey s.Type) s.Type {
-	return s.Object(
-		s.Field{Name: "host", Type: text(255)},
-		s.Field{Name: "port", Type: s.Int(1, 65535).Optional()},
-		s.Field{Name: "username", Type: text(128)},
-		s.Field{Name: "password", Type: s.String().Max(4096).Optional()},
-		s.Field{Name: "privateKey", Type: s.String().Max(16384).Optional()},
-		s.Field{Name: "passphrase", Type: s.String().Max(4096).Optional()},
-		s.Field{Name: "hostKeyFingerprint", Type: hostKey},
-	).Refine(func(v any) bool {
+func loginForm(hostKey s.Type, more ...s.Field) s.Type {
+	return s.Object(append([]s.Field{
+		{Name: "host", Type: text(255)},
+		{Name: "port", Type: s.Int(1, 65535).Optional()},
+		{Name: "username", Type: text(128)},
+		{Name: "password", Type: s.String().Max(4096).Optional()},
+		{Name: "privateKey", Type: s.String().Max(16384).Optional()},
+		{Name: "passphrase", Type: s.String().Max(4096).Optional()},
+		{Name: "hostKeyFingerprint", Type: hostKey},
+	}, more...)...).Refine(func(v any) bool {
 		login := v.(map[string]any)
-		return loose.Truthy(login["password"]) || loose.Truthy(login["privateKey"])
+		return loose.Truthy(login["onlyHostKey"]) || loose.Truthy(login["password"]) || loose.Truthy(login["privateKey"])
 	}, "A password or a private key is required")
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 )
 
@@ -38,6 +39,9 @@ func TestReadDraft(t *testing.T) {
 		op("options.set", cluster+`,"options":{"enable":true}`):                                                            "operation 1: options.enable must be 0 or 1",
 		op("options.set", cluster+`,"options":{"policy_in":"drop"}`):                                                       "operation 1: options.policy_in must be ACCEPT, DROP or REJECT",
 		op("options.set", cluster+`,"options":{"log_level_in":"loud"}`):                                                    "operation 1: options.log_level_in is not a log level",
+		op("options.set", cluster+`,"options":{"macfilter":1}`):                                                            "operation 1: options is empty",
+		op("options.set", guest+`,"options":{"macfilter":"1"}`):                                                            "operation 1: options.macfilter must be 0 or 1",
+		op("options.set", guest+`,"options":{"nosmurfs":1}`):                                                               "operation 1: options is empty",
 		add(`{"type":"in","action":"LOG"}`):                                                                                "operation 1: rule.action must be ACCEPT, DROP or REJECT",
 		add(`{"type":"group","action":"PCZ-web"}`):                                                                         "operation 1: the zone groups of the micro-segmentation are attached by its engine only",
 		add(`{"type":"group","action":"a b"}`):                                                                             "operation 1: rule.action is not a security group name",
@@ -190,6 +194,8 @@ func TestPublishGuest(t *testing.T) {
 	status, _, calls = c.call(t, do, set(`{"policy_out":"DROP"}`))
 	same(t, "status", status, 200)
 	same(t, "not owned", calls, []string{"GET " + path + "/firewall/options", "PUT " + path + "/firewall/options digest=o1&policy_out=DROP"})
+	_, _, calls = c.call(t, do, set(`{"macfilter":0,"ipfilter":1}`))
+	same(t, "more switches", calls, []string{"GET " + path + "/firewall/options", "PUT " + path + "/firewall/options digest=o1&ipfilter=1&macfilter=0"})
 	c.answers[path+"/firewall/options"] = `{"digest":"o2"}`
 	status, _, calls = c.call(t, do, set(`{"policy_out":"DROP"}`))
 	same(t, "changed meanwhile", []any{status, len(calls)}, []any{409, 1})
@@ -231,4 +237,23 @@ func TestPublishStopsInTime(t *testing.T) {
 			t.Errorf("after %s: %+v", spent, out)
 		}
 	}
+}
+
+// A rule of a group is found by its position, so the digest must go along.
+func TestGroupRuleDigest(t *testing.T) {
+	c := newCluster(t)
+	const path = "/cluster/firewall/groups/web/2"
+	call := func(query string, do func(*request) error, body string) []string {
+		status, _, calls := c.call(t, func(r *api.Call) error {
+			r.R.SetPathValue("groupName", "web")
+			r.R.SetPathValue("pos", "2")
+			r.R.URL.RawQuery = query
+			return provider(manage, do, groupName, position)(r)
+		}, body)
+		same(t, "status", status, 200)
+		return calls
+	}
+	same(t, "change", call("", changeRule(groupPath, done), `{"enable":0,"digest":"d1"}`), []string{"PUT " + path + " digest=d1&enable=0"})
+	same(t, "delete", call("digest=d%261", removeRule(groupPath, done), ""), []string{"DELETE " + path + " digest=d%261"})
+	same(t, "without", call("", removeRule(groupPath, done), ""), []string{"DELETE " + path})
 }

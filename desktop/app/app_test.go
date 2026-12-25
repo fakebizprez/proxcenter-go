@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"image/png"
 	"io"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/egoist/mygo/ui"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -36,12 +36,14 @@ func (m *keeper) text() string { raw, _ := m.Load(); return string(raw) }
 
 type window struct {
 	*ui.Tester
-	t               *testing.T
-	opened, screens []string
-	shell           chan io.ReadWriteCloser
-	file            []byte // what was saved last
-	app             *App
-	signIn          func(address string, arrived func(string) bool, done func(string))
+	t       *testing.T
+	screens []string
+	closed  bool // the windows, at the sign-out
+	shell   chan io.ReadWriteCloser
+	file    []byte // what was saved last
+	app     *App
+	signIn  func(address string, arrived func(string) bool, done func(string))
+	db      *pgxpool.Pool // set by ada, for what no page can make
 }
 
 func open(t *testing.T, vault Vault) *window {
@@ -54,14 +56,8 @@ func open(t *testing.T, vault Vault) *window {
 		w.screens = append(w.screens, title)
 		return nil
 	}, SaveFile: func(_ string, content []byte) (bool, error) { w.file = content; return true, nil }, OpenFile: func() (string, []byte, error) { return "saved.json", w.file, nil },
-		CloseWindows: func() { w.opened = nil }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
+		CloseWindows: func() { w.closed = true }, OpenShell: func(title string, shell io.ReadWriteCloser) error {
 			w.shell <- shell
-			return nil
-		}, OpenPage: func(p Page) error {
-			if len(p.Cookies) == 0 || p.Fingerprint == "" {
-				return errors.New("the page would not sign in")
-			}
-			w.opened = append(w.opened, p.Address)
 			return nil
 		}})
 	for _, is := range w.app.unfolded {
@@ -93,6 +89,14 @@ func (w *window) click(name string) {
 func (w *window) fill(field, text string) {
 	w.t.Helper()
 	w.click(field)
+	w.Type(text)
+}
+
+// overwrite puts a text in place of what a field has.
+func (w *window) overwrite(field, text string) {
+	w.t.Helper()
+	w.click(field)
+	w.Key(ui.Cmd, ui.KeyA)
 	w.Type(text)
 }
 
@@ -152,6 +156,16 @@ func TestApp(t *testing.T) {
 	w.until("dns", true)
 	w.picture("guests")
 	w.click("web")
+	w.click("Favorite")
+	w.until("★ web", true)
+	w.click("Only favorites")
+	w.until("dns", false)
+	w.picture("favorites")
+	w.click("No favorite")
+	w.until("★ web", false)
+	w.click("Only favorites")
+	w.until("dns", true)
+	w.click("web")
 	w.click("Shut down")
 	w.until("Its system is asked to shut down.", true)
 	w.picture("question")
@@ -185,10 +199,11 @@ func TestApp(t *testing.T) {
 	w.picture("change")
 	w.Key(0, ui.KeyBackspace)
 	w.Type("2")
+	w.overwrite("Tags, with a space between them", "prod shop")
 	w.click("Save")
 	w.until("web is changed", true)
 	if sent := pve.Calls(); !slices.ContainsFunc(sent, func(c string) bool {
-		return strings.Contains(c, "/qemu/100/config") && strings.Contains(c, `"cores":["42"]`)
+		return strings.Contains(c, "/qemu/100/config") && strings.Contains(c, `"cores":["42"]`) && strings.Contains(c, `"tags":["prod;shop"]`)
 	}) {
 		t.Errorf("sent %q", sent)
 	}
@@ -246,7 +261,7 @@ func TestApp(t *testing.T) {
 	w.click("Back")
 
 	w.click("Storage")
-	w.until("vztmpl", true)
+	w.until("templates of containers", true)
 	w.picture("storage")
 	w.click("Running tasks")
 	w.until("Start VM", true)
@@ -327,11 +342,13 @@ func TestApp(t *testing.T) {
 	w.click("Give a role")
 	w.until("Viewer", true)
 	w.click("Operator")
-	w.click("In the cluster lab")
+	w.choose("It holds", "In a cluster")
+	w.choose("Which", "lab")
 	w.picture("giverole")
 	w.click("Give it")
 	w.until("bob@example.test has the role", true)
 	w.until("No roles, so no rights.", false)
+	w.until("In the cluster lab", true)
 	w.click("Operator")
 	w.click("Take away")
 	w.until("They lose the rights", true)
@@ -449,6 +466,7 @@ func TestApp(t *testing.T) {
 	w.picture("role")
 	w.click("Save")
 	w.until("“Watcher” is saved", true)
+	w.until("Operator", true)
 	w.picture("roles")
 	w.click("Operator")
 	w.until("Copy it instead", true)
@@ -465,9 +483,9 @@ func TestApp(t *testing.T) {
 	w.click("osd.0")
 	w.click("Take out")
 	w.until("Take osd.0 out?", true)
-	w.click("Go on")
-	w.until("3 PG(s) offline", true)
+	w.until("Ceph says that this is not safe. 3 PGs are at risk", true)
 	w.picture("osds")
+	w.click("Cancel")
 	w.click("Pools")
 	w.until("3, at least 2", true)
 
@@ -595,11 +613,6 @@ func TestApp(t *testing.T) {
 	w.until("“second” is removed", true)
 	w.until(second.URL, false)
 
-	w.click("More pages")
-	w.click("Topology")
-	if !slices.Equal(w.opened, []string{server.URL + "/infrastructure/topology"}) {
-		t.Errorf("opened %q", w.opened)
-	}
 	if u := w.Untracked(); len(u) > 0 {
 		t.Errorf("read once: %v", u)
 	}
@@ -609,8 +622,8 @@ func TestApp(t *testing.T) {
 	next.until("1 of 1", true) // dns is deleted
 	w.click("Sign out")
 	w.until("Password", true)
-	if len(w.opened) > 0 {
-		t.Error("the web pages stayed open after the sign-out")
+	if !w.closed {
+		t.Error("the screens and shells stayed open after the sign-out")
 	}
 	next.click("Refresh")
 	next.until("Your session has ended", true)

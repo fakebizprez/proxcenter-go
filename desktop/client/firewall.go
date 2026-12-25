@@ -5,15 +5,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
 )
 
-// Wall names the firewall of a cluster, of one of its nodes, or of a guest.
+// Wall names the firewall of a cluster, of one of its nodes, or of a guest. Or
+// it names a security group, which has only rules.
 type Wall struct {
 	Cluster, Node string
 	Guest         *Ref
+	Group         string
 }
 
 func (w Wall) scope() map[string]any {
@@ -65,13 +68,9 @@ func (l *Loose) UnmarshalJSON(raw []byte) error {
 	return nil
 }
 
-// WallOptions are the switches of a firewall. Empty ones have the usual value
-// of Proxmox.
-type WallOptions struct {
-	On  Loose `json:"enable"`
-	In  Loose `json:"policy_in"`
-	Out Loose `json:"policy_out"`
-}
+// WallOptions are the switches of a firewall, by the names of Proxmox, such as
+// "enable" or "policy_in". One that is not there has the usual value.
+type WallOptions map[string]Loose
 
 // Rule is one rule of a firewall.
 type Rule struct {
@@ -86,13 +85,14 @@ type Rule struct {
 	From    Loose  `json:"sport"`
 	Macro   string `json:"macro"`
 	Card    string `json:"iface"`
+	Log     string `json:"log"` // a level, or "" for none
 	Comment string `json:"comment"`
 	Digest  string `json:"digest"` // of the whole list
 }
 
 // Fields are the fields a user can set.
 func (r Rule) Fields() map[string]any {
-	out := map[string]any{"type": r.Type, "action": r.Action, "enable": 0, "source": r.Source, "dest": r.Dest, "proto": string(r.Proto), "dport": string(r.Ports), "sport": string(r.From), "macro": r.Macro, "iface": r.Card, "comment": r.Comment}
+	out := map[string]any{"type": r.Type, "action": r.Action, "enable": 0, "source": r.Source, "dest": r.Dest, "proto": string(r.Proto), "dport": string(r.Ports), "sport": string(r.From), "macro": r.Macro, "iface": r.Card, "log": r.Log, "comment": r.Comment}
 	if r.On == "1" {
 		out["enable"] = 1
 	}
@@ -133,19 +133,16 @@ func (c *Client) WallOptions(ctx context.Context, w Wall) (WallOptions, error) {
 
 // Rules lists the rules of a firewall in their order.
 func (c *Client) Rules(ctx context.Context, w Wall) ([]Rule, error) {
-	return Get[[]Rule](ctx, c, w.path()+"?type=rules")
-}
-
-// Groups lists the security groups of a cluster.
-func (c *Client) Groups(ctx context.Context, cluster string) ([]string, error) {
-	all, err := Get[[]struct {
-		Name string `json:"group"`
-	}](ctx, c, "/api/v1/firewall/groups/"+url.PathEscape(cluster))
-	var out []string
-	for _, v := range all {
-		out = append(out, v.Name)
+	if w.Group != "" {
+		all, err := c.Groups(ctx, w.Cluster)
+		for _, g := range all {
+			if g.Name == w.Group {
+				return g.Rules, nil
+			}
+		}
+		return nil, err
 	}
-	return out, err
+	return Get[[]Rule](ctx, c, w.path()+"?type=rules")
 }
 
 // publish sends one change. The server refuses it when the list is no longer
@@ -173,21 +170,40 @@ func (c *Client) publish(ctx context.Context, w Wall, digest string, op map[stri
 
 // AddRule adds a rule at a position. digest is that of the list it was made on.
 func (c *Client) AddRule(ctx context.Context, w Wall, at int, r Rule, digest string) error {
+	if w.Group != "" {
+		fields := r.Fields()
+		fields["pos"] = at
+		return c.onGroup(ctx, w, http.MethodPost, "", fields)
+	}
 	return c.publish(ctx, w, digest, map[string]any{"kind": "rule.add", "index": at, "rule": r.Fields()})
 }
 
 // ChangeRule changes some fields of a rule.
 func (c *Client) ChangeRule(ctx context.Context, w Wall, was Rule, patch map[string]any) error {
+	if w.Group != "" {
+		fields := map[string]any{"digest": was.Digest}
+		maps.Copy(fields, patch)
+		return c.onGroup(ctx, w, http.MethodPut, strconv.Itoa(was.Pos), fields)
+	}
 	return c.publish(ctx, w, was.Digest, map[string]any{"kind": "rule.edit", "pos": was.Pos, "expect": was.expect(), "patch": patch})
 }
 
 // MoveRule moves a rule to another position.
 func (c *Client) MoveRule(ctx context.Context, w Wall, r Rule, to int) error {
+	if w.Group != "" {
+		if to > r.Pos { // Proxmox puts it before the rule that is there
+			to++
+		}
+		return c.onGroup(ctx, w, http.MethodPut, strconv.Itoa(r.Pos), map[string]any{"moveto": to, "digest": r.Digest})
+	}
 	return c.publish(ctx, w, r.Digest, map[string]any{"kind": "rule.move", "pos": r.Pos, "expect": r.expect(), "to": to})
 }
 
 // DeleteRule deletes a rule.
 func (c *Client) DeleteRule(ctx context.Context, w Wall, r Rule) error {
+	if w.Group != "" {
+		return c.onGroup(ctx, w, http.MethodDelete, strconv.Itoa(r.Pos)+"?"+url.Values{"digest": {r.Digest}}.Encode(), nil)
+	}
 	return c.publish(ctx, w, r.Digest, map[string]any{"kind": "rule.delete", "pos": r.Pos, "expect": r.expect()})
 }
 
@@ -198,4 +214,17 @@ func (c *Client) SetWall(ctx context.Context, w Wall, options map[string]any) er
 		return c.publish(ctx, w, "", map[string]any{"kind": "guest.enable"})
 	}
 	return c.publish(ctx, w, "", map[string]any{"kind": "options.set", "options": options})
+}
+
+func (c *Client) onGroup(ctx context.Context, w Wall, method, rule string, body map[string]any) error {
+	path := wallPart("groups", w.Cluster) + "/" + url.PathEscape(w.Group) + "/rules"
+	if rule != "" {
+		path += "/" + rule
+	}
+	if method == http.MethodDelete { // which takes no body
+		_, err := Send[struct{}](ctx, c, method, path, nil)
+		return err
+	}
+	_, err := Send[struct{}](ctx, c, method, path, body)
+	return err
 }

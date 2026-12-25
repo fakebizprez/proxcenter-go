@@ -12,6 +12,8 @@ import (
 type Backup struct {
 	ID        string  `json:"id"`
 	Server    string  `json:"pbsName"`
+	Address   string  `json:"pbsUrl"`
+	Path      string  `json:"backupPath"` // on the server
 	Datastore string  `json:"datastore"`
 	Namespace string  `json:"namespace"`
 	Node      string  `json:"node"`

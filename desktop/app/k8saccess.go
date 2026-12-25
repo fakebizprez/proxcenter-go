@@ -84,7 +84,7 @@ func (k *kubeView) way(way, about string) {
 			case way == client.Through && !v.HTTPS:
 				ui.Text("The server needs an address with https before it can pass on kubectl.").Style(warning)
 			case !v.Factor:
-				ui.Text("Set up a second factor for your account first. The web interface has it under your profile.").Style(warning)
+				ui.Text("Set up a second factor for your account first. It is behind your name, at the bottom left.").Style(warning)
 			case v.Limit == "none":
 				ui.Text("An administrator does not let you use kubectl here.").Style(warning)
 			}

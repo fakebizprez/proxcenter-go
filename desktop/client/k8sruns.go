@@ -9,22 +9,22 @@ import (
 
 // KubeRun is long work on a cluster, such as an install.
 type KubeRun struct {
-	ID          string    `json:"id"`
-	Kind        string    `json:"kind"`
-	Title       string    `json:"title"`
-	Target      string    `json:"target"`
-	Cluster     string    `json:"clusterId"`
-	ClusterName string    `json:"clusterName"`
-	Status      string    `json:"status"` // running, done, undone, failed, stopped or interrupted
-	Undoing     bool      `json:"undoing"`
-	Problem     string    `json:"error"`
-	By          string    `json:"startedBy"`
-	Created     Moment    `json:"createdAt"`
-	Finished    Moment    `json:"finishedAt"`
-	CanStop     bool      `json:"canStop"`
-	CanGoOn     bool      `json:"canContinue"`
-	CanUndo     bool      `json:"canUndo"`
-	Steps       []Step    `json:"steps"`
+	ID          string        `json:"id"`
+	Kind        string        `json:"kind"`
+	Title       string        `json:"title"`
+	Target      string        `json:"target"`
+	Cluster     string        `json:"clusterId"`
+	ClusterName string        `json:"clusterName"`
+	Status      string        `json:"status"` // running, done, undone, failed, stopped or interrupted
+	Undoing     bool          `json:"undoing"`
+	Problem     string        `json:"error"`
+	By          string        `json:"startedBy"`
+	Created     Moment        `json:"createdAt"`
+	Finished    Moment        `json:"finishedAt"`
+	CanStop     bool          `json:"canStop"`
+	CanGoOn     bool          `json:"canContinue"`
+	CanUndo     bool          `json:"canUndo"`
+	Steps       []Step        `json:"steps"`
 	Lines       []KubeRunLine `json:"lines"`
 }
 

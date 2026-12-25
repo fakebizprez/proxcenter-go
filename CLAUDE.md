@@ -46,7 +46,7 @@ Go packages:
 - `backend/connections`: connections, their checks, certificate trust, owner and SSH test. `backend/clusters`: pools, firewall, storages, networks and metrics of a connection
 - `backend/cluster`, `backend/ha`, `backend/backupjobs`: cluster settings, high availability and backup jobs
 - `backend/nodes`: everything of one node except Ceph, restore and the terminal
-- `backend/ceph`, `backend/sdn`: Ceph of a cluster and its nodes, and zones, networks and subnets. Shared EVPN zones are in `backend/vdcnet`
+- `backend/ceph`, `backend/sdn`: Ceph of a cluster and its nodes, with its setup (see `docs/ceph.md`), and zones, networks and subnets. Shared EVPN zones are in `backend/vdcnet`
 - `backend/guests`: lists, power, snapshots, notes, deletion and migration of guests
 - `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
 - `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
@@ -96,9 +96,11 @@ Go packages:
 - `backend/pveform`: form values as Proxmox takes them
 - `backend/seed`: the rows every installation starts with. `catalogue.json` is the list of permissions and system roles. The program writes them at each start
 - `desktop/client`: the only way from the desktop app to the server. Its tests run against the real Go server
-- `desktop`: the program: windows, keychain and web pages. `desktop/app` holds the state and views and opens no window. A page needs a section in `main.go`, or it does not show. `desktop/servertest` runs the real server and a stand-in cluster for its tests, and `NewWorkshop` there can build Kubernetes clusters
+- `desktop`: the program: windows and keychain. `desktop/app` holds the state and views and opens no window. A page needs a section in `main.go`, or it does not show. `desktop/servertest` runs the real server and a stand-in cluster for its tests, and `NewWorkshop` there can build Kubernetes clusters
 - In `desktop/app`, `foreign.go` lists machines of other platforms, `bring.go` and `bringmany.go` start migrations, `migrations.go` follows them, and `preparing.go` prepares nodes, networks and limits. `hints.go` and `ready.go` say in plain words what stands in the way
 - In `desktop/servertest`, `sources.go` plays vSphere, Prism, XCP-ng and Hyper-V, and `moving.go` gives the nodes SSH and puts migrations into the database. Call `Cluster.Shell` before `Cluster.Connection`. Hyper-V needs port 5985 of this computer, so its tests wait for each other
+- `desktop/client/sealed`: encrypts the secret notes of guests as the web interface does. `testdata/web.json` has notes its code wrote
+- `desktop/opennote`: a program of its own that opens a secret note from a guest's configuration without ProxCenter, also with the recovery file of the app
 - `desktop/vnc`: the screen of a guest, drawn natively. `TestRealServer` compares it with a running QEMU
 - `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does

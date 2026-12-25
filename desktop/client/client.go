@@ -142,7 +142,8 @@ type request struct {
 	body         io.Reader
 	kind         string // of the body
 	accept       string
-	token        string // of the first setup
+	token        string            // of the first setup
+	header       map[string]string // more of them
 }
 
 // do sends a request. An answer other than success is an *Error.
@@ -212,6 +213,9 @@ func (c *Client) send(ctx context.Context, to *url.URL, q request) (*http.Respon
 	if q.token != "" {
 		r.Header.Set("X-Setup-Token", q.token)
 	}
+	for name, v := range q.header {
+		r.Header.Set(name, v)
+	}
 	return c.http.Do(r)
 }
 
@@ -246,6 +250,11 @@ func answer[T any](ctx context.Context, c *Client, q request) (out T, err error)
 	if err != nil {
 		return out, err
 	}
+	return decode[T](res, q.path)
+}
+
+// decode reads an answer into a T.
+func decode[T any](res *http.Response, path string) (out T, err error) {
 	defer func() { _ = res.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
 	if err != nil {
@@ -258,7 +267,7 @@ func answer[T any](ctx context.Context, c *Client, q request) (out T, err error)
 		return out, nil
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return out, fmt.Errorf("the server answered %s with something else than expected: %w", q.path, err)
+		return out, fmt.Errorf("the server answered %s with something else than expected: %w", path, err)
 	}
 	return out, nil
 }

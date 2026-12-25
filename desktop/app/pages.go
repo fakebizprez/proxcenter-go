@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -65,36 +64,6 @@ func (a *App) tasks() {
 		ui.Text([...]string{when(t.Start.Unix()), t.Label, t.Entity, t.Node, t.ClusterName, t.User}[col]).Style(single)
 	}).OnActivate(func(t client.Task) { opened.Set(taskRef{t.Cluster, t.Node, t.ID, t.Label}) }).RowLabel(func(t client.Task) string { return t.Label }).Label("Running tasks").Style(s.Grow(1))
 	a.taskDialog(opened)
-}
-
-func (a *App) storage() {
-	missing := ui.NewSignal("")
-	c := ui.Current()
-	l := load(a, time.Minute, func(ctx context.Context, on *client.Client) ([]client.Storage, error) {
-		all, late, err := on.Storages(ctx)
-		c.Post(func() { missing.Set(strings.Join(late, ", ")) })
-		return all, err
-	})
-	ui.Row().Style(bar).Children(func() {
-		ui.Text("Storage").Style(title)
-		ui.Box().Style(push)
-		ui.Button("Refresh").OnClick(l.again)
-	})
-	ui.Show(func() bool { return missing.Get() != "" }, func() {
-		ui.Text(func() string { return "No answer from " + missing.Get() }).Style(warning, s.Padding(8, 12))
-	})
-	l.shows("No storage.")
-	ui.Table(l.list, func(v client.Storage) string { return v.Cluster + "/" + v.Node + "/" + v.ID }, []ui.TableColumn{{Title: "Name", MinWidth: 130}, {Title: "Type", Width: 90}, {Title: "Cluster", Width: 110}, {Title: "Nodes", Width: 130}, {Title: "Used", Width: 150, Align: s.End}, {Title: "Full", Width: 110}, {Title: "Holds", Width: 180}}, func(v client.Storage, col int) {
-		if col == 5 {
-			ui.Meter(min(1, v.Percent/100), 0, 1, nil).Label(fmt.Sprintf("%.0f %%", v.Percent)).Style(s.Width(s.Fill))
-			return
-		}
-		nodes := strings.Join(v.Nodes, ", ")
-		if v.Shared {
-			nodes = "shared"
-		}
-		ui.Text([...]string{v.Name, v.Type, v.ClusterName, cmp.Or(nodes, v.Node), size(v.Used) + " of " + size(v.Total), "", strings.Join(v.Content, ", ")}[col]).Style(single)
-	}).RowLabel(func(v client.Storage) string { return v.Name }).Label("Storage").Style(s.Grow(1))
 }
 
 // openShell opens the shell of a node in its own window.

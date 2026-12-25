@@ -52,7 +52,7 @@ func TestMigrationPages(t *testing.T) {
 
 	visit := func(name string) {
 		t.Helper()
-		w.until(name, true)
+		w.until("Reading…", false)
 		w.click(name)
 		w.click("Open")
 		w.until("from esx to pve1 of lab", true)

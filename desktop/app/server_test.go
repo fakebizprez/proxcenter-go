@@ -250,7 +250,7 @@ func TestPrograms(t *testing.T) {
 	w.click("Give a role")
 	w.until("Kubernetes Viewer", true)
 	w.click("Operator")
-	w.click("Everywhere")
+	w.choose("It holds", "Everywhere")
 	w.click("Give it")
 	w.until("has the role", true)
 	w.click("Back")

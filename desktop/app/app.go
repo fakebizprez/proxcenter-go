@@ -7,13 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/http"
 	"slices"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
+	"github.com/fakebizprez/proxcenter-go/desktop/client/sealed"
 )
 
 // Stage is what the window shows.
@@ -36,18 +36,9 @@ type Vault interface {
 	Save([]byte) error
 }
 
-// Page is a page of the web interface.
-type Page struct {
-	Title, Address string
-	Fingerprint    string         // of the certificate the user trusts, or ""
-	Cookies        []*http.Cookie // which sign it in
-}
-
 // Host is what the app needs from the program around it.
 type Host struct {
 	Vault Vault
-	// OpenPage shows a page of the web interface in its own window.
-	OpenPage func(Page) error
 	// OpenShell shows a shell in its own window, and closes it with that.
 	OpenShell func(title string, shell io.ReadWriteCloser) error
 	// OpenScreen shows the screen of a guest in its own window. connect opens a
@@ -59,9 +50,14 @@ type Host struct {
 	OpenSignIn func(address string, arrived func(string) bool, done func(string)) error
 	// SaveFile asks where a file goes and writes it, unless the user cancels.
 	SaveFile func(name string, content []byte) (saved bool, err error)
+	// SaveAs is SaveFile for a file of any size. A file that is not whole goes
+	// away again.
+	SaveAs func(name string, write func(io.Writer) error) (saved bool, err error)
 	// OpenFile asks for a file and reads it. The name is "" when the user
 	// cancels. Neither may run on the main thread.
 	OpenFile func() (name string, content []byte, err error)
+	// PickFile is OpenFile for a file of any size, or nil when the user cancels.
+	PickFile func() (*File, error)
 	// CloseWindows closes all of these, as the user signs out.
 	CloseWindows func()
 	// Go starts background work.
@@ -103,6 +99,10 @@ type App struct {
 	reading   bool
 	stop      context.CancelFunc // of the live view
 	live      context.Context
+	transfers *ui.Signal[[]*transfer]   // files on their way to a storage
+	renotice  func()                    // reads the messages above the pages again
+	talk      *talk                     // with the assistant
+	keys      *ui.Signal[[]*sealed.Key] // which open secret notes
 }
 
 // kept is what a run leaves for the next one.
@@ -114,6 +114,7 @@ type kept struct {
 	// Others are the addresses of the servers that may take over, as the server
 	// told them.
 	Others []string `json:"others,omitempty"`
+	Closed []string `json:"closed,omitempty"` // messages the user has read
 }
 
 // New returns the state of a window.
@@ -126,7 +127,9 @@ func New(h Host) *App {
 		stage: ui.NewSignal(Connecting), busy: ui.NewSignal(false), problem: ui.NewSignal(""), address: ui.NewSignal(""), untrusted: ui.NewSignal(""), changed: ui.NewSignal(false),
 		options: ui.NewSignal(client.Options{Local: true}), name: ui.NewSignal(""), email: ui.NewSignal(""), password: ui.NewSignal(""), token: ui.NewSignal(""),
 		code: ui.NewSignal(""), needCode: ui.NewSignal(false), user: ui.NewSignal(client.User{}),
-		page: ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
+		keys:      ui.NewSignalFunc([]*sealed.Key(nil), nil),
+		transfers: ui.NewSignalFunc([]*transfer(nil), nil),
+		page:      ui.NewSignal("overview"), directory: ui.NewSignal(0), unfolded: newSections(), search: ui.NewSignal(""), opened: ui.NewSignal([2]string{}), inventory: ui.NewSignal[*client.Inventory](nil), read: ui.NewSignal(time.Time{}), stale: ui.NewSignal(""),
 	}
 }
 
@@ -339,6 +342,8 @@ func (a *App) save(cookies []*client.Cookie) {
 // leave goes back to the sign-in page. The session is over or given up.
 func (a *App) leave(why string) {
 	a.Close()
+	a.stopSending()
+	a.lockNotes()
 	a.host.CloseWindows()
 	a.user.Set(client.User{})
 	a.inventory.Set(nil)
@@ -451,6 +456,7 @@ var said = map[string]string{
 type Row struct {
 	client.Guest
 	Cluster, ClusterName string
+	Marked               bool // a favorite of the user, in the list of guests
 }
 
 // key names a row in the whole inventory.
@@ -470,7 +476,7 @@ func guestsOf(inv *client.Inventory) (out []Row) {
 				if g.Node == "" {
 					g.Node = n.Name
 				}
-				out = append(out, Row{g, c.ID, c.Name})
+				out = append(out, Row{Guest: g, Cluster: c.ID, ClusterName: c.Name})
 			}
 		}
 	}

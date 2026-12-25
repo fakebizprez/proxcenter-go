@@ -133,6 +133,21 @@ func TestVDCPage(t *testing.T) {
 	w.click("Take it away")
 	w.until("It has no place for backups.", true)
 
+	// One that was made by hand is only noted.
+	pve.Calls()
+	w.click("Add a place for backups")
+	w.choose("Backup Server", "vault")
+	w.choose("Datastore", "main")
+	w.click("Use one that is there")
+	w.fill("Namespace", "by-hand/acme")
+	w.picture("vdc-backup-there")
+	w.click("Add")
+	w.until("The place for backups is noted", true)
+	w.until("by-hand/acme", true)
+	if calls := strings.Join(pve.Calls(), "\n"); strings.Contains(calls, `"method":"POST"`) {
+		t.Errorf("something was made in Proxmox: %s", calls)
+	}
+
 	w.click("Its graphics cards")
 	w.until("It may not use graphics cards.", true)
 	w.picture("vdc-cards")
