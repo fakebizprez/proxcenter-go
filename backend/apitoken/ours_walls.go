@@ -8,5 +8,6 @@ var wallScopes = []scope{
 
 func init() {
 	const path = "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/walls"
-	add(entry{id: "vm-walls-get", method: "GET", pattern: path, scopes: append([]string{"walls:write"}, vmReaders...), connection: "id", guest: &movedGuest})
+	add(entry{id: "vm-walls-get", method: "GET", pattern: path, scopes: append([]string{"walls:write"}, vmReaders...), connection: "id", guest: &movedGuest},
+		entry{id: "vm-walls-update", method: "PUT", pattern: path, scopes: []string{"walls:write"}, connection: "id", guest: &movedGuest})
 }

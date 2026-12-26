@@ -55,7 +55,7 @@ The filter works only with the firewall on in the cluster, in the options of the
 - The firewall of the guest was **off**: one change sets `enable=1`, `ipfilter=1` and `policy_in=ACCEPT`. What comes in stays open, as it was.
 - It was **on**: only `ipfilter=1` is written. No policy is touched.
 - `macfilter` is on unless somebody set it to 0. Then it is set to 1.
-- A card without `firewall=1` gets it. If the guest refuses what comes in, that card now refuses it too. The list of changes says so, and it is never done by itself.
+- A card without `firewall=1` gets it, but only one that is held. One that may send everything needs no filter, and stays as it is. If the guest refuses what comes in or has rules, they now count for that card too. The list of changes says so, and it is never done by itself.
 - What was switched on, and the value before, is written into the database first.
 
 Later somebody may switch the firewall of that guest on, and expect that the rest is refused. So `PUT /api/v1/firewall/vms/…` with `enable=1` and no policy takes our `policy_in=ACCEPT` away again, and from then on the policy is theirs.
@@ -121,7 +121,7 @@ Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewal
 - When a guest leaves a zone, zones switch off the firewall that they had switched on. For a guest with a wall they set `policy_in=ACCEPT` instead, and leave its cards filtered. It is then as open as before. This is the only exception to the rule of `docs/zones.md` that zones never touch `policy_in`.
 - For a guest with a wall, the pages and routes of the firewall refuse to switch off its firewall, that of a card, or `ipfilter` and `macfilter`, and to change `policy_out` while outbound traffic is blocked. The answer is 409 and says where to do it. `firewall.Walled` looks into the database for that.
 - A tenant with `vm.firewall` can neither touch a rule with a mark of ours nor write a comment that starts with `[pc-` (`docs/portal.md`). So it cannot make a rule that the job takes for its own.
-- Taking a wall away switches the firewall off only if we had switched it on, and the guest has no rule that is not ours. Otherwise it stays on, and the page says so.
+- Taking a wall away gives the options and the cards the values they had before, unless somebody changed them since. The filter goes off first and the lists go after it, because a card without a list has no address at all. The firewall goes off only if we had switched it on, and the guest has no rule that is not ours. Otherwise it stays on with `policy_in=ACCEPT`, and the page says so.
 
 ## Routes
 
@@ -137,6 +137,7 @@ Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewal
 Both answer how it is, `changes` in words, `wakes` for what else takes effect, and `seen`, a digest of all of it. `changes` and `wakes` of a `GET` are those of switching the first protection on. If something wakes up, or an address stops that the running guest says it uses, `PUT` changes nothing and answers 409 `LOOK_FIRST` with the same fields. Sent again with that `seen`, it runs. If anything has changed since, it answers 409 again. So one click is a `GET` and a `PUT`. Several guests are several calls.
 
 - An address that stops is one of `wakes`. Link-local addresses of IPv6 are left out there, because nearly every system makes up its own.
+- Two more refusals with 409 and a code: `LIST_IN_THE_WAY` for a set that a person made, and `NOT_MANAGED` for a guest without a card on a managed network. A field that nobody knows is a 400.
 - `state` is `held`, `wide`, `open`, `waiting`, `paused` or `changed` by hand, and `problems` says in words what is wrong. `mayChange` and `mayOpen` say whether the caller may switch the first protection on and off.
 
 - The list of a vDC asks `vdc.Own` and not `vdc.May`, because a right on one guest is enough to see that guest in it. A role for the pool of the vDC counts too.

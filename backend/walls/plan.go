@@ -31,8 +31,10 @@ type work struct {
 	g   Guest
 	row *row // nil when nothing is stored
 	*sight
-	nets   map[string]*network // by bridge
-	claims []claim
+	nets    map[string]*network // by bridge
+	claims  []claim
+	next    object // a configuration that is about to be written, if there is one
+	changed bool   // something was sent to Proxmox
 }
 
 // open reads all about a guest.
@@ -46,11 +48,11 @@ func (d *desk) open(ctx context.Context, g Guest) (*work, error) {
 }
 
 // stored reads what the database says about the guest and its networks.
-func (w *work) stored(ctx context.Context, more ...object) (err error) {
+func (w *work) stored(ctx context.Context) (err error) {
 	if w.row, err = rowOf(ctx, w.k.DB, w.g); err != nil {
 		return err
 	}
-	if w.nets, err = networksOf(ctx, w.k.DB, w.g.Conn.ID, append(more, w.Config, w.Runs)...); err != nil {
+	if w.nets, err = networksOf(ctx, w.k.DB, w.g.Conn.ID, w.next, w.Config, w.Runs); err != nil {
 		return err
 	}
 	var subnets []string
@@ -133,6 +135,17 @@ func (w *work) plan(config, now object, on bool) plan {
 	return p
 }
 
+// unheld names the cards that the plan holds to a list and that have their
+// firewall off. One that may send everything needs none.
+func (p plan) unheld(config object) (out []string) {
+	for _, card := range unfiltered(config) {
+		if p.Lists[card].How != Open {
+			out = append(out, card)
+		}
+	}
+	return out
+}
+
 // leaving returns what a card may not use any more, but keeps until the guest is
 // off or was started anew, because a guest that runs still uses it. What somebody
 // else has goes at once.
@@ -143,11 +156,12 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 		return nil
 	}
 	var holes []netip.Prefix
+	subnet := ""
 	if n := w.nets[bridgeOf(w.Runs, card)]; n != nil {
-		holes = append(w.g.others(n, w.claims, For{}), only(n.Gateway))
+		holes, subnet = append(w.g.others(n, w.claims, For{}), only(n.Gateway)), n.Subnet
 	}
 	for _, e := range s.Entries {
-		if !e.ours() || e.Net == nobody || within(a.List, e.Net) {
+		if !e.ours() || e.Net == nobody || within(a.List, e.Net) || !within(had.Entries, e.Net) {
 			continue
 		}
 		since := at
@@ -167,7 +181,7 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 		}
 		for _, p := range left {
 			if !within(a.List, p) {
-				out = append(out, old{p, since})
+				out = append(out, old{p, subnet, since})
 			}
 		}
 	}
@@ -195,9 +209,9 @@ func lacking(options object) proxmox.Form {
 
 func refuses(policy any) bool { return policy == "DROP" || policy == "REJECT" }
 
-// wakes says what else takes effect when the wall goes up. Nothing of it ever
-// happens by itself.
-func (s *sight) wakes() (out []string) {
+// wakes says what else takes effect when the wall goes up and some cards get
+// their firewall. Nothing of it ever happens by itself.
+func (s *sight) wakes(cards []string) (out []string) {
 	var rules []string
 	for _, r := range s.Rules {
 		if isOn(r["enable"]) && !marks(r["comment"]) {
@@ -211,8 +225,8 @@ func (s *sight) wakes() (out []string) {
 	if firewall.IsOn(s.Options) {
 		// Only cards without a filter are new to a firewall that is on.
 		in, _ := s.Options["policy_in"].(string)
-		if open := unfiltered(s.Config); len(open) > 0 && (len(rules) > 0 || in != "ACCEPT" || refuses(s.Options["policy_out"])) {
-			out = append(out, fmt.Sprintf("The rules and policies of the guest count for %s too. What comes in there gets %s unless a rule says otherwise.", strings.Join(open, " and "), cmp.Or(in, "DROP")))
+		if len(cards) > 0 && (len(rules) > 0 || in != "ACCEPT" || refuses(s.Options["policy_out"])) {
+			out = append(out, fmt.Sprintf("The rules and policies of the guest count for %s too. What comes in there gets %s unless a rule says otherwise.", strings.Join(cards, " and "), cmp.Or(in, "DROP")))
 		}
 		return out
 	}
@@ -282,19 +296,16 @@ func (w *work) stopped(card string, ip netip.Addr) bool {
 	return w.row != nil && w.row.Up != nil && one != nil && !slices.ContainsFunc(one.Entries, func(e entry) bool { return e.Net.IsValid() && e.Net.Contains(ip) })
 }
 
-// differs returns what the list of a card has too little and too much. all also
-// counts entries that somebody added by hand.
-func (s *sight) differs(card string, want []netip.Prefix, all bool) (missing []netip.Prefix, extra []entry) {
-	one := s.Sets[setOf(card)]
-	if one == nil {
-		return want, nil
-	}
+// differs returns what a list has too little and too much. all also counts what
+// somebody added by hand. An exception for an address that should be there is too
+// much, and has to go first.
+func (s *set) differs(want []netip.Prefix, all bool) (missing []netip.Prefix, extra []entry) {
 	for _, p := range want {
-		if !slices.ContainsFunc(one.Entries, func(e entry) bool { return e.Net == p && !e.Not }) {
+		if !slices.ContainsFunc(s.Entries, func(e entry) bool { return e.Net == p }) {
 			missing = append(missing, p)
 		}
 	}
-	for _, e := range one.Entries {
+	for _, e := range s.Entries {
 		if (all || e.ours()) && (e.Not || !slices.Contains(want, e.Net)) {
 			extra = append(extra, e)
 		}
@@ -307,7 +318,10 @@ func (s *sight) differs(card string, want []netip.Prefix, all bool) (missing []n
 func (w *work) changes(p plan, all bool) []string {
 	out := []string{}
 	for _, card := range slices.Sorted(maps.Keys(p.Lists)) {
-		missing, extra := w.differs(card, p.Lists[card].Entries, all)
+		missing, extra := p.Lists[card].Entries, []entry(nil)
+		if one := w.Sets[setOf(card)]; one != nil {
+			missing, extra = one.differs(p.Lists[card].Entries, all)
+		}
 		if len(missing) > 0 {
 			out = append(out, card+" "+p.Allowed[card].words())
 		}
@@ -339,7 +353,7 @@ func (w *work) changes(p plan, all bool) []string {
 	if has("macfilter") {
 		out = append(out, "The filter for hardware addresses goes on. Somebody had switched it off.")
 	}
-	for _, card := range unfiltered(w.Config) {
+	for _, card := range p.unheld(w.Config) {
 		out = append(out, card+" gets its firewall. A running guest may lose this network for a moment.")
 	}
 	return out

@@ -117,7 +117,7 @@ func (s *stage) get(vmid int) answer {
 // who is somebody who asks.
 type who struct {
 	user, token string
-	get         int    // for the machine web of acme
+	get, put    int    // for the machine web of acme
 	text        string // in the answer, for a refusal
 }
 
@@ -133,27 +133,29 @@ func TestWhoSeesWalls(t *testing.T) {
 	s.person("nothing", "acme", "role_k8s_viewer", "global", "")
 	s.person("neighbor", "beta", "role_tenant_admin", "global", "")
 	s.person("provider", "default", "role_viewer", "global", "")
+	s.person("vmadmin", "acme", "role_vm_admin", "vm", "c:pve1:qemu:100")
 	everywhere := principal.Connections{All: true}
 	const yes, no, none = http.StatusOK, http.StatusForbidden, http.StatusNotFound
 	for name, tt := range map[string]who{
-		"a tenant administrator":           {user: "admin", get: yes},
-		"an operator of the tenant":        {user: "operator", get: yes},
-		"a viewer of the tenant":           {user: "viewer", get: yes},
-		"a role for the pool of the vDC":   {user: "poolviewer", get: yes},
-		"a role for another pool":          {user: "otherpool", get: no, text: "Permission denied: vm.view"},
-		"a right on this guest":            {user: "oneguest", get: yes},
-		"a right on another guest":         {user: "anotherguest", get: no, text: "Permission denied: vm.view"},
-		"no right at all":                  {user: "nothing", get: no, text: "Permission denied: vm.view"},
-		"another tenant":                   {user: "neighbor", get: none, text: "Guest not found"},
-		"a viewer of the provider":         {user: "provider", get: yes},
-		"a super admin":                    {user: "root", get: yes},
-		"nobody":                           {get: http.StatusUnauthorized},
-		"a token for walls":                {token: s.token("acme", everywhere, "walls:write"), get: yes},
-		"a token that reads guests":        {token: s.token("acme", everywhere, "vms:read"), get: yes},
-		"a token for something else":       {token: s.token("acme", everywhere, "alerts:read"), get: no},
-		"a token of another tenant":        {token: s.token("beta", everywhere, "walls:write"), get: none, text: "Guest not found"},
-		"a token for another connection":   {token: s.token("default", principal.Connections{IDs: []string{"d"}}, "walls:write"), get: no},
-		"a token of the provider for this": {token: s.token("default", principal.Connections{IDs: []string{"c"}}, "walls:write"), get: yes},
+		"a tenant administrator":           {user: "admin", get: yes, put: yes},
+		"an operator of the tenant":        {user: "operator", get: yes, put: no},
+		"a viewer of the tenant":           {user: "viewer", get: yes, put: no},
+		"a role for the pool of the vDC":   {user: "poolviewer", get: yes, put: no},
+		"a role for another pool":          {user: "otherpool", get: no, put: no, text: "Permission denied: vm.view"},
+		"a right on this guest":            {user: "oneguest", get: yes, put: no},
+		"a right on another guest":         {user: "anotherguest", get: no, put: no, text: "Permission denied: vm.view"},
+		"no right at all":                  {user: "nothing", get: no, put: no, text: "Permission denied: vm.view"},
+		"another tenant":                   {user: "neighbor", get: none, put: none, text: "Guest not found"},
+		"who runs this guest":              {user: "vmadmin", get: yes, put: yes},
+		"a viewer of the provider":         {user: "provider", get: yes, put: no},
+		"a super admin":                    {user: "root", get: yes, put: yes},
+		"nobody":                           {get: http.StatusUnauthorized, put: http.StatusUnauthorized},
+		"a token for walls":                {token: s.token("acme", everywhere, "walls:write"), get: yes, put: yes},
+		"a token that reads guests":        {token: s.token("acme", everywhere, "vms:read"), get: yes, put: no},
+		"a token for something else":       {token: s.token("acme", everywhere, "alerts:read"), get: no, put: no},
+		"a token of another tenant":        {token: s.token("beta", everywhere, "walls:write"), get: none, put: none, text: "Guest not found"},
+		"a token for another connection":   {token: s.token("default", principal.Connections{IDs: []string{"d"}}, "walls:write"), get: no, put: no},
+		"a token of the provider for this": {token: s.token("default", principal.Connections{IDs: []string{"c"}}, "walls:write"), get: yes, put: yes},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var headers []string
@@ -164,13 +166,22 @@ func TestWhoSeesWalls(t *testing.T) {
 			if r.status != tt.get || !strings.Contains(r.text, tt.text) {
 				t.Errorf("reading: %d %s, want %d %s", r.status, r.text, tt.get, tt.text)
 			}
-			if r.status == http.StatusOK && r.Data.State != Open {
-				t.Errorf("the wall is %+v", r.Data)
+			if changes := s.lab.Changes(); len(changes) != 0 {
+				t.Errorf("somebody who only looked changed something: %q", changes)
+			}
+			if r = s.ask(tt.user, "PUT", s.path(100), switchOn, headers...); r.status != tt.put {
+				t.Errorf("changing: %d %s, want %d", r.status, r.text, tt.put)
+			}
+			if changes := s.lab.Changes(); (len(changes) != 0) != (tt.put == yes) {
+				t.Errorf("this was changed: %q", changes)
+			}
+			if tt.put == yes {
+				if r = s.put("root", 100, `{"spoofing":{"on":false}}`); r.status != yes {
+					t.Fatalf("it does not go away: %d %s", r.status, r.text)
+				}
+				s.lab.Changes()
 			}
 		})
-	}
-	if changes := s.lab.Changes(); len(changes) != 0 {
-		t.Errorf("somebody who only looked changed something: %q", changes)
 	}
 }
 

@@ -56,8 +56,9 @@ type list struct {
 }
 
 type old struct {
-	Net   netip.Prefix `json:"net"`
-	Since time.Time    `json:"since"`
+	Net    netip.Prefix `json:"net"`
+	Subnet string       `json:"subnet,omitempty"` // of the network it is used in
+	Since  time.Time    `json:"since"`
 }
 
 func (l list) covers(ip netip.Addr) bool { return covers(l.Entries, ip) }

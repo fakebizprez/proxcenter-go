@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
@@ -28,7 +29,10 @@ const guestPath = "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/walls"
 // Register adds the routes and the job.
 func Register(k *api.Kit) {
 	d := deskOf(k)
-	k.Path(guestPath, map[string]api.Route{"GET": {Do: d.show, Token: "vm-walls-get"}})
+	k.Path(guestPath, map[string]api.Route{
+		"GET": {Do: d.show, Token: "vm-walls-get"},
+		"PUT": {Do: d.update, Token: "vm-walls-update", Audit: &audit.Route{Category: "firewall", Action: "walls.update", ResourceType: "guest", ResourceTypeParam: "type", ResourceParam: "vmid"}},
+	})
 }
 
 // guestOf finds the guest of a path for a caller who holds a permission on it. It
@@ -132,13 +136,6 @@ func (d *desk) show(c *api.Call) error {
 	return c.JSON(http.StatusOK, data{a})
 }
 
-// question is what would be done to a guest, for a person to look at.
-type question struct {
-	plan
-	Changes, Wakes []string
-	Seen           string
-}
-
 func (w *work) answer(c *api.Call, q question) (answer, error) {
 	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen}
 	now := w.plan(w.Config, w.Runs, w.row != nil && w.row.Spoofing)
@@ -192,7 +189,7 @@ func (w *work) state(p plan) (state string, problems []string) {
 	case w.row.Up == nil || w.row.State == waiting:
 		return waiting, problems
 	}
-	if gone := w.byHand(); len(gone) > 0 {
+	if gone := w.byHand(p); len(gone) > 0 {
 		return "changed", append(problems, gone...)
 	}
 	if !w.Cluster {
@@ -201,7 +198,7 @@ func (w *work) state(p plan) (state string, problems []string) {
 	if len(w.changes(p, false)) > 0 {
 		return waiting, append(problems, "The lists of the cards are behind. The server brings them up to date within a few minutes.")
 	}
-	for _, card := range unfiltered(w.Runs) {
+	for _, card := range p.unheld(w.Runs) {
 		problems = append(problems, card+" gets its firewall when the guest is started the next time.")
 		state = waiting
 	}
@@ -235,7 +232,7 @@ var because = map[string]string{
 
 // byHand says what somebody switched off after the wall was put up. It stays so
 // until a person puts it right.
-func (w *work) byHand() (out []string) {
+func (w *work) byHand(p plan) (out []string) {
 	if !w.marked() {
 		return []string{"Somebody took the wall away in Proxmox."}
 	}
@@ -244,7 +241,7 @@ func (w *work) byHand() (out []string) {
 			out = append(out, "Somebody switched off "+what+".")
 		}
 	}
-	if open := unfiltered(w.Config); len(open) > 0 {
+	if open := p.unheld(w.Config); len(open) > 0 {
 		out = append(out, "The firewall of "+strings.Join(open, " and ")+" is off.")
 	}
 	for _, card := range marked.Cards(w.Config) {
