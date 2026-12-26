@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
@@ -28,8 +29,9 @@ type question struct {
 	body                []byte
 	headers             http.Header // of its own, see header
 	key                 bool
-	nothing             bool  // a value names nothing
-	mistake             error // of the page
+	most                time.Duration // that the page waits, see within
+	nothing             bool          // a value names nothing
+	mistake             error         // of the page
 }
 
 func get(path ...string) question   { return ques(http.MethodGet, path) }
@@ -101,6 +103,12 @@ func (q question) header(name, value string) question {
 		q.headers = http.Header{}
 	}
 	q.headers.Set(name, value)
+	return q
+}
+
+// within waits only so long. It is for what a page can do without.
+func (q question) within(most time.Duration) question {
+	q.most = most
 	return q
 }
 
@@ -178,6 +186,9 @@ func (v *visit) call(q question) (*api.Answered, error) {
 	limit := v.p.changing
 	if q.reads() {
 		limit = v.p.reading
+	}
+	if q.most > 0 {
+		limit = min(limit, q.most)
 	}
 	ctx, done := context.WithTimeout(v.r.Context(), limit)
 	defer done()

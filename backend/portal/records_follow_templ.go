@@ -15,7 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-func followPage(v *visit, d domain, all []ui.Option) templ.Component {
+func followPage(v *visit, d domain, all []leader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -70,7 +70,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = v.field(ui.Field{Name: "address", Label: "Public address", Value: all[0].Value, Options: all}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.field(ui.Field{Name: "address", Label: "Public address", Value: all[0].value, Options: options(all)}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -82,7 +82,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back."}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Part{Title: "The record", Under: "It leads to the address, and goes when you give the address back, or delete the load balancer that it follows."}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -92,7 +92,7 @@ func followPage(v *visit, d domain, all []ui.Option) templ.Component {
 }
 
 // followInsteadPage asks before an address takes the place of records that are there.
-func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Component {
+func followInsteadPage(v *visit, d domain, set recordSet, to leader) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -110,10 +110,10 @@ func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Comp
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = ui.Question{
-			Title:   "Let " + set.whole(d) + " follow " + a.Address + "?",
+			Title:   "Let " + set.whole(d) + " follow " + to.name + "?",
 			Back:    d.link(v),
-			Changes: set.gives(a.Address),
-			Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: a.ID}, ui.Value{Name: "seen", Value: set.Seen}),
+			Changes: set.gives(to),
+			Post:    v.sends("", ui.Value{Name: "name", Value: set.Name}, ui.Value{Name: "address", Value: to.value}, ui.Value{Name: "seen", Value: set.Seen}),
 			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: "Follow it", Look: ui.Main},
 			Leave:   ui.Link{Word: "Leave it as it is", To: d.at(v)},
@@ -126,12 +126,12 @@ func followInsteadPage(v *visit, d domain, set recordSet, a publicIP) templ.Comp
 }
 
 // gives says what comes and goes when an address takes the place of a set.
-func (r recordSet) gives(address string) ui.Changes {
-	out := r.changes([]string{address}, 0)
+func (r recordSet) gives(to leader) ui.Changes {
+	out := r.changes([]string{to.address}, 0)
 	if r.Follows != nil {
 		out = append(out, ui.Change{Is: ui.Text("It does not follow " + r.Follows.called() + " any more."), Sign: ui.Goes})
 	}
-	return append(out, ui.Change{Is: ui.Text("The record goes when you give " + address + " back.")})
+	return append(out, ui.Change{Is: ui.Text(to.ends)})
 }
 
 func letGoPage(v *visit, d domain, set recordSet) templ.Component {

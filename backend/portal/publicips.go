@@ -243,6 +243,27 @@ func (a publicIP) isBusy() bool {
 
 func (a publicIP) has(effect string) bool { return slices.Contains(a.Effects, effect) }
 
+// isKnown reports whether what is open is surely all that comes in by it. Rules of others can
+// let in more, and nobody knows it while the rule that refuses the rest is missing, or the
+// cluster is silent.
+func (a publicIP) isKnown() bool {
+	return a.On == nil || len(a.AlsoOpen)+len(a.Problems) == 0 && !a.silent && !a.gone
+}
+
+// wayLost says why the machine may have no way out after its public card is gone, or "". It
+// is about what only somebody inside can set.
+func (a publicIP) wayLost(name string) string {
+	switch {
+	case a.On == nil || a.Way == nil || *a.Way != "public":
+		return ""
+	case a.has("BY_HAND"):
+		return "If the gateway of its private card was taken off inside " + name + ", it has no way out until somebody sets it there again."
+	case a.has("PRIVATE_DHCP"):
+		return "If the system inside " + name + " was told to leave by the card " + a.On.Card + ", it has no way out until somebody tells it to leave by its private card again."
+	}
+	return ""
+}
+
 func (a publicIP) isOn(kind, number string) bool {
 	return a.On != nil && a.On.Type == kind && strconv.Itoa(a.On.VMID) == number
 }
@@ -325,8 +346,11 @@ func (a publicIP) openWords() string {
 	if len(a.AlsoOpen) > 0 {
 		more = ". Rules of the machine let in more"
 	}
+	if len(a.Open) == 0 && !a.isKnown() {
+		return "You have opened nothing" + more
+	}
 	if len(a.Open) == 0 {
-		return "Nothing is open" + more
+		return "Nothing is open"
 	}
 	var out []string
 	for _, o := range a.Open[:min(len(a.Open), most)] {

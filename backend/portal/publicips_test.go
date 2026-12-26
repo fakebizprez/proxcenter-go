@@ -517,3 +517,48 @@ func TestPublicAddressOnOtherPages(t *testing.T) {
 		Has("db-01 is being deleted.", "You still have its public address 203.0.113.10, and it costs until you give it back.")
 	b.Open(at).Has("On db-01")
 }
+
+// Nothing promises that nobody gets in while something does, or while nobody knows.
+func TestPublicAddressPromises(t *testing.T) {
+	s, pool := opening(t)
+	b := s.As(portaltest.Admin)
+	at := taken(s, pool, "203.0.113.10")
+	b.Open(at).Has("Nothing is open", "Everything else is refused.")
+	putOn(b, s, at, "qemu/101", "public").Has("Everything else is refused.", "Nothing is open. Nobody reaches db-01 by this address.")
+	const nobody, refused = "Nobody reaches db-01", "Everything else is refused"
+
+	// A rule of somebody else lets in more.
+	mail := entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "25", "comment": "mail"}
+	s.Lab.Wall(101, s.Lab.WallOptions(101), append([]entry{mail}, rulesOf(s, 101)...)...)
+	b.Open(at+"/open").Press("Change it", "open.0.ports", "443").At(at).Lacks(nobody, refused)
+	b.Open(at+"/open").Press("Change it", "open.0.proto", "").At(at).Has("What is open is changed.", "Rules that somebody made at db-01 still let something in.", "“in ACCEPT tcp port 25 mail”", "You have opened nothing.").Lacks(nobody, refused, "Nothing is open")
+
+	// The rule that refuses the rest is gone.
+	s.Lab.Wall(101, s.Lab.WallOptions(101))
+	b.Open(at).Has("is missing in the firewall", "You have opened nothing.").Lacks(nobody, refused, "Nothing is open")
+	b.Open(at+"/open").Press("Change it").At(at).Has("What is open is changed.", nobody, refused) // that puts it back
+
+	// The cluster says nothing.
+	s.Lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Away: true} }
+	b.Open(at).Has("The cluster does not answer now", "You have opened nothing.").Lacks(nobody, refused, "Nothing is open")
+}
+
+// When the public card goes, a machine that was set up by hand can lose its way out, and
+// only somebody inside can give it back.
+func TestPublicAddressLeavesNoWayOut(t *testing.T) {
+	s, pool := opening(t)
+	b := s.As(portaltest.Admin)
+	at := taken(s, pool, "203.0.113.10")
+	const byHand = "If the gateway of its private card was taken off inside db-01, it has no way out until somebody sets it there again."
+	putOn(b, s, at, "qemu/101", "public").Has("Take the gateway off the private card inside db-01 too.")
+	b.Open(at+"/off").Has(byHand).Press("Take it off").At(at).Has("203.0.113.10 is being taken off db-01.", byHand)
+	settled(b, s, at)
+	putOn(b, s, at, "qemu/101", "own")
+	b.Open(at + "/off").Lacks("no way out").Press("Take it off").At(at).Lacks("no way out")
+	settled(b, s, at)
+
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["ipconfig0"] = "ip=dhcp" })
+	const byLease = "If the system inside web-01 was told to leave by the card net1, it has no way out until somebody tells it to leave by its private card again."
+	putOn(b, s, at, "qemu/100", "public").Has("Its private card asks for a way out by DHCP.")
+	b.Open(at+"/off").Has(byLease).Press("Take it off").At(at).Has("203.0.113.10 is being taken off web-01.", byLease)
+}

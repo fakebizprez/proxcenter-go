@@ -276,19 +276,23 @@ func (a publicIP) typedIn() ui.Facts {
 // openPart is what comes in by an address.
 templ openPart(a publicIP, name string, acts []ui.Button) {
 	{{
-		under := "Everything else is refused."
-		if len(a.AlsoOpen) > 0 {
-			under = ""
+		under := ""
+		if a.isKnown() {
+			under = "Everything else is refused."
 		}
 	}}
 	@ui.Part{Title: "What is open", Under: under, Acts: acts}.With() {
 		if len(a.Open) == 0 {
-			<p>
-				{ "Nothing is open. " }
-				if name != "" && len(a.AlsoOpen) == 0 {
-					<span class="quiet">Nobody reaches { name } by this address.</span>
-				}
-			</p>
+			if a.isKnown() {
+				<p>
+					{ "Nothing is open. " }
+					if name != "" {
+						<span class="quiet">Nobody reaches { name } by this address.</span>
+					}
+				</p>
+			} else {
+				<p>You have opened nothing.</p>
+			}
 		} else {
 			@ui.Table{Columns: []ui.Column{{Name: "From"}, {Name: "What"}, {Name: "Note"}}, Rows: openRows(a)}
 			if a.On == nil {
@@ -368,7 +372,7 @@ templ openingsPage(v *visit, a publicIP) {
 			<p>The load balancer { *a.Holder } uses this address. What it lets in is set there.</p>
 		}
 	} else {
-		@ui.Part{Title: "What comes in", Under: "Up to 20 openings. Everything else is refused. It counts at once, also on the next machine that gets the address."}.With() {
+		@ui.Part{Title: "What comes in", Under: a.openingsUnder()}.With() {
 			@ui.Form{Post: v.sends("", a.openings()), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at(v)}}.With() {
 				for i := range v.room(openList, "ports", len(a.Open), moreOpenings, mostOpenings) {
 					@openingFields(v, a, i)
@@ -376,6 +380,13 @@ templ openingsPage(v *visit, a publicIP) {
 			}
 		}
 	}
+}
+
+func (a publicIP) openingsUnder() string {
+	if a.isKnown() {
+		return "Up to 20 openings. Everything else is refused. It counts at once, also on the next machine that gets the address."
+	}
+	return "Up to 20 openings. They count at once, also on the next machine that gets the address."
 }
 
 templ openingFields(v *visit, a publicIP, i int) {
@@ -528,6 +539,9 @@ func (a publicIP) goesOff(name string) ui.Changes {
 		}
 		out = append(out, ui.Change{Is: ui.Text(back)})
 	}
+	if lost := a.wayLost(name); lost != "" {
+		out = append(out, ui.Change{Is: ui.Text(lost), Sign: ui.Goes})
+	}
 	return append(out, ui.Change{Is: ui.Text("The address stays yours, and still costs. What is open stays written down for the next machine.")})
 }
 
@@ -537,7 +551,7 @@ templ giveBackPage(v *visit, a publicIP) {
 		Back:  a.link(v),
 		Changes: ui.Changes{
 			{Is: ui.Text("Somebody else can get it after a rest. Take it out of your DNS records before, because they would lead to whoever has it then."), Sign: ui.Goes},
-			{Is: ui.Text("Records here that follow it go by themselves, and so does its reverse name."), Sign: ui.Goes},
+			{Is: ui.Text("Records that follow it, and its reverse name, are taken out as soon as the DNS server takes it. Those that somebody changed by hand stay."), Sign: ui.Goes},
 			{Is: ui.Text("It costs nothing any more. During its rest it still counts for your limit, and you can take it back.")},
 		},
 		Post:     v.sends(""),

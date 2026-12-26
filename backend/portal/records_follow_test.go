@@ -2,7 +2,9 @@ package portal_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
 )
@@ -73,8 +75,49 @@ func TestFollowPages(t *testing.T) {
 	s.As(portaltest.Neighbor).Open(page + "/follow").Is(404)
 
 	// It goes with the address.
-	b.Open(ip+"/give-back").Has("Records here that follow it go by themselves").Press("Give 203.0.113.10 back", "name", "203.0.113.10").Is(200)
-	b.Open(page).Has("It is not written yet.")
+	b.Open(page+"/follow").Press("Follow it", "name", "hand", "address", ip[len(ours)+1:]).At(page)
+	b.Open(ip+"/give-back").Has("are taken out as soon as the DNS server takes it", "Those that somebody changed by hand stay.").Press("Give 203.0.113.10 back", "name", "203.0.113.10").Is(200)
+	b.Open(page).Has("They can still lead to an address that is not yours any more. They are taken out as soon as the DNS server takes it.").Lacks("not written yet")
+	// One that was changed by hand stays, and nobody can choose that address again.
+	d.Change(zone, "hand."+zone, "A", "203.0.113.10", "198.51.100.9")
+	s.Exec(`UPDATE dns_links SET done = asked WHERE name = 'hand.` + zone + `'`)
+	b.Open(page).Has("Somebody changed these records elsewhere, so they stay, also with an address that is not yours any more. Let go of it, then change or delete them.").Withholds("Follow again of hand A")
+}
+
+// balancing has the zone shop.cust.net beside load balancers.
+func balancing(t *testing.T) (*portaltest.Stage, *nameServers) {
+	s := portaltest.New(t)
+	openBalancers(s)
+	d := openDNS(s)
+	d.lets(portaltest.Production, 5)
+	d.has(portaltest.Production, "shop", "shop.cust.net")
+	return s, d
+}
+
+// A record can follow a load balancer as well, and says so everywhere.
+func TestFollowBalancer(t *testing.T) {
+	s, d := balancing(t)
+	b := s.As(portaltest.Admin)
+	at := makeBalancer(s, b, "shop")
+	const zone, page = "shop.cust.net", domains + "/production/shop"
+	id := at[strings.LastIndex(at, "/")+1:]
+	b.Open(page+"/follow").Has("Load balancer shop (203.0.113.10)").Press("Follow it", "name", "www", "address", "balancer/"+id).At(page).
+		Has("www.shop.cust.net follows the load balancer shop from now on.", "The record goes when you delete the load balancer.", "Follows the load balancer shop.")
+	if got := fmt.Sprint(d.Contents(zone, "www."+zone, "A")); got != "[203.0.113.10]" {
+		t.Errorf("the record is %s", got)
+	}
+	b.Open(page+"/follow").Press("Follow it", "name", "www", "address", "balancer/none").Is(422).Has("Choose one.")
+	// What it follows can be another thing with the same address, after a question.
+	b.Open(page+"/follow").Press("Follow it", "name", "api", "address", ofBalancer(s, "shop", "public_ip_id")).At(page).Has("Follows the public address 203.0.113.10.")
+	b.Open(page+"/follow").Press("Follow it", "name", "api", "address", "balancer/"+id).Is(409).Has("Let api.shop.cust.net follow the load balancer shop?", "It does not follow the public address 203.0.113.10 any more.").Press("Follow it").At(page).Has("api.shop.cust.net follows the load balancer shop")
+	b.Open(page + "/records/A/api/let-go").Has("Let go of the load balancer shop?")
+	// Who sees no balancers is not offered one.
+	s.Person("dns", "acme", "role_tenant_viewer")
+	s.Exec(`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('names', 'names', false, now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('names', 'connection.view'), ('names', 'vm.view'), ('names', 'dns.view'), ('names', 'dns.manage'), ('names', 'publicip.view')`,
+		`DELETE FROM rbac_user_roles WHERE user_id = 'dns'`)
+	s.Give("dns", "acme", "names", "global", "")
+	s.As("dns").Open(page + "/follow").Has("203.0.113.10").Lacks("Load balancer shop (")
 }
 
 func TestReverseNamePages(t *testing.T) {
@@ -115,6 +158,19 @@ func TestReverseNamePages(t *testing.T) {
 	d.Down(true)
 	b.Open(ip).Is(200).Has("The DNS server does not answer now.").Withholds("Change the name")
 	d.Down(false)
+	// A server that hangs does not hold up the page for long, and not at all what refreshes it.
+	d.Silent(true)
+	begun := time.Now()
+	page := b.Open(ip).Is(200).Has("The DNS server does not answer now.").Offers("Put it on a machine")
+	if took := time.Since(begun); took > 8*time.Second {
+		t.Errorf("the page took %s", took)
+	}
+	begun = time.Now()
+	page.Refresh().Is(200).Lacks("Reverse name")
+	if took := time.Since(begun); took > 1500*time.Millisecond {
+		t.Errorf("what keeps the page fresh took %s", took)
+	}
+	d.Silent(false)
 	b.Open(ip).Follow("Delete the name").At(name + "/delete").Has("mail.shop.org goes").Press("Delete it").Is(200).At(ip).Has("It has none.")
 	b.Open(name + "/delete").Is(404)
 

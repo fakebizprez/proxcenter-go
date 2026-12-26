@@ -119,7 +119,7 @@ func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) 
 		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{r.named(""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
 		if may && r.Follows != nil {
 			row.Acts = []ui.Button{{Word: "Let go", To: r.at(v, d, "let-go"), Asks: true}}
-			if r.Follows.State == "changed" && v.mayFollow() {
+			if r.Follows.State == "changed" && r.Follows.Address != "" && v.mayFollow() {
 				row.Acts = append(row.Acts, ui.Button{Word: "Follow again", To: d.followAt(v, r.Name)})
 			}
 		} else if may && r.Writable {
@@ -456,7 +456,7 @@ func newRecordPage(v *visit, d domain) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p>A record that follows one of your public addresses is written for you, and goes when you give the address back.</p><p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "<p>A record that follows one of your public addresses or load balancers is written for you, and goes with it.</p><p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -630,7 +630,7 @@ func setPage(v *visit, d domain, set recordSet, f setForm) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<p>Then the record is written for you, and goes when you give the address back.</p><p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "<p>Then the record is written for you, and goes with the address or its load balancer.</p><p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

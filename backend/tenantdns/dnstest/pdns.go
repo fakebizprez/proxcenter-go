@@ -27,6 +27,7 @@ type Server struct {
 	calls  []string
 	broken bool
 	down   bool
+	silent bool
 	next   fault
 }
 
@@ -224,6 +225,9 @@ func (s *Server) Broken(is bool) { s.mu.Lock(); defer s.mu.Unlock(); s.broken = 
 // Down breaks every connection.
 func (s *Server) Down(is bool) { s.mu.Lock(); defer s.mu.Unlock(); s.down = is }
 
+// Silent takes every request and answers none, as a server that hangs.
+func (s *Server) Silent(is bool) { s.mu.Lock(); defer s.mu.Unlock(); s.silent = is }
+
 // maxBody is the largest request that PowerDNS takes when nobody told it
 // otherwise.
 const maxBody = 2 << 20
@@ -246,6 +250,12 @@ func refuse(w http.ResponseWriter, format string, args ...any) {
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
+	if s.silent {
+		s.mu.Unlock()
+		_, _ = io.Copy(io.Discard, r.Body) // or nobody notices that the caller has left
+		<-r.Context().Done()
+		return
+	}
 	defer s.mu.Unlock()
 	if s.down {
 		panic(http.ErrAbortHandler)

@@ -142,15 +142,21 @@ func changeOpenings(v *visit) templ.Component {
 		v.status, v.title = no.status, "Look at this first"
 		return askedPage(v, *q, no)
 	}
-	if _, no := ask[none](v, put(a.route(v)...).with(map[string]any{"open": open})); no != nil {
+	answer, no := ask[data[publicIP]](v, put(a.route(v)...).with(map[string]any{"open": open}))
+	if no != nil {
 		return v.again(no.worded(v, a.link(v)))
 	}
+	now := answer.Data // how it is after the change, with what others let in
+	now.tidy()
+	now.gone = a.gone
 	more := ""
 	switch {
-	case len(open) == 0 && a.On != nil:
-		more = "Nobody reaches " + a.nameOf(m) + " by this address."
-	case a.On == nil:
+	case now.On == nil:
 		more = "It counts as soon as a machine has the address."
+	case len(now.AlsoOpen) > 0:
+		more = "Rules that somebody made at " + a.nameOf(m) + " still let something in. They stand below."
+	case len(open) == 0 && now.isKnown():
+		more = "Nobody reaches " + a.nameOf(m) + " by this address."
 	}
 	return v.done(a.at(v), "What is open is changed.", more)
 }
@@ -367,7 +373,7 @@ func takeOff(v *visit) templ.Component {
 	if _, no := ask[none](v, post(a.route(v, "/detach")...)); no != nil {
 		return v.again(no.worded(v, a.link(v)))
 	}
-	return v.done(a.at(v), a.Address+" is being taken off "+a.nameOf(m)+".", follows)
+	return v.done(a.at(v), a.Address+" is being taken off "+a.nameOf(m)+".", strings.TrimSpace(a.wayLost(a.nameOf(m))+" "+follows))
 }
 
 // whose names the machine with the address, for a form.

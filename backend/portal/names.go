@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 )
@@ -50,13 +51,17 @@ func (a publicIP) nameAt(v *visit, below ...string) string {
 	return address(append([]string{"reverse-names", v.vdc.ID, a.ID}, below...)...)
 }
 
+// besideTime is how long the page of an address waits for its name.
+const besideTime = 2 * time.Second
+
 // reverseOf is the part about its name on the page of an address. There is none where the
-// provider has not opened names.
+// provider has not opened names. The page is about the machine first, so it does not wait for
+// a DNS server that is silent, and does not ask it again while the page keeps itself fresh.
 func (v *visit) reverseOf(a publicIP) templ.Component {
-	if a.isResting() || !v.may("dns.view") {
+	if a.isResting() || !v.may("dns.view") || v.live() {
 		return nil
 	}
-	r, no := ask[reverse](v, get(a.nameRoute(v)...))
+	r, no := ask[reverse](v, get(a.nameRoute(v)...).within(besideTime))
 	if no != nil && no.code == "DNS_NO_REVERSE" {
 		return nil
 	}
