@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
 )
 
 // setup makes the first user of a new installation.
@@ -105,6 +106,9 @@ func (s *setup) run(c *api.Call) error {
 	}
 	var name *string
 	if text := words(body["name"]); truthy(body["name"]) {
+		if session.LongName(text) {
+			return api.Refuse(http.StatusBadRequest, "A name has 200 characters at most.")
+		}
 		name = &text
 	}
 	hash, id, at := HashPassword(password), newID(21), now()

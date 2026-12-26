@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/password"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/rbac"
+	"github.com/fakebizprez/proxcenter-go/backend/session"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
@@ -145,6 +146,9 @@ func edit(c *api.Call, tx pgx.Tx, u account, self bool, body map[string]any) (*e
 			return nil, api.Refuse(http.StatusInternalServerError, "The name must be text")
 		}
 		if e.setName = (v == nil) != (u.Name == nil) || v != nil && name != *u.Name; e.setName && v != nil {
+			if session.LongName(name) {
+				return nil, errLongName
+			}
 			e.name = &name
 		}
 	}
