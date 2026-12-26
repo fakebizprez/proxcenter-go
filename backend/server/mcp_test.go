@@ -81,7 +81,7 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 	}
 
 	one := lab.New(t, "a", nil)
-	one.Put(100, lab.Guest{Kind: "qemu", Status: "running", Config: map[string]any{"name": "web", "digest": "d", "memory": "512", "cores": 1.0, "scsi0": "disks:vm-100-disk-0,size=4G"}})
+	one.Put(100, lab.Guest{Kind: "qemu", Status: "stopped", Config: map[string]any{"name": "web", "digest": "d", "memory": "512", "cores": 1.0, "scsi0": "disks:vm-100-disk-0,size=4G"}})
 	kube := k8stest.New(t)
 	kube.Put(t, "/api/v1/namespaces/shop/pods/web", `{"spec":{},"status":{"phase":"Running"}}`, "/api/v1/namespaces/shop/events/e", `{"type":"Warning","reason":"BackOff","message":"it stops"}`)
 	kube.Register(t, k, "k1")

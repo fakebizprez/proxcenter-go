@@ -1,0 +1,22 @@
+package ui
+
+// Live is a part of a page that stays fresh. The script reads it again from the
+// address of the page: every 15 seconds, and every 3 while something goes on that
+// people wait for. Not while somebody uses it. Its contents are Parts.
+type Live struct {
+	ID   string
+	Busy bool
+}
+
+func (l Live) every() string {
+	if l.Busy {
+		return "3"
+	}
+	return "15"
+}
+
+templ (l Live) With() {
+	<div id={ l.ID } data-live={ l.every() }>
+		{ children... }
+	</div>
+}

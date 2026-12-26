@@ -27,6 +27,9 @@
 //     the pools where they hold that right. Node also accepts pools they may only
 //     look at.
 //   - Lookups that fail refuse the request, such as the pool of a restored guest.
+//   - A change of a configuration may name in "seen" the digest its caller saw. It
+//     is refused once the configuration is another one. Node looks at "digest", and
+//     only for a disc.
 package provision
 
 import (

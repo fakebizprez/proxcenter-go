@@ -115,6 +115,7 @@ var (
 	discSlot       = regexp.MustCompile(`^(?:ide|sata|scsi)[0-9]+$`)
 	listBreaks     = regexp.MustCompile(`[\x00,;\s]+`)
 	checksum       = regexp.MustCompile(`(?i)checksum mismatch`)
+	otherByNow     = regexp.MustCompile(`(?i)detected modified configuration`)
 )
 
 func passes(key, kind string) bool {
@@ -148,6 +149,7 @@ func change(c *api.Call) error {
 		return err
 	}
 	e := &edit{guest: g, body: body, now: now, digest: body["digest"], base: body["baseTags"]}
+	e.seen, _ = body["seen"].(string)
 	if err := e.read(c); err != nil {
 		return err
 	}
@@ -163,6 +165,12 @@ func change(c *api.Call) error {
 	pinned, err := e.checkDiscs()
 	if err != nil {
 		return err
+	}
+	if e.seen != "" {
+		if e.seen != text(now["digest"]) {
+			return errChanged
+		}
+		pinned = e.seen
 	}
 	var hold quota.Hold
 	defer hold.Release()
@@ -210,7 +218,7 @@ func change(c *api.Call) error {
 	}
 	wall.End(c.Context(), running, err)
 	if err != nil {
-		if e.tags != nil && checksum.MatchString(err.Error()) {
+		if e.tags != nil && checksum.MatchString(err.Error()) || e.seen != "" && otherByNow.MatchString(err.Error()) {
 			return errChanged
 		}
 		return err
@@ -289,6 +297,7 @@ type edit struct {
 	now          object // the configuration to change
 	runs         object // the one the guest runs with, read only for a revert
 	digest, base any
+	seen         string   // the digest of the configuration that the caller saw
 	tags         []string // the tags after the change, when it came with its base
 }
 
