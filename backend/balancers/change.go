@@ -82,9 +82,12 @@ func (w *work) bring(ctx context.Context, p *plan, byPerson bool) (late []string
 			continue
 		}
 		// New ports are open before HAProxy listens there, and old ones stay until then.
-		if _, err := w.plug(ctx, m, union(m.Ports, portsOf(w.Listeners))); err != nil {
-			late = append(late, fmt.Sprintf("the ports of %d: %s", m.VMID, err))
-			continue
+		both := slices.DeleteFunc(union(m.Ports, portsOf(w.Listeners)), func(p int) bool { return p == unsure })
+		if !slices.Equal(m.Ports, both) {
+			if err := w.plug(ctx, m, both); err != nil {
+				late = append(late, fmt.Sprintf("the ports of %d: %s", m.VMID, err))
+				continue
+			}
 		}
 		err := w.give(ctx, m, p)
 		if errors.Is(err, errRefused) || errors.Is(err, errKept) {
@@ -109,7 +112,7 @@ func (w *work) clear(ctx context.Context, p *plan) (err error) {
 			continue
 		}
 		if !slices.Equal(m.Ports, ports) {
-			if _, failed := w.plug(ctx, m, ports); failed != nil {
+			if failed := w.plug(ctx, m, ports); failed != nil {
 				err = errors.Join(err, fmt.Errorf("The ports of the machine %d: %w", m.VMID, failed))
 			}
 		}

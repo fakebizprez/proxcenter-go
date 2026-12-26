@@ -203,7 +203,7 @@ func (w *work) machine(ctx context.Context, at int) error {
 	if err := walls.Allow(ctx, w.Kit, guest, "net0", walls.For{Kind: walls.Balancer, ID: w.ID}, single(w.Corners[at].Address)); err != nil {
 		return err
 	}
-	if _, err := w.plug(ctx, m, portsOf(w.Listeners)); err != nil {
+	if err := w.plug(ctx, m, portsOf(w.Listeners)); err != nil {
 		return err
 	}
 	w.say("The machine %d on %s has its firewall and its cards.", m.VMID, m.Node)

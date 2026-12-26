@@ -177,19 +177,23 @@ func (b *balancer) owner() publicips.Owner { return publicips.Owner{Kind: "balan
 
 func init() { publicips.Named("balancer", `SELECT name FROM balancers WHERE id = $1`) }
 
+// unsure stands among the ports of a machine when the last change of them may not be
+// complete.
+const unsure = 0
+
 // plug gives a machine the public card, and lets exactly these ports in there. Done
-// again, it changes only the ports.
-func (w *work) plug(ctx context.Context, m *machine, ports []int) (publicips.Card, error) {
+// again, it changes only the ports. Each time leaves a row about the address in the log.
+func (w *work) plug(ctx context.Context, m *machine, ports []int) error {
 	// Written down first, so that somebody closes them later.
-	if err := m.store(ctx, w.DB, `ports = $2`, union(m.Ports, ports)); err != nil {
-		return publicips.Card{}, err
+	m.Ports = union(m.Ports, append([]int{unsure}, ports...))
+	if err := m.store(ctx, w.DB, `ports = $2`, m.Ports); err != nil {
+		return err
 	}
-	card, err := publicips.Attach(ctx, w.Kit, w.PublicIP, w.owner(), w.public(m), publicips.Plug{Open: openings(ports), Shared: true})
-	if err != nil {
-		return card, err
+	if _, err := publicips.Attach(ctx, w.Kit, w.PublicIP, w.owner(), w.public(m), publicips.Plug{Open: openings(ports), Shared: true}); err != nil {
+		return err
 	}
 	m.Ports = ports
-	return card, m.store(ctx, w.DB, `ports = $2`, ports)
+	return m.store(ctx, w.DB, `ports = $2`, ports)
 }
 
 func (w *work) public(m *machine) publicips.Machine {

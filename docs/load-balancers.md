@@ -116,7 +116,7 @@ ProxCenter has no route into the network of a tenant, and needs none. Everything
 
 A change goes to the machine without the public address first:
 
-1. New ports become openings.
+1. New ports become openings. When the ports stay the same, the firewall is left alone, and the log of the tenant gets no row about its address.
 2. The files go into that folder. `filerestore.Agent` writes each one where only root can look, and gives it its rights before its name.
 3. `haproxy -c` reads the new file. If it refuses, nothing has changed.
 4. The state of the targets is saved, the file moves into its place in one step, and HAProxy reloads. Open connections finish on the old process, for 30 minutes at most.

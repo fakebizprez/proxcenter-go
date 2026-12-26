@@ -156,6 +156,7 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error)
 func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p Plug) (card Card, err error)
 func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) error
 func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
+func SiteOf(ctx context.Context, db authz.Querier, id string) (Site, error) // the address, its network and gateway, and the nodes without it
 func Named(kind, sql string) // from an init: the query for the name of an owner, for the tenant's list
 ```
 

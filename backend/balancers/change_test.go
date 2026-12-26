@@ -138,6 +138,27 @@ func TestChange(t *testing.T) {
 		t.Errorf("the log has %q", got)
 	}
 
+	// Other targets alone are no work for the firewall, and no row about the address.
+	attached := func() int {
+		return len(s.names(`SELECT id FROM audit_logs WHERE resource_type = 'public_ip' AND action = 'attach'`))
+	}
+	if n := attached(); n != 6 { // the card of each machine, and its ports opened and closed
+		t.Errorf("the log has %d rows about the address", n)
+	}
+	s.lab.Changes()
+	n := attached()
+	all := b.body["listeners"].([]any)
+	all[0].(object)["targets"].([]any)[1].(object)["weight"] = 7
+	s.change(202, b)
+	if b = s.after(id); b.text("state") != "serving" || !strings.Contains(s.loaded(holder), " weight 7 ") || attached() != n {
+		t.Errorf("it is %s, with %d rows about the address and before %d", b.Body, attached(), n)
+	}
+	for _, call := range s.lab.Changes() {
+		if !strings.Contains(call, "/agent/") {
+			t.Errorf("other targets changed %s", call)
+		}
+	}
+
 	// What the server showed can be sent back, and is no change.
 	s.lab.Changes()
 	if r := s.change(202, b); r.text("state") != "serving" || len(s.lab.Changes()) != 0 {

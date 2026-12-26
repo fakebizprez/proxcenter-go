@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 // plan is what the machines of a balancer are to run, worked out at this moment from what
@@ -126,9 +127,16 @@ func (w *work) equip(ctx context.Context, m *machine) error {
 			return err
 		}
 	}
-	card, err := w.plug(ctx, m, portsOf(w.Listeners))
+	site, err := publicips.SiteOf(ctx, w.DB, w.PublicIP)
 	if err != nil {
 		return err
+	}
+	card, err := held.On(ctx, w.DB, w.conn.ID, m.VMID)
+	if err != nil {
+		return err
+	}
+	if card == nil {
+		return fmt.Errorf("The machine %d has no public card", m.VMID)
 	}
 	names, err := b.cards(ctx)
 	if err != nil {
@@ -136,7 +144,7 @@ func (w *work) equip(ctx context.Context, m *machine) error {
 	}
 	own := w.Corners[m.at()]
 	at := place{Own: own.Address, Peer: w.Corners[1-m.at()].Address, Inside: names[strings.ToUpper(own.MAC)], Outside: names[strings.ToUpper(card.MAC)],
-		Public: netip.PrefixFrom(card.Address.Addr(), card.Address.Bits()), Gateway: card.Gateway}
+		Public: netip.PrefixFrom(site.IP, site.Network.Bits()), Gateway: site.Gateway}
 	if at.Inside == "" || at.Outside == "" {
 		return fmt.Errorf("The system of the machine %d does not show both of its cards", m.VMID)
 	}
