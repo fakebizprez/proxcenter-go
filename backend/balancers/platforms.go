@@ -280,9 +280,10 @@ func platformOf(ctx context.Context, db authz.Querier, connection string) (p pla
 }
 
 type limit struct {
-	ID   string `json:"vdcId"`
-	Name string `json:"vdc"`
-	Most int    `json:"most"`
+	ID     string `json:"vdcId"`
+	Name   string `json:"vdc"`
+	Tenant string `json:"tenant"`
+	Most   int    `json:"most"`
 }
 
 // shownPlatform is a cluster in the list of the provider.
@@ -305,7 +306,7 @@ func (s *shownPlatform) read(ctx context.Context, db authz.Querier) (err error) 
 	if s.Templates, err = templatesOf(ctx, db, `WHERE connection_id = $1`, s.Connection); err != nil {
 		return err
 	}
-	rows, err := db.Query(ctx, `SELECT v.id, v.name, l.most FROM balancer_limits l JOIN vdcs v ON v.id = l.vdc_id WHERE v.connection_id = $1 ORDER BY v.name, v.id`, s.Connection)
+	rows, err := db.Query(ctx, `SELECT v.id, v.name, t.name, l.most FROM balancer_limits l JOIN vdcs v ON v.id = l.vdc_id JOIN tenants t ON t.id = v.tenant_id WHERE v.connection_id = $1 ORDER BY v.name, v.id`, s.Connection)
 	if err != nil {
 		return err
 	}

@@ -216,7 +216,7 @@ func TestLimits(t *testing.T) {
 	if got := s.names(`SELECT vdc_id || ' ' || most FROM balancer_limits`); !slices.Equal(got, []string{"v1 5"}) {
 		t.Errorf("the limits: %q", got)
 	}
-	if got := s.list("root")[0]["limits"].([]any); len(got) != 1 || got[0].(object)["vdc"] != "Shop" || got[0].(object)["most"] != 5.0 {
+	if got := s.list("root")[0]["limits"].([]any); len(got) != 1 || got[0].(object)["vdc"] != "Shop" || got[0].(object)["tenant"] != "Acme" || got[0].(object)["most"] != 5.0 {
 		t.Errorf("the limits in the list: %v", got)
 	}
 	s.want(200, "root", "PUT", at+"v1", object{"most": nil})
