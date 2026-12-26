@@ -14,10 +14,12 @@ There is one Go module, at the root. The tests start their own temporary Postgre
 go build ./backend/cmd/proxcenter
 packaging/app.sh                                 # the app, in desktop/build
 go vet ./...
-go test -race ./...                              # everything, about 5 minutes
+go test -race ./...                              # everything, now an hour or more on four cores: give it -timeout 60m
 go test ./backend/authz -run TestCan             # one test
 go test ./harness -run 'TestHarness/go_matches'  # Go against the recordings of Node
 ```
+
+The tests need a private address on this computer, or those with a stand-in Kubernetes cluster are skipped. Those with the real HAProxy, keepalived, PowerDNS (with SQLite) are skipped where they are not installed. `go test -v ./... | grep SKIP` names them. Compiling `desktop/app` takes more than 11 GB of memory, or less with `-gcflags=-l`.
 
 To change the database, add a file to `backend/migrate/sql` whose name begins with the time. Never change one that was released. The server runs them when it starts.
 
@@ -54,7 +56,7 @@ Go packages:
 - `backend/publicips`: pools of public addresses, who has which, and putting them on guests, see `docs/public-addresses.md`. `proof.go` and `job.go` decide when an address is free, `settle.go` lets the provider decide, and `copies.go` takes a public card out of clones and old backups. `held` tells other packages what belongs to public addresses and imports none of them. Whoever gives a guest another configuration claims its card with `Card.Keep`, and whoever deletes one calls `held.Deleting`. Ask `held.Lacks` before a guest goes to another node
 - `backend/balancers`: load balancers for tenants on machines of the provider with HAProxy and keepalived, see `docs/load-balancers.md`. `make.go`, `change.go`, `renew.go` and `delete.go` are its runs, `job.go` looks every minute, `remove.go` is the only place that deletes a machine, and `compare.go` lets the provider look after an import. Whoever changes a machine holds the row of the balancer with `hold`, and calls `work.ours` first. `ahead.go` says in words what an order does
 - `backend/databases`: PostgreSQL databases for tenants on Kubernetes clusters of the provider, with CloudNativePG, see `docs/databases.md`. Each work is a run whose steps write everything from the row of the database, so add a change as an entry in `works` and never write to the cluster from a request, except for the password and a backup. What a database lets in is held in its row, and no other tenant gets a network with it. Tests use `k8stest.Postgres`
-- `backend/tenantdns`: domains of tenants on the provider's PowerDNS server: who may have which name (`names.go`), the proof of a domain (`proof.go`), and records, see `docs/tenant-dns.md`. PowerDNS has the records, and we never store them. `dnstest` plays PowerDNS and the name servers of the internet, and starts a real PowerDNS when it is installed
+- `backend/tenantdns`: domains of tenants on the provider's PowerDNS server: who may have which name (`names.go`), the proof of a domain (`proof.go`), and records, see `docs/tenant-dns.md`. PowerDNS has the records, and we never store them. A row of `dns_links` has the digest of the set we may change and of the one we are about to write, and the second is stored before each write. `dnstest` plays PowerDNS and the name servers of the internet, and starts a real PowerDNS when it is installed
 - `backend/connections`: connections, their checks, certificate trust, owner and SSH test. `backend/clusters`: pools, firewall, storages, networks and metrics of a connection
 - `backend/cluster`, `backend/ha`, `backend/backupjobs`: cluster settings, high availability and backup jobs
 - `backend/audit`: what was done, by whom. `Called` and `Made` give the row the name that a route has read itself, never one from the request. A change to what belongs to a tenant is recorded with `Log.RecordFor`, which writes into the log of that tenant, and also into the one of the provider when the provider made it
