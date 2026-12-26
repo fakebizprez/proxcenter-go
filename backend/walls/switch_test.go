@@ -321,6 +321,72 @@ func TestLookFirst(t *testing.T) {
 	}
 }
 
+// A look says for every order what it would change, and changes nothing. What was
+// seen can then be ordered, and nothing else.
+func TestLook(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.person("viewer", "acme", "role_tenant_viewer", "global", "")
+	s.person("admin", "acme", "role_tenant_admin", "global", "")
+	add := func(body, field string) string { return strings.TrimSuffix(body, "}") + "," + field + "}" }
+	rows := func(status string) (n int) {
+		if err := s.k.DB.QueryRow(t.Context(), `SELECT count(*) FROM audit_logs WHERE action = 'walls.update' AND status = $1`, status).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	for i, tt := range []struct {
+		order, says string
+		state       string // after it was done
+	}{
+		{switchOn, "net0 may send only from 10.0.0.3.", held},
+		{extras("10.0.0.9"), "10.0.0.9", held},
+		{block, "192.0.2.53", held},
+		{unlock, "not blocked any more", held},
+		{`{"spoofing":{"on":false}}`, "every address again", Open},
+	} {
+		before, was := s.get(100), s.asWas(100)
+		s.lab.Changes()
+		look := s.put("root", 100, add(tt.order, `"look":true`))
+		if look.status != http.StatusOK || !strings.Contains(strings.Join(look.Data.Changes, " "), tt.says) || look.Data.Seen == "" {
+			t.Errorf("a look at %s: %d %s", tt.order, look.status, look.text)
+		}
+		if look.Data.State != before.State || look.Data.Spoofing.On != before.Spoofing.On || look.Data.Outbound.Blocked != before.Outbound.Blocked || len(look.Data.Spoofing.Extra) != len(before.Spoofing.Extra) {
+			t.Errorf("a look at %s says that the guest is %+v, and it is %+v", tt.order, look.Data, before)
+		}
+		if changes := s.lab.Changes(); len(changes) != 0 || s.asWas(100) != was {
+			t.Errorf("a look at %s changed %q", tt.order, changes)
+		}
+		if r := s.put("root", 100, add(tt.order, `"seen":"`+look.Data.Seen+`"`)); r.status != http.StatusOK || r.Data.State != tt.state {
+			t.Errorf("%s after a look: %d %s", tt.order, r.status, r.text)
+		}
+		if ok, no := rows("success"), rows("failure"); ok != i+1 || no != 0 {
+			t.Errorf("after %s the audit log has %d changes and %d refusals", tt.order, ok, no)
+		}
+	}
+	// It refuses what the order would be refused for, and leaves no row for that.
+	if r := s.put("root", 100, add(extras("10.0.0.1"), `"look":true`)); r.status != http.StatusBadRequest {
+		t.Errorf("a look at the gateway: %d %s", r.status, r.text)
+	}
+	s.lab.GuestSet(100, "ipfilter-net0", "by hand", "10.0.0.7")
+	if r := s.put("root", 100, add(switchOn, `"look":true`)); r.status != http.StatusConflict || r.Code != "LIST_IN_THE_WAY" {
+		t.Errorf("a look at a guest with a list of a person: %d %s", r.status, r.text)
+	}
+	if r := s.put("root", 100, `{"look":true}`); r.status != http.StatusBadRequest {
+		t.Errorf("a look at nothing: %d %s", r.status, r.text)
+	}
+	if no := rows("failure"); no != 0 {
+		t.Errorf("looks left %d rows", no)
+	}
+	// It needs the same right as the order.
+	if r := s.put("viewer", 101, add(switchOn, `"look":true`)); r.status != http.StatusForbidden {
+		t.Errorf("a viewer looks at an order: %d %s", r.status, r.text)
+	}
+	if r := s.put("admin", 101, add(`{"spoofing":{"on":false}}`, `"look":true`)); r.status != http.StatusForbidden {
+		t.Errorf("a tenant looks at switching it off: %d %s", r.status, r.text)
+	}
+}
+
 func TestTenantCannotSwitchOff(t *testing.T) {
 	s := standing(t)
 	s.person("admin", "acme", "role_tenant_admin", "global", "")
