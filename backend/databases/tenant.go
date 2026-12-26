@@ -71,11 +71,19 @@ func changes(action string, do func(*api.Call, vdc.Place) (*database, error)) fu
 }
 
 func listDatabases(c *api.Call, v vdc.Place) error {
-	lets, err := asked(c, v)
+	var paid prices
+	sees, err := seesPrices(c, v)
+	if err == nil && sees {
+		paid, err = pricesFor(c.Context(), c.Kit, v.ID)
+	}
 	if err != nil {
 		return err
 	}
-	of, err := offers(c.Context(), c.Kit, v.ID)
+	of, err := offers(c.Context(), c.Kit, v.ID, paid)
+	if err != nil {
+		return err
+	}
+	lets, ahead, err := lookAtOrder(c, v, of)
 	if err != nil {
 		return err
 	}
@@ -88,10 +96,11 @@ func listDatabases(c *api.Call, v vdc.Place) error {
 		return err
 	}
 	return c.JSON(http.StatusOK, data{struct {
-		Offers    []offer  `json:"offers"`
-		Databases []view   `json:"databases"`
-		LetsIn    []string `json:"letsIn,omitempty"`
-	}{of, shown, lets}})
+		Offers    []offer     `json:"offers"`
+		Databases []view      `json:"databases"`
+		LetsIn    []string    `json:"letsIn,omitempty"`
+		Order     *orderAhead `json:"order,omitempty"`
+	}{of, shown, lets, ahead}})
 }
 
 // showDatabase answers with a database, and returns it.
@@ -120,11 +129,11 @@ func (w in) show(c *api.Call, status int, id string) (*database, error) {
 }
 
 func getDatabase(c *api.Call, v vdc.Place) error {
-	lets, err := asked(c, v)
+	d, err := inVDC(v.ID).one(c.Context(), c.DB, c.Param("database"), "")
 	if err != nil {
 		return err
 	}
-	d, err := inVDC(v.ID).one(c.Context(), c.DB, c.Param("database"), "")
+	lets, ahead, err := lookAtChange(c, v, d)
 	if err != nil {
 		return err
 	}
@@ -132,10 +141,19 @@ func getDatabase(c *api.Call, v vdc.Place) error {
 	if err != nil {
 		return err
 	}
+	p, err := find(c.Context(), c.DB, d.Platform, "")
+	if err == errNoPlatform { // an import took it away
+		p, err = &platform{}, nil
+	}
+	if err != nil {
+		return err
+	}
 	return c.JSON(http.StatusOK, data{struct {
 		view
-		LetsIn []string `json:"letsIn,omitempty"`
-	}{shown[0], lets}})
+		Deletion []string     `json:"deletion"`
+		LetsIn   []string     `json:"letsIn,omitempty"`
+		Change   *changeAhead `json:"change,omitempty"`
+	}{shown[0], d.deletion(shown[0], p.KeepDays), lets, ahead}})
 }
 
 func continueWork(c *api.Call, v vdc.Place) (*database, error) {

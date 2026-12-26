@@ -36,6 +36,27 @@ func (w *change) work() (name string) {
 	return name
 }
 
+// tried returns a database as a change would leave it, or why the change cannot be.
+func (w *change) tried(c *api.Call, d *database) (*database, error) {
+	if w.work() == "" {
+		return nil, wrong("", "Change one thing at a time: allowed, size, storageGb, instances or image")
+	}
+	if w.Allowed != nil {
+		if err := w.Allowed.check(); err != nil {
+			return nil, err
+		}
+	}
+	if err := d.usable(); err != nil {
+		return nil, err
+	}
+	p, err := find(c.Context(), c.DB, d.Platform, "")
+	if err != nil {
+		return nil, err
+	}
+	next := *d
+	return &next, w.apply(p, &next)
+}
+
 // apply writes a change into the row of a database. A size or a number of instances that
 // found no room is given up with it, so that nobody waits for a node to take away access.
 // What the database has needs no offer, so one can always go back to it.
@@ -91,36 +112,22 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	if err := read(c, &w); err != nil {
 		return nil, err
 	}
-	work := w.work()
-	if work == "" {
-		return nil, wrong("", "Change one thing at a time: allowed, size, storageGb, instances or image")
-	}
-	choice := allowed{}
-	if w.Allowed != nil {
-		if err := w.Allowed.check(); err != nil {
-			return nil, err
-		}
-		choice = *w.Allowed
-	}
 	ctx := c.Context()
 	d, err := inVDC(v.ID).one(ctx, c.DB, c.Param("database"), "")
 	if err != nil {
 		return nil, err
 	}
-	if err := d.usable(); err != nil {
+	now, err := w.tried(c, d)
+	if err != nil {
 		return nil, err
 	}
 	last, err := workOf(ctx, c.Kit, d, false)
 	if err != nil {
 		return nil, err
 	}
-	p, err := find(ctx, c.DB, d.Platform, "")
-	if err != nil {
-		return nil, err
-	}
-	now := *d
-	if err := w.apply(p, &now); err != nil {
-		return nil, err
+	choice := allowed{}
+	if w.Allowed != nil {
+		choice = *w.Allowed
 	}
 	// The same once more is no work, unless it stopped on the way there.
 	if now.equals(d) && d.Leaving.empty() && (last == nil || last.Status == k8sruns.Done) {
@@ -128,7 +135,7 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 		return nil, err
 	}
 	if err := choice.alone(c, func() error {
-		return begin(c, d, work, func(tx pgx.Tx) error {
+		return begin(c, d, w.work(), func(tx pgx.Tx) error {
 			p, err := offered(ctx, tx, d.Platform, v)
 			if err != nil {
 				return err
