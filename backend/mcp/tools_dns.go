@@ -1,7 +1,6 @@
 package mcp
 
 func init() {
-	aVDC := arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
 	aZone := arg{name: "zone", at: "zoneId", about: "The \"id\" of the zone, from list_dns_zones. It is not its name."}
 	aType := arg{name: "type", about: "The type of the records.", only: []string{"A", "AAAA", "CNAME", "MX", "TXT", "SRV", "CAA", "NS"}}
 	aName := arg{name: "name", about: "The name without the domain, such as www. The domain itself is @, and all names that are not there are *."}

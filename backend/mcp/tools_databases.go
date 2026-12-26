@@ -2,7 +2,6 @@ package mcp
 
 func init() {
 	const asIs = "as it is"
-	aVDC := arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
 	aDatabase := arg{name: "database", about: "The \"id\" of the database, from list_databases. It is not its name."}
 	// Every field has to be there, so that nobody is taken off the list by mistake.
 	aChoice := func(missing string) arg {

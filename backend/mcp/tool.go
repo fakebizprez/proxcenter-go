@@ -87,6 +87,9 @@ func (a arg) place() string {
 // aGuest is the argument that names a guest.
 var aGuest = arg{name: "guest", is: guest, about: `The guest, as the "id" of list_guests: connection:type:node:number.`}
 
+// aVDC is the argument that names a virtual datacenter.
+var aVDC = arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
+
 // The arguments that ProxCenter adds itself.
 const (
 	argConfirm = "confirm"

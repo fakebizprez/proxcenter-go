@@ -1,7 +1,6 @@
 package mcp
 
 func init() {
-	aVDC := arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
 	aNetwork := arg{name: "network", at: "vnet", about: "The id of the network, from list_vdc_networks."}
 	add(
 		tool{name: "list_vdcs", entry: "vdcs-list", foreign: true, list: "data",

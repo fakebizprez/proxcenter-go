@@ -160,7 +160,7 @@ The row says the rest in fields:
 | Field | What it says |
 |---|---|
 | `args` | `name` is what the model sees, and `at` where the route takes it when it has another name there. A name in the path of the entry goes there. Everything else goes into the query of a GET or DELETE, and into the body otherwise, where `"subnet.cidr"` is a field of an object |
-| `is` of an argument | a text when missing, or `size` such as 50G, `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest |
+| `is` of an argument | a text when missing, or `size` such as 50G, `number`, `yesNo`, `flag` (sent as 1 or 0), `texts`, `object` and `objects` with their fields in `of`, and `guest`. `aGuest` is the usual argument for a guest, and `aVDC` that for a virtual datacenter |
 | `optional`, `only`, `onlyOn`, `secret` of an argument | `missing` is what a question says when an optional one is not given or empty. `onlyOn` is `qemu` or `lxc` for an argument that the route ignores for the other kind of guest: it is refused then. A secret one can only go into a body |
 | `fixed` | parts of the path and fields that are always the same |
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |
