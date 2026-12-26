@@ -388,6 +388,52 @@ func TestLook(t *testing.T) {
 	}
 }
 
+// What people typed in is stored here only, so no list of Proxmox says that it is lost. A look
+// names all of it, and what their own rules still let out.
+func TestLookNamesWhatIsLost(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.lab.Wall(100, setting{"enable": 1, "policy_in": "ACCEPT"}, setting{"type": "out", "action": "ACCEPT", "enable": 1, "dest": "198.51.100.0/24", "proto": "tcp", "dport": "443", "comment": "partner"},
+		setting{"type": "group", "action": "web", "enable": 1}, setting{"type": "out", "action": "ACCEPT", "enable": 0, "dest": "9.9.9.9"}, setting{"type": "in", "action": "ACCEPT", "enable": 1, "comment": "in"})
+	const (
+		stillOut = "What rules of people let out still goes out: “out ACCEPT to 198.51.100.0/24 tcp port 443 partner”, “group web”."
+		noServer = "It is forgotten that the guest has no name servers."
+		servers  = "The name servers that were typed in are forgotten: 192.0.2.7."
+		reach    = "What the guest may reach all the same is forgotten: 192.0.2.1 with tcp port 443 (shop), 2001:db8::/32 with icmp, 0.0.0.0/0."
+		shared   = "These extra addresses are given up: 10.0.0.9 at net0 (shared)."
+	)
+	all := []string{stillOut, noServer, servers, reach, shared, "These extra addresses are given up: 10.0.0.8 at net0."}
+	for _, tt := range []struct {
+		order string
+		says  []string // of all
+		after string   // the extra addresses, whether it is blocked, the name servers and the destinations
+	}{
+		{`{"spoofing":{"on":true,"extra":[{"card":"net0","address":"10.0.0.9","note":"shared"}]}}`, nil, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"outbound":{"blocked":true,"dns":["192.0.2.7"],"allowed":[{"to":"192.0.2.1","proto":"tcp","ports":"443","note":"shop"},{"to":"2001:db8::/32","proto":"icmp"},{"to":"0.0.0.0/0"}]}}`, []string{stillOut},
+			"[{net0 10.0.0.9 shared}] true [192.0.2.7] false [{192.0.2.1 tcp 443 shop} {2001:db8::/32 icmp  } {0.0.0.0/0   }]"},
+		{unlock, []string{servers, reach}, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{unlock, nil, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"outbound":{"blocked":true,"dns":[]}}`, []string{stillOut}, "[{net0 10.0.0.9 shared}] true [] false []"},
+		{unlock, []string{noServer}, "[{net0 10.0.0.9 shared}] false [] true []"},
+		{`{"spoofing":{"extra":[{"card":"net0","address":"10.0.0.8"}]}}`, []string{shared}, "[{net0 10.0.0.8 }] false [] true []"},
+		{`{"spoofing":{"on":false}}`, []string{all[len(all)-1]}, "[] false [] true []"},
+	} {
+		look := s.put("root", 100, strings.TrimSuffix(tt.order, "}")+`,"look":true}`)
+		for _, line := range all {
+			if says := slices.Contains(look.Data.Changes, line); says != slices.Contains(tt.says, line) {
+				t.Errorf("a look at %s says %v: %s\n%q", tt.order, says, line, look.Data.Changes)
+			}
+		}
+		if r := s.put("root", 100, strings.TrimSuffix(tt.order, "}")+`,"seen":"`+look.Data.Seen+`"}`); r.status != http.StatusOK {
+			t.Fatalf("%s: %d %s", tt.order, r.status, r.text)
+		}
+		a := s.get(100)
+		if got := fmt.Sprint(a.Spoofing.Extra, a.Outbound.Blocked, a.Outbound.DNS, a.Outbound.DNS == nil, a.Outbound.Allowed); got != tt.after {
+			t.Errorf("after %s it is %s, want %s", tt.order, got, tt.after)
+		}
+	}
+}
+
 // A program looks with a GET, because each PUT of a token counts as a change and leaves a
 // row. It hears the same as from a PUT that only looks, and needs the same right.
 func TestLookInTheAddress(t *testing.T) {

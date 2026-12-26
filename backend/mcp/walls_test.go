@@ -72,7 +72,7 @@ func TestWallTools(t *testing.T) {
 	}
 
 	now := set(map[string]any{"own_addresses_only": true, "extra_addresses": []any{map[string]any{"card": "net0", "address": "10.0.0.9", "note": "shared"}}},
-		`Change the walls of "web" (`+web+`). Held to its own addresses: yes. Extra addresses: [{"address":"10.0.0.9","card":"net0","note":"shared"}]. Outbound traffic blocked: as it is. Name servers: as they are. What it may reach all the same: as it is. `+
+		`Change the walls of "web" (`+web+`). Held to its own addresses: yes. Extra addresses: [{"address":"10.0.0.9","card":"net0","note":"shared"}]. Outbound traffic blocked: no change asked for. Name servers: no change asked for. What it may reach all the same: no change asked for. `+
 			`What is done: ["net0 may send only from 10.0.0.3, 10.0.0.9.","The firewall of the guest goes on. What comes in stays as open as it is.","The filter for addresses goes on."]. What else takes effect: [].`)
 	if now["state"] != "held" || fmt.Sprint(now["spoofing"]) != "map[extra:[map[address:10.0.0.9 card:net0 note:shared]] on:true]" {
 		t.Errorf("held: %v", now)
@@ -83,7 +83,7 @@ func TestWallTools(t *testing.T) {
 	w.one.Changes()
 
 	now = set(map[string]any{"block_outbound": true, "name_servers": []any{"192.0.2.7"}, "may_reach": []any{map[string]any{"to": "192.0.2.1", "proto": "tcp", "ports": "443", "note": "shop"}}},
-		`Change the walls of "web" (`+web+`). Held to its own addresses: as it is. Extra addresses: as they are. Outbound traffic blocked: yes. Name servers: ["192.0.2.7"]. What it may reach all the same: [{"note":"shop","ports":"443","proto":"tcp","to":"192.0.2.1"}]. `+
+		`Change the walls of "web" (`+web+`). Held to its own addresses: no change asked for. Extra addresses: no change asked for. Outbound traffic blocked: yes. Name servers: ["192.0.2.7"]. What it may reach all the same: [{"note":"shop","ports":"443","proto":"tcp","to":"192.0.2.1"}]. `+
 			`What is done: ["The guest may ask the name server 192.0.2.7.","The guest may open connections to 192.0.2.1 with tcp port 443.","The guest opens no other connection by itself any more. What is open now stays open until it ends."]. What else takes effect: [].`)
 	if out := now["outbound"].(map[string]any); out["blocked"] != true || fmt.Sprint(out["dns"]) != "[192.0.2.7]" || fmt.Sprint(out["allowed"]) != "[map[note:shop ports:443 proto:tcp to:192.0.2.1]]" {
 		t.Errorf("blocked: %v", out)
@@ -93,13 +93,22 @@ func TestWallTools(t *testing.T) {
 			t.Errorf("port %d leaves through %s", port, got)
 		}
 	}
+	w.one.Changes()
+
+	// What people typed in is lost with the switch, and the question names it.
+	now = set(map[string]any{"block_outbound": false},
+		`Change the walls of "web" (`+web+`). Held to its own addresses: no change asked for. Extra addresses: no change asked for. Outbound traffic blocked: no. Name servers: no change asked for. What it may reach all the same: no change asked for. `+
+			`What is done: ["What the guest sends is not blocked any more.","The name servers that were typed in are forgotten: 192.0.2.7.","What the guest may reach all the same is forgotten: 192.0.2.1 with tcp port 443 (shop)."]. What else takes effect: [].`)
+	if out := now["outbound"].(map[string]any); out["blocked"] != false || out["dns"] != nil || fmt.Sprint(out["allowed"]) != "[]" {
+		t.Errorf("open again: %v", out)
+	}
 	if len(left) > 0 {
 		t.Errorf("not tried: %v", slices.Sorted(maps.Keys(left)))
 	}
 	w.one.Changes()
 
 	// Something changes between the question and the answer.
-	args := map[string]any{"guest": web, "block_outbound": false}
+	args := map[string]any{"guest": web, "block_outbound": true}
 	args["confirm"] = question(t, w.use(a, "set_guest_walls", args)).Confirm
 	w.one.Change(100, func(g *lab.Guest) { g.Config["net0"] = "virtio=BC:24:11:00:01:09,bridge=front,firewall=1" })
 	if r := w.use(a, "set_guest_walls", args); !r.IsError || !strings.Contains(textOf(r), "the target has changed") || w.one.Changes() != nil {
@@ -111,6 +120,16 @@ func TestWallTools(t *testing.T) {
 	}
 	if r := w.use(a, "set_guest_walls", map[string]any{"guest": "c1:qemu:a:101", "own_addresses_only": true}); !r.IsError || !strings.HasPrefix(textOf(r), "HTTP 4") {
 		t.Errorf("the guest of somebody else: %s", textOf(r))
+	}
+
+	// The provider may, and hears what is given up with it.
+	id, secret = w.token("default", "root", nil, "walls:write")
+	w.open(id, askDangerous)
+	a = w.agent(secret)
+	if now = set(map[string]any{"own_addresses_only": false},
+		`Change the walls of "web" (`+web+`). Held to its own addresses: no. Extra addresses: no change asked for. Outbound traffic blocked: no change asked for. Name servers: no change asked for. What it may reach all the same: no change asked for. `+
+			`What is done: ["net0 may send from every address again.","The firewall of the guest goes off, as it was before.","These extra addresses are given up: 10.0.0.9 at net0 (shared)."]. What else takes effect: [].`); fmt.Sprint(now["spoofing"]) != "map[extra:[] on:false]" {
+		t.Errorf("the provider switches it off: %v", now["spoofing"])
 	}
 
 	// Whoever reads guests sees their walls, and cannot change them.
@@ -145,5 +164,28 @@ func TestWallsSayWhatWakes(t *testing.T) {
 	args["confirm"] = q.Confirm
 	if data := jsonOf(t, w.use(a, "set_guest_walls", args))["data"].(map[string]any); data["outbound"].(map[string]any)["blocked"] != true {
 		t.Errorf("it is %v", data)
+	}
+
+	// So is one that goes on to let something out.
+	delete(args, "confirm")
+	args["block_outbound"] = false
+	args["confirm"] = question(t, w.use(a, "set_guest_walls", args)).Confirm
+	if r := w.use(a, "set_guest_walls", args); r.IsError {
+		t.Fatal(textOf(r))
+	}
+	w.one.Wall(100, map[string]any{"enable": 1, "policy_in": "ACCEPT"}, map[string]any{"type": "out", "action": "ACCEPT", "enable": 1, "dest": "198.51.100.0/24", "proto": "tcp", "dport": "443"})
+	args = map[string]any{"guest": "c1:qemu:a:100", "block_outbound": true}
+	q = question(t, w.use(a, "set_guest_walls", args))
+	if !strings.Contains(q.Will, `"What rules of people let out still goes out: “out ACCEPT to 198.51.100.0/24 tcp port 443”."]`) {
+		t.Errorf("asks %s", q.Will)
+	}
+	args["confirm"] = q.Confirm
+	if r := w.use(a, "set_guest_walls", args); r.IsError {
+		t.Fatal(textOf(r))
+	}
+	for to, want := range map[string]lab.Firewalls{"198.51.100.9": lab.All, "192.0.2.1": lab.None} {
+		if got := w.one.Leaves(lab.Packet{VMID: 100, From: "10.0.0.3", To: to, Proto: "tcp", Port: 443}); got != want {
+			t.Errorf("what goes to %s leaves through %s", to, got)
+		}
 	}
 }

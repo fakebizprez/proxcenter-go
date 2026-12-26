@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -93,10 +94,57 @@ type question struct {
 // is what stops at a guest that runs, see stops.
 func (w *work) ask(want settings, stops []string) question {
 	q := question{plan: w.plan(w.Config, w.Runs, want)}
-	q.Changes = w.changes(q.plan, true)
+	q.Changes = append(w.changes(q.plan, true), w.beside(want)...)
 	q.Wakes = append(append([]string{}, w.wakes(q.plan)...), stops...)
 	q.Seen = w.seen(q.plan, q.Changes, q.Wakes)
 	return q
+}
+
+// beside says what an order does that no list of Proxmox shows: what people typed in is
+// stored here only, and is lost with a switch or another list. What their own rules let out
+// goes on.
+func (w *work) beside(want settings) (out []string) {
+	had, lost := w.has(), w.dropped
+	if !want.Spoofing {
+		lost = append(slices.Clone(lost), w.extras()...)
+	}
+	add := func(what string, all []string) {
+		if len(all) > 0 {
+			out = append(out, what+": "+strings.Join(all, ", ")+".")
+		}
+	}
+	noted := func(what, note string) string {
+		if note != "" {
+			what += " (" + note + ")"
+		}
+		return what
+	}
+	if want.Blocked && !had.Blocked {
+		var rules []string
+		for _, r := range w.letOut() {
+			rules = append(rules, "“"+ruleText(r)+"”")
+		}
+		if len(rules) > 0 {
+			out = append(out, "What rules of people let out still goes out: "+shortened(rules)+".")
+		}
+	}
+	if had.Blocked && !want.Blocked {
+		add("The name servers that were typed in are forgotten", had.DNS)
+		if had.DNS != nil && len(had.DNS) == 0 {
+			out = append(out, "It is forgotten that the guest has no name servers.")
+		}
+		var ways []string
+		for _, a := range had.Allowed {
+			ways = append(ways, noted(a.rule().target(), a.Note))
+		}
+		add("What the guest may reach all the same is forgotten", ways)
+	}
+	var given []string
+	for _, c := range lost {
+		given = append(given, noted(text(c.Net)+" at "+c.Card, c.Note))
+	}
+	add("These extra addresses are given up", given)
+	return out
 }
 
 // problem words an error for the page. A tenant reads it, so it names no address of
