@@ -65,7 +65,7 @@ func (u *Unknown) Error() string {
 
 // Answer adds what Proxmox said for a user of the provider who manages the cluster.
 func (u *Unknown) Answer(c *api.Call) (status int, body any) {
-	status, out := http.StatusBadGateway, map[string]any{"error": u.Error(), "code": "NETWORK_UNKNOWN"}
+	status, out := http.StatusServiceUnavailable, map[string]any{"error": u.Error(), "code": "NETWORK_UNKNOWN"}
 	if u.Late {
 		status, out["code"] = http.StatusConflict, "NETWORK_CHANGE_WAITS"
 	}

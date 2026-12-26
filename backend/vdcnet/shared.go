@@ -423,7 +423,7 @@ func (p *partly) Error() string {
 func (p *partly) Answer(c *api.Call) (status int, body any) {
 	var refusal api.Worded
 	errors.As(p.cause, &refusal)
-	status, body = refusal.Answer(c)
+	_, body = refusal.Answer(c)
 	out := map[string]any{}
 	if more, ok := body.(map[string]any); ok {
 		maps.Copy(out, more)
@@ -432,5 +432,5 @@ func (p *partly) Answer(c *api.Call) (status int, body any) {
 	if p.waiting {
 		out["notApplied"] = true
 	}
-	return status, out
+	return http.StatusConflict, out // also when nobody can tell: 503 with a code says that nothing was done
 }

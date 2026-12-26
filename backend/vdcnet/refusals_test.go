@@ -92,11 +92,11 @@ func TestRefusalNamesNothing(t *testing.T) {
 			return nil
 		}
 		for _, c := range calls {
-			a := refused(c.what, "mia", c.method, c.path, c.body, http.StatusBadGateway, "NETWORK_UNKNOWN", "Nothing was changed")
+			a := refused(c.what, "mia", c.method, c.path, c.body, http.StatusServiceUnavailable, "NETWORK_UNKNOWN", "Nothing was changed")
 			if a.names("provsec") || a.names("PVE") || a.names("near1") || len(a.body) != 2 {
 				t.Errorf("%s: a tenant reads %s, and in the log %s", c.what, a.text, a.audit)
 			}
-			a = refused(c.what, "root", c.method, c.path, c.body, http.StatusBadGateway, "NETWORK_UNKNOWN", "Nothing was changed")
+			a = refused(c.what, "root", c.method, c.path, c.body, http.StatusServiceUnavailable, "NETWORK_UNKNOWN", "Nothing was changed")
 			if a.body["connectionId"] != "c1" || a.body["reason"] == nil || trouble.Status != 0 && !strings.Contains(a.text, "provsec") {
 				t.Errorf("%s: the provider reads %s", c.what, a.text)
 			}
@@ -194,14 +194,31 @@ func TestPartlySpread(t *testing.T) {
 	}
 	third.Stage(foreign, "provzon", nil)
 
-	between(third, g.near)
-	if a = g.signedIn("root", "PUT", path, `{"vdcIds": ["v2", "v3"]}`); !strings.Contains(a.text, "provzon") {
+	// A cluster that stops to answer is no better.
+	third.Changed = func(call string) {
+		if strings.HasPrefix(call, "POST ") {
+			g.far.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+				if path == "/cluster/sdn/controllers" {
+					return &lab.Trouble{Status: 500, Message: "got timeout"}
+				}
+				return nil
+			}
+		}
+	}
+	a = g.signedIn("mia", "PUT", path, `{"vdcIds": ["v1", "v3"]}`)
+	if partly("one more and one less", a, "[v1 v2 v3]"); a.names("got timeout") {
+		t.Errorf("a tenant reads %s", a.text)
+	}
+	third.Changed, g.far.Trouble = nil, nil
+
+	between(g.near, g.far)
+	if a = g.signedIn("root", "PUT", path, `{"vdcIds": ["v3"]}`); !strings.Contains(a.text, "provzon") {
 		t.Errorf("the provider reads %s", a.text)
 	}
-	partly("one more and one less", a, "[v1 v2 v3]")
-	third.Changed = nil
-	g.near.Stage(foreign, "provzon", nil)
-	if a = g.signedIn("mia", "PUT", path, `{"vdcIds": ["v2", "v3"]}`); a.status != http.StatusOK || a.body["notApplied"] != nil {
+	partly("two less", a, "[v2 v3]")
+	g.near.Changed = nil
+	g.far.Stage(foreign, "provzon", nil)
+	if a = g.signedIn("root", "PUT", path, `{"vdcIds": ["v3"]}`); a.status != http.StatusOK || a.body["notApplied"] != nil {
 		t.Errorf("the rest: %d %s", a.status, a.text)
 	}
 	g.walled("the rest")

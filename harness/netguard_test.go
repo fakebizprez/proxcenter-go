@@ -9,7 +9,7 @@ import (
 
 const (
 	ngLooks = "Go looks at everything an apply would take before it changes the network of a cluster. See docs/network-guard.md."
-	ngFirst = "Go looks at the network of the cluster before it makes the pool, so a cluster that is down fails there. The guard has an answer of its own for that: 502 with a code."
+	ngFirst = "Go looks at the network of the cluster before it makes the pool, so a cluster that is down fails there. The guard has an answer of its own for that: 503 with a code."
 )
 
 // looked leaves the reads that the guard adds out of a step, and compares the rest.

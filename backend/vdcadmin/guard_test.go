@@ -328,5 +328,5 @@ func TestPausedVDCInAuditLog(t *testing.T) {
 		}
 		return nil
 	}
-	refuse(502, "got timeout")
+	refuse(503, "got timeout")
 }
