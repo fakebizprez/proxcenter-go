@@ -493,7 +493,7 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 	if ended != nil && !warned {
 		r.wall.Failed(ctx, err)
 	}
-	if err != nil && !(warned && r.brought != nil) {
+	if err != nil && !(warned && (r.brought != nil || r.public != nil)) {
 		return // the job looks after the wall of a guest that is there all the same
 	}
 	if r.vdc != nil {

@@ -316,6 +316,12 @@ func TestRestoreLosesAddress(t *testing.T) {
 		h.data(h.ask("ann", "POST", "/api/v1/vdcs/v/public-ips/"+id+"/detach", ""))
 		h.address(id, "held")
 	}
+	warned := func(method, path string, form url.Values) *lab.Trouble {
+		if method == "POST" && (form.Get("archive") != "" || form.Get("restore") != "") {
+			return &lab.Trouble{Exit: "WARNINGS: 1"}
+		}
+		return nil
+	}
 	for name, tt := range map[string]struct {
 		vmid    int
 		to      int // 105 when 0
@@ -334,6 +340,8 @@ func TestRestoreLosesAddress(t *testing.T) {
 	}{
 		"beside itself":                         {vmid: 100, more: `,"start":true`, runs: true, ways: "[0 10.0.0.1]"},
 		"beside itself, a container":            {vmid: 101, more: `,"start":true`, runs: true, ways: "[0 10.0.0.1]"},
+		"after a warning":                       {vmid: 100, more: `,"start":true`, trouble: warned, runs: true, ways: "[0 10.0.0.1]"},
+		"over itself, after a warning":          {vmid: 101, to: 101, more: `,"force":true,"start":true`, trouble: warned, own: true, runs: true, ways: "[1 203.0.113.1]"},
 		"with new cards":                        {vmid: 100, more: `,"unique":true`, ways: "[0 10.0.0.1]"},
 		"over itself":                           {vmid: 100, to: 100, more: `,"force":true,"start":true`, own: true, runs: true, ways: "[1 203.0.113.1]"},
 		"over itself, a container":              {vmid: 101, to: 101, more: `,"force":true,"start":true`, own: true, runs: true, ways: "[1 203.0.113.1]"},

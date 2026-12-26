@@ -77,7 +77,6 @@ A guest is named by one text, `connection:type:node:number`, as `list_guests` gi
 | Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `set_guest_tags`* `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
 | New guests | `list_images` `list_blueprints` `get_deployment` `get_free_guest_number` | `clone_guest` `deploy_blueprint` |
 | Virtual datacenters | `list_vdcs` `list_vdc_networks` `list_network_addresses` | `create_vdc_network` `delete_vdc_network`* |
-| Public addresses | `list_public_ips` | `reserve_public_ip` `assign_public_ip`* `take_off_public_ip`* `release_public_ip`* |
 | Clusters | `get_inventory` `list_storage` `list_backups` `list_backup_jobs` `get_task` | |
 | Kubernetes | `list_kubernetes_clusters` `get_kubernetes_cluster` `list_kubernetes_objects` `list_kubernetes_events` | |
 | Provider | `list_tenants` `get_showback_report` | |
