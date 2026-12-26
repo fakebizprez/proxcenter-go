@@ -115,6 +115,17 @@ func TestWhoMayDNS(t *testing.T) {
 			t.Errorf("a token that reads: %s %s: %d %s", x.method, x.path, r.Code, r.Body)
 		}
 	}
+
+	for user, status := range map[string]int{"vic": no, "olga": no, "guest": no, "foreignpool": no, "otherhelper": no, "bob": none, "": 401} {
+		s.want(status, user, "DELETE", under("v1")+"/"+mine+"?name="+name[mine], nil)
+	}
+	s.want(none, "ann", "DELETE", under("v1")+"/"+lab+"?name="+name[lab], nil)
+	if s.dns.Zone(name[mine]) == nil || s.dns.Zone(name[lab]) == nil {
+		t.Error("a zone was deleted by who may not")
+	}
+	s.want(200, "", "DELETE", under("v1")+"/"+mine+"?name="+name[mine], nil, token("acme", "ann", nil, "dns:write")...)
+	s.want(200, "pool", "DELETE", under("v1")+"/"+s.zone("pool", "v1", name[mine])+"?name="+name[mine], nil)
+
 	if r := s.ask("", "GET", "/admin/dns-servers", nil, token("default", "root", nil, "dns:write")...); r.Code != 401 {
 		t.Errorf("a token reached the servers: %d %s", r.Code, r.Body)
 	}

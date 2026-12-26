@@ -18,6 +18,7 @@ func init() {
 		entry{id: "dns-zones", method: "GET", pattern: zones, scopes: readers, perimeter: byHandler},
 		entry{id: "dns-zone-create", method: "POST", pattern: zones, scopes: writers, perimeter: byHandler},
 		entry{id: "dns-zone", method: "GET", pattern: one, scopes: readers, perimeter: byHandler},
+		entry{id: "dns-zone-delete", method: "DELETE", pattern: one, scopes: writers, perimeter: byHandler},
 		entry{id: "dns-zone-prove", method: "POST", pattern: one + "/prove", scopes: writers, perimeter: byHandler},
 		entry{id: "dns-zone-look", method: "POST", pattern: one + "/look", scopes: writers, perimeter: byHandler},
 		entry{id: "dns-zone-file", method: "GET", pattern: one + "/file", scopes: readers, perimeter: byHandler},

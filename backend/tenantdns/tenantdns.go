@@ -51,13 +51,18 @@ func Register(k *api.Kit) {
 		"DELETE": {Do: provider(changeVDCs, removeGrant), Audit: logged("dns_grant", "vdcId", "")},
 	})
 
+	k.Path(servers+"/{id}/held/{name}", map[string]api.Route{"DELETE": {Do: provider(changeVDCs, endHold), Audit: &audit.Route{Category: "dns", ResourceType: "dns_zone", ResourceParam: "name", Action: "release"}}})
+
 	const zones = "/api/v1/vdcs/{id}/dns/zones"
 	k.Path(zones, map[string]api.Route{
 		"GET": {Do: at(view, listZones), Token: "dns-zones"},
 		"POST": {Do: at(manage, createZone), Token: "dns-zone-create", Audit: logged("dns_zone", "", "name"),
 			Once: &once.Route{Right: manage, Makes: makes("DNS zone")}},
 	})
-	k.Path(zones+"/{zoneId}", map[string]api.Route{"GET": {Do: on(view, showZone), Token: "dns-zone"}})
+	k.Path(zones+"/{zoneId}", map[string]api.Route{
+		"GET":    {Do: on(view, showZone), Token: "dns-zone"},
+		"DELETE": {Do: on(manage, removeZone), Token: "dns-zone-delete", Audit: logged("dns_zone", "zoneId", "")},
+	})
 	k.Path(zones+"/{zoneId}/prove", map[string]api.Route{"POST": {Do: on(manage, proveZone), Token: "dns-zone-prove", Audit: logged("dns_zone", "zoneId", "")}})
 	k.Path(zones+"/{zoneId}/look", map[string]api.Route{"POST": {Do: on(view, lookZone), Token: "dns-zone-look", NoAudit: "It asks name servers and changes nothing."}})
 	k.Path(zones+"/{zoneId}/file", map[string]api.Route{"GET": {Do: on(view, fileOf), Token: "dns-zone-file"}})
