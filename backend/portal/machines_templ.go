@@ -40,7 +40,7 @@ func machinesPage(v *visit, list []machine, pages ui.Pages, found, all int, part
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = ui.Head{Title: "Machines", Under: []templ.Component{ui.Text(howMany(found, all, v.vdc.Name))}, Acts: v.toNewMachine()}.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Head{Title: "Machines", Under: []templ.Component{ui.Text(howMany(found, all, v.vdc.Name))}, Acts: append(only(all > 0, ui.Button{Word: "Walls", To: address("machines", "walls")}), v.toNewMachine()...)}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

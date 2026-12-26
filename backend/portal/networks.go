@@ -333,7 +333,7 @@ var networkSentences = []reading{
 }
 
 // notMade words a refused change of a network.
-func (v *visit) notMade(no *problem) *problem { return no.read(networkSentences).lost(v.back()) }
+func (v *visit) notMade(no *problem) *problem { return no.read(networkSentences) }
 
 // kinds are the ways in which a new network can be connected.
 func (v *visit) kinds() (out []ui.Choice) {

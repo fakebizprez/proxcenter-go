@@ -22,9 +22,10 @@ type view struct {
 	Problem      string    `json:"problem"`
 	Version      string    `json:"version"`
 	Newer        string    `json:"newer"` // a newer image of the same version
-	Size         Size      `json:"size"`
+	Size         Size      `json:"size"`  // that was asked for last
 	StorageGB    int       `json:"storageGb"`
 	Instances    int       `json:"instances"`
+	Has          *fits     `json:"has"`
 	Serving      int       `json:"serving"`
 	Host         string    `json:"host"`
 	Port         int       `json:"port"`
@@ -38,6 +39,13 @@ type view struct {
 	KeptUntil    *web.Time `json:"keptUntil"`
 	CreatedAt    web.Time  `json:"createdAt"`
 	Work         *workedOn `json:"work"`
+}
+
+// fits is what a database has: the last size and number of instances that found room. A
+// newer one that found none is given up with the next change.
+type fits struct {
+	Size      Size `json:"size"`
+	Instances int  `json:"instances"`
 }
 
 // letIn is who may connect, with what the ids stand for.
@@ -175,6 +183,10 @@ func (d *database) view(ctx context.Context, k *api.Kit, n names, lines bool) (v
 	if d.Source != "" {
 		v.RestoredFrom = &restored{d.Source, n.databases[d.Source], at(d.SourceAt)}
 	}
+	if d.HasRoom || d.FittedInstances > 0 {
+		v.Has = &fits{}
+		v.Has.Size, v.Has.Instances = d.has()
+	}
 	if has != nil {
 		v.Serving = has.serving
 		if has.disk >= 0 {
@@ -224,8 +236,8 @@ type offer struct {
 	Limits    grant       `json:"limits"`
 	Used      grant       `json:"used"`
 	Allow     offerLets   `json:"allow"`
-	// For one GiB in an hour. It is left out when the tenant sees no costs or there is no
-	// price, as that of a size.
+	// For one GiB in an hour. It is left out when the tenant or the caller sees no costs, or
+	// there is no price, as that of a size.
 	StoragePrice *float64 `json:"storagePrice,omitempty"`
 	Currency     string   `json:"currency,omitempty"`
 }
@@ -241,7 +253,9 @@ type offerLets struct {
 	Shared    bool `json:"shared"`
 }
 
-func offers(ctx context.Context, k *api.Kit, vdc string) ([]offer, error) {
+// offers returns what a virtual datacenter may order. paid has the prices that the caller
+// reads.
+func offers(ctx context.Context, k *api.Kit, vdc string, paid prices) ([]offer, error) {
 	rows, err := k.DB.Query(ctx, `SELECT `+platformColumns+`, g.databases, g.vcpus, g.memory_mb, g.storage_gb, EXISTS (SELECT FROM k8s_infra_bricks b WHERE b.cluster_id = p.cluster_id AND b.brick = 'databases' AND b.status = 'installed')
 		FROM database_platforms p JOIN database_grants g ON g.platform_id = p.id WHERE g.vdc_id = $1 ORDER BY p.name`, vdc)
 	if err != nil {
@@ -265,9 +279,7 @@ func offers(ctx context.Context, k *api.Kit, vdc string) ([]offer, error) {
 		if out[i].Used, err = usedBy(ctx, k.DB, out[i].Platform, vdc); err != nil {
 			return nil, err
 		}
-		if err := out[i].priced(ctx, k, vdc); err != nil {
-			return nil, err
-		}
+		out[i].priced(paid)
 	}
 	return append([]offer{}, out...), nil
 }

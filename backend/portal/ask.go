@@ -26,6 +26,7 @@ type question struct {
 	query               url.Values
 	kind                string // of the body, when it is not JSON
 	body                []byte
+	headers             http.Header // of its own, see header
 	key                 bool
 	nothing             bool  // a value names nothing
 	mistake             error // of the page
@@ -92,6 +93,17 @@ func (q question) once() question {
 	return q
 }
 
+// header sends a value that a route takes only there, such as a secret that must be in
+// no address.
+func (q question) header(name, value string) question {
+	q.headers = q.headers.Clone()
+	if q.headers == nil {
+		q.headers = http.Header{}
+	}
+	q.headers.Set(name, value)
+	return q
+}
+
 func (q question) reads() bool { return q.method == http.MethodGet }
 
 // none is for an answer that does not matter.
@@ -103,7 +115,8 @@ type data[T any] struct {
 }
 
 // ask sends a question to a route of the server, as the visitor. It returns the
-// answer, or what to say in its place. The route must be in the list of the page.
+// answer, or what to say in its place. The route must be in the list of the page. A
+// file comes as []byte.
 func ask[T any](v *visit, q question) (out T, no *problem) {
 	a, err := v.call(q)
 	if err != nil {
@@ -120,6 +133,10 @@ func ask[T any](v *visit, q question) (out T, no *problem) {
 		v.changes()
 	}
 	if _, no := any(out).(none); no || len(a.Body) == 0 {
+		return out, nil
+	}
+	if file, ok := any(&out).(*[]byte); ok {
+		*file = a.Body
 		return out, nil
 	}
 	if err := json.Unmarshal(a.Body, &out); err != nil {
@@ -153,7 +170,10 @@ func (v *visit) call(q question) (*api.Answered, error) {
 	}
 	ctx, done := context.WithTimeout(v.r.Context(), limit)
 	defer done()
-	header := http.Header{}
+	header := q.headers.Clone()
+	if header == nil {
+		header = http.Header{}
+	}
 	if q.kind != "" {
 		header.Set("Content-Type", q.kind)
 	}

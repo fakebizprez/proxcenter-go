@@ -362,7 +362,8 @@ func TestNumberIsTaken(t *testing.T) {
 // The row of a deleted guest is still there when its number is used again. The new guest
 // takes nothing over from it, and is held also when nobody heard the answer.
 func TestNumberIsUsedAgain(t *testing.T) {
-	const row = `SELECT concat_ws(' ', identity, state, spoofing, blocked, gone_at IS NOT NULL) FROM guest_walls WHERE vmid = 105`
+	// The old row is gone for a moment before the new one is there.
+	const row = `SELECT coalesce((SELECT concat_ws(' ', identity, state, spoofing, blocked, gone_at IS NOT NULL) FROM guest_walls WHERE vmid = 105), 'none')`
 	for name, tt := range map[string]struct {
 		trouble *lab.Trouble
 		want    string

@@ -145,6 +145,9 @@ func (a arg) check(v any) (any, error) {
 		if err != nil {
 			return nil, errors.New("must be a whole number.")
 		}
+		if a.least != 0 && whole < a.least {
+			return nil, fmt.Errorf("must be at least %d.", a.least)
+		}
 		return whole, nil
 	case yesNo, flag:
 		b, ok := v.(bool)
@@ -229,7 +232,8 @@ func ask(e apitoken.Entry) *request {
 }
 
 // set puts a value where the route takes it: into the path, into the body, or
-// into the query of a route without a body. "a.b" is the field b of a.
+// into the query of a route without a body. "a.b" is the field b of a. In a query
+// everything but a text is JSON, so a list is the same there as in a body.
 func (r *request) set(place string, v any) error {
 	switch {
 	case inPath(r.Path, place):
@@ -239,7 +243,12 @@ func (r *request) set(place string, v any) error {
 		}
 		r.parts[place] = s
 	case r.Method == http.MethodGet || r.Method == http.MethodDelete:
-		r.query.Set(place, fmt.Sprint(v))
+		s, isText := v.(string)
+		if !isText {
+			raw, _ := json.Marshal(v) // cannot fail: it was read from JSON
+			s = string(raw)
+		}
+		r.query.Set(place, s)
 	default:
 		at := r.body
 		for {

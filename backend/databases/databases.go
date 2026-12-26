@@ -22,6 +22,7 @@ package databases
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
@@ -114,7 +115,11 @@ func wrong(field, text string) error {
 
 // read reads the body of a request.
 func read(c *api.Call, to any) error {
-	d := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 1<<20))
+	return decode(http.MaxBytesReader(c.W, c.R.Body, 1<<20), to)
+}
+
+func decode(from io.Reader, to any) error {
+	d := json.NewDecoder(from)
 	d.DisallowUnknownFields()
 	if err := d.Decode(to); err != nil {
 		return wrong("", "The request cannot be read: "+err.Error())

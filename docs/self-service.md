@@ -7,16 +7,16 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 | Feature | Design | Package | State |
 |---|---|---|---|
 | A guard before network changes | `network-guard.md` | `backend/netguard` | built |
-| Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | planned |
+| Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | the routes and the pages of the portal are built, those of the app are not |
 | Safe retries | `safe-retries.md` | `backend/once` | the server is built, the app is not |
-| AI agents over MCP | `mcp.md` | `backend/mcp` | planned |
-| Invitations and forgotten passwords | `invites.md` | `backend/invites` | the routes are built, the pages of the portal and of the app are not |
-| Costs that tenants see | `tenant-costs.md` | `backend/showback` | planned |
+| AI agents over MCP | `mcp.md` | `backend/mcp` | built, but for the switch in the app |
+| Invitations and forgotten passwords | `invites.md` | `backend/invites` | the routes and the pages of the portal are built, those of the app are not |
+| Costs that tenants see | `tenant-costs.md` | `backend/showback` | the routes and the page of the portal are built, the pages of the app are not |
 | Public addresses | `public-addresses.md` | `backend/publicips` | planned |
 | Load balancers | `load-balancers.md` | `backend/balancers` | planned |
 | DNS zones | `tenant-dns.md` | `backend/tenantdns` | the routes are built. Names that follow an address, reverse names, the pages and the tools for agents are not |
-| PostgreSQL databases | `databases.md` | `backend/databases` | planned |
-| The portal for tenants, with templ | `portal.md` | `backend/portal` | the frame, the sign-in, the own account, machines, new machines, networks, backups, activity and access keys are built. The other pages are not |
+| PostgreSQL databases | `databases.md` | `backend/databases` | the routes and the tools for agents are built, the pages are not |
+| The portal for tenants, with templ | `portal.md` | `backend/portal` | built but for public addresses, load balancers, DNS and databases |
 
 Settings of the provider for these features are pages of the macOS app.
 

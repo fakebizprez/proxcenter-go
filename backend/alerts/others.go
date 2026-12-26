@@ -20,6 +20,10 @@ type Finding struct {
 	Message        string
 	Source         string // the name of the cluster
 	Kind, ID, Name string // what it is about, such as "qemu", "100" and "web"
+	// Unsure is for what nobody can tell at the moment, or what did not last long enough
+	// yet, such as after a restart. It opens nothing, and an alert that is open stays as it
+	// is. Only the key counts then.
+	Unsure bool
 }
 
 type finder struct {
@@ -30,8 +34,8 @@ type finder struct {
 type finders struct{ all []finder }
 
 // Also makes alerts of what find returns, by tenant, each time the rules are
-// checked. An alert ends when it is not returned any more. After an error all
-// stay as they are. name is the source type of these alerts. Call it while the
+// checked. An alert ends when it is not returned any more, also not as Unsure. After an
+// error all stay as they are. name is the source type of these alerts. Call it while the
 // routes are registered.
 func Also(k *api.Kit, name string, find func(context.Context) (map[string][]Finding, error)) {
 	f := api.Shared(k, func() *finders { return &finders{} })
@@ -70,13 +74,17 @@ func (w *watch) other(ctx context.Context, f finder, at time.Time) error {
 		return err
 	}
 	for _, t := range tenants {
-		holds, ripe := map[string]input{}, map[string]bool{}
+		holds, ripe, unsure := map[string]input{}, map[string]bool{}, map[string]bool{}
 		for _, v := range found[t] {
 			print := f.name + ":" + v.Key
+			if v.Unsure {
+				unsure[print] = true
+				continue
+			}
 			holds[print] = input{severity: v.Severity, message: v.Message, source: v.Source, sourceType: f.name, entityType: &v.Kind, entityID: &v.ID, entityName: &v.Name}
 			ripe[print] = true
 		}
-		opened, ended, err := w.store(ctx, t, f.name, at, holds, ripe, nil, nil)
+		opened, ended, err := w.store(ctx, t, f.name, at, holds, ripe, func(print string) bool { return unsure[print] })
 		if err != nil {
 			return fmt.Errorf("store the alerts of the tenant %s: %w", t, err)
 		}

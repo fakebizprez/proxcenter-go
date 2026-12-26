@@ -71,6 +71,51 @@ func TestGuestOfTheProvider(t *testing.T) {
 		}
 	})
 
+	s.Run("rules and walls", func(s *portaltest.Stage) {
+		root.Open("/portal/machines/walls").Is(200).Has("web-01").Lacks("secret-01")
+		root.Open(web).Is(200).Has("Firewall rules", "Walls").Offers("Add a rule", "Hold it to its addresses")
+		theirs := "/portal/machines/lab/qemu/200"
+		for _, below := range []string{"/firewall", "/firewall/rules/new", "/walls/hold", "/walls/outbound", "/walls/extra"} {
+			root.Open(theirs + below).Is(404).Lacks("secret-01")
+			root.Post(theirs+below, "tenant", "acme", "type", "in", "action", "ACCEPT", "policy_in", "ACCEPT").Is(404).Lacks("secret-01")
+		}
+		if rules, options := near.Rules(200), near.WallOptions(200); len(rules) != 0 || len(options) != 0 {
+			s.Errorf("the firewall of another tenant has %q and %v", rules, options)
+		}
+	})
+
+	s.Run("people", func(s *portaltest.Stage) {
+		invitedBy(s, portaltest.Neighbor, "their-guest@example.test", "role_tenant_viewer")
+		var invite string
+		if err := s.Kit.DB.QueryRow(s.Context(), `SELECT id FROM invites WHERE email = 'their-guest@example.test'`).Scan(&invite); err != nil {
+			s.Fatal(err)
+		}
+		root.Open(people).Is(200).Has("viewer@example.test").Lacks("neighbor@", "their-guest@")
+		root.Open(people + "/invites").Is(200).Lacks("their-guest@")
+		root.Open(people + "/roles/role_tenant_admin").Is(200).Has("admin@example.test").Lacks("neighbor@")
+		for _, below := range []string{"/invites/" + invite + "/again", "/invites/" + invite + "/revoke", "/members/neighbor/off", "/members/neighbor/delete", "/members/neighbor/password", "/members/neighbor/sign-out", "/members/neighbor/roles/new", "/members/neighbor/second-factor/off"} {
+			root.Open(people+below).Is(404).Lacks("neighbor@", "their-guest@")
+			root.Post(people+below, "tenant", "acme", "days", "7", "name", "neighbor@example.test", "password", "a new password", "repeat", "a new password", "role", "role_tenant_viewer").Is(404)
+		}
+		if s.Count(`SELECT count(*) FROM invites WHERE id = '`+invite+`' AND ended_at IS NULL`) != 1 {
+			s.Error("the invitation of another tenant is gone")
+		}
+		s.As(portaltest.Neighbor).Open("/portal").At("/portal").Is(200) // and is still signed in
+	})
+
+	s.Run("costs", func(s *portaltest.Stage) {
+		showsCosts(s, "acme", thisMonth(), "")
+		showsCosts(s, "beta", thisMonth(), "")
+		root.Open(costs).Is(200).Has("Production").Lacks("Beta")
+		for _, below := range []string{"/beta/budget", "/beta/file"} {
+			root.Open(costs + below).Is(404)
+		}
+		root.Post(costs+"/beta/budget", "tenant", "acme", "amount", "5").Is(404)
+		if s.Count(`SELECT count(*) FROM vdc_budgets`) != 0 {
+			s.Error("another tenant has a budget")
+		}
+	})
+
 	s.Run("activity", func(s *portaltest.Stage) {
 		root.Open("/portal/activity").Is(200).Has("web-01").Lacks("secret-01")
 		root.Open("/portal/activity/audit").Is(200).Has("Make an API token", "acme-token").Lacks("beta-token", "beta-bot", "neighbor@")

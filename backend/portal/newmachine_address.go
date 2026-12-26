@@ -44,9 +44,9 @@ func (n vdcNetwork) toType(ip string) string {
 	switch servers := n.Subnet.DNSServers; len(servers) {
 	case 0:
 	case 1:
-		text += " and the DNS server " + servers[0]
+		text += " and the name server " + servers[0]
 	default:
-		text += " and the DNS servers " + listed(servers)
+		text += " and the name servers " + listed(servers)
 	}
 	return text
 }
@@ -57,9 +57,9 @@ func (n vdcNetwork) facts(ip string) ui.Facts {
 	switch servers := n.Subnet.DNSServers; len(servers) {
 	case 0:
 	case 1:
-		out = append(out, ui.Fact{Name: "DNS server", Is: ui.Mono(servers...)})
+		out = append(out, ui.Fact{Name: "Name server", Is: ui.Mono(servers...)})
 	default:
-		out = append(out, ui.Fact{Name: "DNS servers", Is: ui.Mono(servers...)})
+		out = append(out, ui.Fact{Name: "Name servers", Is: ui.Mono(servers...)})
 	}
 	return out
 }

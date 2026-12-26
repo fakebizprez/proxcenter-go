@@ -125,3 +125,16 @@ func TestDefaultScopes(t *testing.T) {
 		}
 	}
 }
+
+// The roles that a page of a tenant offers. The routes refuse the others.
+func TestForTenants(t *testing.T) {
+	for id, want := range map[string]bool{
+		"role_tenant_admin": true, "role_tenant_operator": true, "role_tenant_viewer": true, "role_k8s_viewer": true, "one_that_people_made": true,
+		"role_super_admin": false, "role_provider_admin": false, "role_operator": false, "role_vm_admin": false, "role_viewer": false, "role_vm_user": false,
+		"role_k8s_project_owner": false, "role_k8s_project_member": false, "role_k8s_project_viewer": false,
+	} {
+		if got := ForTenants(id); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+}

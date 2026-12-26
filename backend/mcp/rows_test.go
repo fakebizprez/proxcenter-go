@@ -88,6 +88,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	say(e.Method == http.MethodDelete && t.asks == nil, "it deletes and does not ask")
 	say(!reads && t.asks == nil && slices.ContainsFunc(t.args, arg.opens), "it opens something and does not ask")
 	say(t.new && e.Method != http.MethodPost, "it makes something and does not add")
+	say(t.foreign == (t.plain != ""), "it does not say whether others wrote its answer")
 	if t.asks == nil {
 		return found
 	}
@@ -95,16 +96,21 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	// How it asks.
 	q := t.asks
 	say(q.says == "", "its question is empty")
-	target := false
+	target, said := false, map[string]bool{}
 	for _, m := range braces.FindAllStringSubmatch(q.says, -1) {
-		name, isArg := strings.CutPrefix(m[1], "args.")
-		a, known := names[name]
-		target = target || !isArg
-		say(isArg && !known || !isArg && !strings.HasPrefix(m[1], "data."), "its question has %s", m[0])
-		say(isArg && a.secret, "its question shows the secret %s", name)
+		for i, part := range strings.Split(m[1], "|") {
+			name, isArg := strings.CutPrefix(part, "args.")
+			a, known := names[name]
+			ofTarget := strings.HasPrefix(part, "data.") || strings.HasPrefix(part, "target.")
+			target, said[name] = target || ofTarget, said[name] || isArg
+			say(isArg && !known || !isArg && !ofTarget && i == 0, "its question has %s", m[0])
+			say(isArg && a.secret, "its question shows the secret %s", name)
+			// Only a target that was read with an argument can say it in other words.
+			say(isArg && i > 0 && !slices.Contains(q.with, name), "its question can leave out %s", name)
+		}
 	}
 	for _, a := range t.args {
-		say(!a.secret && !inPath(e.Path, a.place()) && a.is != guest && !strings.Contains(q.says, "{args."+a.name+"}"), "its question does not name %s", a.name)
+		say(!a.secret && !inPath(e.Path, a.place()) && a.is != guest && !said[a.name], "its question does not name %s", a.name)
 	}
 	if q.look == "" {
 		say(len(q.same)+len(q.with)+len(q.send) > 0, "it looks at nothing and compares it")
@@ -121,6 +127,7 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	say(!target, "its question does not name the target")
 	for _, name := range q.with {
 		say(names[name].name == "", "it looks with %s", name)
+		say(names[name].hides(), "%s would be in an address", name)
 	}
 	for place := range q.send {
 		say(places[place], "%s is an argument and comes from the target too", place)
@@ -147,6 +154,9 @@ func (a arg) wrong() (found []string) {
 	if has && len(a.of) == 0 {
 		found = append(found, a.name+" has no fields")
 	}
+	if a.least != 0 && a.is != number {
+		found = append(found, a.name+" has a least value and is no number")
+	}
 	if !has && a.of != nil {
 		found = append(found, a.name+" has fields and is no object")
 	}
@@ -161,22 +171,22 @@ func (a arg) hides() bool { return a.secret || slices.ContainsFunc(a.of, arg.hid
 
 // opens reports whether an argument lets somebody in, or has a field that does.
 func (a arg) opens() bool {
-	return slices.Contains(opening, a.place()) || slices.ContainsFunc(a.of, arg.opens)
+	return slices.ContainsFunc(strings.Split(a.place(), "."), func(part string) bool { return slices.Contains(opening, part) }) || slices.ContainsFunc(a.of, arg.opens)
 }
 
 // TestRows checks every tool, so a feature that adds one has nothing to write
 // here. First each mistake is made once.
 func TestRows(t *testing.T) {
 	start := func() tool {
-		return tool{name: "start_thing", entry: "vm-power", about: "Start a thing.", harmless: "it only runs again",
+		return tool{name: "start_thing", entry: "vm-power", about: "Start a thing.", harmless: "it only runs again", plain: aTask,
 			args: []arg{aGuest}, fixed: map[string]any{"action": "start"}}
 	}
 	remove := func() tool {
-		return tool{name: "delete_thing", entry: "vm-snapshot-delete", about: "Delete a thing.", args: []arg{aGuest, {name: "snapshot", at: "name", about: "Its name."}},
+		return tool{name: "delete_thing", entry: "vm-snapshot-delete", about: "Delete a thing.", plain: aTask, args: []arg{aGuest, {name: "snapshot", at: "name", about: "Its name."}},
 			asks: &asks{look: "vm-config-get", same: []string{"data.digest"}, says: `Delete "{args.snapshot}" of "{data.name|data.hostname}" ({args.guest}).`}}
 	}
 	add := func() tool {
-		return tool{name: "make_thing", entry: "vm-clone", about: "Make a thing.", new: true, args: []arg{aGuest, {name: "ports", about: "Which ports.", is: objects, of: []arg{{name: "port", about: "One.", is: number}}}},
+		return tool{name: "make_thing", entry: "vm-clone", about: "Make a thing.", new: true, plain: aTask, args: []arg{aGuest, {name: "ports", about: "Which ports.", is: objects, of: []arg{{name: "port", about: "One.", is: number}}}},
 			asks: &asks{says: "Make {args.guest} with {args.ports}."}}
 	}
 	for want, change := range map[string]func() tool{
@@ -213,6 +223,11 @@ func TestRows(t *testing.T) {
 			r.args = append(r.args, arg{name: "note", about: "X.", onlyOn: "vm"})
 			return r
 		},
+		"note has a least value and is no number": func() tool {
+			r := start()
+			r.args = append(r.args, arg{name: "note", about: "X.", least: 1})
+			return r
+		},
 		"list has no fields": func() tool {
 			r := start()
 			r.args = append(r.args, arg{name: "list", about: "X.", is: objects})
@@ -231,6 +246,7 @@ func TestRows(t *testing.T) {
 		"it only reads, and asks or makes something":      func() tool { r := start(); r.entry, r.fixed, r.new = "vm-status", nil, true; return r },
 		"it changes something and shows a list":           func() tool { r := start(); r.list = "data"; return r },
 		"it has pages and no list":                        func() tool { r := start(); r.pages = "data.total"; return r },
+		"it does not say whether others wrote its answer": func() tool { r := start(); r.plain = ""; return r },
 		"it always asks for the same part of a list":      func() tool { r := start(); r.fixed["pageSize"] = "100000"; return r },
 		"it makes something and does not add":             func() tool { r := remove(); r.new = true; return r },
 		"there is no entry to look with":                  func() tool { r := remove(); r.asks.look = "nothing"; return r },
@@ -254,6 +270,11 @@ func TestRows(t *testing.T) {
 			r.asks.says += "{args.password}"
 			return r
 		},
+		"its question can leave out snapshot": func() tool {
+			r := remove()
+			r.asks.says = `Delete {data.snapshot|args.snapshot} of "{data.name}".`
+			return r
+		},
 		"its question names what it did not look at":        func() tool { r := add(); r.asks.says += "{data.name}"; return r },
 		"it looks with nothing":                             func() tool { r := remove(); r.asks.with = []string{"nothing"}; return r },
 		"name is an argument and comes from the target too": func() tool { r := remove(); r.asks.send = map[string]string{"name": "data.name"}; return r },
@@ -263,6 +284,20 @@ func TestRows(t *testing.T) {
 		if want == "" && got != nil || want != "" && !slices.Contains(got, want) {
 			t.Errorf("want %q, found %q", want, got)
 		}
+	}
+	both := start()
+	if both.foreign = true; !slices.Equal(both.wrong(tools), []string{"it does not say whether others wrote its answer"}) {
+		t.Errorf("text of others, and a reason why there is none: %q", both.wrong(tools))
+	}
+	inside, secret := start(), remove()
+	inside.args = append(inside.args, arg{name: "way", at: "outbound.way", about: "X."})
+	if got := inside.wrong(tools); !slices.Equal(got, []string{"it opens something and does not ask"}) {
+		t.Errorf("a field of an object that lets somebody in: %q", got)
+	}
+	secret.args = append(secret.args, arg{name: "key", about: "X.", is: object, of: []arg{{name: "a", about: "X.", secret: true}}})
+	secret.asks.with, secret.asks.says = []string{"key"}, secret.asks.says+"{args.key}"
+	if got := secret.wrong(tools); len(got) != 2 || got[0] != "key would be in an address" || got[1] != got[0] {
+		t.Errorf("a secret in the query of a look: %q", got)
 	}
 	for name, r := range map[string]tool{"remove": remove(), "add": add()} {
 		if got := r.wrong(tools); got != nil {
@@ -333,6 +368,9 @@ func TestSchema(t *testing.T) {
 	}
 	if got := schema("clone_guest"); !strings.Contains(names(got), "confirm") || !slices.Contains(got["required"].([]string), "request_id") || slices.Contains(got["required"].([]string), "confirm") {
 		t.Errorf("clone_guest: %v", got)
+	}
+	if ttl := schema("set_dns_record")["properties"].(map[string]any)["ttl"].(map[string]any); ttl["minimum"] != int64(1) || ttl["type"] != "integer" {
+		t.Errorf("the TTL of a record: %v", ttl)
 	}
 	if got := schema("create_snapshot"); strings.Contains(names(got), "request_id") {
 		t.Errorf("create_snapshot: %v", got)

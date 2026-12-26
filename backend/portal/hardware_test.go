@@ -253,7 +253,9 @@ func TestWhatWaits(t *testing.T) {
 	b.Open(web+"/disks/new").Press("Add the disk", "size", "5").At(web).Has("The disk scsi1 is added " + next)
 	b.Open(web).Press("Protect it").At(web).Has("web-01 is protected against deletion now.") // this never waits
 
-	page = b.Open(web).Press("Restart").At(web).Has("net1", "Front", "Plugged in", "Taken off", "scsi1", "6 cores").Lacks("next start", "net0")
+	// The part “Walls” is another matter: it trusts a start only when it was some seconds after the change.
+	page = b.Open(web).Press("Restart").At(web).Has("net1", "Front", "Plugged in", "Taken off", "scsi1", "6 cores").
+		Lacks("From the next start", "from the next start", "Until the next start", "at the next start", "at its next start", "net0")
 	fixed()
 	page.Press("Put back of unused0").At(web).Has("The disk is back as scsi0 "+next, "From the next start").Lacks("Taken off")
 	// What was taken off can be deleted at once.

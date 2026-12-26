@@ -1,7 +1,6 @@
 package mcp
 
 func init() {
-	aVDC := arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
 	aBalancer := arg{name: "balancer", about: "The \"id\" of the load balancer, from list_balancers."}
 	same := []string{"data.version", "data.name", "data.publicAddress.address"}
 	// The names are those that get_balancer shows, so that a listener can be sent back.
@@ -42,7 +41,7 @@ func init() {
 			about: "List the load balancers of a virtual datacenter with their public addresses, listeners and targets. Beside the list, \"networks\" says where a new one could stand, \"limit\" how many there may be, and \"why\" why none can be made."},
 		tool{name: "get_balancer", entry: "vdc-balancer-get", foreign: true, args: []arg{aVDC, aBalancer},
 			about: "Show a load balancer: its \"state\", what is wrong with it, and whether each target answers, as it was seen in the last minute. While \"work\" is running it is being made, changed or deleted, so ask again."},
-		tool{name: "create_balancer", entry: "vdc-balancer-create", new: true,
+		tool{name: "create_balancer", entry: "vdc-balancer-create", foreign: true, new: true,
 			about: "Make a load balancer: a public address in front of guests of a virtual datacenter, on one or two machines of the provider. It costs from the moment it serves. The answer comes before it is done, so look with get_balancer. The firewall of each target must let in its two \"privateAddresses\".",
 			args: []arg{aVDC,
 				{name: "name", about: "Its name, which no other load balancer there has."},
@@ -54,7 +53,7 @@ func init() {
 				{name: "size", about: "The size of each machine: about 5000, 15000 or 40000 connections.", only: []string{"small", "medium", "large"}},
 				making},
 			asks: &asks{says: `Make the load balancer "{args.name}" in the network {args.network}, machines: {args.machines}, size: {args.size}. An address that the virtual datacenter has: {args.public_address}. Or a new one from the pool: {args.pool}. What the internet can reach there, from the networks in "sources", and to which targets: {args.listeners}. Note: {args.note}.`}},
-		tool{name: "change_balancer", entry: "vdc-balancer-update",
+		tool{name: "change_balancer", entry: "vdc-balancer-update", foreign: true,
 			about: "Change the name, the note or the listeners of a load balancer. What is missing stays as it is. It goes on after the answer, so look with get_balancer.",
 			args: []arg{aVDC, aBalancer,
 				{name: "name", optional: true, missing: "as it is", about: "Another name."},
@@ -62,7 +61,7 @@ func init() {
 				changing},
 			asks: &asks{look: "vdc-balancer-get", same: same, send: map[string]string{"version": "data.version"},
 				says: `Change the load balancer "{data.name}" at {data.publicAddress.address}. Its name from then on: {args.name}. Its note: {args.note}. What the internet can reach there from then on, from the networks in "sources", and to which targets: {args.listeners}.`}},
-		tool{name: "delete_balancer", entry: "vdc-balancer-delete", args: []arg{aVDC, aBalancer},
+		tool{name: "delete_balancer", entry: "vdc-balancer-delete", foreign: true, args: []arg{aVDC, aBalancer},
 			about: "Delete a load balancer with its machines. Nobody reaches the guests through it any more. The guests stay as they are. It goes on after the answer: get_balancer answers 404 once it is gone.",
 			asks: &asks{look: "vdc-balancer-get", same: same, send: map[string]string{"name": "data.name"},
 				says: `Delete the load balancer "{data.name}" at {data.publicAddress.address}. Nobody reaches the guests behind it there any more. Its public address goes back, unless the virtual datacenter had it before.`}},

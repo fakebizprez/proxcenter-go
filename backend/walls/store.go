@@ -62,6 +62,8 @@ func (r row) made() bool { return r.Identity != "" || r.Up != nil }
 // look is how a guest was when the job saw it last. A list of many guests goes by it.
 type look struct {
 	State    string   `json:"state"`
+	Spoofing string   `json:"spoofing"` // how each protection is
+	Outbound string   `json:"outbound"`
 	Problems []string `json:"problems,omitempty"`
 	Changes  []string `json:"changes,omitempty"` // while walls rest
 }
