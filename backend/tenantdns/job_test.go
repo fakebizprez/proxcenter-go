@@ -165,6 +165,32 @@ func TestLooks(t *testing.T) {
 			t.Errorf("it looked again at once: %q", got)
 		}
 	})
+	t.Run("a zone that came after everybody gave up", func(t *testing.T) {
+		row("late", "late.org", waiting, time.Hour)
+		row("import", "import.org", waiting, time.Hour)
+		s.exec(`UPDATE dns_zones SET sent_at = NULL WHERE id = 'import'`, `UPDATE dns_zones SET problem = 'DNS_NOT_MADE' WHERE id = 'late'`)
+		s.dns.Put("late.org", "pxc-late")
+		s.dns.Put("import.org", "pxc-import")
+		row("patient", "patient.org", waiting, time.Hour)
+		s.dns.Put("patient.org", "")
+		// Of two, one can have the name.
+		row("first", "two.org", active, time.Hour)
+		s.exec(`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, created_at) VALUES ('second', '` + server + `', 'v2', 'two.org', 'pxc-second', 'waiting', 'proof', now() + interval '1 day', now())`)
+		s.dns.Put("two.org", "pxc-second")
+		s.dns.Put("miss.org", "pxc-miss")
+		hour()
+		for id, want := range map[string]string{"late": "active", "import": "active", "patient": "waiting", "first": "active " + zoneForeign, "second": "waiting"} {
+			if got := s.state(id); got != want {
+				t.Errorf("%s: %q, want %q", id, got, want)
+			}
+		}
+		if got := s.alerts(); len(got) != 1 || !strings.HasPrefix(got[0], "default crit two.org: ") {
+			t.Errorf("the alerts are %q", got)
+		}
+		s.exec(`DELETE FROM dns_zones WHERE name = 'two.org'`)
+		s.dns.Drop("two.org")
+		s.dns.Drop("miss.org")
+	})
 	t.Run("a server that is paused is looked at", func(t *testing.T) {
 		s.exec(`UPDATE dns_servers SET paused = true`)
 		hour()
@@ -183,6 +209,22 @@ func TestFindingsMeanwhile(t *testing.T) {
 	}
 	if got := (server{}).findings(nil, nil, there); len(got) != 2 {
 		t.Errorf("found %+v", got)
+	}
+
+	// Its tenant deletes it, and perhaps makes it again.
+	row := zone{ID: "a", Name: "gone.org", Mark: "pxc-a", State: active}
+	leaving, again := row, row
+	leaving.State = removing
+	again.ID, again.Mark = "b", "pxc-b"
+	for what, there := range map[string][]remote{isMissing: {}, isForeign: {{Name: "gone.org", Account: "pxc-b"}}, isRelated: {{Name: "gone.org", Account: "pxc-a"}, {Name: "www.gone.org", Account: "x"}}} {
+		for how, after := range map[string][]zone{"gone": nil, "leaving": {leaving}, "made again": {again}} {
+			if got := (server{}).findings([]zone{row}, after, there); slices.ContainsFunc(got, func(f finding) bool { return f.Kind != isLost }) {
+				t.Errorf("%s, %s: found %+v", what, how, got)
+			}
+		}
+		if got := (server{}).findings([]zone{row}, []zone{row}, there); len(got) == 0 || !slices.ContainsFunc(got, func(f finding) bool { return f.Kind == what && f.Row == "a" }) {
+			t.Errorf("%s: found %+v", what, got)
+		}
 	}
 }
 

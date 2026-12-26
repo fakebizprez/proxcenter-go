@@ -159,8 +159,8 @@ func (f finding) text() string {
 // compare reads the list of a server once and says what does not fit. It also
 // writes the problems of the zones into their rows.
 func compare(ctx context.Context, k *api.Kit, c *client, s server) ([]remote, []finding, error) {
-	// Rows from before and after the list, so that a zone that is made or deleted
-	// meanwhile is neither missing nor lost.
+	// Rows from before and after the list, so that nothing is said about a zone that
+	// is made or deleted meanwhile.
 	before, err := zones(ctx, k.DB, `server_id = $1`, s.ID)
 	if err != nil {
 		return nil, nil, err
@@ -168,6 +168,13 @@ func compare(ctx context.Context, k *api.Kit, c *client, s server) ([]remote, []
 	there, err := c.zones(ctx)
 	if err != nil {
 		return nil, nil, err
+	}
+	for _, z := range before {
+		if z.State == waiting && slices.ContainsFunc(there, func(r remote) bool { return r.Name == z.Name && r.Account == z.Mark }) {
+			if err := arrived(ctx, k, z); err != nil {
+				return nil, nil, err
+			}
+		}
 	}
 	after, err := zones(ctx, k.DB, `true`)
 	if err != nil {
@@ -192,6 +199,17 @@ func compare(ctx context.Context, k *api.Kit, c *client, s server) ([]remote, []
 	return there, found, nil
 }
 
+// arrived writes down that a zone is there whose request came after everybody had
+// given it up. Only make sends a mark to a server, so all about the name was
+// decided before.
+func arrived(ctx context.Context, k *api.Kit, z zone) error {
+	_, err := k.DB.Exec(ctx, `UPDATE dns_zones SET state = 'active', problem = '' WHERE id = $1 AND state = 'waiting'`, z.ID)
+	if isTaken(err) {
+		return nil // the row that has the name shows that its zone is another one
+	}
+	return err
+}
+
 func (s server) findings(before, after []zone, there []remote) []finding {
 	out := []finding{}
 	marks := map[string]bool{}
@@ -203,8 +221,13 @@ func (s server) findings(before, after []zone, there []remote) []finding {
 			out = append(out, finding{Kind: isLost, Name: r.Name})
 		}
 	}
+	still := map[string]zone{}
+	for _, z := range after {
+		still[z.ID] = z
+	}
 	for _, z := range before {
-		if z.State != active {
+		// What its tenant deletes at this moment is neither missing nor in the way.
+		if last := still[z.ID]; z.State != active || last.State != active || last.Mark != z.Mark {
 			continue
 		}
 		same := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name })

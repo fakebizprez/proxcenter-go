@@ -30,17 +30,14 @@ func removeZone(d desk, z zone) error {
 		return missing("DNS zone")
 	}
 	z = found[0]
-	switch {
-	case z.State == waiting:
-		return d.forgotten(z)
-	case z.State == making, z.State == removing && z.SentAt != nil && now().Sub(z.SentAt.Time) < mayArrive:
+	if z.State == making || z.State == removing && z.SentAt != nil && now().Sub(z.SentAt.Time) < mayArrive {
 		return errBusy
 	}
 	s, err := serverByID(d.Context(), d.DB, z.Server)
 	if err != nil {
 		return err
 	}
-	if s.Paused {
+	if s.Paused && z.State != waiting {
 		return errPaused
 	}
 	c, err := s.client(d.Kit)
@@ -48,10 +45,12 @@ func removeZone(d desk, z zone) error {
 		return err
 	}
 	there, err := c.zone(d.Context(), z.Name)
-	if err != nil {
+	problem := z.compare(there)
+	switch {
+	case z.State == waiting && (err == nil && problem != "" || err != nil && z.SentAt == nil):
+		return d.forgotten(z) // nothing of it was ever there
+	case err != nil:
 		return d.away(s, err)
-	}
-	switch problem := z.compare(there); {
 	case problem == zoneForeign && d.Caller.Tenant == authz.DefaultTenant:
 		return d.forgotten(z) // the provider lets go of it, and the zone stays
 	case problem == zoneForeign:
@@ -61,9 +60,14 @@ func removeZone(d desk, z zone) error {
 		return coded(http.StatusConflict, problem, problems[problem])
 	case problem == zoneMissing:
 		return d.forgotten(z)
+	case s.Paused:
+		return errPaused // the request to make it came after everybody had given it up
 	}
 	was, at := z.State, now()
 	tag, err := d.DB.Exec(d.Context(), `UPDATE dns_zones SET state = 'removing', sent_at = $3, problem = '' WHERE id = $1 AND state = $2`, z.ID, was, at)
+	if isTaken(err) {
+		return errBusy
+	}
 	if err != nil {
 		return err
 	}

@@ -103,7 +103,49 @@ func TestDeleteZone(t *testing.T) {
 			t.Errorf("%s", r.Body)
 		}
 	})
-	if got := one[string](s, `SELECT string_agg(resource_name, ' ' ORDER BY resource_name) FROM audit_logs WHERE resource_type = 'dns_zone' AND action = 'delete' AND status = 'success'`); got != "gone.org lost.org mark.org never.org one.org wait.org" {
+	t.Run("one that waits, and whose zone came after all", func(t *testing.T) {
+		// late has a row that waits, and the zone that its lost request made.
+		late := func(name string, sent bool) string {
+			t.Helper()
+			id := s.proven("ann", "v3", name)
+			s.dns.Put(name, one[string](s, `SELECT mark FROM dns_zones WHERE id = $1`, id))
+			if sent {
+				s.exec(`UPDATE dns_zones SET sent_at = now() AT TIME ZONE 'UTC' - interval '1 hour', problem = 'DNS_NOT_MADE' WHERE id = '` + id + `'`)
+			}
+			return id
+		}
+		for _, sent := range []bool{true, false} { // or it is not known here, after an import
+			id := late("late.org", sent)
+			s.dns.Calls()
+			s.drop(200, "ann", "v3", id, "late.org")
+			if s.dns.Zone("late.org") != nil || s.state(id) != "gone" || s.deletions() != 1 {
+				t.Error("the zone is left without an owner")
+			}
+		}
+		id := late("late.org", true)
+		s.exec(`UPDATE dns_servers SET paused = true`)
+		if r := s.drop(409, "ann", "v3", id, "late.org"); code(r) != "DNS_PAUSED" || s.state(id) != "waiting DNS_NOT_MADE" {
+			t.Errorf("%s", r.Body)
+		}
+		s.exec(`UPDATE dns_servers SET paused = false`)
+		s.dns.Down(true)
+		if r := s.drop(502, "ann", "v3", id, "late.org"); code(r) != "DNS_NO_ANSWER" || s.state(id) != "waiting DNS_NOT_MADE" {
+			t.Errorf("%s", r.Body)
+		}
+		// Of an attempt that nothing was ever sent for, nothing can be there.
+		s.drop(200, "ann", "v3", s.proven("ann", "v3", "never2.org"), "never2.org")
+		s.dns.Down(false)
+		s.drop(200, "ann", "v3", id, "late.org")
+
+		// Such a name was visited, so it is held.
+		s.exec(`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, sent_at, created_at) SELECT 'sub', id, 'v3', 'sub.cust.net', 'pxc-sub', 'waiting', 'parent', now() + interval '1 day', now() - interval '1 hour', now() FROM dns_servers`)
+		s.dns.Put("sub.cust.net", "pxc-sub")
+		s.drop(200, "ann", "v3", "sub", "sub.cust.net")
+		if n := one[int](s, `SELECT count(*) FROM dns_freed WHERE name = 'sub.cust.net'`); n != 1 || s.dns.Zone("sub.cust.net") != nil {
+			t.Error("it is not held, or still there")
+		}
+	})
+	if got := one[string](s, `SELECT string_agg(resource_name, ' ' ORDER BY resource_name) FROM audit_logs WHERE resource_type = 'dns_zone' AND action = 'delete' AND status = 'success'`); got != "gone.org late.org late.org late.org lost.org mark.org never.org never2.org one.org sub.cust.net wait.org" {
 		t.Errorf("the log has %q", got)
 	}
 }
