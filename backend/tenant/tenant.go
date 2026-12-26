@@ -104,15 +104,19 @@ type Tenant struct {
 	CreatedBy      *string         `json:"createdBy"`
 	CreatedAt      web.Time        `json:"createdAt"`
 	UpdatedAt      web.Time        `json:"updatedAt"`
+	// CostsShown says that this tenant sees now what its virtual datacenters cost, see
+	// docs/tenant-costs.md. So the portal knows it without working a month out.
+	CostsShown bool `json:"costsShown,omitempty"`
 }
 
 const columns = `t.id, t.slug, t.name, t.description, t.enabled, t.operating_model, t.vmid_range_start, t.vmid_range_end,
-	t.api_self_service, t.built_in_catalog, CASE WHEN jsonb_typeof(t.settings) = 'object' THEN t.settings END, t.created_by, t.created_at, t.updated_at`
+	t.api_self_service, t.built_in_catalog, CASE WHEN jsonb_typeof(t.settings) = 'object' THEN t.settings END, t.created_by, t.created_at, t.updated_at,
+	EXISTS (SELECT 1 FROM tenant_cost_settings c WHERE c.tenant_id = t.id AND c.shown AND c.since <= to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM'))`
 
 func scan(row pgx.CollectableRow) (Tenant, error) {
 	var t Tenant
 	err := row.Scan(&t.ID, &t.Slug, &t.Name, &t.Description, &t.Enabled, &t.OperatingModel, &t.VMIDRangeStart, &t.VMIDRangeEnd,
-		&t.APISelfService, &t.BuiltInCatalog, &t.Settings, &t.CreatedBy, &t.CreatedAt, &t.UpdatedAt)
+		&t.APISelfService, &t.BuiltInCatalog, &t.Settings, &t.CreatedBy, &t.CreatedAt, &t.UpdatedAt, &t.CostsShown)
 	return t, err
 }
 

@@ -14,6 +14,8 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
 
 **The provider** decides for each tenant whether it sees costs, from which month on, and which note stands under them. This is off until somebody turns it on. The provider can open the same view of any vDC, to check what a tenant sees. All of this is on the page “Costs” of the app, where the prices are already.
 
+The page of the portal is `backend/portal/costs.go`, see `docs/portal.md`. It shows the vDCs that the tenant can open there. One that was switched off or deleted is only in the route, which needs its id, and in the provider's view.
+
 ## What the figures rest on
 
 | Kind | Counted in | By guest |
@@ -65,6 +67,7 @@ Cost so far, plus the hours left in the month times what the vDC costs in an hou
 - “Now” is the newest sample of the usage. For cards and meters it is the last full hour.
 - It is not “so far, divided by the days, times the days of the month”. That is wrong for weeks after somebody adds or deletes a large guest.
 - It is left out when the vDC is not being measured: no sample for three intervals, or a counter that has not run for an hour. A counter only matters when the vDC had something in it this month.
+- `perHour` has four decimals, or more when the first two digits come later. So 0 always means that nothing with a price is held, or that it is free, and never something small.
 - `approximate` says what makes it rough: `cards`, because a stopped guest pays another price, and `noPrice`. A deleted vDC adds nothing more, and a month that is over has no forecast.
 
 ## Months that are over
@@ -134,6 +137,7 @@ A tenant sets one amount for each vDC and month, of 0.01 or more and in cents. W
 
 - A budget only warns. It stops and refuses nothing. The page also shows when the forecast is above it, but no letter goes out for that, because a forecast moves.
 - It uses the mail server that alerts use. The letter has the vDC, the month, the amount and the budget.
+- `usedPercent` is rounded down. So it says 80 and 100 when a letter goes out about that, and not a little before.
 - Whoever goes over both levels at once gets one letter, about the higher one. Another amount warns again, and the same amount does not.
 - One reader is enough. An address that the mail server does not take, because its mailbox is gone, goes to the log and keeps the letter from nobody else. Whoever was refused gets no second try, also when the server only wanted it later: the others would get the letter again.
 - What was sent is written down after the mail server took it for somebody. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. A server that lets nobody in is asked once in a pass, and not once for each letter. After a crash a letter can come twice. That is better than none.
@@ -159,7 +163,7 @@ The list of tenants has those that can have vDCs, with the months that can be wo
 - Two new permissions. `costs.view`: see what own vDCs cost. `costs.manage`: set their budget. Tenant Admin gets both, Tenant Operator and Tenant Viewer get `costs.view`. A tenant can make a role with only `costs.view` for its bookkeeping: it does not need `vm.view`.
 - The costs are those of the whole vDC. So the right must cover it: for the whole tenant, its connection or its pool. `vdc.May` asks exactly that, for every new feature. A right on one guest, one node or a tag is not enough. The usage history of today is more generous there.
 - `vdc.May` knows only a vDC that is there, and for its tenant only one that is switched on. `vdc.MayAlsoGone` also finds one that is switched off, because it goes on costing, and a deleted one by its id in the usage history, and asks the same about the tenant, the connection and the pool it had last. Neither can get a new budget.
-- A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`, so that the portal hides the page.
+- A vDC of another tenant and one that does not exist give the same refusal, so nobody learns which ids exist. When costs are not shown, the tenant gets a 404 with the code `COSTS_NOT_SHOWN`. The portal hides the page, because `auth/me/tenants` has `costsShown` only for a tenant that sees the running month.
 - Every change is in the audit log: that of the budget at the tenant, the others at the provider. API tokens reach only the two GET routes, with the scope `costs:read`.
 
 ## What is stored
@@ -223,10 +227,10 @@ Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other fe
 3. **Who.** `TestWhoSeesCosts`: each tenant role, a role with only `costs.view`, a right on one guest, a node, a tag, a pool and a connection, another tenant, the provider with half its rights, costs that are off, a month before the chosen one, and a deleted vDC for each of them.
 4. **Leaks.** `TestNothingLeaks`: odd prices and names for everything that is secret, and none of them in the answer, the file or the letter.
 5. **Cards.** `TestBillOfVDC` in `backend/gpu`: the same figure as in the provider's bill. Then `TestCardsInAnotherCurrency`.
-6. **Forecast.** `TestForecast`: a steady vDC, one that has just grown, one that is not measured, one that is gone, the last hour of a month, and a kind without a price.
+6. **Forecast.** `TestForecast`: a steady vDC, one that has just grown, one that costs next to nothing, one that is not measured, one that is gone, the last hour of a month, and a kind without a price.
 7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. `TestClockSetBack`: the same hour twice. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
 8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. `TestMonthWithoutItsBeginningStaysOpen`: a history that is kept for a shorter time and then for longer. `TestMonthStaysOpen` and `TestMonthOfCardsOrMetersCloses`: which prices a month needs. `TestMonthsOfADeletedVDC`, and `TestByIDWithoutSamples` in `backend/vdc`. Then `TestRework`: both totals in the answer, a history that is not whole, and prices that are gone.
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
-10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter. `TestLetterPastAMailboxThatIsGone`. `TestLetterAboutTheEndOfAMonth`: a level that is reached after the last pass. `TestMetersDoNotWaitForLetters` and `TestSilentMailServer`: one that takes the connection and says nothing. `TestLeaseIsTakenAgain`: another process gets the lease between two vDCs.
+10. **Budget.** `TestUsedPercent`, and `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter. `TestLetterPastAMailboxThatIsGone`. `TestLetterAboutTheEndOfAMonth`: a level that is reached after the last pass. `TestMetersDoNotWaitForLetters` and `TestSilentMailServer`: one that takes the connection and says nothing. `TestLeaseIsTakenAgain`: another process gets the lease between two vDCs.
 11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
 12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.

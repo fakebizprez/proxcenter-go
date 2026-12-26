@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/mail"
 	"strings"
@@ -15,7 +16,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
-	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -61,10 +61,17 @@ func budgetOf(ctx context.Context, db authz.Querier, id string, s statement) (*b
 	if b.Currency != s.currency {
 		b.Problem = fmt.Sprintf("This budget is in %s, and the prices are in %s now. It rests until somebody sets it again.", b.Currency, s.currency)
 	} else if s.total != nil {
-		percent := loose.Round(*s.total/b.Amount*100, 0)
+		percent := percentOf(*s.total, b.Amount)
 		b.UsedPercent = &percent
 	}
 	return &b, nil
+}
+
+// percentOf returns how much of a budget is used, rounded down. So it says 80 and 100
+// when a letter goes out about that, and not before. It counts in cents, because a
+// fraction can be a little less than what it stands for.
+func percentOf(total, amount float64) float64 {
+	return math.Floor(math.Round(total*100) * 100 / math.Round(amount*100))
 }
 
 // saveBudget sets the budget of a vDC, or takes it away. That is for the tenant

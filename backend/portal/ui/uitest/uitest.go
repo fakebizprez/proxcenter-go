@@ -120,6 +120,8 @@ func (c *check) element(n *html.Node) {
 			c.say("%s has a style of its own", name(n, "style"))
 		case strings.HasPrefix(a.Key, "on"):
 			c.say("%s has a script of its own", name(n, a.Key))
+		case a.Key == "else": // templ knows none among attributes, and writes the word
+			c.say("%s has a mistake of its template", name(n, ""))
 		case a.Key == "src" && n.Data != "a" || a.Key == "href" && n.Data == "link":
 			if foreign(a.Val) {
 				c.say("%s loads from another host", name(n, a.Key))

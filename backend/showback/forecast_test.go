@@ -42,6 +42,11 @@ func TestForecast(t *testing.T) {
 	apitest.Exec(t, k, `UPDATE vdc_usage_history SET used_vcpus = 2, used_vms = 3`)
 	want("one with a kind that has no price", 0.34*(17*24+9)+0.34*326.25, 0.34, 326.25, "noPrice")
 
+	// Something small is not nothing, or a page would say that it is free.
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"storageGibMonth": 0.003}}`, 200)
+	want("something that costs next to nothing", 10*0.003/730*(17*24+9+326.25), 0.000041, 326.25, "noPrice")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1, "ramGibHour": 0.01, "storageGibMonth": 7.3}}`, 200)
+
 	// A month that is over has none, and neither has one that nobody measures now.
 	usage(t, k, "v1", day(1).AddDate(0, -1, 0), day(1), 2, 0, 0, 0, `{}`)
 	if f := costsOf(t, k, "ann", "v1", "2026-11").Forecast; f != nil {

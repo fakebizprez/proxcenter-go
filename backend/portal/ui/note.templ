@@ -36,7 +36,8 @@ templ (n Note) With() {
 		class={ n.class() }
 		if n.New && n.Kind == Wrong {
 			role="alert"
-		} else if n.New {
+		}
+		if n.New && n.Kind != Wrong {
 			role="status"
 		}
 	>

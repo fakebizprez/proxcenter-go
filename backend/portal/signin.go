@@ -15,12 +15,12 @@ import (
 )
 
 func init() {
-	add(area{path: "sign-in", title: "Sign in", open: true, words: signInWords, pages: []page{
+	add(area{path: "sign-in", title: "Sign in", open: true, words: signInWords, lost: "Try again.", pages: []page{
 		{show: askSignIn, send: signIn, asks: []string{"GET /api/auth/session", "GET /api/v1/auth/providers", "GET /api/auth/csrf", "POST /api/auth/callback/{provider}"}},
 		{at: "with/{provider}", show: signOn, asks: []string{"GET /api/auth/csrf", "POST /api/auth/signin/{provider}"}},
 	}})
 	first := func(v *visit) templ.Component { return v.goTo(home) }
-	add(area{path: "sign-out", title: "Sign out", open: true, pages: []page{
+	add(area{path: "sign-out", title: "Sign out", open: true, lost: "Try again.", pages: []page{
 		{show: first, send: signOut, asks: []string{"GET /api/v1/auth/oidc/logout-url", "GET /api/auth/csrf", "POST /api/auth/signout"}},
 	}})
 }
@@ -262,5 +262,8 @@ func signOut(v *visit) templ.Component {
 		return signedOutPage(u.String())
 	}
 	v.note(ui.Note{Kind: ui.On, Title: "You are signed out."})
+	if v.form.Has("to") { // an invitation that is for another account
+		return v.goTo(v.typed("to"))
+	}
 	return v.goTo(address("sign-in"))
 }
