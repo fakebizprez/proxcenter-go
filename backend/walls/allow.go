@@ -84,13 +84,17 @@ func (w *work) mayHave(n *network, who For, addresses []netip.Prefix) error {
 // gives an address may use nothing else. It returns *Wakes and does nothing when
 // something else would take effect, unless a person agreed.
 func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addresses ...netip.Prefix) error {
-	d := deskOf(k)
-	free, done := d.hold(g)
+	w, free, done, err := deskOf(k).enter(ctx, g, nil, func(w *work) []string {
+		if subnet := w.nets[bridgeOf(w.Config, card)].subnet(); subnet != "" {
+			return []string{subnet}
+		}
+		return nil
+	})
 	defer done()
-	w, err := d.open(ctx, g)
 	if err != nil {
 		return err
 	}
+	before, had := w.standing(), w.needed(card, who)
 	q, err := w.would(card, who, addresses)
 	if err != nil {
 		return err
@@ -105,15 +109,16 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 	if err := w.adopt(ctx, w.has(), q.Wakes); err != nil {
 		return err
 	}
-	if err := w.claim(ctx, card, who, n.subnet(), addresses...); err != nil {
-		return err
-	}
+	err = w.claim(ctx, card, who, n.subnet(), addresses...)
 	for _, p := range addresses {
-		if n.subnet() != "" && p.Addr().Is4() {
-			if err := d.makeRoom(ctx, n.Subnet, p.Addr(), w.g, who); err != nil {
-				return err
-			}
+		if err == nil && n.subnet() != "" && p.Addr().Is4() {
+			err = w.makeRoom(ctx, n.Subnet, p.Addr(), w.g, who)
 		}
+	}
+	if err != nil {
+		// Otherwise the job would give the card an address that another guest has.
+		ctx := context.WithoutCancel(ctx)
+		return errors.Join(err, w.require(ctx, card, who, had), w.revert(ctx, before))
 	}
 	free()
 	return w.finish(ctx, w.put(ctx, true))
@@ -122,24 +127,38 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 // claim replaces what somebody needs at a card. Without an address the card is
 // stopped.
 func (w *work) claim(ctx context.Context, card string, who For, subnet string, addresses ...netip.Prefix) error {
+	all := []claim{}
+	for _, p := range addresses {
+		all = append(all, claim{Subnet: subnet, Net: p})
+	}
+	if len(all) == 0 && who.feature() {
+		all = append(all, claim{Subnet: subnet})
+	}
+	return w.require(ctx, card, who, all)
+}
+
+// needed returns what somebody needs at a card now.
+func (w *work) needed(card string, who For) []claim {
+	return slices.DeleteFunc(slices.Clone(w.claims), func(c claim) bool { return !c.of(w.g) || c.Card != card || !c.Who.is(who) })
+}
+
+// require stores what somebody needs at a card in the place of what they needed there.
+func (w *work) require(ctx context.Context, card string, who For, all []claim) error {
 	tx, err := w.k.DB.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("store the addresses of a card: %w", err)
 	}
 	defer tx.Rollback(context.WithoutCancel(ctx)) //nolint:errcheck // nothing to do after a commit
 	_, err = tx.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND card = $3 AND who_kind = $4 AND who_id = $5`, w.g.Conn.ID, w.g.VMID, card, who.Kind, who.ID)
-	add := func(address *string) {
-		if err == nil {
-			_, err = tx.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, who_id, created_at) VALUES ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9)`,
-				ids.UUID(), w.g.Conn.ID, w.g.VMID, card, address, subnet, who.Kind, who.ID, now())
+	for _, c := range all {
+		var address *string // none for a card that is stopped
+		if c.Net.IsValid() {
+			address = new(c.Net.String())
 		}
-	}
-	for _, p := range addresses {
-		text := p.String()
-		add(&text)
-	}
-	if len(addresses) == 0 && who.feature() {
-		add(nil)
+		if err == nil {
+			_, err = tx.Exec(ctx, `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, who_id, note, created_at) VALUES ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10)`,
+				ids.UUID(), w.g.Conn.ID, w.g.VMID, card, address, c.Subnet, who.Kind, who.ID, c.Note, now())
+		}
 	}
 	if err == nil {
 		err = tx.Commit(ctx)
@@ -156,7 +175,7 @@ func (w *work) claim(ctx context.Context, card string, who For, subnet string, a
 // at any time.
 func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 	d := deskOf(k)
-	defer d.lock(g.Conn.ID, g.VMID)()
+	defer d.lock(g)()
 	w, err := d.open(ctx, g)
 	if errors.Is(err, errGone) {
 		_, err := k.DB.Exec(ctx, `DELETE FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3 AND who_id = $4`, g.Conn.ID, g.VMID, who.Kind, who.ID)

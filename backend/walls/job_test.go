@@ -201,6 +201,7 @@ func TestNumberTakenOver(t *testing.T) {
 	if s.round(); s.stored(100) != held {
 		t.Errorf("a machine without an identifier: %s", s.stored(100))
 	}
+	s.lab.Drop(100) // with its firewall
 	fresh(100, config{"name": "new", "smbios1": "uuid=another", "net0": "virtio=BC:24:11:00:07:08,bridge=front"})
 	if changes := s.round(); len(changes) != 0 || s.stored(100) != "none" || s.get(100).State != Open {
 		t.Errorf("another machine is %s, after %q", s.stored(100), changes)
@@ -531,5 +532,73 @@ func TestWithoutIdentifier(t *testing.T) {
 	s.round()
 	if s.stored(100) != "none" {
 		t.Errorf("after two looks it is %s", s.stored(100))
+	}
+}
+
+// A guest may have the lists of a wall that nobody here knows about, such as one that a
+// recovery made on this cluster. The page says so, and a person takes them over or away.
+func TestListsNobodyKnows(t *testing.T) {
+	for name, body := range map[string]string{"taken over": switchOn, "taken away": `{"spoofing":{"on":false},"outbound":{"blocked":false}}`} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.must(100, `{"spoofing":{"on":true},"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+			apitest.Exec(t, s.k, `DELETE FROM guest_walls`)
+			s.address(100, "10.0.0.5")
+			if changes := s.round(); len(changes) != 0 {
+				t.Errorf("the job did %q", changes)
+			}
+			if a := s.get(100); a.State != "changed" || !strings.Contains(fmt.Sprint(a.Problems), "does not know") || a.Spoofing.On || !a.Outbound.Blocked || fmt.Sprint(a.Outbound.DNS) != "[192.0.2.53]" {
+				t.Errorf("the page shows %+v", a)
+			}
+			a := s.must(100, body)
+			if on := body == switchOn; on {
+				s.out("10.0.0.3", 100, lab.None)
+				s.asks(100, "10.0.0.5", "192.0.2.53")
+				if a.State != held {
+					t.Errorf("it is %+v", a)
+				}
+				return
+			}
+			s.out("10.0.0.5", 100, lab.All)
+			s.out("10.0.0.13", 100, lab.All)
+			if a.State != Open || len(a.Problems) != 0 || len(s.lab.Sets(100)) != 0 || len(s.lab.Rules(100)) != 0 || s.stored(100) != "none" {
+				t.Errorf("it is %+v, with %q and %q", a, s.lab.Sets(100), s.lab.Rules(100))
+			}
+		})
+	}
+}
+
+// A rollback brings back an older configuration, and leaves the firewall as it is. The
+// next round of the job follows it, but not to an address that somebody else has now.
+func TestOlderConfiguration(t *testing.T) {
+	for name, tt := range map[string]struct {
+		given bool // its older address went to another guest
+		wide  bool
+	}{"its address is free": {}, "its address is somebody else's": {given: true, wide: true}} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.on(100)
+			older := s.lab.Guest(100).Config
+			next := s.lab.Guest(100).Config
+			next["ipconfig0"] = "ip=10.0.0.5/28"
+			c, err := Begin(t.Context(), s.k, s.guest(100), next)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.lab.Change(100, func(g *lab.Guest) { g.Config, g.Status = next, "stopped" })
+			c.End(t.Context(), false, nil)
+			s.out("10.0.0.3", 100, lab.None)
+			if tt.given {
+				s.give("10.0.0.3")
+			}
+			s.lab.Change(100, func(g *lab.Guest) { g.Config, g.Status, g.Since = older, "running", time.Now() })
+			s.out("10.0.0.3", 100, lab.None) // until the job has looked
+			s.round()
+			s.out("10.0.0.3", 100, map[bool]lab.Firewalls{false: lab.All, true: lab.None}[tt.given])
+			s.out("10.0.0.1", 100, lab.None)
+			if a := s.get(100); (a.State == Wide) != tt.wide || strings.Contains(fmt.Sprint(a.Problems), "10.0.0.3") != tt.given {
+				t.Errorf("the page shows %+v", a)
+			}
+		})
 	}
 }
