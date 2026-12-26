@@ -479,9 +479,9 @@ func loadPart(m machine, l load, no *problem) templ.Component {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var19 string
-					templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(memory(highest(l.Memory)/(1<<20)) + " at most")
+					templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(sizeWord(highest(l.Memory)/(1<<20)) + " at most")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 107, Col: 55}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 107, Col: 57}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 					if templ_7745c5c3_Err != nil {
@@ -497,9 +497,9 @@ func loadPart(m machine, l load, no *problem) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var20 string
-						templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(memory(l.Most / (1 << 20)))
+						templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(sizeWord(l.Most / (1 << 20)))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 109, Col: 55}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 109, Col: 57}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 						if templ_7745c5c3_Err != nil {
@@ -597,7 +597,7 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		if d.At != "" {
 			name += " at " + d.At
 		}
-		row := ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", name, ""), d.size(), ui.Text(d.Storage), state}}
+		row := ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", name, ""), d.size(), ui.Text(v.vdc.storage(d.Storage)), state}}
 		switch {
 		case !may:
 		case d.Off:

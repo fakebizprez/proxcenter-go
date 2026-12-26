@@ -35,6 +35,7 @@ Read these files in this order. The first ones can do the most harm.
 | Lets AI agents use the API, and decides which changes ask first | `backend/mcp`, above all `gate.go`, `confirm.go` and the rows in `tools_*.go`, see `docs/mcp.md` |
 | Deletes machines and disks from the portal, replaces a machine with a backup, and goes back to a snapshot | `backend/portal/remove.go`, `copies.go`, `disks.go`, `snapshots.go` |
 | Decides which tenant gets which DNS name, and deletes zones from the name servers of the provider | `backend/tenantdns`, above all `names.go`, `proof.go`, `zones.go` and `remove.go`, see `docs/tenant-dns.md` |
+| Settles a new machine of a tenant, with its password and keys sealed in the page | `backend/portal/newmachine_settle.go`, `newmachine.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -43,7 +44,7 @@ The rules of the comparison itself changed too: the log of `harness/` shows each
 Start with a cluster that holds only test guests.
 
 1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
-2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this.
+2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this. Then make machines in the portal as a tenant: from an image, a blueprint and a disc, with a key and with a password. Sign in with the command that the last page names, and look whether the user is right for each vendor.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
    In the portal, open the screen of a graphical system and of a text console, on a fast and on a bad line, in Chrome, Firefox and Safari. Paste a text with capital letters and symbols. Resize the window, use the full screen, and leave a machine without a mouse pointer to see the dot.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.

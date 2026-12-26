@@ -159,13 +159,23 @@ textarea { min-height: 5rem; font-family: var(--mono) }
 [aria-invalid="true"] { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad) }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem }
 .pick { display: grid; gap: 0; border-top: 1px solid var(--line) }
-.pick label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .75rem; padding: .625rem .25rem; border-bottom: 1px solid var(--line); cursor: pointer }
-.pick label:has(:checked) { background: var(--accent-soft) }
+.pick > label, .more > label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 .75rem; padding: .625rem .25rem; border-bottom: 1px solid var(--line); cursor: pointer }
+.pick > label:has(:checked), .more > label:has(:checked) { background: var(--accent-soft) }
 .pick small { grid-column: 2; font-size: .875rem; color: var(--ink-2) }
+.pick .with { padding: .625rem .25rem .75rem 2.0625rem; border-bottom: 1px solid var(--line) }
+@supports selector(:has(*)) { .pick label:not(:has(:checked)) + .with { display: none } }
+.more > summary { padding: .5rem .25rem; color: var(--accent); font-weight: 500; cursor: pointer }
+.more[open] > summary { border-bottom: 1px solid var(--line) }
 input[type="checkbox"], input[type="radio"] { width: 1.0625rem; height: 1.0625rem; margin: .1875rem 0 0; accent-color: var(--accent) }
 .send { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-top: .25rem }
 .search { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; padding: 1rem 0 }
 .search input[type="search"] { width: 18rem } .search select { width: auto }
+
+/* A form as long as a page: its parts stand below each other, and its button below their right side */
+.form.long { display: block; max-width: var(--page) }
+.long > .part > div { display: grid; gap: 1.125rem; max-width: 38rem }
+.long > .note { margin: 1rem 0 0 }
+.long > .send { padding: 1.5rem 0 0 15rem }
 
 /* Changes that a question lists */
 .changes li { position: relative; padding: .375rem 0 .375rem 1.25rem; border-bottom: 1px solid var(--line) }
@@ -208,7 +218,7 @@ dialog .head { border-bottom-width: 1px } dialog .part { grid-template-columns: 
   .menu a { min-height: 2.5rem } .button.menu-button { display: inline-flex }
   .brand { min-width: 0 }
   main { padding: 1.25rem 1rem 3rem }
-  .part { grid-template-columns: minmax(0, 1fr) }
+  .part { grid-template-columns: minmax(0, 1fr) } .long > .send { padding-left: 0 }
   .alone { grid-template: auto 1fr / minmax(0, 1fr) } .alone .side { padding: 1rem } .alone .side p, .alone .side .rack { display: none } .alone main { justify-content: flex-start; padding: 1.5rem 1rem }
 }
 @media (max-width: 40rem) {

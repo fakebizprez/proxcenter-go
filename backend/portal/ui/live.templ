@@ -2,10 +2,11 @@ package ui
 
 // Live is a part of a page that stays fresh. The script reads it again from the
 // address of the page: every 15 seconds, and every 3 while something goes on that
-// people wait for. Not while somebody uses it. Its contents are Parts.
+// people wait for. Not while somebody uses it. Its contents are Parts. Over says that
+// nothing changes any more, so it is read no longer.
 type Live struct {
-	ID   string
-	Busy bool
+	ID         string
+	Busy, Over bool
 }
 
 func (l Live) every() string {
@@ -16,7 +17,12 @@ func (l Live) every() string {
 }
 
 templ (l Live) With() {
-	<div id={ l.ID } data-live={ l.every() }>
+	<div
+		id={ l.ID }
+		if !l.Over {
+			data-live={ l.every() }
+		}
+	>
 		{ children... }
 	</div>
 }

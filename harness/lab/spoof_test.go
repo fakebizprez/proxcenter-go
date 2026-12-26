@@ -565,10 +565,10 @@ func spoofMade(t *testing.T) {
 	if box.Kind != "lxc" || box.Status != "running" || box.Config["rootfs"] != "disks:vm-200-disk-0,size=8G" || box.Config["ostemplate"] != nil || box.Config["smbios1"] != nil {
 		t.Errorf("the new container is %v", box)
 	}
-	c.Images("disks:import/x.qcow2")
-	refuses(t, c, 500, "disks:import/y.qcow2", "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/y.qcow2")
-	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/x.qcow2")
-	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=4G" {
+	c.Library("files", "import/x.qcow2")
+	refuses(t, c, 500, "files:import/y.qcow2", "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=files:import/y.qcow2")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=files:import/x.qcow2")
+	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=2G" {
 		t.Errorf("the disk from an image is %v", disk)
 	}
 	does(t, c, "PUT", "/nodes/pve1/qemu/201/resize", "disk", "scsi0", "size", "20G")
@@ -587,7 +587,7 @@ func spoofMade(t *testing.T) {
 	if shared := does(t, c, "GET", "/storage/disks").(obj)["shared"]; shared != 1.0 {
 		t.Errorf("a shared storage is not: %v", shared)
 	}
-	if rows := does(t, c, "GET", "/nodes/pve1/storage/disks/content").([]any); len(rows) != 1 || rows[0].(obj)["volid"] != "disks:import/x.qcow2" || rows[0].(obj)["content"] != "import" {
+	if rows := does(t, c, "GET", "/nodes/pve1/storage/files/content").([]any); len(rows) != 1 || rows[0].(obj)["volid"] != "files:import/x.qcow2" || rows[0].(obj)["content"] != "import" {
 		t.Errorf("the storage has %v", rows)
 	}
 }

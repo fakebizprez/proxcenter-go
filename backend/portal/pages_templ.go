@@ -527,7 +527,7 @@ func onceMorePage(v *visit, no *problem) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			case asUnknown:
-				templ_7745c5c3_Err = ui.Form{Post: v.same(newKey()), Do: ui.Button{Word: no.instead, Look: ui.Danger}, Beside: ui.Link{Word: "Look under “" + v.area.title + "”", To: v.area.address()}}.With().Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Form{Post: v.same(newKey()), Do: ui.Button{Word: no.instead, Look: ui.Danger}, Beside: ui.Link{Word: "Look under “" + v.back().Word + "”", To: v.back().To}}.With().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

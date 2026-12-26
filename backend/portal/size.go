@@ -3,7 +3,6 @@ package portal
 import (
 	"math"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -82,9 +81,9 @@ func sizeFacts(m machine) ui.Facts {
 	if n == 0 { // a container without a number
 		processors = "All of the host"
 	}
-	out := ui.Facts{{Name: "Processors", Is: later(processors, "cores", "sockets")}, {Name: "Memory", Is: later(memory(m.memory()), "memory")}}
+	out := ui.Facts{{Name: "Processors", Is: later(processors, "cores", "sockets")}, {Name: "Memory", Is: later(sizeWord(m.memory()), "memory")}}
 	if swap, ok := m.config.number("swap"); ok && m.container() && swap > 0 {
-		out = append(out, ui.Fact{Name: "Swap", Is: ui.Text(memory(swap))})
+		out = append(out, ui.Fact{Name: "Swap", Is: ui.Text(sizeWord(swap))})
 	}
 	return out
 }
@@ -145,16 +144,6 @@ func (v *visit) onlyWhole(name string) (int, *problem) {
 		return 0, wrongField(name, "Type a whole number, such as 40.")
 	}
 	return n, nil
-}
-
-// storages are the ones where a disk can lie. Those for backups are none of them.
-func (d vdc) storages() (out []string) {
-	for _, name := range d.Storages {
-		if !slices.Contains(d.vaults(), name) {
-			out = append(out, name)
-		}
-	}
-	return out
 }
 
 // vaults are the storages for backups that the provider has set up.
