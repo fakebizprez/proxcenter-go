@@ -627,12 +627,31 @@ func (w networks) remove(at place, ref string) error {
 	if err != nil {
 		return err
 	}
-	if err := pve.deleteVNet(n.PVEName); err != nil {
-		return err
-	}
-	if _, err := w.DB.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, n.ID); err != nil {
+	if err := w.drop(pve, n.ID, n.PVEName); err != nil {
 		return err
 	}
 	pve.applyOrLog(n.PVEName)
 	return nil
+}
+
+// drop deletes a network in Proxmox and here, unless something needs it by now: reading
+// all guests takes long. Its row is locked until both are done. So this waits for what
+// is being stored for the network and finds it, and what comes later finds no network.
+// Alone keeps many deletions from each holding a connection to the database.
+func (w networks) drop(pve cluster, id, name string) error {
+	return w.alone(func() error {
+		return w.tx(func(tx pgx.Tx) error {
+			if _, err := tx.Exec(w.ctx, `SELECT FROM vdc_vnets WHERE id = $1 FOR UPDATE`, id); err != nil {
+				return err
+			}
+			if err := vdc.Free(w.ctx, tx, "network", id); err != nil {
+				return err
+			}
+			if err := pve.deleteVNet(name); err != nil {
+				return err
+			}
+			_, err := tx.Exec(w.ctx, `DELETE FROM vdc_vnets WHERE id = $1`, id)
+			return err
+		})
+	})
 }
