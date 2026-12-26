@@ -137,9 +137,9 @@ Steps 3 to 5 are one script in the machine, so a server that stops in between le
 
 ## States and the job
 
-`building`, `serving`, `changing`, `degraded` (one of two machines serves, or both have the address), `waiting` (the last change is not in yet, the one before serves), `down`, `unknown` (Proxmox does not answer), `failed` (the work stopped, with its step) and `deleting`.
+`building`, `serving`, `changing`, `degraded` (one of two machines serves, or both have the address), `waiting` (the last change is not in yet, and somebody saw that the one before serves), `down`, `unknown` (Proxmox or the machine does not answer, so nobody knows whether it serves), `failed` (the work stopped, with its step) and `deleting`.
 
-While somebody works on a balancer, it shows `building`, `changing` or `deleting`. When its making stopped, it is `failed`. A change that stopped leaves what is really there: `waiting`, or `degraded` when one of two machines has it. Until it serves for the first time, it cannot be changed, only continued or deleted.
+While somebody works on a balancer, it shows `building`, `changing` or `deleting`. When its making stopped, it is `failed`. A change that stopped leaves what is really there: `waiting`, `degraded` when one of two machines has it, or `unknown` when nobody can look. Until it serves for the first time, it cannot be changed, only continued or deleted.
 
 A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, the certificates on the disk, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
 
