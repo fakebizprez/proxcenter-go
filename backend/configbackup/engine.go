@@ -119,7 +119,7 @@ type replacement struct {
 
 // dependent is a table outside the file whose rows go with the deleted ones,
 // such as sessions with users. They are set aside, and come back if what they
-// point at does.
+// point at does. So do the rows that stay beside those of the file.
 type dependent struct {
 	table, copy string
 	checks      []string
@@ -170,7 +170,7 @@ func (r *replacement) run(ctx context.Context) error {
 	if r.order = ordered(names, parents); len(r.order) == 0 {
 		return nil
 	}
-	aside, err := r.setAside(ctx, links, parents)
+	aside, err := r.setAside(ctx, links, parents, specs)
 	if err != nil {
 		return err
 	}
@@ -192,6 +192,13 @@ func (r *replacement) run(ctx context.Context) error {
 		}
 	}
 	for _, d := range aside {
+		if beside := specs[d.table].beside; beside != "" && slices.Contains(r.order, d.table) {
+			if err := r.exec(ctx, `DELETE FROM `+quote(d.copy)+` k WHERE NOT (`+beside+`)`); err != nil {
+				return err
+			}
+		}
+	}
+	for _, d := range aside {
 		var names []string
 		for _, c := range r.columns[d.table] {
 			names = append(names, quote(c.Name))
@@ -210,7 +217,7 @@ func (r *replacement) run(ctx context.Context) error {
 }
 
 // setAside locks all tables that change and copies the dependent ones, parents first.
-func (r *replacement) setAside(ctx context.Context, links []foreignKey, parents map[string][]string) (out []dependent, err error) {
+func (r *replacement) setAside(ctx context.Context, links []foreignKey, parents map[string][]string, specs map[string]table) (out []dependent, err error) {
 	// What hangs only on a dependent table goes with it as well.
 	going := slices.Clone(r.order)
 	for i := 0; i < len(going); i++ {
@@ -224,8 +231,9 @@ func (r *replacement) setAside(ctx context.Context, links []foreignKey, parents 
 	for _, name := range going {
 		locked = append(locked, quote(name))
 	}
-	for i, name := range ordered(going[len(r.order):], parents) {
-		d := dependent{table: name, copy: "_pcx_keep_" + strconv.Itoa(i)}
+	aside := slices.DeleteFunc(slices.Clone(going), func(name string) bool { return slices.Contains(r.order, name) && specs[name].beside == "" })
+	for i, name := range ordered(aside, parents) {
+		d := dependent{table: name, copy: "_pcx_keep_" + strconv.Itoa(i), checks: []string{"true"}}
 		for _, l := range links {
 			if l.Child != name || l.Parent == name || !slices.Contains(going, l.Parent) {
 				continue

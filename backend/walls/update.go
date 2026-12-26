@@ -185,7 +185,7 @@ func (d *desk) update(c *api.Call) error {
 	switch {
 	case want.any() || w.featured():
 		err = w.raise(ctx, want, q.Wakes, extra, true, free)
-	case w.row != nil:
+	case w.row != nil || w.marked():
 		free()
 		kept = w.keepsFirewall()
 		err = w.lower(ctx)

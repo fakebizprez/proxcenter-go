@@ -252,6 +252,8 @@ func (w *work) state(p plan) (state string, problems []string) {
 		problems = append(problems, "The cards of this container were changed outside of ProxCenter. Check that it is still the same one.")
 	}
 	switch {
+	case w.row == nil && w.marked() && w.foreign() == "":
+		return "changed", append(problems, "This guest has lists or rules of a wall that this server does not know, such as from another cluster or from before an older database came back. Nobody keeps them up to date. Switch the wall on to take them over, or off to take them away.")
 	case w.row == nil || w.row.State == listed || !p.needed() && !w.row.begun():
 		return Open, problems
 	case w.row.State == paused:

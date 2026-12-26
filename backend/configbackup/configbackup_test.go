@@ -158,6 +158,23 @@ func testWalls(t *testing.T) {
 	if got := one[string](t, k, all); got != want {
 		t.Errorf("the wall is %q, not %q", got, want)
 	}
+
+	// Of a guest that the file does not know, the lists stay in Proxmox. So its rows stay
+	// too, and rest like the others. One that the file knows is as it was then.
+	apitest.Exec(t, k,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, up_at, created_at, updated_at) VALUES ('a', 101, 'qemu', 'new', 'bb', true, 'held', now(), now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('y', 'a', 101, 'net0', '10.0.0.7/32', 's', 'person', now()), ('z', 'a', 100, 'net0', '10.0.0.6/32', 's', 'person', now())`)
+	apitest.Connect(t, k, "later", "https://later.example.test:8006", "x")
+	apitest.Exec(t, k, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ('later', 100, 'qemu', true, 'held', now(), now())`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := one[string](t, k, `SELECT string_agg(concat_ws(' ', w.connection_id, w.vmid, w.name, w.state, a.address), ', ' ORDER BY w.connection_id, w.vmid, a.address) FROM guest_walls w LEFT JOIN guest_wall_addresses a USING (connection_id, vmid)`),
+		"a 100 web paused 10.0.0.9/32, a 101 new paused 10.0.0.7/32"; got != want {
+		t.Errorf("with newer guests the walls are %q, not %q", got, want)
+	}
+	apitest.Exec(t, k, `DELETE FROM guest_walls WHERE vmid = 101`)
+
 	apitest.Exec(t, k, `UPDATE guest_walls SET state = 'held'`)
 	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
 		t.Fatal(err)

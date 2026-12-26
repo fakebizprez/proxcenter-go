@@ -201,6 +201,7 @@ func TestNumberTakenOver(t *testing.T) {
 	if s.round(); s.stored(100) != held {
 		t.Errorf("a machine without an identifier: %s", s.stored(100))
 	}
+	s.lab.Drop(100) // with its firewall
 	fresh(100, config{"name": "new", "smbios1": "uuid=another", "net0": "virtio=BC:24:11:00:07:08,bridge=front"})
 	if changes := s.round(); len(changes) != 0 || s.stored(100) != "none" || s.get(100).State != Open {
 		t.Errorf("another machine is %s, after %q", s.stored(100), changes)
@@ -531,5 +532,38 @@ func TestWithoutIdentifier(t *testing.T) {
 	s.round()
 	if s.stored(100) != "none" {
 		t.Errorf("after two looks it is %s", s.stored(100))
+	}
+}
+
+// A guest may have the lists of a wall that nobody here knows about, such as one that a
+// recovery made on this cluster. The page says so, and a person takes them over or away.
+func TestListsNobodyKnows(t *testing.T) {
+	for name, body := range map[string]string{"taken over": switchOn, "taken away": `{"spoofing":{"on":false},"outbound":{"blocked":false}}`} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.must(100, `{"spoofing":{"on":true},"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+			apitest.Exec(t, s.k, `DELETE FROM guest_walls`)
+			s.address(100, "10.0.0.5")
+			if changes := s.round(); len(changes) != 0 {
+				t.Errorf("the job did %q", changes)
+			}
+			if a := s.get(100); a.State != "changed" || !strings.Contains(fmt.Sprint(a.Problems), "does not know") || a.Spoofing.On || !a.Outbound.Blocked || fmt.Sprint(a.Outbound.DNS) != "[192.0.2.53]" {
+				t.Errorf("the page shows %+v", a)
+			}
+			a := s.must(100, body)
+			if on := body == switchOn; on {
+				s.out("10.0.0.3", 100, lab.None)
+				s.asks(100, "10.0.0.5", "192.0.2.53")
+				if a.State != held {
+					t.Errorf("it is %+v", a)
+				}
+				return
+			}
+			s.out("10.0.0.5", 100, lab.All)
+			s.out("10.0.0.13", 100, lab.All)
+			if a.State != Open || len(a.Problems) != 0 || len(s.lab.Sets(100)) != 0 || len(s.lab.Rules(100)) != 0 || s.stored(100) != "none" {
+				t.Errorf("it is %+v, with %q and %q", a, s.lab.Sets(100), s.lab.Rules(100))
+			}
+		})
 	}
 }
