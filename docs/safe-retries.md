@@ -132,7 +132,7 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 
 ## The desktop app
 
-- `Once` in `desktop/client/once.go` is one thing to make: its key, for guests their numbers, and the turn of who wants it. A dialog takes one with `Client.Once` when it opens. A click closes the dialog, so nobody can press twice. If the action ran twice all the same, the key would make nothing new either. The form for a database platform stays open until its cluster fits. Its buttons are off while the server works, and a refusal that says what the cluster lacks leaves the key free.
+- `Once` in `desktop/client/once.go` is one thing to make: its key, for guests their numbers, and the turn of who wants it. A dialog takes one with `Client.Once` when it opens. A click closes the dialog, so nobody can press twice. If the action ran twice all the same, the key would make nothing new either. The form for a database platform stays open until its cluster fits, and that for a pool of public addresses until the server takes it. Their buttons are off while the server works, and a refusal that says what is wrong leaves the key free.
 - `SendOnce` sends a body with a key. After a lost answer it sends the same bytes again, and after `ONCE_RUNNING` and `ONCE_NOT_STORED` it waits as told. Three more things count as a lost answer: an error of 500 and more without an `error`, because the server itself always says why, so a proxy got no answer; an error whose end is missing; and one with `Idempotency-Replayed` that is no JSON. It gives up after three minutes. It returns every other refusal at once, also when no server is there and nothing was sent.
 - When the thing may be there all the same, the error is an `Unsure`, which names what to look for. That is so after the three minutes, for `ONCE_UNKNOWN`, after a success that cannot be read, such as the page of a hotel, and for a refusal after a lost answer that does not come from the route: one without `Idempotency-Replayed`, such as 401, and 403, because the right may be gone. After any other error the thing is not there.
 - An error of the server that did not look at the key (500 and more without `Idempotency-Replayed`) ends nothing once an answer got lost. A server that starts, or one that stands by, answers that way.
@@ -140,7 +140,7 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 - `Create`, `Clone` and `Deploy` choose the numbers once, and then call `SendOnce`. When several guests are made at once, each has its own key. They stop at the first that is not made.
 - `elsewhere` in `charge.go` may send a request with a key to the other server also after a lost answer. Without a key it does so only for a GET.
 - The app says when it asks again, because that can take minutes and somebody would open the dialog anew. What an `Unsure` says stays until somebody has closed it, or until somebody else signs in, and the list behind the dialog is read again.
-- The app makes guests, copies, guests from images, backup jobs, DNS servers, vouched domains and database platforms with a key. It has no dialog that restores a guest from a backup, so it does not use that route.
+- The app makes guests, copies, guests from images, backup jobs, DNS servers, vouched domains, database platforms and pools of public addresses with a key. It has no dialog that restores a guest from a backup, so it does not use that route.
 - `SendOnce` is only for routes that know keys. Any other would make a second one.
 
 ## The portal and MCP

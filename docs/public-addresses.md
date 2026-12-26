@@ -6,6 +6,8 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 
 **The provider** makes a pool: a cluster, a bridge or VNet with an optional VLAN, a network such as `203.0.113.0/24` with its gateway, the first and the last address for tenants, reserved addresses, and DNS servers. Then it lets vDCs use the pool, each with a limit. It sees who has which address, and who had it at any time before. A report of abuse asks for that.
 
+In the app this is the page “Public addresses”, see “The page of the app”.
+
 **The tenant** sees how many addresses it may have and those it has. It never sees how many the provider has left, only whether there is one.
 
 - **Take.** It gets the address it asked for. Without a wish it gets one of its own that rests, or else the lowest free one. The address is its own from then on and costs from then on, also while no guest uses it.
@@ -23,7 +25,7 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 - **An address exists once.** The ranges of two pools may not overlap, also on different clusters.
 - A network has a prefix from /16 to /30. Up to 256 of its addresses can be reserved, each by itself, and up to three DNS servers named. An address rests between 0 hours and a year.
 - Never given out: the gateway, the first and last address of the network, the reserved ones, those of nodes, and those the look found at a guest that did not get them from here.
-- **The look** reads the configurations of all guests with a card on this network, and for each such card also its set `ipfilter-netN`. Every single address of the pool in either counts as found. The machines of a balancer have no address in Proxmox, so only the set shows theirs. A guest whose configuration or set cannot be read makes the look fail, and so does a node that is off or does not answer. A guest that runs is read twice, as it is now and as it will start. One that was deleted or moved in between is no failure. The look also checks again that the network is the pool's alone. It runs when a pool is saved, every hour, after a failure every five minutes, and before an attachment when the last one is older than ten minutes. A change of the range or the network makes the last look worthless. No address is taken from a pool whose last good look is older than a day. What somebody typed into a system by hand is not seen.
+- **The look** reads the configurations of all guests with a card on this network, and for each such card also its set `ipfilter-netN`. Every single address of the pool in either counts as found. The machines of a balancer have no address in Proxmox, so only the set shows theirs. A guest whose configuration or set cannot be read makes the look fail, and so does a node that is off or does not answer. A guest that runs is read twice, as it is now and as it will start. One that was deleted or moved in between is no failure. The look also checks again that the network is the pool's alone. It runs when a pool is saved, every hour, after a failure every five minutes, and before an attachment when the last one is older than ten minutes. A change of the range or the network makes the last look worthless. No address is taken from a pool whose last good look is older than a day, and the pool says so with `paused`. What an older look found stays stored until the next good one. What somebody typed into a system by hand is not seen.
 - The page names the nodes that do not have the network. A guest that lands there does not start. Bridge or VNet, VLAN, network and gateway stay fixed while an address is taken, and the cluster always. A range cannot leave out a taken address. A limit below what is used takes nothing away, and a vDC that has addresses of a pool keeps its grant. IPv4 only.
 
 ## The life of an address
@@ -144,7 +146,7 @@ Who has the number then is not held back by the old row: its tenant hears nothin
 
 A guest with our MAC is never another guest: a container changes its identity when its private card is replaced. An empty identity, a list without the guest, a 403, a 595, a lock, or a number “outside the allowed range” prove nothing. Then the address stays where it is, and the page says why. The deletion of a guest frees nothing by itself. It only lets the job look sooner, half a minute later, so that the ten minutes begin.
 
-**Settling** is for the provider, where nobody can prove anything, such as after a node was lost for good. It types the address. The server looks once more, and refuses while the guest surely has the card. The audit log keeps what the cluster said. Should the guest come back after all, its card can send nothing (`walls.Abandon`), and once that is out of it, the job clears up the wall. The provider can also settle an address of a balancer.
+**Settling** is for the provider, where nobody can prove anything, such as after a node was lost for good. It types the address. The server looks once more, and refuses while the guest surely has the card. The audit log keeps what the cluster said. Should the guest come back after all, its card can send nothing (`walls.Abandon`), and once that is out of it, the job clears up the wall. The provider can also settle an address of a balancer. The balancer keeps it, and its next machines get it when it is renewed.
 
 The job reads the cards that are attached too. It writes only when something is not as it is stored, and then looks a second time, so that nobody gets `PUBLIC_IP_BUSY` because of a round with nothing to do. For the wall it goes by what the job of the walls saw last, and asks no cluster.
 
@@ -203,10 +205,10 @@ func Named(kind, sql string) // from an init: the query for the name of an owner
 
 | Method and path | Request | Answer |
 |---|---|---|
-| GET, POST `/api/v1/admin/public-ip-pools` | name, connectionId, network, vlan, cidr, gateway, first, last, reserved, dns, restHours | the pools with `used`, `free`, `missingOn`, `problem` |
-| GET, PUT, DELETE `…/{id}` | the same | the pool with its grants, and with `found` and `strays` of the last look |
+| GET, POST `/api/v1/admin/public-ip-pools` | name, connectionId, network, vlan, cidr, gateway, first, last, reserved, dns, restHours | the pools with `used`, `free`, `missingOn`, `problem`, `lookedAt`, `paused` and `updatedAt` |
+| GET, PUT, DELETE `…/{id}` | the same, and a PUT also `updatedAt` as it was read | the pool with its grants, and with `found` and `strays` of the last look |
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 4}` | the grant |
-| GET `…/{id}/addresses?ip=&at=` | | who has the addresses of the pool now. With `at` (RFC 3339) who had them at that time. With `ip` alone every holder there was, the last one first, also from before this pool. At most 1000 |
+| GET `…/{id}/addresses?ip=&at=` | | who has the addresses of the pool now. With `at` (RFC 3339) who had them at that time. With `ip` alone every holder there was, the last one first, also from before this pool. At most 1000, and `more` says that there are others. `cards` has the guests that have a card for the address, as they were seen last, with `state` and `problems`. Only the provider gets to know the machines of a balancer |
 | POST `…/{id}/look`, POST `…/{id}/addresses/{ipId}/settle` | the second one: `{"address": "203.0.113.10"}`, typed once more | what was found, and the address |
 | GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […]}`, or the new one |
 | GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}`. A part that is missing stays as it is | the address |
@@ -231,7 +233,20 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `LOOK_FIRST` | the caller has not seen what else happens, or it is different now. `data` is the plan |
 | `PUBLIC_IP_GUEST_LEFT` | the guest is not in the vDC any more, so only the provider can take the address off or change what comes in |
 | `PUBLIC_IP_RULES` (502) | the openings are stored, and the firewall of the guest does not have them all |
+| `CHANGED` | somebody else changed the pool since it was read. Otherwise an address that was reserved meanwhile would go to a tenant |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
+
+## The page of the app
+
+The provider's page “Public addresses” calls the routes above and nothing else. Whoever has `admin.settings.view` without `admin.settings.vdcs` sees all of it, and its buttons for changes are off.
+
+- **The pools**, each with its network, its range, what is taken and free, and why nobody can take an address, or soon will not. The form of a pool stays open until the server takes it, because a network can be refused for many reasons. It makes a pool with the key of `docs/safe-retries.md`. When somebody else changed the pool while the form was open, nothing is saved. While nobody can take an address, the list shows a dash for what is free.
+- **Who has which**, and since when. “Settle” asks for the address typed. It shows where the address was seen last and what does not fit, and says what settling is for. For an address of a balancer it names each machine, and says that the balancer keeps the address and has to be renewed. It is off for an address that is on no guest.
+- **Who had one:** everybody who had an address, only who had it at one moment, or who had those of the pool then.
+- **Who may take some**, with the limit of each vDC. Only vDCs on the cluster of the pool can be chosen.
+- **Used without ProxCenter:** the addresses that the last good look found in use without having been taken, and the strays. Nothing can be changed there. Without a good look, it says that nobody knows yet, and shows nothing that an older one found.
+
+Elsewhere the app says that a guest with an address cannot move to another vDC, that a copy gets no address, also one that site recovery makes, and after the deletion of a guest the `notice` of the server. The other refusals with `PUBLIC_ADDRESS` show in the words of the server, which name the card or the address. The app has no dialog that restores a guest.
 
 ## Who
 
@@ -272,17 +287,17 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Build order
 
-**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages are not there yet: `docs/self-service.md` has that of the portal in its stage 4 and that of the app in stage 5.
+**State:** steps 1 to 9 are built, and of step 10 the meter, what tokens and AI agents can do, and the page of the app, against the stand-in only. That of the portal is not there yet: `docs/self-service.md` has it in its stage 4.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 
 1. **Stand-in.** `TestPublicStage` in `harness/lab`: new MACs in a clone, rules in a backup, the configuration a guest runs with, snapshots, resource pools, VNets, no quorum.
-2. **Pools.** `TestPoolRefusals`: each line of “Pools”. Then `TestVLANPoolOverPublicVLAN` in `backend/vdcnet` and `backend/vdcadmin`, `TestSharedBridgeOfPool` in `backend/vdcadmin`, `TestUsedByPools` in `backend/connections`, and `TestRoundTrip` in `backend/configbackup`.
+2. **Pools.** `TestPoolRefusals`: each line of “Pools”. `TestTwoChangeAPool`: who saves last has to have seen what the other one did. Then `TestVLANPoolOverPublicVLAN` in `backend/vdcnet` and `backend/vdcadmin`, `TestSharedBridgeOfPool` in `backend/vdcadmin`, `TestUsedByPools` in `backend/connections`, and `TestRoundTrip` in `backend/configbackup`.
 3. **The look, taking and giving back.** `TestLookFindsForeign`, also with a guest and a set that cannot be read, and with a balancer machine that has no row. `TestTakeOne`: 50 at once for the last address, two servers, a full limit, a rest, and a vDC with a limit of 1 that takes and gives back 300 times and never has more than one address busy. `TestWhoTakes`: each tenant role, a right only on the pool of the vDC, another tenant, an address of another vDC, the provider. Then `TestWhoHadIt`, and `TestVDCWithAddresses` in `backend/vdcadmin`: refused before anything changes in Proxmox.
 4. **Checks for other packages**, in the small package `backend/publicips/held`, which imports none of them. `TestStray`.
 5. **Attach.** `TestAttachMachine`, `TestAttachContainer` with the order of the writes and the identity after them, both with a guest that has no identity, and `TestClosedFirst`: after every single write nothing comes in by the card, and nothing leaves with another address.
 6. **The way out and openings.** `TestPlan`: each code, a caller without `vm.config.nic`, and a guest of another tenant, one outside the vDC and one that does not exist, which all get the same answer. `TestGatewayComesBack`. `TestOpen`: from outside, from elsewhere, beside an old rule, and beside a zone.
 7. **Trouble.** `TestLostAnswer` at each write, `TestStoppedServer` after each step, and `TestDetachWaits` for a machine that cannot unplug. Then `TestOwner`, with a balancer machine outside the pool of the vDC, `TestOwnerAfterRelease`, and `TestShared`: balancers can start after this step.
 8. **No other way in.** One test for each line of that table, in its own package, for a tenant and the provider: `TestConfigKeepsPublicCard` with `smbios1`, `TestCloneLosesAddress`, where `ha` stays out when the card could not be taken out, `TestCloneWhilePutOn`, `TestRestoreLosesAddress` with a guest that had `way=public`, `TestRestoreKeepsAddress`, `TestRollbackWithAddress`, and in `backend/publicips` `TestRollbackKeepsAddress`, `TestRollbackIsLookedAt` and `TestCardsSwitchedWhileTakenOff`, with a detachment between the check and the task, `TestMoveWithAddress`, `TestPoolCardIsNotOpen` in `backend/walls`, and so on. Then the harness, unchanged.
-9. **Proof.** `TestJobFreesOnlyWhatIsProven`: every line of that section, a new guest with the old number, a container whose `net0` was deleted and added again, and a machine that lost its `smbios1`. `TestNumberOfAnotherGuest` and `TestNumberThatIsNotSettled`: the same as the tenant of the new guest sees it.
-10. **Meter, tokens, app and portal.** `TestCount`, the entries for tokens, where `TestOwnEntries` in `backend/apitoken` also tries a maker who lost `vm.config`, the entries in `TestOnceRoutes`, and the rows in `backend/mcp`. `TestPublicAddressesPage` in `desktop/app` for pools and settling, and the page of `backend/portal` for tenants. Then `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`.
+9. **Proof.** `TestSettle` and `TestSettleOfBalancer`. `TestJobFreesOnlyWhatIsProven`: every line of that section, a new guest with the old number, a container whose `net0` was deleted and added again, and a machine that lost its `smbios1`. `TestNumberOfAnotherGuest` and `TestNumberThatIsNotSettled`: the same as the tenant of the new guest sees it.
+10. **Meter, tokens, app and portal.** `TestCount`, the entries for tokens, where `TestOwnEntries` in `backend/apitoken` also tries a maker who lost `vm.config`, the entries in `TestOnceRoutes`, and the rows in `backend/mcp`. `TestPublicPools` and `TestDeletionTellsOfAddress` in `desktop/client`, `TestPublicAddressesPage`, `TestPublicAddressesLook`, `TestPublicPoolOpenTwice`, `TestPublicPoolUnknown`, `TestPublicAddressOfBalancer` and `TestPublicAddressStaysBehind` in `desktop/app`, and the page of `backend/portal` for tenants. Then `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`.
