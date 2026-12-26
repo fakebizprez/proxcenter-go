@@ -132,6 +132,16 @@ func ForeignOrigin(r *http.Request, ownURLs ...string) bool {
 	return !ok || !slices.Contains(origins(ownURLs), o.String())
 }
 
+// FromOwnPage reports whether a link or a form on a page of this server led to a
+// request. A browser leaves out Sec-Fetch-Site over plain HTTP. Then the page has to
+// be in Referer, which the page of another site cannot write as it likes.
+func FromOwnPage(r *http.Request, ownURLs ...string) bool {
+	if site := strings.Join(r.Header.Values("Sec-Fetch-Site"), ", "); site != "" {
+		return site == "same-origin"
+	}
+	return ownOrigin(r, r.Referer(), origins(ownURLs), origin.matches)
+}
+
 func origins(urls []string) []string {
 	var out []string
 	for _, u := range urls {

@@ -20,8 +20,24 @@ templ signInPage(v *visit, how ways, wanted, slug string) {
 		<p class="or">or</p>
 	}
 	if how.SSO {
-		@ui.Button{Word: "Sign in with " + how.Name, To: v.publicly(v.signOnAddress(how.Provider, wanted))}
+		@ui.Button{Word: "Sign in with " + how.Name, To: v.publicly(v.signOnAddress(how.Provider, wanted, slug))}
+		if how.Provider != shared {
+			<p class="quiet">Is your account not there? <a href={ otherWay(wanted) }>Sign in another way</a></p>
+		}
 	}
+}
+
+// signOnPage stands between a link from elsewhere and an identity provider. name is
+// empty when nothing says whose that is.
+templ signOnPage(v *visit, name, to, other string) {
+	if name != "" {
+		<p>You are about to sign in with { name }.</p>
+	}
+	<p>A link has brought you here, and not a page of this portal. Go on only if you know who sent it to you, and if that is where your account is.</p>
+	<p>
+		@ui.Button{Word: "Go on", Look: ui.Main, To: to}
+	</p>
+	<p class="quiet"><a href={ other }>Sign in another way</a></p>
 }
 
 // codeField never has the code of before, because each one works once.

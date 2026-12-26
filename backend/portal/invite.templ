@@ -28,10 +28,14 @@ templ ownInvitePage(v *visit, of ownInvite, who string, right bool) {
 		}
 		<h2>I am new here</h2>
 		if of.Provider != nil {
-			<p>{ of.Tenant } knows its people through { of.Provider.Name }. Sign in there first. Then you come back here and join.</p>
-			<p>
-				@ui.Button{Word: "Sign in with " + of.Provider.Name, Look: ui.Main, To: v.publicly(v.signOnAddress(of.Provider.ID, address("invite")))}
-			</p>
+			if who == "" {
+				<p>{ of.Tenant } knows its people through { of.Provider.Name }. Sign in there first. Then you come back here and join.</p>
+				<p>
+					@ui.Button{Word: "Sign in with " + of.Provider.Name, Look: ui.Main, To: v.publicly(v.signOnAddress(of.Provider.ID, address("invite"), ""))}
+				</p>
+			} else {
+				<p>{ of.Tenant } knows its people through { of.Provider.Name }. Sign out first. Then sign in there, and you come back here and join.</p>
+			}
 		}
 		if of.Password {
 			@ui.Form{Post: ui.Post{To: address("invite", "new"), Hidden: []ui.Value{v.mark(inviteCookie)}}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With() {

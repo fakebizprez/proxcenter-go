@@ -146,6 +146,7 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 		return alone(noSession)
 	}
 	v.person = *signed.User
+	v.cameBack()
 	if noTenants != nil {
 		return alone(noTenants)
 	}
