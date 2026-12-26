@@ -1,13 +1,18 @@
 package once_test
 
 import (
+	"bytes"
 	"context"
+	"io"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -181,8 +186,17 @@ func TestEnds(t *testing.T) {
 		}
 		apitest.Exec(t, k, `DELETE FROM once_requests`)
 	}
+	// An error may have words of any length from anywhere.
+	long := ask(func(q *once.Request) { q.Key = "long" })
+	work, _ := begin(t, s, long)
+	once.Changed(work.Context(t.Context()))
+	work.End(http.StatusBadGateway, []byte(`{"error":"a\u0000\n`+strings.Repeat("ä", 5000)+`"}`))
+	is(t, s, long, once.Unknown)
+	if got := text(t, k, `SELECT problem FROM once_requests WHERE state = 'unknown'`); got != "a"+strings.Repeat("ä", 499) {
+		t.Errorf("the problem has %d characters: %.20q", len([]rune(got)), got)
+	}
 	// A crash says nothing about what was done.
-	work, _ := begin(t, s, ask())
+	work, _ = begin(t, s, ask())
 	work.Broke()
 	is(t, s, ask(), once.Unknown)
 	// A success counts as one whatever else happened.
@@ -250,6 +264,78 @@ func TestBeat(t *testing.T) {
 	time.Sleep(10 * s.Beat)
 	if young() {
 		t.Error("it goes on saying so after its end")
+	}
+}
+
+// A retry that cannot be stored takes nothing away from the first request.
+// Otherwise the next one would make a second guest.
+func TestRetryNotStored(t *testing.T) {
+	k := apitest.New(t)
+	s := store(k)
+	apitest.Exec(t, k, `CREATE FUNCTION no() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''full''; END'`)
+	retry := func(want once.State) {
+		t.Helper()
+		apitest.Exec(t, k, `CREATE TRIGGER no BEFORE INSERT ON once_requests FOR EACH ROW EXECUTE FUNCTION no()`)
+		if work, earlier, err := s.Begin(t.Context(), ask()); err == nil {
+			t.Errorf("it was stored: %v %v", work, earlier)
+		}
+		apitest.Exec(t, k, `DROP TRIGGER no ON once_requests`)
+		is(t, s, ask(), want)
+	}
+	work, _ := begin(t, s, ask())
+	retry(once.Running)
+	work.End(http.StatusOK, []byte(`{}`))
+	retry(once.Done)
+}
+
+// deaf is a connection to the database that breaks after an insert was done and
+// before its answer arrives.
+type deaf struct {
+	net.Conn
+	prepared, sent bool
+}
+
+func (d *deaf) Write(b []byte) (int, error) {
+	d.sent = d.prepared // the values go out once the statement is known
+	d.prepared = d.prepared || bytes.Contains(b, []byte("INSERT INTO once_requests"))
+	return d.Conn.Write(b)
+}
+
+func (d *deaf) Read(b []byte) (int, error) {
+	n, err := d.Conn.Read(b)
+	if d.sent {
+		_ = d.Conn.Close()
+		return 0, io.ErrUnexpectedEOF
+	}
+	return n, err
+}
+
+// A row may be stored although nobody hears of it. Nothing is done then, so the
+// key is free.
+func TestLostInsert(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Exec(t, k, `CREATE TABLE stored (id text)`, `CREATE FUNCTION note() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN INSERT INTO stored VALUES (NEW.id); RETURN NULL; END'`,
+		`CREATE TRIGGER note AFTER INSERT ON once_requests FOR EACH ROW EXECUTE FUNCTION note()`)
+	config := k.DB.Config()
+	config.ConnConfig.DialFunc = func(ctx context.Context, network, address string) (net.Conn, error) {
+		conn, err := new(net.Dialer).DialContext(ctx, network, address)
+		return &deaf{Conn: conn}, err
+	}
+	db, err := pgxpool.NewWithConfig(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := store(k)
+	s.DB = db
+	if work, earlier, err := s.Begin(t.Context(), ask()); err == nil {
+		t.Fatalf("the answer arrived: %v %v", work, earlier)
+	}
+	if got := text(t, k, `SELECT count(*)::text FROM stored`); got != "1" {
+		t.Fatalf("%s rows were stored, so this proves nothing", got)
+	}
+	if work, _ := begin(t, store(k), ask()); work == nil {
+		t.Error("the key is taken by a request that never ran")
 	}
 }
 
