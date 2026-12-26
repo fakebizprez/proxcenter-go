@@ -1,0 +1,245 @@
+package portal_test
+
+import (
+	"net/url"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+	"github.com/fakebizprez/proxcenter-go/backend/signin/ldaptest"
+	"github.com/fakebizprez/proxcenter-go/harness"
+)
+
+const secret = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+
+func TestSignIn(t *testing.T) {
+	s := portaltest.New(t)
+	try := func(p *portaltest.Page, who, password string, more ...string) *portaltest.Page {
+		t.Helper()
+		return p.Press("Sign in", append([]string{"email", portaltest.Mail(who), "password", password}, more...)...).Lacks(password)
+	}
+	const wrong = "This address and this password do not fit together."
+
+	s.Run("back to the page", func(s *portaltest.Stage) {
+		b := s.Nobody()
+		page := b.Open("/portal/account?x=1").Is(200).At("/portal/sign-in?to=%2Fportal%2Faccount%3Fx%3D1").Lacks("Account:")
+		page = try(page, portaltest.Admin, "wrong password").Is(401).Has(wrong, "locked for a while")
+		if form := page.Form("Sign in"); form.Get("email") != portaltest.Mail(portaltest.Admin) || form.Get("password") != "" {
+			s.Errorf("after a wrong password the form has %v", form)
+		}
+		try(page, portaltest.Admin, portaltest.Password).Is(200).At("/portal/account?x=1").Has(portaltest.Mail(portaltest.Admin))
+		if n := s.Count(`SELECT count(*) FROM audit_logs WHERE action IN ('login', 'login_failed') AND ip_address = '192.0.2.7' AND user_email = 'admin@example.test'`); n != 2 {
+			s.Errorf("%d rows of a wrong password and a sign-in with the address of the visitor", n)
+		}
+		if n := s.Count(`SELECT count(*) FROM sessions WHERE user_id = 'admin' AND ip_address = '192.0.2.7' AND user_agent LIKE '%Firefox%'`); n != 1 {
+			s.Errorf("%d sessions of the browser", n)
+		}
+		// Who is inside gets no form.
+		b.Open("/portal/sign-in?to=%2Fportal%2Faccount").At("/portal/account")
+		b.Open("/portal/sign-in").At("/portal")
+	})
+
+	s.Run("a target on another site", func(s *portaltest.Stage) {
+		for _, to := range []string{"https://evil.example/portal", "//evil.example", `/\evil.example`, "/api/auth/signout", "/portal/../login"} {
+			try(s.Nobody().Open("/portal/sign-in?to="+url.QueryEscape(to)), portaltest.Viewer, portaltest.Password).At("/portal")
+		}
+	})
+
+	s.Run("nothing tells who has an account", func(s *portaltest.Stage) {
+		b := s.Nobody()
+		one, two := try(b.Open("/portal/sign-in"), "nobody", "wrong password"), try(b.Open("/portal/sign-in"), portaltest.Viewer, "wrong password")
+		if one.Status != two.Status || strings.ReplaceAll(one.Text, "nobody", "") != strings.ReplaceAll(two.Text, portaltest.Viewer, "") {
+			s.Errorf("%s\n%s", one, two)
+		}
+		b.Open("/portal/sign-in").Press("Sign in").Is(401).Has("Type your address and your password.")
+	})
+
+	s.Run("locked", func(s *portaltest.Stage) {
+		b := s.Nobody()
+		b.From = "192.0.2.8"
+		page := b.Open("/portal/sign-in")
+		for range 5 {
+			page = try(page, portaltest.Operator, "wrong password").Is(401).Has(wrong)
+		}
+		try(page, portaltest.Operator, portaltest.Password).Is(401).Has(wrong, "locked for a while")
+		if n := s.Count(`SELECT count(*) FROM audit_logs WHERE action = 'login_locked' AND ip_address = '192.0.2.8'`); n != 1 {
+			s.Errorf("%d locks", n)
+		}
+		// Somebody else at another place is not in the way of anybody.
+		try(s.Nobody().Open("/portal/sign-in"), portaltest.Viewer, portaltest.Password).At("/portal")
+	})
+
+	s.Run("a second factor", func(s *portaltest.Stage) {
+		sealed, err := s.Kit.Keys.Encrypt(secret)
+		if err != nil {
+			s.Fatal(err)
+		}
+		s.Person("careful", "acme", "role_tenant_viewer")
+		s.Exec(`UPDATE users SET totp_enabled = true, totp_secret_enc = '` + sealed + `' WHERE id = 'careful'`)
+		page := s.Nobody().Open("/portal/sign-in?to=%2Fportal%2Faccount")
+		page = try(page, "careful", portaltest.Password).Is(401).Has("Type the code that your app shows, and your password once more.").Lacks(wrong)
+		if form := page.Form("Sign in"); form.Get("email") != "careful@example.test" || form.Get("password") != "" {
+			s.Errorf("the form that asks for the code has %v", form)
+		}
+		page = try(page, "careful", portaltest.Password, "code", "000000").Is(401).Has(wrong)
+		try(page, "careful", portaltest.Password, "code", portaltest.Code(secret, 0)).Is(200).At("/portal/account")
+	})
+
+	s.Run("accounts that cannot sign in", func(s *portaltest.Stage) {
+		s.Person("off", "acme", "role_tenant_viewer")
+		s.Person("stray", "acme", "")
+		s.Exec(`UPDATE users SET enabled = false WHERE id = 'off'`, `DELETE FROM user_tenants WHERE user_id = 'stray'`,
+			`INSERT INTO tenants (id, slug, name, operating_model, enabled, created_at, updated_at) VALUES ('shut', 'shut', 'Shut', 'iaas', false, now(), now())`)
+		s.Person("late", "shut", "role_tenant_viewer")
+		s.Exec(`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('sso', 'sso@example.test', 'user', now(), now())`)
+		for who, says := range map[string]string{"off": "This account is switched off.", "late": "Your tenant is switched off.", "sso": "This account signs in another way."} {
+			try(s.Nobody().Open("/portal/sign-in"), who, portaltest.Password).Is(401).Has(says)
+		}
+	})
+
+	s.Run("a directory", func(s *portaltest.Stage) {
+		directory, ca := ldaptest.New(s.T, true)
+		sealed, err := s.Kit.Keys.Encrypt("read")
+		if err != nil {
+			s.Fatal(err)
+		}
+		if _, err := s.Kit.DB.Exec(s.Context(), `INSERT INTO ldap_config (id, enabled, url, bind_dn, bind_password_enc, base_dn, ca_cert, group_role_mapping, default_role, created_at, updated_at)
+			VALUES ('default', true, $1, 'cn=reader,dc=example,dc=test', $2, 'dc=example,dc=test', $3, '[]', 'role_viewer', now(), now())`, directory.Address(), sealed, ca); err != nil {
+			s.Fatal(err)
+		}
+		defer s.Exec(`DELETE FROM ldap_config`)
+		page := s.Nobody().Open("/portal/sign-in").Has("Directory", "ProxCenter")
+		page = page.Press("Sign in", "email", "eve", "password", "nope", "account", "ldap").Is(401).Has("This name and this password do not fit together.")
+		if form := page.Form("Sign in"); form.Get("account") != "ldap" || form.Get("email") != "eve" {
+			s.Errorf("the form forgot %v", form)
+		}
+		page.Press("Sign in", "password", "eve-secret").Is(200).At("/portal")
+		try(s.Nobody().Open("/portal/sign-in"), portaltest.Viewer, portaltest.Password, "account", "credentials").At("/portal")
+	})
+
+	s.Run("signing out", func(s *portaltest.Stage) {
+		b := s.Nobody()
+		page := try(b.Open("/portal/sign-in"), portaltest.Viewer, portaltest.Password).At("/portal")
+		page.Follow("Account: viewer@example.test").At("/portal/account").Press("Sign out").Is(200).At("/portal/sign-in").Has("You are signed out.")
+		b.Open("/portal/account").At("/portal/sign-in?to=%2Fportal%2Faccount")
+		if n := s.Count(`SELECT count(*) FROM audit_logs WHERE action = 'logout' AND user_email = 'viewer@example.test' AND ip_address = '192.0.2.7'`); n != 1 {
+			s.Errorf("%d rows of a sign-out", n)
+		}
+		// A second time, or without a sign-in, it leads to the same place.
+		b.Post("/portal/sign-out").Is(200).At("/portal/sign-in")
+		b.Open("/portal/sign-out").At("/portal/sign-in")
+	})
+}
+
+// connect makes an identity provider the one of a tenant.
+func connect(s *portaltest.Stage, idp *harness.IdP, tenant, set string) {
+	s.Helper()
+	sealed, err := s.Kit.Keys.Encrypt(harness.IdPSecret)
+	if err != nil {
+		s.Fatal(err)
+	}
+	if _, err := s.Kit.DB.Exec(s.Context(), `INSERT INTO oidc_config (id, tenant_id, enabled, provider_name, issuer_url, client_id, client_secret_enc, default_role, trusted_endpoints, created_at, updated_at)
+		VALUES ($1, $1, true, 'the login of ' || $1::text, $2, $3, $4, CASE $1::text WHEN 'default' THEN 'viewer' ELSE 'role_tenant_viewer' END, true, now(), now())`,
+		tenant, idp.URL, harness.IdPClient, sealed); err != nil {
+		s.Fatal(err)
+	}
+	if set != "" {
+		s.Exec(`UPDATE oidc_config SET ` + set + ` WHERE id = '` + tenant + `'`)
+	}
+}
+
+func TestSignOn(t *testing.T) {
+	s := portaltest.New(t)
+	idp := harness.NewIdP(t)
+	// back is the way back from the identity provider, where somebody signed in.
+	back := func(s *portaltest.Stage, b *portaltest.Browser, there *portaltest.Page, provider, email string) *portaltest.Page {
+		t.Helper()
+		if !strings.HasPrefix(there.Address, idp.URL+"/authorize?") {
+			s.Fatalf("this is not the identity provider: %s", there)
+		}
+		code, state := idp.Authorize(s.T, there.Address, harness.Login{Claims: map[string]any{"sub": email, "email": email, "name": "Somebody", "email_verified": true}})
+		return b.Open("/api/auth/callback/" + provider + "?" + url.Values{"code": {code}, "state": {state}}.Encode())
+	}
+
+	s.Run("the provider's own", func(s *portaltest.Stage) {
+		connect(s, idp, "default", "")
+		b := s.Nobody()
+		page := b.Open("/portal/account").Has("Sign in with the login of default")
+		if !strings.Contains(page.HTML, `href="`+s.URL+`/portal/sign-in/with/oidc?to=%2Fportal%2Faccount"`) {
+			s.Errorf("the link does not use the public address: %s", page.HTML)
+		}
+		there := page.Follow("Sign in with the login of default")
+		back(s, b, there, "oidc", "new@example.test").Is(200).At("/portal/account").Has("new@example.test")
+	})
+
+	s.Run("errors", func(s *portaltest.Stage) {
+		s.Exec(`UPDATE oidc_config SET auto_provision = false, force_sso_redirect = true`)
+		b := s.Nobody()
+		there := b.Open("/portal/sign-in")
+		if back(s, b, there, "oidc", "stranger@example.test").Is(200).Has("Your account may not use this portal.").Title() != "Sign in" {
+			s.Error("a stranger got in")
+		}
+		b.Open("/api/auth/callback/oidc?error=access_denied").Is(200).Has("The sign-in there did not work.", "Sign in with the login of default")
+		s.Exec(`UPDATE oidc_config SET issuer_url = issuer_url || '/nowhere'`)
+		if page := s.Nobody().Open("/portal/sign-in"); page.Status != 200 || !strings.Contains(page.Text, "cannot be reached") || strings.Contains(page.Text, idp.URL) {
+			s.Errorf("without an identity provider: %s", page)
+		}
+		s.Nobody().Open("/portal/sign-in?error=%3Cscript%3E").Is(200).Has("The sign-in did not work.").Lacks("<script>")
+		s.Nobody().Open("/portal/sign-in/with/nonsense").Is(200).At("/portal/sign-in?error=OAuthSignin")
+	})
+
+	s.Run("of a tenant", func(s *portaltest.Stage) {
+		s.Exec(`DELETE FROM oidc_config`)
+		connect(s, idp, "acme", "")
+		b := s.Nobody()
+		// Nothing but the address of the tenant names its provider.
+		b.Open("/portal/sign-in").Lacks("the login of acme")
+		b.Open("/portal/sign-in?at=beta").Lacks("the login of acme")
+		b.Open("/portal/sign-in?at=nobody").Lacks("the login of acme")
+		if one, two := s.Nobody().Open("/portal/sign-in?at=beta"), s.Nobody().Open("/portal/sign-in?at=nobody"); one.Text != two.Text {
+			s.Errorf("a tenant without its own provider shows: %s, %s", one, two)
+		}
+		page := b.Open("/portal/sign-in?at=acme").Has("Sign in with the login of acme", "Password")
+		back(s, b, page.Follow("Sign in with the login of acme"), "oidc-acme", "worker@acme.example").Is(200).At("/portal").Has("worker@acme.example")
+
+		// The browser remembers it for the next time.
+		s.Exec(`UPDATE sessions SET revoked_at = now()`)
+		b.Open("/portal").At("/portal/sign-in").Has("Sign in with the login of acme")
+		s.Exec(`UPDATE oidc_config SET show_local_login = false`)
+		b.Open("/portal").Has("Sign in with the login of acme").Lacks("Password")
+	})
+
+	s.Run("at once, but not after a sign-out", func(s *portaltest.Stage) {
+		s.Exec(`UPDATE oidc_config SET force_sso_redirect = true`)
+		b := s.Nobody()
+		there := b.Open("/portal/sign-in?at=acme&to=%2Fportal%2Faccount")
+		page := back(s, b, there, "oidc-acme", "worker@acme.example").Is(200).At("/portal/account")
+
+		out := page.Press("Sign out").Is(200).Has("You are signed out here")
+		to := out.Header.Get("Refresh")
+		if !strings.HasPrefix(to, "0; url="+idp.URL+"/logout?") || !strings.Contains(out.HTML, `<a class="button main" href="`+idp.URL+`/logout?`) {
+			s.Errorf("the identity provider does not hear of it: %q %s", to, out.HTML)
+		}
+		u, err := url.Parse(strings.TrimPrefix(to, "0; url="))
+		if err != nil || u.Query().Get("post_logout_redirect_uri") != s.URL+"/login/acme" {
+			s.Fatalf("the way back is %v %v", u, err)
+		}
+		// From there the browser comes to the old address, and stays.
+		page = b.Open("/login/acme").Is(200).At("/portal/sign-in?at=acme").Has("Sign in with the login of acme")
+		b.Open("/portal").Is(200).Has("Sign in with the login of acme")
+		if n := s.Count(`SELECT count(*) FROM sessions WHERE revoked_at IS NULL`); n != 0 {
+			s.Errorf("%d sessions go on", n)
+		}
+		// The link signs in again, and from then on it goes there at once.
+		back(s, b, page.Follow("Sign in with the login of acme"), "oidc-acme", "worker@acme.example").At("/portal")
+		s.Exec(`UPDATE sessions SET revoked_at = now()`)
+		if at := b.Open("/portal").Address; !strings.HasPrefix(at, idp.URL) {
+			s.Errorf("after a session that ended, the browser is at %s", at)
+		}
+		// Not after an error.
+		if page := b.Open("/login?error=OidcGroupRequired").Is(200).Has("You are in none of the groups"); !slices.Contains(page.Trail, "/login?error=OidcGroupRequired") {
+			s.Errorf("the way there: %q", page.Trail)
+		}
+	})
+}

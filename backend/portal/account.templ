@@ -1,0 +1,47 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ accountPage(v *visit) {
+	@ui.Head{
+		Title: "Account",
+		Under: []templ.Component{ui.Text(v.person.Email)},
+		Acts:  []ui.Button{{Word: "Sign out", Post: ui.Post{To: address("sign-out")}}},
+	}
+	@ui.Part{Title: "Tenant"}.With() {
+		<p>You work in { v.tenant.Name }.</p>
+		if len(v.tenants) > 1 {
+			<p><a href={ address("tenants") }>Work in another tenant</a></p>
+		}
+	}
+	@ui.Part{Title: "Look", Under: "Only in this browser."}.With() {
+		@ui.Form{Post: v.sends(address("account", "look")), Do: ui.Button{Word: "Use it"}}.With() {
+			@ui.Field{Name: "look", Label: "Light or dark", Value: string(v.look()), Options: []ui.Option{{Value: "", Word: "As this device"}, {Value: string(ui.Light), Word: "Light"}, {Value: string(ui.Dark), Word: "Dark"}}}
+		}
+	}
+}
+
+templ tenantsPage(v *visit) {
+	@ui.Head{Title: "Tenants", Under: []templ.Component{ui.Text("You work in " + v.tenant.Name)}}
+	if len(v.tenants) > 1 {
+		@tenantList(v)
+	} else {
+		@ui.Empty{Title: "There is no other tenant", Text: "Somebody who works for several tenants chooses one of them here."}
+	}
+}
+
+// tenantList has every tenant but the one where the visitor works now.
+templ tenantList(v *visit) {
+	@ui.Part{Title: "Enter a tenant", Under: "This changes the tenant everywhere you are signed in, also in the app."}.With() {
+		@ui.Table{Columns: []ui.Column{{Name: "Tenant"}}, Rows: tenantRows(v)}
+	}
+}
+
+func tenantRows(v *visit) (rows []ui.Row) {
+	for _, t := range v.tenants {
+		if t.ID != v.tenant.ID {
+			rows = append(rows, ui.Row{Of: t.Name, Cells: []templ.Component{ui.Text(t.Name)}, Acts: []ui.Button{{Word: "Enter", Post: v.sends(address("tenants"), ui.Value{Name: "enter", Value: t.ID})}}})
+		}
+	}
+	return rows
+}

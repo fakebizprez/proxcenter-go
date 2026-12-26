@@ -14,12 +14,12 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 
 **A tenant with clusters of its own.** Account, People, Access keys and Activity, and a line that the app is for the rest.
 
-**The provider.** A page that says so: the app with its address, and the tenants the person may enter. A super admin can enter any, and then a bar says on every page that they are a guest there. Entering changes the tenant everywhere the person is signed in, also in the app, because `switch-tenant` works that way. The page says that before.
+**The provider.** A page that says so: the app with its address, and the tenants the person may enter. A super admin can enter any, and then a bar says on every page that they are a guest there. Entering changes the tenant everywhere the person is signed in, also in the app, because `switch-tenant` works that way. The page says that before. The bar is for super admins only: everybody else who may enter a tenant is a member of it.
 
 ## How a page is answered
 
 1. The pages are ordinary paths of `Kit.Path`, marked as public and without keys. So the refusal of other sites, the limit of a body and the judging of a path are those of every route. `Kit.Tree` has none of them, and answers JSON while the stored keys cannot be read.
-2. The portal finds out who is there: `/api/auth/session`, `auth/me/tenants` and `rbac/effective`, all at once. The rights only shape the menu and the buttons. A role can hold for one vDC only, as its pool. The routes of one machine and all that ask `vdc.May`, such as costs and public addresses, count that. Older ones, such as those for networks, new machines and a backup, ask for the connection or a node. Their entries and buttons show only when a scope in `permission_details` covers that.
+2. The portal finds out who is there: `/api/auth/session`, `auth/me/tenants`, `rbac/effective` and `vdcs`, all at once. The rights only shape the menu and the buttons. A role can hold for one vDC only, as its pool. The routes of one machine and all that ask `vdc.May`, such as costs and public addresses, count that. Older ones, such as those for networks, new machines and a backup, ask for the connection or a node. Their entries and buttons show only when a scope in `permission_details` covers that (`v.mayWide`, beside `v.may`). Rights that begin with `admin.` count only over the whole tenant.
 3. It asks the routes of the page, at once where it can. A part that fails says so in its place, and the rest of the page stays. A figure that nobody could read is never shown as 0.
 4. After a change it answers 303 to a page, with a line about what was started.
 
@@ -27,10 +27,11 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 
 ## Signing in
 
-- **Password.** The form has the address, the password and “Code, if you use a second factor”. When the code was missing, it says so and the password is typed again. The portal never puts a password into a page or a cookie. It reads `/api/auth/csrf` and posts to `/api/auth/callback/credentials`, or to `ldap` when the directory is on.
+- **Password.** The form has the address, the password and “Code, if you use a second factor”. When the code was missing, it says so and the password is typed again. The portal never puts a password into a page or a cookie. It reads `/api/auth/csrf` and posts to `/api/auth/callback/credentials` or to `ldap`. When the directory is on, the form asks which of the two the account is from, because a wrong password counts for each that is tried. When local sign-in is hidden, there is no form. While the server cannot read its stored secrets, `auth/providers` does not answer, and the form for a password shows: that way still works.
 - **Single sign-on** is a link, `/portal/sign-in/with/{provider}`, and no form. Chrome applies `form-action` to redirects after a form, so a button would be stopped on its way to the identity provider. The link uses the public address of the server (`NEXTAUTH_URL`), because the cookie for the way back belongs to it.
-- **A tenant with its own identity provider** has the address `/portal/sign-in?at={slug}`. Only it shows the button, because the list of providers must not name customers. With `force_sso_redirect` it goes there at once, except after a sign-out or an error.
-- **The way back.** A failed sign-on and a sign-out at the identity provider lead to `/login` today. `backend/server/rest.go` sends that to `/portal/sign-in` with the code of the error. `/` shows a link to the portal beside the address for the app. After a sign-in the person is where they wanted to go, if that is below `/portal`.
+- **A tenant with its own identity provider** has the address `/portal/sign-in?at={slug}`. Only it shows the button, because the list of providers must not name customers. With `force_sso_redirect` it goes there at once, except after a sign-out or an error. The browser remembers the slug, so that the button is there again after a session has ended, and it remembers a sign-out until the next sign-in.
+- **Signing out** ends the session here first. When the identity provider has a page for it, the answer to the form is a page that leads there with the header `Refresh`, and also has a link: a redirect would follow the form, and `form-action` would stop it. Chromium does exactly that, and lets the header and the link through.
+- **The way back.** A failed sign-on and a sign-out at the identity provider lead to `/login` today. `backend/server/rest.go` sends that to `/portal/sign-in` with the code of the error, and `/login/{slug}` to `?at={slug}`. `/` shows a link to the portal beside the address for the app. After a sign-in the person is where they wanted to go, if that is below `/portal`.
 - A user who must set up a second factor gets that page first. Recovery codes and other secrets are in the answer to the form itself, once, and a line says that they do not come again.
 - `/portal/invite` and `/portal/password` are those of `docs/invites.md`. All pages send `Referrer-Policy: same-origin`. With `no-referrer` a browser sends `Origin: null` with a form, and over plain HTTP the server would refuse it.
 
@@ -50,13 +51,14 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 409 with `seen`, such as `LOOK_FIRST` | a question: what changes and what else takes effect. Its button sends the same form with `seen` |
 | 409 because it was changed meanwhile, `vm_moved`, `RULES_CHANGED` | the form with the values of now beside those that were typed |
 | 409 `PASSWORD_NOT_OWN`, on joining a tenant | that somebody else set the password, and a button for a letter with the link to a new one. Without a mail server, the page Account. The invitation stays open |
-| 409 `ONCE_RUNNING` | “This is still being done”, and it looks again after `Retry-After` |
-| 409 `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look` with a link, and a second button “It is not there, make it”, which takes a new key |
+| 409 `ONCE_RUNNING` | “This is still being done”, with a button that sends the same form. The script presses it after `Retry-After` |
+| `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look`, a link to the list it would be in, and a second button “It is not there, make it”, which takes a new key |
+| 422 `ONCE_OTHER_REQUEST` | what the first form was about, the same link, and “Make another one” with a new key |
 | 429 | how long to wait |
 | 503 `ONCE_NOT_STORED` | “Nothing was done this time. If you sent this before, it may have been done then.” The button tries again with the same form and its key |
 | 503 with another code, 409 `NETWORK_PAUSED` or `BALANCERS_PAUSED` | “Not possible at the moment. Nothing was changed.”, and the sentence of the route. The button tries again with the same form |
 | 5xx or nothing, for a part of a page | “This could not be read”, with a link to try again |
-| 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself |
+| 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself. A form with a key has a button that sends it once more, because it is not made twice |
 
 - “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. A form with a key may have been sent before, so there it is “Nothing was changed this time.” Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
 - Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
@@ -65,6 +67,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 
 - Each form carries the tenant it was made for. If the person works in another one now, for instance in a second tab, nothing is sent, and the page offers to go back.
 - A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the key. So the same form sent twice makes one machine. A number that was taken meanwhile gives that page again with a new number.
+- **The same form once more**, after a question or a pause, has no field. What was typed can hold a password, so all of it is in one value that is sealed like a cookie, for 30 minutes. It belongs to the address of the form and to the person.
 - Configuration, firewall rules and records go back with the digest that was shown. A secret field never comes back filled. Forms have at most 1 MiB, and there are no uploads.
 - What deletes has a page of its own, `…/delete`, which says what goes and what stays. For machines, networks and everything with data the name is typed. When a balancer or a database still uses a network or an address, the route refuses (`vdc.Uses`), and the page shows the names.
 - A deleted database keeps its backups. Removing them is a page and a route of its own, which also sends the day until which they are kept, as it was shown. So a deletion that is sent twice never takes them (`docs/databases.md`).
@@ -84,7 +87,7 @@ Everything works as links and plain forms. `portal.js` is one file of our own an
 
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
 
-- No inline script or style, no `eval`, no exception and no nonce. `data:` is for the QR code and for noVNC. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
+- No inline script or style, no `eval`, no exception and no nonce. `data:` is for noVNC. The QR code of a second factor is drawn as SVG, because templ writes no `data:` address into a page. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
 - Pages have `Cache-Control: no-store`. Files are in `backend/portal/static` and have a hash of all of them as a folder in their path, `/portal/static/{hash}/portal.css`, and may be kept for a year. So files that name each other, as the stylesheet does with the typefaces and noVNC with its modules, stay as they are. Another hash is 404. templ escapes all text. `templ.Raw`, its `css` and `script` blocks and `style=` are not used, and `TestNothingUnescaped` looks for them, and for every other way around the escaping, such as `templ.SafeURL` or attributes whose names are only known when the page is made. Bars and graphs are SVG made by the server, whose lengths are attributes and no style.
 
 ## Looks
@@ -100,7 +103,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 
 | Page | Routes | Right, and who has it |
 |---|---|---|
-| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `broadcasts/active` `settings/branding/public` | signed in |
+| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `vdcs` `broadcasts/active` `settings/branding/public` | signed in. Who may see no vDC has none |
 | Sign-in, sign-out | `auth/providers` `/api/auth/csrf` `/api/auth/callback/…` `/api/auth/signin/…` `auth/oidc/logout-url` `/api/auth/signout` | anyone |
 | Invite, new password | `invites/accept` `auth/password/forgot` `auth/password/reset` | anyone with a link |
 | Tenants | `auth/switch-tenant` | own |
@@ -161,13 +164,18 @@ func publicIPs(v *visit) templ.Component {
 }
 ```
 
-- `ask` escapes each part of a path and refuses a route that the page does not list in `asks`.
-- `needs` counts a role that holds only for the vDC that is open. An area whose routes ask for the connection or a node sets `wide: true` beside it.
+- `get`, `post`, `put`, `patch` and `del` take a piece of the route, a value, a piece of the route, and so on. `ask` escapes each value, takes an empty one or `..` for something that is not there, and refuses a route that the page does not list in `asks`. `where` adds a query, `with` a body, and `once` the key of the form. A part of a page (`machine`, `overview`) may ask what any page of its area lists.
+- `no` is a component: `@no` stands in the place of what could not be read. A page that is about one thing returns `v.failed(no)`.
+- After a refused change, `v.again(no)` runs `show` once more, so the form has the values of now. `v.field` and `v.pick` put in what was typed and what is wrong with it, and `v.wrong` is for the top of the form. What a form does not show, for instance because it has no such field, stands above it, so nothing gets lost. When the answer asks for another page, such as a question, `again` returns that one. After a success, `v.done` leads to a page with a line about what was started.
+- `v.sends` makes the hidden values of a form, and `v.makes` those with a key. `address` builds the address of a page and escapes each part.
+- A page with `send` and without `show` is for a button. Whoever opens it gets to the page above it.
+- `needs` counts a role that holds only for the vDC that is open. An area whose routes ask for the connection or a node sets `wide: true` beside it. `in` says that a tenant with clusters of its own (`customers`) or also the provider (`everywhere`) has the area, and `when` is for anything else, such as `apiSelfService` of the tenant. An `open` area is for people who are not signed in.
+- `{vdc}` in a path opens that vDC, so `v.vdc` is always the one that the page is about. One that is not theirs is 404.
 - In a path, a parameter is a whole part. Two pages may fit the same address only when one of them is the more exact one. Otherwise Go's `ServeMux` ends the server at its start.
 - `Register` keeps three functions of the server: `Kit.Ask`, not `Kit.Answer`, and `Seal` and `Unseal` of the sessions for short notes in cookies. An area gets a `visit`, which has no way to a database or a cluster.
 - `backend/portal/ui` has the shared parts, one templ file each: `Frame` and `Alone` around a page, `Head`, `Part`, `Table`, `Facts`, `Limits`, `Graph`, `Steps`, `State`, `Note`, `Empty`, `Button`, `Form`, `Search`, `Field`, `Pick`, `Question`, `Changes`, `Dialog`, `Pages` and `Copy`. Its package comment has the rules, and each part says when to use it. The drawings are not exported, because a shape needs its word. `ui/sample` builds whole pages from them, as examples and to look at: `go test ./backend/portal/ui/sample -write <folder>`.
 - `backend/portal/ui/uitest` checks a finished page: labels, errors at their fields, ids, names of columns, buttons with the name of their row, no inline style or script. Every test of a page calls `uitest.Check`.
-- `backend/portal/portaltest` runs the whole server with a tenant, one person for each role, and the cluster of `harness/lab`.
+- `backend/portal/portaltest` runs the whole server with a tenant that has two vDCs, one person for each role, one whose role holds for one vDC only, a neighbor on the same cluster, a tenant with a cluster of its own, the provider, and clusters of `harness/lab`. Its browser opens links and presses buttons by their words, sends what a form carries, and checks each page with `uitest` and for the headers. Such a test is in the package `portal_test`, because `portaltest` imports the server and so the portal.
 
 **templ** is `github.com/a-h/templ` v0.3.1118 (MIT). At run time it needs nothing but the standard library. The generated `*_templ.go` files are committed. `TestGenerated` in `backend/portal/templates` makes them again in memory with the parser and generator of the same module, and compares. `go test ./backend/portal/templates -update` writes them, so nobody installs a tool. That package imports no template, so it also works while the generated code does not compile, which is so after every new component. This adds `github.com/a-h/parse` for tests.
 
@@ -176,7 +184,7 @@ func publicIPs(v *visit) templ.Component {
 ## Who, and what is stored
 
 - No new right for the portal itself, and no way in for API tokens. It is there after the update, and opens nothing that the same session could not reach before. A provider who does not want it blocks `/portal` in the proxy in front. Links in invitations then lead nowhere.
-- No table and no migration. `own_passwords` belongs to `docs/invites.md`. The audit rows are those of the routes. Cookies besides those of the sign-in: a note for the next page (sealed, one minute), the token of an invitation or a new password (sealed, 30 minutes, see `docs/invites.md`), the look, the slug of the sign-in, and the chosen vDC in `pc_vdc_context`, which the routes know already.
+- No table and no migration. `own_passwords` belongs to `docs/invites.md`. The audit rows are those of the routes. Cookies besides those of the sign-in: a note for the next page (sealed, one minute), the token of an invitation or a new password (sealed, 30 minutes, see `docs/invites.md`), the look, the slug of the sign-in and that somebody has signed out, and the chosen vDC in `pc_vdc_context`, which the routes know already.
 
 ## The comparison with Node
 
@@ -185,6 +193,8 @@ Node's pages were dropped, so no recording has a page. The portal changes no rou
 ## Not proven
 
 noVNC against a real Proxmox and on a bad line. The way back from a real identity provider. Safari with `connect-src`. How many open pages one server carries, because each asks four to ten routes. Work with a screen reader. `docs/final-test.md` gets a line for each.
+
+**A figure that is wrong.** `GET vdcs` counts nothing for a vDC whose pool cannot be read, as Node did. So while a cluster does not answer, the usage on the first page is 0, although nobody could read it. The page cannot see the difference. Changing it belongs to `backend/vdc`.
 
 ## Left out on purpose
 
@@ -196,12 +206,12 @@ noVNC against a real Proxmox and on a bad line. The way back from a real identit
 First comes the groundwork of `docs/self-service.md`: `Kit.Ask`, all permissions with their roles, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. Nothing below makes them. Steps 1 to 8 are the base, 9 to 11 the pages for what exists, and 12 those for the new features. Within these groups, 9 to 11 can go on beside each other, and so can the pages of 12. Each step starts with the test that fails.
 
 1. **templ.** `TestGenerated` with the first part, the badge. Then `TestParts` in `ui/sample`: a label for each field, the error tied to it, unique ids, no inline style or script. *Done.*
-2. **Asking.** `Kit.Ask` has its own test. `TestAsk` is about what the portal adds: cookies there and back, the address of the client in the audit log, two changes from one page with two audit rows, a route that takes too long, a visitor who leaves during a change, a route that crashed, a path that is not listed. Then `TestProblem` with every line of the table.
-3. **The frame.** `TestHeaders`, `TestFormOfAnotherSite`, `TestUnknownPage`. `TestBrandContrast` with 4,096 colors, and 404 for a file whose name is no color. *Done are the files, the headers and the color, which need no visitor. `TestFormOfAnotherSite` and `TestUnknownPage` are still to do.*
-4. **Signing in.** `TestSignIn`: wrong, locked after the usual number, with a code, with the directory, back to the page, and a target on another site. `TestSignOn` with a stand-in identity provider, also with an error, for a tenant and after a sign-out. Then `TestWhatNoRouteAnswers`.
-5. **Who is there.** `TestVisitor`: vDCs, own clusters, the provider, a super admin in a tenant, two tenants, a second factor that is due, and a role for one vDC only, whose menu has the new features and no Networks. `TestFormOfAnotherTenant`.
+2. **Asking.** `Kit.Ask` has its own test. `TestAsk` is about what the portal adds: cookies there and back, the address of the client in the audit log, two changes from one page with two audit rows, a route that takes too long, a visitor who leaves during a change, a route that crashed, a path that is not listed. Then `TestProblem` with every line of the table. *Done.*
+3. **The frame.** `TestHeaders`, `TestFormOfAnotherSite`, `TestUnknownPage`. `TestBrandContrast` with 4,096 colors, and 404 for a file whose name is no color. *Done.* An unknown address answers 404 without a sign-in.
+4. **Signing in.** `TestSignIn`: wrong, locked after the usual number, with a code, with the directory, back to the page, and a target on another site. `TestSignOn` with a stand-in identity provider, also with an error, for a tenant and after a sign-out. Then `TestWhatNoRouteAnswers`. *Done.*
+5. **Who is there.** `TestVisitor`: vDCs, own clusters, the provider, a super admin in a tenant, two tenants, a second factor that is due, and a role for one vDC only, whose menu has the new features and no Networks. `TestFormOfAnotherTenant`. *Done, with the first page (the usage of the open vDC, and the parts that areas add), the choice of a tenant, a vDC and a look, and a page Account that has only these and the sign-out.* `TestPortalAsks` of step 7 is there too: it finds each route in `asks` on the whole server.
 6. **Own account.** `TestChangeOwnPassword` in `backend/signin`: wrong, locked, a code, a short one, another session that ends, and a row in `own_passwords` that fits the new password. If `docs/invites.md` is merged later, the row comes with it. Then the pages.
-7. **Machines.** `TestEveryPageEveryRole` starts here and lists each page with its status for A, O, V, somebody whose role holds for one vDC only, and another tenant. Every later step adds lines. Then `TestMachineMoved`, and `TestPortalAsks` in `backend/server`: each route in `asks` exists with that method.
+7. **Machines.** `TestEveryPageEveryRole` starts here and lists each page with its status for A, O, V, somebody whose role holds for one vDC only, and another tenant. Every later step adds lines. Then `TestMachineMoved`.
 8. **One machine.** `TestPower`, `TestSnapshots`, `TestBackupAndRestore`, `TestResizeChangedMeanwhile`, `TestDeleteNeedsTheName`.
 9. **Firewall rules.** `TestTenantRules` in `backend/firewall`: each role, one for one vDC only, a guest of another tenant, somebody of the provider with only this right, a guest in a zone, an option that is not allowed. A marked rule, an old digest, and a list that changes between the look and the write: our rule stays. A forged mark, also after a space and after a line break, and a rule that would go below our last one. Then the harness, and the page.
 10. **New machine.** `TestNewMachine`: image, blueprint, blank where it is allowed and where it is not, over the limit, no host free, a number that is gone. `TestNewMachineOnce` loses the answer and sends again: one guest. The values of a blank machine come from `Plan.settings` in `desktop/client/create.go`, which moves to a small package `backend/blank` for both.

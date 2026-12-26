@@ -12,28 +12,29 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
-	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/static"
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-func get(k *api.Kit, method, address string) *httptest.ResponseRecorder {
+func fetch(k *api.Kit, method, address string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	k.Answer(w, httptest.NewRequest(method, address, nil))
 	return w
 }
 
 func TestHeaders(t *testing.T) {
-	k := apitest.New(t)
-	Register(k)
-	shows := func(page templ.Component) map[string]api.Route {
-		return map[string]api.Route{"GET": {Public: "a test", NoKeys: true, Do: func(c *api.Call) error { return answer(c, http.StatusTeapot, page) }}}
+	shows := func(path string, contents templ.Component) area {
+		return area{path: path, title: "Test", open: true, pages: []page{{show: func(v *visit) templ.Component {
+			v.status = http.StatusTeapot
+			return contents
+		}}}}
 	}
-	k.Path("/portal/page", shows(ui.State(ui.On, "Running")))
-	k.Path("/portal/broken", shows(templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
+	s := newStage(t, shows("page", ui.State(ui.On, "Running")), shows("broken", templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, _ = io.WriteString(w, "half a page")
 		return errors.New("the reason")
 	})))
+	files(s.Kit)
+	k := s.Kit
 
 	const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 	for _, tt := range []struct {
@@ -51,7 +52,7 @@ func TestHeaders(t *testing.T) {
 		{"GET", static.ColorAddress("#00ECB2"), 200, "text/css; charset=utf-8", "public, max-age=86400"},
 		{"GET", "/portal/look/red.css", 404, "text/plain; charset=utf-8", "no-store"},
 	} {
-		w := get(k, tt.method, tt.path)
+		w := fetch(k, tt.method, tt.path)
 		h := w.Header()
 		if w.Code != tt.status || h.Get("Content-Type") != tt.kind || h.Get("Cache-Control") != tt.cache {
 			t.Errorf("%s %s: %d, %q, %q", tt.method, tt.path, w.Code, h.Get("Content-Type"), h.Get("Cache-Control"))
@@ -67,14 +68,14 @@ func TestHeaders(t *testing.T) {
 			}
 		}
 	}
-	if got := get(k, "GET", "/portal/page").Body.String(); !strings.HasPrefix(got, `<span class="state is-on">`) {
+	if got := fetch(k, "GET", "/portal/page").Body.String(); !strings.Contains(got, `<span class="state is-on">`) {
 		t.Errorf("the page: %s", got)
 	}
 	// Nobody gets a page that ends in the middle, or reads why.
-	if got := get(k, "GET", "/portal/broken").Body.String(); got != `{"error":"Server error"}` {
+	if got := fetch(k, "GET", "/portal/broken").Body.String(); got != `{"error":"Server error"}` {
 		t.Errorf("a page that cannot be made: %s", got)
 	}
-	if got := get(k, "POST", static.Address("portal.css")).Code; got != 405 {
+	if got := fetch(k, "POST", static.Address("portal.css")).Code; got != 405 {
 		t.Errorf("a write to a file: %d", got)
 	}
 }
