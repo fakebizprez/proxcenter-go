@@ -34,6 +34,8 @@ Node has nothing like these:
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
 - `admin/balancer-platforms`: GET, what the provider set for load balancers on each cluster, see `docs/load-balancers.md`
 - `admin/balancer-platforms/{connection}`: PUT
+- `admin/balancer-platforms/{connection}/prepare`: GET, POST, the template that the machines of load balancers are cloned from
+- `admin/balancer-platforms/{connection}/prepare/{action}`: POST, with `continue`, `undo` or `stop`
 - `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 

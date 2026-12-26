@@ -7,6 +7,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 )
 
+// isOn reads a switch of Proxmox.
+func isOn(v any) bool { return v == 1.0 || v == "1" || v == true }
+
 // agentOn reports whether Proxmox talks to the guest agent of a machine.
 func agentOn(config object) bool {
 	for i, part := range strings.Split(loose.Text(config["agent"]), ",") {
@@ -31,7 +34,7 @@ func sharedDisks(config object, stores map[string]store) bool {
 			continue // an empty drive
 		}
 		disks++
-		if s, there := stores[name]; !there || !loose.Truthy(s.Shared) {
+		if s, there := stores[name]; !there || !isOn(s.Shared) {
 			return false
 		}
 	}

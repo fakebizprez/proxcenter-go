@@ -18,7 +18,6 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
-	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -159,7 +158,7 @@ func (p *platform) stands(ctx context.Context, k *api.Kit, conn proxmox.Connecti
 	} {
 		s, there := stores[need.name]
 		switch {
-		case !there || loose.Truthy(s.Disable):
+		case !there || isOn(s.Disable):
 			return wrong(need.field, "The cluster has no storage “"+need.name+"” that is on")
 		case !s.has(need.content):
 			return wrong(need.field, "The storage “"+need.name+"” does not take "+need.what)
@@ -194,7 +193,7 @@ func (p *platform) apart(ctx context.Context, db authz.Querier) error {
 // firewallOn asks whether the firewall of a cluster is on.
 func firewallOn(ctx context.Context, k *api.Kit, conn proxmox.Connection) (bool, error) {
 	options, err := proxmox.Get[object](ctx, k.Proxmox, conn, "/cluster/firewall/options")
-	return options["enable"] == 1.0 || options["enable"] == "1", err
+	return isOn(options["enable"]), err
 }
 
 // The states of a template.
@@ -234,13 +233,15 @@ func templatesOf(ctx context.Context, db authz.Querier, rest string, args ...any
 	})
 }
 
-// templateFor finds the newest template that a machine on a node can be cloned from.
+// templateFor finds the template that a machine on a node is cloned from: one that the
+// provider named, or else the newest of ours.
 func templateFor(all []template, node string) (template, bool) {
-	i := slices.IndexFunc(all, func(t template) bool { return t.State == ready && (t.Node == node || t.Shared) })
-	if i < 0 {
-		return template{}, false
+	for _, ours := range []bool{false, true} {
+		if i := slices.IndexFunc(all, func(t template) bool { return t.Ours == ours && t.State == ready && (t.Node == node || t.Shared) }); i >= 0 {
+			return all[i], true
+		}
 	}
-	return all[i], true
+	return template{}, false
 }
 
 // why says why nobody can make a balancer on the cluster now, or "" when somebody can.

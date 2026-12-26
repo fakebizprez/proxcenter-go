@@ -62,13 +62,15 @@ The Ubuntu 24.04 image that `backend/k8sbuild` uses has neither HAProxy nor the 
 
 **Prepare** is a run of `backend/k8sruns` that a person of the provider starts. A clone stays on the node of its template unless the storage is shared, so it makes one template for each node, or one for all:
 
-1. **Check**: SSH to the node, a storage for snippets, the bridges, the pool, the firewall of the cluster, and the rights of the account. For the agent Proxmox VE 9 asks for `VM.GuestAgent.Unrestricted`.
+1. **Check**: SSH to the node, a storage for snippets, the bridges, the pool, the firewall of the cluster, and the rights of the account. For the agent Proxmox VE 9 asks for `VM.GuestAgent.Unrestricted`. The pool is made when it is not there.
 2. **Image**: the node downloads the same image, with the same fixed SHA-256.
-3. **Machine**: with a stored identifier, on a network of the provider with internet. A snippet for cloud-init installs `qemu-guest-agent`, `haproxy`, `keepalived` and `socat` from Ubuntu. A proxy for apt can be set.
+3. **Machine**: with a stored identifier and a mark, on a network of the provider with internet. A snippet for cloud-init installs `qemu-guest-agent`, `haproxy`, `keepalived` and `socat` from Ubuntu. A proxy for apt can be set.
 4. **Try**: HAProxy and keepalived read one configuration of every kind this program writes. The versions are stored.
-5. **Seal**: SSH and the timers of apt are off for good, and no account has a password or a key. The traces of the first start and the card go, and it becomes a template. Then the one before it is deleted.
+5. **Seal**: SSH and the timers of apt are off for good, and no account has a password or a key. The traces of the first start and the card go, and it becomes a template. Then all templates of earlier runs are deleted, also what a failed one left. That needs number, name, mark and identifier. What does not match stays, is named in the log and shows as `old`, and the next run tries again.
 
-**Without internet** the agent never answers. The run stops after 15 minutes and says that the machine did not reach the package server. The provider then sets a proxy, or names a template of its own with these four packages. Step 4 then happens in each machine made from it, before it serves. A template of the provider is never changed or deleted.
+The run is one of those that their own package shows (see below), because the page of the provider has it and not that of Kubernetes. It can go on after a failure, or be taken back: then the machines go that it did not finish.
+
+**Without internet** the agent never answers. The run stops after 15 minutes and says that the machine did not reach the package server. The provider then sets a proxy, or names a template of its own with these four packages. Step 4 then happens in each machine made from it, before it serves. A template of the provider is never changed or deleted. Where there is one, it is used and not ours.
 
 The timers are off so that no upgrade restarts HAProxy at a bad time. So **security updates come only with a new template**. The provider's page shows its age. When a new one is ready, the balancers show “A newer version is there”, and a person renews them.
 
@@ -147,7 +149,8 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 | POST `A/balancers/{balancer}/start`, PUT `A/balancer-limits/{vdc}` | provider, `admin.settings.vdcs` | starts its machines that are off. `{"most": 5}`, or null for that of the cluster |
 | GET `A/balancer-platforms`, PUT `/{connection}` | the same two | nodes, storages, pool, first number, network for preparing, limit, on or off |
 | GET `A/balancer-platforms/{connection}/compare`, POST `…/resume` | the same two | rows beside machines, with `seen`. `{"seen"}` ends the pause after an import. 409 when something has changed since |
-| POST `A/balancer-platforms/{connection}/prepare` | also `vm.create` there | 202 |
+| GET, POST `A/balancer-platforms/{connection}/prepare` | the same two, and `vm.create` there | the last run with its steps and its log, `?after=` a line. POST starts one: 202 |
+| POST `A/balancer-platforms/{connection}/prepare/continue`, `/undo`, `/stop` | `admin.settings.vdcs`, and `vm.create` or `vm.delete` there | 202 |
 
 ```json
 {"id": "…", "name": "web", "note": "", "version": 7, "state": "serving", "problem": "", "publicAddress": {"id": "…", "address": "203.0.113.20"}, "network": {"id": "…", "name": "front", "cidr": "10.0.0.0/24"}, "privateAddresses": ["10.0.0.5", "10.0.0.6"], "size": "small", "machines": 2, "serving": 2, "newer": false, "checkedAt": "…",

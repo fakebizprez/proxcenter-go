@@ -62,3 +62,29 @@ func (c *Cluster) volumes(store string) []any {
 	}
 	return out
 }
+
+// Denied takes rights from the account of the connection.
+func (c *Cluster) Denied(rights ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.denied = rights
+}
+
+// rights are what an administrator has, as far as somebody asks for it.
+var rights = []string{"Datastore.Allocate", "Datastore.AllocateSpace", "Datastore.AllocateTemplate", "Datastore.Audit", "Pool.Allocate", "Pool.Audit", "SDN.Use", "Sys.AccessNetwork", "Sys.Audit", "Sys.Modify",
+	"VM.Allocate", "VM.Audit", "VM.Clone", "VM.Config.CDROM", "VM.Config.CPU", "VM.Config.Cloudinit", "VM.Config.Disk", "VM.Config.HWType", "VM.Config.Memory", "VM.Config.Network", "VM.Config.Options",
+	"VM.GuestAgent.Audit", "VM.GuestAgent.Unrestricted", "VM.PowerMgmt"}
+
+// access answers what the account may do.
+func (c *Cluster) access(method string, path []string, form url.Values) any {
+	if method != "GET" || len(path) != 1 || path[0] != "permissions" {
+		return refuse(501, "Method '%s /access/%s' not implemented", method, strings.Join(path, "/"))
+	}
+	has := obj{}
+	for _, r := range rights {
+		if !slices.Contains(c.denied, r) {
+			has[r] = 1
+		}
+	}
+	return obj{form.Get("path"): has}
+}

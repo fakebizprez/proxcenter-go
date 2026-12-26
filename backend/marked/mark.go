@@ -18,6 +18,8 @@ const (
 	Copy      = "copy"
 	Rehearsal = "rehearsal"
 	Drill     = "drill"
+	Balancer  = "balancer"          // see docs/load-balancers.md
+	Template  = "balancer-template" // the machine that balancers are cloned from
 )
 
 // Mark names the run that made a machine or a backup.

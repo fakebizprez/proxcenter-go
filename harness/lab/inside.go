@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -30,6 +31,10 @@ type Inside struct {
 	// Loaded and Alive are the files that HAProxy and keepalived run with, or "" when
 	// they are off.
 	Loaded, Alive string
+	// Missing are packages that the first start did not bring, and Sealed says that
+	// nobody can sign in any more.
+	Missing []string
+	Sealed  bool
 
 	commands []string
 	ended    map[int]obj
@@ -267,6 +272,28 @@ func (c *Cluster) does(vmid int, g *Guest, command []string) (out, why string, c
 		return "", "", 0
 	case "pxc-look":
 		return c.show(vmid, in, args[0]), "", 0
+	case "pxc-ready":
+		if len(in.Missing) > 0 {
+			return "", "these packages are missing: " + strings.Join(in.Missing, " "), 10
+		}
+		return "ready\n", "", 0
+	case "pxc-versions":
+		return "haproxy 2.8.30-0ubuntu0.24.04.2\nkeepalived 1:2.2.8-1build2\nsocat 1.8.0.0-4build3\nqemu-guest-agent 1:8.2.2+ds-0ubuntu1\nsystem 24.04\n", "", 0
+	case "pxc-try":
+		tried := 0
+		for file := range in.Files {
+			if strings.HasPrefix(file, proxyFolder+"try") {
+				tried++
+				delete(in.Files, file)
+			}
+		}
+		if in.Refuses != "" || tried < 5 {
+			return "", cmp.Or(in.Refuses, "there is nothing to try"), 10
+		}
+		return "", "", 0
+	case "pxc-seal":
+		in.Sealed, in.Loaded, in.Alive = true, "", ""
+		return "", "", 0
 	case "pxc-tidy":
 		for file := range in.Files {
 			if n, is := strings.CutPrefix(file, proxyFolder); is && strings.HasSuffix(n, ".pem") && !slices.Contains(args, strings.TrimSuffix(n, ".pem")) {

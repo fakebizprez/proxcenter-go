@@ -182,6 +182,19 @@ func TestOwnTemplates(t *testing.T) {
 	if calls := s.lab.Changes(); len(calls) != 0 {
 		t.Errorf("something was changed: %q", calls)
 	}
+	all, err := templatesOf(t.Context(), s.DB, `WHERE connection_id = 'c1'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for node, want := range map[string]int{"pve1": 9000, "pve2": 9101, "pve3": 0} {
+		if got, _ := templateFor(all, node); got.VMID != want {
+			t.Errorf("%s clones %d", node, got.VMID)
+		}
+	}
+	all[0].Shared, all[1].Shared = true, true
+	if got, _ := templateFor(all, "pve1"); got.VMID != 9101 {
+		t.Errorf("ours comes before that of the provider: %d", got.VMID)
+	}
 }
 
 func TestLimits(t *testing.T) {

@@ -143,6 +143,9 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 		if g.Status == "running" {
 			return refuse(500, "VM %d already running", vmid), true
 		}
+		if on(g.Config["template"]) {
+			return refuse(500, "you can't start a vm if it's a template"), true
+		}
 		return nil, false
 	case "POST status/reboot", "POST status/reset":
 		return runs(g.boot), true
@@ -172,6 +175,14 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 		}
 		g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
 		return c.task(g.Node, "resize", vmid, Trouble{}, func() {}, nil), true
+	case "POST template":
+		switch {
+		case g.Status == "running":
+			return refuse(500, "you can't convert a VM to template if VM is running vm"), true
+		case on(g.Config["template"]):
+			return refuse(500, "you can't convert a template to a template"), true
+		}
+		return still("qmtemplate", func() { g.Config["template"] = 1 }), true
 	case "GET pending":
 		out := []any{}
 		for _, key := range slices.Sorted(maps.Keys(g.now())) {

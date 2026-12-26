@@ -10,7 +10,8 @@
 //   - words.go has the only way to write a line, and config.go the two files
 //   - targets.go says what may be a target
 //   - scripts.go has what the machines run, and machine.go how the server asks for it
-//   - platforms.go has the settings of the provider
+//   - platforms.go has the settings of the provider, and prepare.go the run that makes the
+//     template which all machines are cloned from
 package balancers
 
 import (
@@ -32,12 +33,18 @@ type data struct {
 
 // Register adds the routes.
 func Register(k *api.Kit) {
+	addRuns(k)
 	const settings = "/api/v1/admin/balancer-platforms"
 	row := func(kind, param string) *audit.Route {
 		return &audit.Route{Category: "balancer", ResourceType: kind, ResourceParam: param}
 	}
 	k.Path(settings, map[string]api.Route{"GET": {Do: provider(seesSettings, listPlatforms)}})
 	k.Path(settings+"/{connection}", map[string]api.Route{"PUT": {Do: provider(changesSettings, putPlatform), Audit: row("balancer_platform", "connection")}})
+	k.Path(settings+"/{connection}/prepare", map[string]api.Route{
+		"GET":  {Do: provider(seesSettings, showPrepare)},
+		"POST": {Do: provider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
+	})
+	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: provider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
 	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
 }
 

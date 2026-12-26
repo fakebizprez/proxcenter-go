@@ -2,8 +2,15 @@ package balancers
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"errors"
 	"fmt"
+	"math/big"
 	"net/netip"
 	"slices"
 	"strconv"
@@ -233,4 +240,85 @@ func conditionOf(status, check, code string) condition {
 		why = "answers " + strconv.Itoa(n)
 	}
 	return condition{"down", why}
+}
+
+// ready reports whether the first start of a template is over. It fails when a package did
+// not come.
+func (b box) ready(ctx context.Context) (bool, error) {
+	out, err := b.do(ctx, readyScript, shortWait)
+	return strings.TrimSpace(out) == "ready", err
+}
+
+// versions returns the versions of the packages that a machine has.
+func (b box) versions(ctx context.Context) (map[string]string, error) {
+	out, err := b.do(ctx, versionsScript, shortWait)
+	if err != nil {
+		return nil, err
+	}
+	all := map[string]string{}
+	for line := range strings.Lines(out) {
+		if name, version, ok := strings.Cut(strings.TrimSpace(line), " "); ok {
+			all[name] = version
+		}
+	}
+	return all, nil
+}
+
+// try lets the programs of a machine read one configuration of every kind, with a
+// certificate that serves nobody and goes afterwards.
+func (b box) try(ctx context.Context) error {
+	file, err := throwaway()
+	if err != nil {
+		return err
+	}
+	sum := sumOf(string(file))
+	if err := b.Put(ctx, secretFolder+"/"+sum+".pem", file, 0o600); err != nil {
+		return err
+	}
+	for name, s := range kinds(map[string]string{firstExample: sum, secondExample: sum}) {
+		text, _, err := s.haproxy()
+		if err != nil {
+			return err
+		}
+		if err := b.Put(ctx, secretFolder+"/try-"+name+".cfg", []byte(text), 0o600); err != nil {
+			return err
+		}
+	}
+	p := examplePlace
+	p.Inside, p.Outside = "pxca", "pxcb"
+	text, err := p.keepalived()
+	if err != nil {
+		return err
+	}
+	if err := b.Put(ctx, secretFolder+"/try.conf", []byte(text), 0o600); err != nil {
+		return err
+	}
+	if _, err := b.do(ctx, tryScript, usualWait); err != nil {
+		return err
+	}
+	return b.tidy(ctx)
+}
+
+// throwaway makes a certificate that signs itself, with its key.
+func throwaway() ([]byte, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, err
+	}
+	about := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "proxcenter.invalid"}, NotBefore: time.Now().Add(-24 * time.Hour), NotAfter: time.Now().Add(24 * time.Hour)}
+	raw, err := x509.CreateCertificate(rand.Reader, about, about, &key.PublicKey, key)
+	if err != nil {
+		return nil, err
+	}
+	secret, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return nil, err
+	}
+	return append(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: raw}), pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: secret})...), nil
+}
+
+// seal makes a machine ready to be cloned.
+func (b box) seal(ctx context.Context) error {
+	_, err := b.do(ctx, sealScript, usualWait)
+	return err
 }

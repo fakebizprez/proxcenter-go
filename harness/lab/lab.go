@@ -146,6 +146,9 @@ type Cluster struct {
 	Trouble func(method, path string, form url.Values) *Trouble
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
+	// Fresh returns the system of a machine that is made from an image, once its first
+	// start is over. Without one, its guest agent never answers.
+	Fresh func(vmid int, config map[string]any) *Inside
 	// Replaces lets a restore take the place of a guest. Otherwise asking for that
 	// fails the test.
 	Replaces bool
@@ -170,6 +173,7 @@ type Cluster struct {
 	down    map[string]bool
 	held    map[string]int // who has a public address, see inside.go
 	more    []obj          // storages, see storages.go
+	denied  []string       // rights the account lacks
 	tb      testing.TB
 }
 
@@ -522,6 +526,8 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	switch at(0) {
 	case "pools":
 		return c.pool(method, path[1:], form)
+	case "access":
+		return c.access(method, path[1:], form)
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":
@@ -903,6 +909,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
+			delete(n.Config, "template")
 			renew(g.Kind, n.Config)
 			c.fire.put(to, c.fire.guests[vmid].copy())
 			for key := range form {

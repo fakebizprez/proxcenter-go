@@ -18,6 +18,7 @@ Read these files in this order. The first ones can do the most harm.
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
 | Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
+| Makes and deletes the machines of load balancers, runs commands in them as root, and decides what a tenant may reach through them | `backend/balancers`: `scripts.go`, `prepare.go`, `targets.go` and `words.go`, see `docs/load-balancers.md` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
@@ -55,6 +56,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+13. **Load balancers:** set a cluster and make its template, once with a way into the internet, once without one and once with a proxy for apt. Look into the template by mounting its disk: no account in `/etc/shadow` has a password, no `authorized_keys` and no SSH host key is there, and `ssh`, `apt-daily` and `apt-daily-upgrade` are masked. Make it a second time and see that the first one goes and nothing else.
 14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
 15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.

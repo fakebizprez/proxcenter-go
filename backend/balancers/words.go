@@ -28,6 +28,7 @@ type (
 	location string // what a check asks for
 	hostname string
 	card     string // the name of a network card inside a machine
+	proxy    string // for apt
 )
 
 // socket is an address with a port.
@@ -85,6 +86,7 @@ func (d digest) word() string   { return ifFits(digestForm, string(d)) }
 func (i identity) word() string { return ifFits(identityForm, string(i)) }
 func (l location) word() string { return ifFits(locationForm, string(l)) }
 func (c card) word() string     { return ifFits(cardForm, string(c)) }
+func (p proxy) word() string    { return ifFits(proxyForm, string(p)) }
 
 func (h hostname) word() string {
 	if len(h) > longestName {

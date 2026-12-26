@@ -17,67 +17,28 @@ import (
 
 var update = flag.Bool("update", false, "write the stored examples anew")
 
-const (
-	one   = "11111111-2222-3333-4444-555555555501"
-	two   = "11111111-2222-3333-4444-555555555502"
-	three = "11111111-2222-3333-4444-555555555503"
-)
+const one, two, three = firstExample, secondExample, thirdExample
 
 func ip(s string) netip.Addr     { return netip.MustParseAddr(s) }
 func net4(s string) netip.Prefix { return netip.MustParsePrefix(s) }
 
-func everybody() []netip.Prefix { return []netip.Prefix{net4("0.0.0.0/0")} }
-
 func setupOf(size string, all ...listener) setup {
-	return setup{Public: ip("203.0.113.20"), Network: net4("10.0.0.0/24"), Size: size, Listeners: all,
-		Certificates: map[string]string{one: strings.Repeat("a1", 32), two: strings.Repeat("b2", 32)}}
+	s := examples()["empty"]
+	s.Size, s.Listeners = size, all
+	return s
 }
 
-func tcpListener() listener {
-	return listener{ID: one, Port: 5432, Protocol: "tcp", Sources: []netip.Prefix{net4("198.51.100.0/24"), net4("192.0.2.7/32")}, Limit: 200, IdleSeconds: 3600, Method: "source", ProxyProtocol: true,
-		Check: check{Type: "tcp", Every: 5, Fall: 3, Rise: 2}, Next: 8,
-		Targets: []target{{ID: 3, Address: ip("10.0.0.11"), Port: 5432, Weight: 1}, {ID: 7, Address: ip("10.0.0.12"), Port: 5433, Weight: 10}}}
-}
-
-func passListener() listener {
-	return listener{ID: two, Port: 443, Protocol: "passthrough", Sources: everybody(), IdleSeconds: 60, Method: "leastconn",
-		Check: check{Type: "http", Path: "/health?full=1", Host: "www.example.test", Every: 2, Fall: 1, Rise: 1}, Next: 2,
-		Targets: []target{{ID: 1, Address: ip("10.0.0.11"), Port: 8443, Weight: 1}}}
-}
-
-func httpListener() listener {
-	return listener{ID: one, Port: 80, Protocol: "http", Sources: everybody(), IdleSeconds: 60, Method: "roundrobin",
-		Check: check{Type: "http", Path: "/", Every: 60, Fall: 10, Rise: 10}, Next: 2, Targets: []target{{ID: 1, Address: ip("10.0.0.11"), Port: 8080, Weight: 100}}}
-}
-
-func httpsListener() listener {
-	l := httpListener()
-	l.ID, l.Port, l.Protocol, l.Certificates = three, 443, "https", []string{one, two}
-	return l
-}
-
-// examples has one configuration of every kind that the program writes.
 func examples() map[string]setup {
-	redirect := httpListener()
-	redirect.Redirect, redirect.Targets = true, nil
-	silent := passListener()
-	silent.Port, silent.Check = 8443, check{Type: "tcp", Every: 5, Fall: 3, Rise: 2}
-	nobody := tcpListener()
-	nobody.ID, nobody.Port, nobody.Targets = three, 25, nil
-	return map[string]setup{
-		"tcp":         setupOf("small", tcpListener()),
-		"passthrough": setupOf("medium", passListener()),
-		"tls-check":   setupOf("medium", silent),
-		"http":        setupOf("small", httpListener()),
-		"https":       setupOf("large", httpsListener(), redirect),
-		"no-targets":  setupOf("small", nobody),
-		"empty":       setupOf("small"),
-	}
+	return kinds(map[string]string{one: strings.Repeat("a1", 32), two: strings.Repeat("b2", 32)})
 }
 
-func placeOf() place {
-	return place{Own: ip("10.0.0.5"), Peer: ip("10.0.0.6"), Inside: "ens18", Outside: "ens19", Public: net4("203.0.113.20/24"), Gateway: ip("203.0.113.1")}
-}
+// The listeners of the examples, each time new.
+func tcpListener() listener   { return examples()["tcp"].Listeners[0] }
+func passListener() listener  { return examples()["passthrough"].Listeners[0] }
+func httpListener() listener  { return examples()["http"].Listeners[0] }
+func httpsListener() listener { return examples()["https"].Listeners[0] }
+
+func placeOf() place { return examplePlace }
 
 func TestConfig(t *testing.T) {
 	stored := func(name, text string) {

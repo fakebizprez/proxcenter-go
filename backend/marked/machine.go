@@ -38,6 +38,8 @@ type Machine struct {
 	Kind, Node string
 	Number     int
 	Mark       Mark
+	// Name and Identity are compared as well when they are known, see Own.
+	Name, Identity string
 }
 
 func (m Machine) path(rest string) string {
@@ -58,7 +60,7 @@ func (m Machine) Config(ctx context.Context, p *proxmox.Client) (map[string]any,
 }
 
 // Own reads the configuration of the machine and makes sure that it carries the
-// mark. The machine may have moved to another node: then m.Node is set.
+// mark, and that it has the name and the identity that are known of it. The machine may have moved to another node: then m.Node is set.
 func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string]any, err error) {
 	if config, err = m.Config(ctx, p); err != nil {
 		return nil, err
@@ -74,6 +76,9 @@ func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string
 		}
 	}
 	if m.Mark.On(config["description"]) {
+		if m.Name != "" && loose.Text(config[nameKey(m.Kind)]) != m.Name || m.Identity != "" && !Same(strings.ToLower(m.Identity), Identity(config)) {
+			return nil, ErrForeign
+		}
 		return config, nil
 	}
 	if lock := config["lock"]; loose.Truthy(lock) {

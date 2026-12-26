@@ -25,7 +25,7 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 	case c.noPool(form.Get("pool")) != nil:
 		return c.noPool(form.Get("pool"))
 	}
-	config, disks := obj{}, 0
+	config, disks, imported := obj{}, 0, false
 	for key := range form {
 		if !slices.Contains(notConfig, key) {
 			config[key] = form.Get(key)
@@ -49,7 +49,7 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 				} else if isImage && !slices.Contains(c.images, image) {
 					return refuse(500, "volume '%s' does not exist", image)
 				} else if isImage {
-					size = "4G"
+					size, imported = "4G", true
 				}
 			}
 			options = append(options, "size="+size)
@@ -67,6 +67,10 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 	g := &Guest{Kind: kind, Node: node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "create"}}
 	c.guests[vmid] = g
 	return c.task(node, map[string]string{"qemu": "qmcreate", "lxc": "vzcreate"}[kind], vmid, trouble, func() {
+		if imported && c.Fresh != nil {
+			g.Inside = c.Fresh(vmid, maps.Clone(config))
+			g.Silent = g.Inside == nil
+		}
 		if g.Config = config; on(form.Get("start")) {
 			g.boot()
 		}

@@ -111,6 +111,53 @@ ask "show stat -1 4 -1" | cut -d, -f1,2,18,37,38 | sed -n 's/^to-/stat to-/p'
 for k in "$@"; do [ "$k" != "$n" ] || keep=1; done
 [ -n "$keep" ] || rm -f "$f"; done
 `}
+
+	// readyScript says whether the first start of a template is over and has brought the
+	// four packages.
+	readyScript = script{"pxc-ready", `s=$(cloud-init status 2>/dev/null | sed -n 's/^status: *//p')
+case "$s" in done|error|disabled|degraded*) ;; *) echo waits; exit 0 ;; esac
+m=; for p in haproxy keepalived socat qemu-guest-agent; do dpkg -s $p >/dev/null 2>&1 || m="$m $p"; done
+[ -n "$m" ] || { echo ready; exit 0; }
+echo "these packages are missing:$m" >&2; tail -n 5 /var/log/cloud-init-output.log >&2; exit 10
+`}
+
+	versionsScript = script{"pxc-versions", `dpkg-query -W -f '${Package} ${Version}\n' haproxy keepalived socat qemu-guest-agent || exit 1
+. /etc/os-release; echo "system $VERSION_ID"
+`}
+
+	// tryScript lets HAProxy and keepalived read a file of every kind. keepalived wants
+	// the cards of its file to be there.
+	tryScript = script{"pxc-try", alone + `cd /etc/haproxy/pxc || exit 1
+trap 'rm -f try-*.cfg try.conf; ip link del pxca 2>/dev/null' EXIT
+n=0; for f in try-*.cfg; do said=$(haproxy -c -f "$f" 2>&1) || { printf 'HAProxy does not take %s: %s\n' "$f" "$said" >&2; exit 10; }; n=$((n+1)); done
+[ $n -ge 5 ] || exit 1
+ip link add pxca type veth peer name pxcb || exit 1
+said=$(keepalived -t -f try.conf 2>&1) || { printf 'keepalived does not take its file: %s\n' "$said" >&2; exit 10; }
+exit 0
+`}
+
+	// sealScript makes a machine ready to be cloned. Nobody can sign in to it or its
+	// clones, nothing updates them behind our back, and what belonged to its first start
+	// goes. It looks again at the end, because the clones stand on the internet.
+	sealScript = script{"pxc-seal", `set -e
+` + alone + `for u in haproxy keepalived; do systemctl -q disable --now $u; done
+for u in ssh.socket ssh.service apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service unattended-upgrades.service; do systemctl -q disable --now $u 2>/dev/null || true; systemctl -q mask $u; done
+sed -i 's/^\([^:]*\):[^:]*:/\1:!*:/' /etc/shadow
+cut -d: -f6 /etc/passwd | sort -u | while read -r h; do rm -f "$h/.ssh/authorized_keys" "$h/.ssh/authorized_keys2"; done
+rm -f /etc/ssh/ssh_host_* /etc/apt/apt.conf.d/90cloud-init-aptproxy /etc/netplan/50-cloud-init.yaml /var/lib/systemd/random-seed
+rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb /var/log/journal/*
+cat > /etc/cloud/cloud.cfg.d/99-pxc.cfg <<'EOF'
+# Clones get an address and a name from cloud-init, and nothing else.
+package_update: false
+package_upgrade: false
+ssh_deletekeys: false
+ssh_genkeytypes: []
+EOF
+cloud-init clean --logs --machine-id
+open=$(awk -F: '$2 !~ /^[!*]/ { print $1 }' /etc/shadow)
+[ -z "$open" ] || { echo "these accounts still have a password: $open" >&2; exit 10; }
+sync
+`}
 )
 
 var descriptionForm = regexp.MustCompile(`^pxc-([0-9a-f]{64})$`)

@@ -99,6 +99,31 @@ func TestRemove(t *testing.T) {
 	}
 }
 
+// Somebody can copy the notes of a machine to another one. Its name and its identity are
+// compared too, once they are known.
+func TestIdentityToo(t *testing.T) {
+	k, c, _, m := started(t)
+	m.Name, m.Identity = "ours", "AA-1"
+	config := func(name, uuid string) map[string]any {
+		return map[string]any{"name": name, "smbios1": "uuid=" + uuid, "description": m.Mark.Line()}
+	}
+	for name, one := range map[string]struct {
+		config  map[string]any
+		foreign bool
+	}{
+		"ours":            {config("ours", "aa-1"), false},
+		"another name":    {config("theirs", "aa-1"), true},
+		"another machine": {config("ours", "bb-2"), true},
+		"no identity":     {map[string]any{"name": "ours", "description": m.Mark.Line()}, true},
+	} {
+		c.Put(9000, lab.Guest{Kind: "qemu", Config: one.config})
+		own := m
+		if err := own.Remove(t.Context(), k.Proxmox, false); errors.Is(err, ErrForeign) != one.foreign || (c.Guest(9000) == nil) == one.foreign {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestRestore(t *testing.T) {
 	k, c, vault, m := started(t)
 	saved := map[string]any{"name": "web", "description": "old", "onboot": 1, "protection": 1, "tags": "prod", "scsi0": "old:vm-100-disk-0,size=4G", "ide2": "local:iso/debian.iso,media=cdrom", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr5"}

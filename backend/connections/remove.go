@@ -48,7 +48,7 @@ var uses = []struct{ kind, types, sql string }{
 	// Their machines would stay behind. A template of the provider is not ours to keep.
 	{"balancers", "pve", `SELECT b.name || ' (' || t.name || ')' FROM balancers b JOIN vdcs v ON v.id = b.vdc_id JOIN tenants t ON t.id = v.tenant_id WHERE v.connection_id = $1 ORDER BY 1`},
 	{"balancerMachines", "pve", `SELECT m.vmid || ' on ' || m.node FROM balancer_machines m WHERE m.connection_id = $1 AND NOT EXISTS (SELECT FROM balancers b WHERE b.id = m.balancer_id) ORDER BY m.vmid`},
-	{"balancerTemplates", "pve", `SELECT vmid || ' on ' || node FROM balancer_templates WHERE connection_id = $1 AND ours ORDER BY vmid`},
+	{"balancerTemplates", "pve", `SELECT vmid || ' on ' || node FROM balancer_templates WHERE connection_id = $1 AND ours AND vmid <> 0 ORDER BY vmid`},
 	// Windows that are over are history.
 	{"slaWindows", "", `SELECT reason || ' (' || to_char(starts_at, 'YYYY-MM-DD') || ')' FROM sla_maintenance_windows WHERE connection_id = $1 AND ends_at > $2 ORDER BY starts_at`},
 }

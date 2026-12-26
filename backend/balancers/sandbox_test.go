@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/filerestore"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 )
 
 // TestMain also plays socat, for a computer that does not have it.
@@ -35,17 +36,18 @@ func TestMain(m *testing.M) {
 		_, _ = io.Copy(os.Stdout, conn)
 		os.Exit(0)
 	}
+	marked.Every, pause = 2*time.Millisecond, 2*time.Millisecond
 	os.Exit(m.Run())
 }
 
-// inside is the file system of a machine, as far as our scripts see it. systemctl knows
-// the two services and starts them as systemd does.
+// inside is what a machine has besides the programs of this computer. systemctl knows the
+// two services and starts them as systemd does.
 var inside = map[string]string{
-	"bin/socat": `#!/bin/sh
+	"opt/bin/socat": `#!/bin/sh
 for a in "$@"; do to="$a"; done
-PXC_TEST_SOCAT="$to" exec "$PXC_TEST_SELF"
+PXC_TEST_SOCAT="$to" exec /self
 `,
-	"bin/systemctl": `#!/bin/sh
+	"opt/bin/systemctl": `#!/bin/sh
 exec 9>&- # a service has nothing of who asked for it
 echo "$*" >> /run/systemctl.log
 case "$*" in
@@ -62,17 +64,41 @@ case "$*" in
 esac
 `,
 	// The real one asks for programs that belong to root, and root is somebody else in
-	// here. TestRealPrograms asks it.
-	"bin/keepalived": `#!/bin/sh
+	// here. TestRealPrograms and TestRealPair ask it.
+	"opt/bin/keepalived": `#!/bin/sh
 grep -q nonsense "$3" && { echo "Unknown keyword 'nonsense'" >&2; exit 5; }
+grep -q "interface pxca" "$3" && { ip link show pxca >/dev/null && ip link show pxcb >/dev/null || exit 5; }
 exit 0
 `,
-	"etc/passwd": "root:x:0:0:root:/root:/bin/sh\nhaproxy:x:0:0::/var/lib/haproxy:/usr/sbin/nologin\n",
-	"etc/group":  "root:x:0:\nhaproxy:x:0:\n",
+	"opt/bin/cloud-init":                             "#!/bin/sh\n[ \"$1\" = status ] && cat /run/cloud-init || echo \"$*\" >> /run/cloud-init.log\n",
+	"opt/bin/dpkg":                                   "#!/bin/sh\n! grep -q \"^$2$\" /run/missing\n",
+	"opt/bin/dpkg-query":                             "#!/bin/sh\nprintf 'haproxy 2.8.30\\nkeepalived 2.2.8\\n'\n",
+	"run/cloud-init":                                 "status: running\n",
+	"run/missing":                                    "",
+	"etc/os-release":                                 "VERSION_ID=\"24.04\"\n",
+	"etc/passwd":                                     "root:x:0:0:root:/root:/bin/sh\nhaproxy:x:0:0::/var/lib/haproxy:/usr/sbin/nologin\nubuntu:x:1000:1000::/home/ubuntu:/bin/bash\n",
+	"etc/group":                                      "root:x:0:\nhaproxy:x:0:\n",
+	"etc/shadow":                                     "root:$6$abc$def:19000:0:99999:7:::\nhaproxy:!:19000::::::\nubuntu::19000:0:99999:7:::\n",
+	"root/.ssh/authorized_keys":                      "ssh-ed25519 AAAA somebody\n",
+	"home/ubuntu/.ssh/authorized_keys":               "ssh-ed25519 AAAA somebody\n",
+	"etc/ssh/ssh_host_ed25519_key":                   "key\n",
+	"etc/ssh/sshd_config":                            "\n",
+	"etc/cloud/cloud.cfg.d/readme":                   "\n",
+	"etc/apt/apt.conf.d/90cloud-init-aptproxy":       "Acquire::http::Proxy \"http://proxy.example.test:3128\";\n",
+	"etc/netplan/50-cloud-init.yaml":                 "\n",
+	"var/lib/apt/lists/archive.ubuntu.com_InRelease": "\n",
+	"etc/haproxy/haproxy.cfg":                        "global\n    description somebody else\n",
+	"etc/keepalived/readme":                          "\n",
+	"etc/systemd/system/readme":                      "\n",
+	"etc/sysctl.d/readme":                            "\n",
+	"run/haproxy/readme":                             "\n",
+	"var/lib/haproxy/readme":                         "\n",
+	"tmp/readme":                                     "\n",
 }
 
-// sandboxed runs the test that calls it once more in a sandbox with folders, users and a
-// network of its own, and reports whether this is the run inside.
+// sandboxed runs the test that calls it once more in a sandbox, and reports whether this is
+// the run inside. The sandbox has a network and processes of its own. Of this computer it
+// has only /usr, and cannot change it: our scripts work as root and change accounts.
 func sandboxed(t *testing.T) bool {
 	t.Helper()
 	if os.Getenv("PXC_TEST_INSIDE") == t.Name() {
@@ -87,20 +113,28 @@ func sandboxed(t *testing.T) bool {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	for _, folder := range []string{"bin", "etc/haproxy", "etc/keepalived", "etc/sysctl.d", "etc/systemd/system", "run/haproxy", "var/lib/haproxy/dev"} {
-		if err := os.MkdirAll(filepath.Join(root, folder), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
 	for name, text := range inside {
-		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o755); err != nil {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(text), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}
-	const enter = `r="$1"; shift
-for f in /etc/haproxy /etc/keepalived /etc/sysctl.d /etc/systemd/system /etc/passwd /etc/group /run /var/lib/haproxy; do mount --bind "$r$f" "$f" || exit 77; done
-ip link set lo up || exit 77
-PATH="$r/bin:/usr/sbin:/usr/bin:/sbin:/bin" exec "$@"`
+	const enter = `r="$1"; self="$2"; shift 2
+no() { echo "no sandbox: $1"; exit 77; }
+mount --bind "$r" "$r" && cd "$r" && mkdir -p usr proc sys dev etc/alternatives || no root
+mount --rbind /usr usr && mount -o remount,bind,ro usr || no usr
+for l in bin sbin lib lib64; do [ ! -L "/$l" ] || ln -s "usr/$l" "$l"; done
+ln -s ../run var/run
+mount --bind /etc/alternatives etc/alternatives && mount -o remount,bind,ro etc/alternatives || no alternatives
+mount -t proc proc proc || no proc
+mount -t sysfs sysfs sys 2>/dev/null || mount --rbind /sys sys || no sys
+for d in null zero random urandom; do touch "dev/$d" && mount --bind "/dev/$d" "dev/$d" || no dev; done
+touch self && mount --bind "$self" self || no self
+ip link set lo up || no lo
+exec chroot . /usr/bin/env PATH=/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin TMPDIR=/tmp HOME=/root /self "$@"`
 	arguments := []string{"--net", "--mount", "--pid", "--fork", "--kill-child"}
 	if os.Geteuid() != 0 {
 		arguments = append(arguments, "--user", "--map-root-user")
@@ -109,9 +143,9 @@ PATH="$r/bin:/usr/sbin:/usr/bin:/sbin:/bin" exec "$@"`
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	c := exec.CommandContext(ctx, unshare, arguments...)
-	c.Env = append(os.Environ(), "PXC_TEST_INSIDE="+t.Name(), "PXC_TEST_SELF="+self)
+	c.Env = append(os.Environ(), "PXC_TEST_INSIDE="+t.Name())
 	out, err := c.CombinedOutput()
-	if ended := (*exec.ExitError)(nil); errors.As(err, &ended) && ended.ExitCode() == 77 || strings.HasPrefix(string(out), "unshare: ") {
+	if strings.HasPrefix(string(out), "unshare: ") || strings.Contains(string(out), "no sandbox: ") {
 		t.Skipf("no sandbox here: %s", out)
 	}
 	if err != nil {
@@ -255,9 +289,6 @@ func TestRealMachine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	if err := os.WriteFile("/etc/haproxy/haproxy.cfg", []byte("global\n    description somebody else\n"), 0o644); err != nil {
-		t.Fatal(err)
 	}
 	fail(b.prepare(ctx))
 	fail(b.prepare(ctx))
@@ -412,6 +443,81 @@ func TestRealMachine(t *testing.T) {
 	fail(exec.CommandContext(ctx, "ip", "addr", "add", "127.0.0.20/32", "dev", "lo").Run())
 	if !look().Holds {
 		t.Error("the machine has the address and does not say so")
+	}
+}
+
+// A template reads every file, and then nobody can sign in to it.
+func TestRealTemplate(t *testing.T) {
+	if !sandboxed(t) {
+		return
+	}
+	ctx := t.Context()
+	b := box{direct{}}
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(name, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read := func(name string) string {
+		raw, err := os.ReadFile(name)
+		if err != nil {
+			return "gone"
+		}
+		return string(raw)
+	}
+	if ok, err := b.ready(ctx); ok || err != nil {
+		t.Errorf("while the first start goes on: %v, %v", ok, err)
+	}
+	write("/run/cloud-init", "status: error\n")
+	write("/run/missing", "socat\n")
+	if ok, err := b.ready(ctx); ok || !errors.Is(err, errRefused) || !strings.Contains(err.Error(), "missing: socat") {
+		t.Errorf("without a package: %v, %v", ok, err)
+	}
+	write("/run/missing", "")
+	if ok, err := b.ready(ctx); !ok || err != nil {
+		t.Errorf("after the first start: %v, %v", ok, err)
+	}
+	if got, err := b.versions(ctx); err != nil || got["haproxy"] != "2.8.30" || got["system"] != "24.04" {
+		t.Errorf("the versions: %v, %v", got, err)
+	}
+	if err := b.prepare(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := b.try(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if left, _ := filepath.Glob(secretFolder + "/*"); !slices.Equal(left, []string{secretFolder + "/state"}) {
+		t.Errorf("%v is left", left)
+	}
+	write(secretFolder+"/try-a.cfg", "nonsense\n")
+	if _, err := b.do(ctx, tryScript, time.Minute); !errors.Is(err, errRefused) || !strings.Contains(err.Error(), "nonsense") {
+		t.Errorf("a file that HAProxy does not know: %v", err)
+	}
+
+	for range 2 { // the answer of the first one may be lost
+		if err := b.seal(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := read("/etc/shadow"); got != "root:!*:19000:0:99999:7:::\nhaproxy:!*:19000::::::\nubuntu:!*:19000:0:99999:7:::\n" {
+		t.Errorf("the accounts:\n%s", got)
+	}
+	for _, name := range []string{"/root/.ssh/authorized_keys", "/home/ubuntu/.ssh/authorized_keys", "/etc/ssh/ssh_host_ed25519_key", "/etc/apt/apt.conf.d/90cloud-init-aptproxy", "/etc/netplan/50-cloud-init.yaml", "/var/lib/apt/lists/archive.ubuntu.com_InRelease"} {
+		if got := read(name); got != "gone" {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if got := read("/run/cloud-init.log"); !strings.HasPrefix(got, "clean --logs --machine-id\n") || read("/etc/ssh/sshd_config") == "gone" {
+		t.Errorf("cloud-init: %s", got)
+	}
+	log := strings.Split(read("/run/systemctl.log"), "\n")
+	for _, want := range []string{"-q mask ssh.service", "-q mask ssh.socket", "-q mask apt-daily-upgrade.timer", "-q disable --now haproxy", "-q disable --now keepalived"} {
+		if !slices.Contains(log, want) {
+			t.Errorf("systemctl was not asked to %s", want)
+		}
 	}
 }
 
