@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
@@ -25,7 +26,7 @@ type New struct {
 	d       *desk
 	guest   Guest
 	created bool // the row is ours
-	had     *row // what was there before a restore
+	had     *row // what was there before
 }
 
 // Expect writes down that a guest is about to be made, so that the job finds it
@@ -58,7 +59,7 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 			return nil, err
 		}
 		for _, one := range nets {
-			wanted = wanted || one != nil && !one.Public && one.Automatic
+			wanted = wanted || one.holds()
 		}
 	}
 	if !wanted {
@@ -79,15 +80,46 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 			return n, nil
 		}
 	}
-	// A copy has the firewall of its source, so what was switched on there was
-	// switched on here too, and what was blocked stays so.
-	tag, err := k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, blocked, dns, allowed, switched, state, created_at, updated_at) VALUES ($1, $2, $3, false, $4, $5, $6, $7, '`+waiting+`', $8, $8) ON CONFLICT DO NOTHING`,
-		g.Conn.ID, g.VMID, g.Kind, source.Blocked, source.DNS, append([]way{}, source.Allowed...), source.Switched, now())
+	return n, n.write(ctx, source)
+}
+
+// write stores that the guest is being made. A copy has the firewall of its source, so
+// what was switched on there was switched on here too, and what was blocked stays so.
+func (n *New) write(ctx context.Context, source *row) error {
+	tag, err := n.d.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, blocked, dns, allowed, switched, state, created_at, updated_at) VALUES ($1, $2, $3, false, $4, $5, $6, $7, '`+waiting+`', $8, $8) ON CONFLICT DO NOTHING`,
+		n.guest.Conn.ID, n.guest.VMID, n.guest.Kind, source.Blocked, source.DNS, append([]way{}, source.Allowed...), source.Switched, now())
 	if err != nil {
-		return nil, fmt.Errorf("store that a guest is being made: %w", err)
+		return fmt.Errorf("store that a guest is being made: %w", err)
 	}
 	n.created = tag.RowsAffected() == 1
-	return n, nil
+	return nil
+}
+
+// Arrive is Expect for a guest that was moved here. bridges are those of its cards, with
+// the name each had on the connection from. It is nil when the guest does not come to its
+// first network where new guests are held: then it is one that exists already, and brings
+// its wall along if it has one.
+func Arrive(ctx context.Context, k *api.Kit, g Guest, from string, bridges map[string]string) (*New, error) {
+	comes := false
+	for old, bridge := range bridges {
+		was, err := networkOf(ctx, k.DB, from, old)
+		if err != nil {
+			return nil, err
+		}
+		if was.holds() {
+			return nil, nil
+		}
+		is, err := networkOf(ctx, k.DB, g.Conn.ID, bridge)
+		if err != nil {
+			return nil, err
+		}
+		comes = comes || is.holds()
+	}
+	if !comes {
+		return nil, nil
+	}
+	n := &New{d: deskOf(k), guest: g}
+	return n, n.write(ctx, &row{})
 }
 
 // Keeps reports whether there was a wall already. Then the guest is not to run before
@@ -102,8 +134,9 @@ func (n *New) Failed(ctx context.Context, err error) {
 		return
 	}
 	if n.had != nil {
-		if _, err := n.d.k.DB.Exec(context.WithoutCancel(ctx), `UPDATE guest_walls SET state = $3 WHERE connection_id = $1 AND vmid = $2 AND state = '`+expects+`'`, n.guest.Conn.ID, n.guest.VMID, n.had.State); err != nil {
-			n.d.k.Log.Error("cannot store that a guest was not restored", "connection", n.guest.Conn.ID, "vmid", n.guest.VMID, "error", err)
+		if _, err := n.d.k.DB.Exec(context.WithoutCancel(ctx), `UPDATE guest_walls SET identity = $3, state = $4, problem = $5, up_at = $6, gone_at = $7, created_at = $8
+			WHERE connection_id = $1 AND vmid = $2 AND (state = '`+expects+`' OR state = '`+waiting+`' AND identity = '' AND up_at IS NULL)`, n.guest.Conn.ID, n.guest.VMID, n.had.Identity, n.had.State, n.had.Problem, n.had.Up, n.had.Gone, n.had.Created); err != nil {
+			n.d.k.Log.Error("cannot store that a guest is as it was", "connection", n.guest.Conn.ID, "vmid", n.guest.VMID, "error", err)
 		}
 		return
 	}
@@ -147,6 +180,10 @@ func (n *New) After(r *http.Request, task string) {
 		}
 	}()
 }
+
+// late is how long Proxmox may still make a change that got no answer. So long a guest
+// may still come to a network with walls.
+const late = 15 * time.Minute
 
 // Protect gives a new guest its wall, or brings the one it has up to date. held is
 // false when the guest was only put in the list: nobody is held by itself when more
@@ -194,6 +231,9 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
 	if !want.any() && !w.featured() {
+		if w.byJob && !known && w.row != nil && w.row.Created.After(now().Add(-late)) {
+			return false, nil
+		}
 		if w.row != nil && (!w.row.made() || w.row.State == expects) { // nobody has to look after it any more
 			return false, w.forget(ctx)
 		}
