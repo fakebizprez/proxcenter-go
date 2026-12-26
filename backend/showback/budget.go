@@ -22,9 +22,14 @@ import (
 // A budget is one amount for each month of a vDC, which its tenant sets. It only
 // warns: nothing is stopped or refused because of it.
 const (
+	leastBudget   = 0.01
 	largestBudget = 1e12
 	mostReaders   = 50 // of one letter
 	manage        = "costs.manage"
+	// lookBack is for how long the job still looks at the month before: what a vDC
+	// cost after the last pass of a month can reach a level too, and a mail server can
+	// be away.
+	lookBack = 24 * time.Hour
 )
 
 // sendTime is how long a letter may take. Tests make it shorter.
@@ -96,9 +101,10 @@ func saveBudget(c *api.Call) error {
 		return err
 	}
 	b := budget{Currency: s.Currency}
-	if json.Unmarshal(in.Amount, &b.Amount) != nil || !(b.Amount > 0 && b.Amount <= largestBudget) {
-		return bad("amount must be a number above 0, or null for no budget")
+	if json.Unmarshal(in.Amount, &b.Amount) != nil || !(b.Amount >= leastBudget && b.Amount <= largestBudget) {
+		return bad("amount must be a number from 0.01 up, or null for no budget")
 	}
+	b.Amount = cents(b.Amount)
 	// Another budget warns again, and the same one does not.
 	if err := c.DB.QueryRow(c.Context(), `INSERT INTO vdc_budgets AS b (vdc_id, amount, currency, updated_at) VALUES ($1, $2, $3, $4)
 		ON CONFLICT (vdc_id) DO UPDATE SET amount = excluded.amount, currency = excluded.currency, updated_at = excluded.updated_at,
@@ -116,6 +122,8 @@ type watched struct {
 	VDC, Name, Tenant string
 	Amount            float64
 	Currency          string
+	SetAt             time.Time
+	Since             string // the first month that the tenant sees
 	Month             string // of the last letter
 	Level             int    // that it was about
 	Problem           string
@@ -123,10 +131,9 @@ type watched struct {
 
 // warn sends the letters about budgets that are used up, or nearly.
 func warn(ctx context.Context, k *api.Kit, take func(context.Context) (bool, error), now time.Time) error {
-	month := now.UTC().Format(monthOf)
-	rows, err := k.DB.Query(ctx, `SELECT v.id, v.name, v.tenant_id, b.amount, b.currency, b.warned_month, b.warned_level, b.problem
+	rows, err := k.DB.Query(ctx, `SELECT v.id, v.name, v.tenant_id, b.amount, b.currency, b.updated_at, s.since, b.warned_month, b.warned_level, b.problem
 		FROM vdc_budgets b JOIN vdcs v ON v.id = b.vdc_id JOIN tenants t ON t.id = v.tenant_id AND t.enabled JOIN tenant_cost_settings s ON s.tenant_id = t.id AND s.shown AND s.since <= $1
-		ORDER BY v.id`, month)
+		ORDER BY v.id`, now.UTC().Format(monthOf))
 	if err != nil {
 		return fmt.Errorf("list the budgets: %w", err)
 	}
@@ -139,7 +146,7 @@ func warn(ctx context.Context, k *api.Kit, take func(context.Context) (bool, err
 		if mine, err := take(ctx); err != nil || !mine {
 			return err
 		}
-		if err := w.check(ctx, p, month, now); err != nil {
+		if err := w.check(ctx, p, now); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -149,38 +156,52 @@ func warn(ctx context.Context, k *api.Kit, take func(context.Context) (bool, err
 	return nil
 }
 
-// check sends a letter when a level is reached that none was about this month. That
-// it went out is stored afterwards, so after a crash it can come twice, and is never
-// missing.
-func (w watched) check(ctx context.Context, p *post, month string, now time.Time) error {
-	k := p.kit
-	if w.Month != month {
-		w.Level = 0
-	}
-	level, s := 0, statement{}
-	if w.Level < used {
-		var err error
-		if s, err = workOut(ctx, k, w.VDC, month); err != nil {
+// check looks at the running month, and on its first day at the one before once more.
+// A budget that was set since then is not about that one, and after a letter about the
+// running month it is forgotten.
+func (w watched) check(ctx context.Context, p *post, now time.Time) error {
+	this := monthStart(now.UTC())
+	before := this.AddDate(0, -1, 0)
+	if now.Sub(this) < lookBack && w.SetAt.Before(this) && w.Since <= before.Format(monthOf) && w.Month != this.Format(monthOf) {
+		if done, err := w.look(ctx, p, before, now); err != nil || done {
 			return err
 		}
-		if s.total != nil && s.currency == w.Currency {
-			if *s.total >= w.Amount {
-				level = used
-			} else if *s.total >= w.Amount*nearly/used {
-				level = nearly
-			}
-		}
 	}
-	if level <= w.Level {
-		if w.Problem == "" {
-			return nil
-		}
-		return w.store(ctx, k, w.Month, w.Level, "") // it was about another month
+	done, err := w.look(ctx, p, this, now)
+	if err != nil || done || w.Problem == "" {
+		return err
 	}
-	if problem := p.send(ctx, w, level, *s.total, now); problem != "" {
-		return w.store(ctx, k, w.Month, w.Level, problem)
+	return w.store(ctx, p.kit, w.Month, w.Level, "") // the problem was about another month
+}
+
+// look sends a letter when a month reached a level that none was about. That it went
+// out is stored afterwards, so after a crash it can come twice, and is never missing.
+// done is true when there was something to send.
+func (w watched) look(ctx context.Context, p *post, first, now time.Time) (done bool, err error) {
+	month, was := first.Format(monthOf), 0
+	if w.Month == month {
+		was = w.Level
 	}
-	return w.store(ctx, k, month, level, "")
+	if was == used {
+		return false, nil
+	}
+	s, err := workOut(ctx, p.kit, w.VDC, month)
+	if err != nil || s.total == nil || s.currency != w.Currency {
+		return false, err
+	}
+	level := 0
+	if *s.total >= w.Amount {
+		level = used
+	} else if *s.total >= w.Amount*nearly/used {
+		level = nearly
+	}
+	if level <= was {
+		return false, nil
+	}
+	if problem := p.send(ctx, w, first, level, *s.total, now); problem != "" {
+		return true, w.store(ctx, p.kit, w.Month, w.Level, problem)
+	}
+	return true, w.store(ctx, p.kit, month, level, "")
 }
 
 // store writes what became of a letter, unless the budget was changed meanwhile.
@@ -203,7 +224,7 @@ const notSent = "The letter did not go out. It is tried again every hour."
 
 // send returns what the tenant may know when it fails. The server and its answer go
 // only to the log.
-func (p *post) send(ctx context.Context, w watched, level int, total float64, now time.Time) (problem string) {
+func (p *post) send(ctx context.Context, w watched, month time.Time, level int, total float64, now time.Time) (problem string) {
 	k := p.kit
 	ctx, stop := context.WithTimeout(ctx, sendTime)
 	defer stop()
@@ -220,8 +241,12 @@ func (p *post) send(ctx context.Context, w watched, level int, total float64, no
 		if level == used {
 			title = fmt.Sprintf("The budget for %s is used up", name)
 		}
-		err = alerts.MailAny(ctx, k, to, title, fmt.Sprintf("The virtual datacenter %s cost %.2f %s so far in %s. Its budget for the month is %.2f %s.\n\nA budget only warns. Nothing was stopped because of it.\n\nProxCenter sent this by itself on %s.",
-			name, total, w.Currency, now.UTC().Format("January 2006"), w.Amount, w.Currency, now.UTC().Format("2006-01-02 at 15:04 UTC")))
+		so := "so far "
+		if monthStart(now.UTC()).After(month) {
+			so = ""
+		}
+		err = alerts.MailAny(ctx, k, to, title, fmt.Sprintf("The virtual datacenter %s cost %.2f %s %sin %s. Its budget for the month is %.2f %s.\n\nA budget only warns. Nothing was stopped because of it.\n\nProxCenter sent this by itself on %s.",
+			name, total, w.Currency, so, month.Format("January 2006"), w.Amount, w.Currency, now.UTC().Format("2006-01-02 at 15:04 UTC")))
 	}
 	if errors.Is(err, alerts.ErrNoMail) {
 		return "No letter can go out, because no mail server is set up."
