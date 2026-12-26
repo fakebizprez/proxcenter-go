@@ -26,7 +26,23 @@ func (c *Cluster) Members(pool string) []int {
 	return slices.Clone(c.pools[pool])
 }
 
+// poolOf returns the pool of a guest: the one it was made with, or that it was put into.
+func (c *Cluster) poolOf(vmid int, g *Guest) string {
+	if g.Pool != "" {
+		return g.Pool
+	}
+	for _, name := range slices.Sorted(maps.Keys(c.pools)) {
+		if slices.Contains(c.pools[name], vmid) {
+			return name
+		}
+	}
+	return ""
+}
+
 func (c *Cluster) pool(method string, path []string, form url.Values) any {
+	if c.pools == nil {
+		c.pools = map[string][]int{}
+	}
 	if len(path) == 0 && method == "GET" {
 		out := []any{}
 		for _, name := range slices.Sorted(maps.Keys(c.pools)) {
@@ -39,13 +55,15 @@ func (c *Cluster) pool(method string, path []string, form url.Values) any {
 		name = path[0]
 	}
 	all, there := c.pools[name]
+	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
+		if c.guests[id].Pool == name && !slices.Contains(all, id) {
+			all, there = append(slices.Clip(all), id), true
+		}
+	}
 	switch {
 	case method == "POST" && there:
 		return refuse(500, "create pool failed: pool '%s' already exists", name)
 	case method == "POST":
-		if c.pools == nil {
-			c.pools = map[string][]int{}
-		}
 		c.pools[name] = nil
 		return nil
 	case !there:
@@ -67,6 +85,9 @@ func (c *Cluster) pool(method string, path []string, form url.Values) any {
 				continue
 			}
 			c.pools[name] = slices.DeleteFunc(slices.Clone(c.pools[name]), func(other int) bool { return other == n })
+			if g := c.guests[n]; g != nil && g.Pool == name {
+				g.Pool = ""
+			}
 			if !on(form.Get("delete")) {
 				c.pools[name] = append(c.pools[name], n)
 			}

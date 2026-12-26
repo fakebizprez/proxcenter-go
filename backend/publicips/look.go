@@ -81,8 +81,9 @@ func lookAt(ctx context.Context, k *api.Kit, id string) error {
 	if err != nil {
 		return err
 	}
-	// Not when somebody changed the pool meanwhile: that change looks for itself.
-	_, err = k.DB.Exec(ctx, `UPDATE public_ip_pools SET bridge = $3, tag = $4, vnets = $5, missing_on = $6, found = $7, looked_at = $8, problem = '' WHERE id = $1 AND updated_at = $2`,
+	// Not when somebody changed the pool meanwhile, because that change looks for itself, and
+	// not over a look that began later.
+	_, err = k.DB.Exec(ctx, `UPDATE public_ip_pools SET bridge = $3, tag = $4, vnets = $5, missing_on = $6, found = $7, looked_at = $8, problem = '' WHERE id = $1 AND updated_at = $2 AND (looked_at IS NULL OR looked_at <= $8)`,
 		p.ID, p.Updated, p.Behind.Bridge, p.Behind.VLAN, p.Behind.VNets, p.MissingOn, p.Found, at)
 	return err
 }

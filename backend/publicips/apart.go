@@ -12,8 +12,8 @@ import (
 )
 
 // apart refuses the network of a pool when a tenant could reach it with a network of
-// its own. packages vdcadmin and vdcnet refuse the other way round. All of them ask in
-// vdcnet.Alone, so that neither slips past the other.
+// its own. The packages vdcadmin and vdcnet refuse the other way round. All of them ask
+// in vdcnet.Alone, so that neither slips past the other.
 //
 // A shared bridge is refused whatever the VLAN: a card without one gets every VLAN of
 // a bridge that knows VLANs.

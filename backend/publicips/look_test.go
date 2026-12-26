@@ -109,17 +109,23 @@ func TestLookFindsForeign(t *testing.T) {
 		}
 	})
 	t.Run("a guest that goes or moves meanwhile", func(t *testing.T) {
-		for name, change := range map[string]func(){"gone": func() { s.lab.Drop(101) }, "moved": func() { s.lab.Change(103, func(g *lab.Guest) { g.Node = "pve1" }) }} {
+		for _, tt := range []struct {
+			name, want string
+			change     func()
+		}{
+			{"moved", "11 lxc pve2 101 db, 14 qemu pve1 103 balancer, 20 node pve1 <nil> <nil>", func() { s.lab.Change(103, func(g *lab.Guest) { g.Node = "pve1" }) }},
+			{"gone", "14 qemu pve1 103 balancer, 20 node pve1 <nil> <nil>", func() { s.lab.Drop(101) }},
+		} {
 			done := false
 			s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
-				if !done && strings.HasPrefix(path, "/nodes/pve2/network") {
+				if path == "/nodes/pve2/network" && !done {
 					done = true
-					change()
+					tt.change()
 				}
 				return nil
 			}
-			if got := look(); strings.Contains(got, "(") || strings.Contains(got, "db") || !strings.Contains(got, "14 qemu") {
-				t.Errorf("%s: %s", name, got)
+			if got := look(); got != tt.want {
+				t.Errorf("%s: %s", tt.name, got)
 			}
 		}
 		s.lab.Trouble = nil
@@ -136,6 +142,25 @@ func TestLookFindsForeign(t *testing.T) {
 		if got := one[string](s, `SELECT vnets->>'pubnet' FROM public_ip_pools`); got != "201" {
 			t.Errorf("the VNet has the VLAN %s now", got)
 		}
+	})
+	t.Run("a slow look after a faster one", func(t *testing.T) {
+		s.lab.Change(103, func(g *lab.Guest) { g.Config["net1"] = card("qemu", mac(6), on) })
+		started := false
+		s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+			if path == "/cluster/resources" && !started {
+				started = true
+				time.Sleep(2 * time.Millisecond) // the times have no more than three decimals
+				if got := look(); !strings.Contains(got, "14 qemu") {
+					t.Errorf("the faster one: %s", got)
+				}
+				s.lab.Change(103, func(g *lab.Guest) { g.Config["net1"] = card("qemu", mac(6), "bridge=vmbr0") })
+			}
+			return nil
+		}
+		if got := look(); !strings.Contains(got, "14 qemu") {
+			t.Errorf("what the slow one saw replaced what is newer: %s", got)
+		}
+		s.lab.Trouble = nil
 	})
 	t.Run("the pool changes meanwhile", func(t *testing.T) {
 		s.exec(`UPDATE public_ip_pools SET looked_at = NULL`)

@@ -10,6 +10,8 @@ import (
 func TestPublicStage(t *testing.T) {
 	t.Run("snapshots", publicSnapshots)
 	t.Run("no quorum", publicQuorum)
+	t.Run("resource pools", publicPools)
+	t.Run("networks", publicNetworks)
 }
 
 // A snapshot has the cards of its time and not the firewall. A rollback brings them
@@ -88,4 +90,57 @@ func publicQuorum(t *testing.T) {
 	}
 	c.Quorum(true)
 	does(t, c, "PUT", "/nodes/pve1/qemu/100/config", "name", "other")
+}
+
+// A guest is in the same pool wherever somebody asks, however it came there.
+func publicPools(t *testing.T) {
+	c := street(t)
+	c.Pool("shop", 100)
+	c.Change(101, func(g *Guest) { g.Pool = "shop" })
+	c.Put(102, Guest{Kind: "qemu"})
+	in := func() string {
+		var listed, members []string
+		for _, row := range does(t, c, "GET", "/cluster/resources", "type", "vm").([]any) {
+			listed = append(listed, fmt.Sprintf("%v %v", row.(obj)["vmid"], row.(obj)["pool"]))
+		}
+		for _, row := range does(t, c, "GET", "/pools/shop").(obj)["members"].([]any) {
+			members = append(members, fmt.Sprint(row.(obj)["id"]))
+		}
+		return fmt.Sprint(listed, members)
+	}
+	if got := in(); got != "[100 shop 101 shop 102 <nil>] [qemu/100 lxc/101]" {
+		t.Errorf("the pool has %s", got)
+	}
+	does(t, c, "PUT", "/pools/shop", "vms", "102")
+	does(t, c, "PUT", "/pools/shop", "vms", "101,100", "delete", "1")
+	if got := in(); got != "[100 <nil> 101 <nil> 102 shop] [qemu/102]" {
+		t.Errorf("after two changes the pool has %s", got)
+	}
+	refuses(t, c, 500, "not empty", "DELETE", "/pools/shop")
+	refuses(t, c, 500, "does not exist", "GET", "/pools/other")
+}
+
+// A bridge can be on some nodes only, and a VNet is there once it runs.
+func publicNetworks(t *testing.T) {
+	c := street(t)
+	c.AddNode("pve2")
+	c.Wire("pve2", obj{"iface": "vmbr5", "type": "bridge"}, obj{"iface": "vmbr5.7", "type": "vlan", "address": "10.7.0.2"})
+	has := func(path, key string, pairs ...string) (out []string) {
+		for _, row := range does(t, c, "GET", path, pairs...).([]any) {
+			out = append(out, fmt.Sprint(row.(obj)[key]))
+		}
+		return out
+	}
+	if one, two := has("/nodes/pve1/network", "iface"), has("/nodes/pve2/network", "iface"); fmt.Sprint(one, two) != "[vmbr0 vmbr9] [vmbr0 vmbr9 vmbr5 vmbr5.7]" {
+		t.Errorf("the nodes have %v and %v", one, two)
+	}
+	c.Stage("zones", "vlz", obj{"type": "vlan", "bridge": "vmbr5"})
+	c.Stage("vnets", "public", obj{"type": "vnet", "zone": "vlz", "tag": 200})
+	if got := has("/cluster/sdn/vnets", "vnet", "running", "1"); len(got) != 0 {
+		t.Errorf("before it is applied %v runs", got)
+	}
+	c.Settle()
+	if got := has("/cluster/sdn/vnets", "tag", "running", "1"); fmt.Sprint(got) != "[200]" {
+		t.Errorf("once it is applied %v runs", got)
+	}
 }

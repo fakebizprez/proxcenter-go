@@ -17,6 +17,7 @@ Read these files in this order. The first ones can do the most harm.
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
 | Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
+| Decides which networks may carry public addresses, and who gets which address | `backend/publicips/apart.go`, `wiring.go` and `take.go`, `backend/publicips/held`, see `docs/public-addresses.md` |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
@@ -57,6 +58,7 @@ Start with a cluster that holds only test guests.
 14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
 14. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
 14. **Networks:** put a change aside in Proxmox under "Datacenter", "SDN", and one of the cards of a node, without applying them. Then a tenant can change no network, nothing in Proxmox is different, and an alert says so. Apply both on the page "Networks", and see that the list names them and the alert ends. Do the same with a zone that a virtual datacenter uses. Once more, let somebody put a change aside in the seconds in which a tenant makes a network, so that the network waits. Then apply in Proxmox, and see that the network has its firewall about a minute later. After an update of Proxmox, look whether something shows as changed that nobody touched. On a large cluster, look how long making a network takes. Try it also with the token of the connection: without `SDN.Allocate` on `/sdn` it does not see all that waits.
+14. **Pools of public addresses:** make a pool on a bridge with a VLAN and one on a VNet, and compare the nodes it names as missing with Proxmox. Give a guest there an address of the pool by hand, press “look”, and see that it is found and not given out. Do the same with a container, with an address that waits for a restart, and with an entry in an IP set `ipfilter-net…`. Then try to share the bridge with a virtual datacenter, which must be refused.
 
 ## Never tried at all
 

@@ -355,8 +355,8 @@ func (c *Cluster) resources(kind string) []any {
 		if tags := g.Config["tags"]; tags != nil {
 			row["tags"] = tags
 		}
-		if g.Pool != "" {
-			row["pool"] = g.Pool
+		if pool := c.poolOf(id, g); pool != "" {
+			row["pool"] = pool
 		}
 		out = append(out, row)
 	}
