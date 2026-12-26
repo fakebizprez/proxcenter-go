@@ -92,11 +92,14 @@ const OpSnippet Op = "k8s.snippet"
 const writeSnippet = `sh -c 'umask 077; cat > "$1"' pxc-snippet `
 
 var snippetShapes = []*regexp.Regexp{
-	regexp.MustCompile(`^(?:sudo -n )?` + regexp.QuoteMeta(writeSnippet) + `'/[A-Za-z0-9._/-]+/pxc-k8s-[0-9a-f]{32}\.yaml'$`),
-	regexp.MustCompile(`^(?:sudo -n )?rm -f '/[A-Za-z0-9._/-]+/pxc-k8s-[0-9a-f]{32}\.yaml'$`),
+	regexp.MustCompile(`^(?:sudo -n )?` + regexp.QuoteMeta(writeSnippet) + `'/[A-Za-z0-9._/-]+/` + snippetName + `'$`),
+	regexp.MustCompile(`^(?:sudo -n )?rm -f '/[A-Za-z0-9._/-]+/` + snippetName + `'$`),
 }
 
-var snippetFile = regexp.MustCompile(`^pxc-k8s-[0-9a-f]{32}\.yaml$`)
+// The machine of a Kubernetes cluster, or the template of load balancers.
+const snippetName = `pxc-(?:k8s|balancer)-[0-9a-f]{32}\.yaml`
+
+var snippetFile = regexp.MustCompile(`^` + snippetName + `$`)
 
 // SnippetCommands return the commands that write a snippet from the input, and
 // that delete it.

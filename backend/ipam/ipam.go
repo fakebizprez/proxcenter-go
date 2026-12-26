@@ -156,6 +156,15 @@ type Card struct {
 	VMID *int
 	Host *string
 	Want string // the address it must have, or "" for any
+	Of   *int   // the guest it is in, when the row must not say so
+}
+
+// Holder is the guest that a card is in, or nil when nobody knows.
+func (c Card) Holder() *int {
+	if c.VMID != nil {
+		return c.VMID
+	}
+	return c.Of
 }
 
 // Reserve gives a card an address. One that has an address already keeps it,
@@ -179,7 +188,7 @@ func (p Pool) Reserve(ctx context.Context, s *Subnet, card Card) (ip string, cre
 	if !ok {
 		return "", false, fmt.Errorf("subnet %s has an invalid gateway: %s", s.ID, s.Gateway)
 	}
-	used, err := p.used(ctx, s, card.VMID, mac)
+	used, err := p.used(ctx, s, card.Holder(), mac)
 	if err != nil {
 		return "", false, err
 	}

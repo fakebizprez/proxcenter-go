@@ -10,10 +10,13 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/showback"
 )
 
+// Meter is the name of the meter, for whoever says what a public address costs.
+const Meter = "public-ip"
+
 // measure counts the addresses of virtual datacenters for their costs, see
 // docs/tenant-costs.md.
 func measure(k *api.Kit) {
-	showback.Measure(k, showback.Meter{Name: "public-ip", Title: "Public addresses", Unit: "Address-Hours", Category: "Networking", Permission: view, Count: readings(k)})
+	showback.Measure(k, showback.Meter{Name: Meter, Title: "Public addresses", Unit: "Address-Hours", Category: "Networking", Permission: view, Count: readings(k)})
 }
 
 // readings returns every address that is taken, on a guest or not, and also those of

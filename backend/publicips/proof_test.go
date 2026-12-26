@@ -215,7 +215,8 @@ func TestNumberOfAnotherGuest(t *testing.T) {
 					}
 				}
 				at := fmt.Sprintf("/connections/c1/guests/%s/pve1/%d", is, vmid)
-				silent("a template", s.want(500, "bob", "POST", at+"/template", nil)) // which the stand-in does not know
+				silent("a template", s.want(200, "bob", "POST", at+"/template", nil))
+				s.lab.Change(vmid, func(g *lab.Guest) { delete(g.Config, "template") }) // it goes on as a guest
 				silent("the rule", s.want(200, "root", "DELETE", fmt.Sprintf("/firewall/vms/c1/pve1/%s/%d/rules/0", is, vmid), nil))
 				plan := s.want(200, "bob", "GET", fmt.Sprintf("%s/%s/plan?type=%s&vmid=%d&way=public", theirs, own, is, vmid), nil)
 				if state := s.want(200, "ann", "GET", mine+"/"+id, nil).text("state"); state != "attached" {

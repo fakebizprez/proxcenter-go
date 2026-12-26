@@ -87,12 +87,12 @@ func (c *Cluster) fetch(node, store string, form url.Values, trouble Trouble) an
 	if _, there := c.files[store]; !there {
 		return refuse(500, "storage '%s' cannot hold files", store)
 	}
+	if s := c.added(store); s != nil && !at(s, node) {
+		return refuse(500, "storage '%s' is not available on node '%s'", store, node)
+	} else if s != nil && !slices.Contains(strings.Split(s["content"].(string), ","), form.Get("content")) {
+		return refuse(500, "storage '%s' is not configured for content-type '%s'", store, form.Get("content"))
+	}
 	return c.task(node, "download", 0, trouble, func() {
 		c.files[store] = append(c.files[store], form.Get("content")+"/"+form.Get("filename"))
 	}, nil)
-}
-
-// rights says that the token may do everything.
-func rights(path string) any {
-	return obj{path: obj{"Datastore.AllocateTemplate": 1, "Sys.AccessNetwork": 1, "Sys.Audit": 1, "Sys.Modify": 1}}
 }

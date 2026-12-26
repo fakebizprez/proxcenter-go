@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 )
@@ -59,6 +60,9 @@ func Blocked(ip netip.Addr) bool {
 	}
 	return false
 }
+
+// BlockedRange reports whether a network has an address that must never be called.
+func BlockedRange(net netip.Prefix) bool { return slices.ContainsFunc(blocked, net.Overlaps) }
 
 // ErrBlocked is the refusal to call an address.
 var ErrBlocked = errors.New("SSRF guard")

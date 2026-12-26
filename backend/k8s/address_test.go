@@ -26,6 +26,11 @@ func TestBlocked(t *testing.T) {
 	if !Blocked(netip.Addr{}) {
 		t.Error("no address is allowed")
 	}
+	for net, want := range map[string]bool{"10.0.0.0/8": false, "172.16.0.0/12": false, "127.0.8.0/24": true, "169.0.0.0/8": true, "0.0.0.0/0": true, "203.0.113.128/25": true, "203.0.112.0/24": false} {
+		if got := BlockedRange(netip.MustParsePrefix(net)); got != want {
+			t.Errorf("%s: %v", net, got)
+		}
+	}
 }
 
 func TestDial(t *testing.T) {
