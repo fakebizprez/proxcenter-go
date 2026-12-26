@@ -36,6 +36,7 @@ type problem struct {
 	link   ui.Link
 	fields map[string]string // what is wrong with a field, by its name in the route
 	used   bool              // the key of the form is of no use any more
+	taken  bool              // somebody else has the number of the new machine
 
 	keyed   bool // the question had a key, so it can be sent again
 	wait    time.Duration
@@ -70,7 +71,12 @@ type words struct {
 	sure bool    // nothing was changed, whatever the status
 	link ui.Link // where to do it
 	kind kind
+
+	taken bool // see problem
 }
+
+// numberTaken is for a new machine whose number a guest has by now.
+var numberTaken = words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now.", taken: true}
 
 // common are the words for codes that any area can meet. A few routes have no
 // code but always the same sentence, which then stands for it.
@@ -112,7 +118,7 @@ var proxmox = []struct {
 	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
 	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
-	{regexp.MustCompile(`VM \d+ already exists`), words{say: numberTaken, do: "It has another one now. Look at it once more."}},
+	{regexp.MustCompile(`(VM|CT) \d+ already exists`), numberTaken},
 }
 
 // thing is what a request with a key was about.
@@ -146,7 +152,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 
 	switch {
 	case found:
-		no.kind, no.say, no.do, no.sure, no.link = known.kind, known.say, known.do, known.sure, known.link
+		no.kind, no.say, no.do, no.sure, no.link, no.taken = known.kind, known.say, known.do, known.sure, known.link, known.taken
 		if no.say == "" {
 			no.say = sentence(said.Error)
 		}
@@ -227,7 +233,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 func (v *visit) failure(no *problem, q question, status int, text string) {
 	for _, p := range proxmox {
 		if m := p.like.FindStringSubmatch(text); m != nil {
-			no.say, no.do = p.say, p.do
+			no.say, no.do, no.taken = p.say, p.do, p.taken
 			for i, part := range m {
 				no.say = strings.ReplaceAll(no.say, "$"+strconv.Itoa(i), part)
 			}

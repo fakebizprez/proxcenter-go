@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -299,18 +300,24 @@ func TestNewMachine(t *testing.T) {
 
 	s.Run("a number that is gone", func(s *portaltest.Stage) {
 		admin := s.As(portaltest.Admin)
-		image := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", "soon", "keys", annsKey).Is(200).Has("107")
-		empty := admin.Open(fromBlank).Press("Review it", "name", "soon-too").Is(200).Has("107")
-		s.Lab.Put(107, lab.Guest{Kind: "qemu", Config: map[string]any{"name": "of somebody else"}})
+		for i, kind := range []string{"qemu", "lxc"} {
+			next := s.Lab.Next()
+			number := func(n int) string { return "Number " + strconv.Itoa(next+n) }
+			soon, too := fmt.Sprintf("soon-%d", i), fmt.Sprintf("soon-too-%d", i)
+			image := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", soon, "keys", annsKey).Is(200).Has(number(0))
+			empty := admin.Open(fromBlank).Press("Review it", "name", too).Is(200).Has(number(0))
+			s.Lab.Put(next, lab.Guest{Kind: kind, Config: map[string]any{"name": "of somebody else"}})
 
-		image = image.Press("Make soon").Is(409).Has("Make soon?", "The number of this machine was taken meanwhile. It has another one now.", "108").Lacks("somebody else", "107")
-		ready(s, image.Press("Make soon")).Has("soon is ready")
-		empty = empty.Press("Make soon-too").Is(500).Has("Make soon-too?", "was taken meanwhile", "109").Lacks("pve1")
-		empty.Press("Make soon-too").At("/portal/machines/lab/qemu/109")
-		config(s, 108, map[string]string{"name": "soon"})
-		config(s, 109, map[string]string{"name": "soon-too"})
-		if name := s.Lab.Guest(107).Config["name"]; name != "of somebody else" {
-			s.Errorf("the guest of somebody else is %v", name)
+			const says = "Somebody took the number of the new machine meanwhile."
+			image = image.Press("Make "+soon).Is(409).Has("Make "+soon+"?", says, number(1)).Lacks("of somebody else", number(0))
+			ready(s, image.Press("Make "+soon)).Has(soon + " is ready")
+			empty = empty.Press("Make "+too).Is(500).Has("Make "+too+"?", says, number(2)).Lacks("pve1", number(0))
+			empty.Press("Make " + too).At(fmt.Sprintf("/portal/machines/lab/qemu/%d", next+2))
+			config(s, next+1, map[string]string{"name": soon})
+			config(s, next+2, map[string]string{"name": too})
+			if g := s.Lab.Guest(next); g.Kind != kind || g.Config["name"] != "of somebody else" {
+				s.Errorf("the guest of somebody else is %+v", g)
+			}
 		}
 	})
 
@@ -318,7 +325,7 @@ func TestNewMachine(t *testing.T) {
 		admin := s.As(portaltest.Admin)
 		page := admin.Open(newMachine).Press("Review it", "image", "custom-shop", "name", "full", "keys", annsKey).Is(200)
 		making.trouble.Store(&lab.Trouble{Exit: "no space left on pve1"})
-		page = ready(s, page.Press("Make full")).Has("full was not finished", "Failed", "Make the machine", "No space left on (host).", "whether number 110 is there").Lacks("pve1", "is ready")
+		page = ready(s, page.Press("Make full")).Has("full was not finished", "Failed", "Make the machine", "No space left on (host).", "whether number 113 is there").Lacks("pve1", "is ready")
 		making.trouble.Store(nil)
 		page.Follow("Make another one").At(newMachine).Is(200)
 	})
@@ -456,7 +463,7 @@ func TestNumberOfNewMachine(t *testing.T) {
 	second := review(portaltest.Admin, "second").Has("Number 103").Press("Make second").Has("second is being made")
 	// Whoever had the page open already hears of it. The neighbor is on the same
 	// cluster, but without the network of the others.
-	same = same.Press("Make same").Is(409).Has("Make same?", "Number 104", "taken meanwhile").Lacks("102")
+	same = same.Press("Make same").Is(409).Has("Make same?", "Number 104", "Somebody took the number of the new machine meanwhile").Lacks("102")
 	same = same.Press("Make same").Has("same is being made")
 	neighbor := review(portaltest.Neighbor, "theirs").Has("Number 105").Press("Make theirs").Has("theirs is being made")
 	s.As(portaltest.Admin).Open(fromBlank).Press("Review it", "name", "empty").Has("Number 106")
@@ -525,6 +532,17 @@ func TestNewMachineOnce(t *testing.T) {
 		if all := called(s, "lost"); len(all) != 1 {
 			s.Errorf("there are the machines %v", all)
 		}
+		making.asked.Store(0)
+	})
+
+	s.Run("a container has the number after a lost answer", func(s *portaltest.Stage) {
+		page := s.As(portaltest.Admin).Open(fromBlank).Press("Review it", "name", "gone").Is(200)
+		next := s.Lab.Next()
+		making.trouble.Store(&lab.Trouble{Away: true}) // it never arrived, and nobody can know that
+		lost := page.Press("Make gone").Has("Nobody knows whether this was done")
+		making.trouble.Store(nil)
+		s.Lab.Put(next, lab.Guest{Kind: "lxc", Config: map[string]any{"hostname": "of somebody else"}})
+		lost.Press("It is not there, make it").Is(409).Has(fmt.Sprintf("There is a machine with the number %d already", next)).Lacks("Make gone?")
 		making.asked.Store(0)
 	})
 

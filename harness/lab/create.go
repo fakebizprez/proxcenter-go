@@ -25,7 +25,7 @@ var (
 func (c *Cluster) create(node string, vmid int, form url.Values, trouble Trouble) any {
 	switch {
 	case c.guests[vmid] != nil:
-		return refuse(500, "unable to create VM %d - VM %d already exists on node '%s'", vmid, vmid, c.guests[vmid].Node)
+		return taken("create", vmid, c.guests[vmid])
 	case form.Get("pool") != "" && !slices.Contains(c.pools, form.Get("pool")):
 		return refuse(500, "pool '%s' does not exist", form.Get("pool"))
 	}
@@ -72,6 +72,11 @@ func (c *Cluster) create(node string, vmid int, form url.Values, trouble Trouble
 			g.boot()
 		}
 	}, func() { delete(c.guests, vmid) })
+}
+
+// taken refuses a number that a guest has already, as check_vmid_unused does.
+func taken(what string, vmid int, g *Guest) refusal {
+	return refuse(500, "unable to %s VM %d - %s %d already exists on node '%s'", what, vmid, map[string]string{"qemu": "VM", "lxc": "CT"}[g.Kind], vmid, g.Node)
 }
 
 // withMAC gives a card such as "virtio,bridge=vmbr0" an address.

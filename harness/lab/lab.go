@@ -616,7 +616,7 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		c.tb.Errorf("a restore over an existing guest was asked for")
 	}
 	if g := c.guests[vmid]; g != nil {
-		return refuse(500, "unable to restore VM %d - VM %d already exists on node '%s'", vmid, vmid, g.Node)
+		return taken("restore", vmid, g)
 	}
 	a, _ := c.archive(name)
 	if a == nil || a.Kind != kind {

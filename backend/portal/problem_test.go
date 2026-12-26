@@ -171,6 +171,8 @@ func TestProblem(t *testing.T) {
 		"500 from Proxmox":      {status: 500, body: `{"error":"Proxmox answered 500: VM is locked (backup)"}`, has: []string{formAgain, "This machine is busy with something else: backup.", "Wait until that has ended"}, hasNot: []string{unchanged}},
 		"500, runs already":     {status: 500, body: `{"error":"VM 100 already running"}`, has: []string{formAgain, "This machine runs already."}},
 		"500, does not run":     {status: 500, body: `{"error":"VM 100 not running"}`, has: []string{formAgain, "This machine does not run."}},
+		"500, a taken number":   {status: 500, body: `{"error":"PVE 500: unable to create VM 105 - VM 105 already exists on node 'pve7'"}`, has: []string{formAgain, "Somebody took the number of the new machine meanwhile."}, hasNot: []string{"pve7"}},
+		"500, by a container":   {status: 500, body: `{"error":"PVE 500: unable to create VM 105 - CT 105 already exists on node 'pve7'"}`, has: []string{formAgain, "Somebody took the number of the new machine meanwhile."}, hasNot: []string{"pve7"}},
 		"words of the area":     {status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{formAgain, "This machine has a public address. Take it off first."}},
 		"half of the words":     {status: 409, body: `{"error":"the route says this","code":"ONLY_DO"}`, has: []string{formAgain, "The route says this. Do this."}},
 		"markup":                {status: 400, body: `{"error":"<script>alert(1)</script> is no name"}`, has: []string{"&lt;script&gt;alert(1)&lt;/script&gt; is no name."}},

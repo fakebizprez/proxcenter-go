@@ -42,7 +42,7 @@ func init() {
 		{at: "made/{deployment}", show: showMade, asks: []string{"GET /api/v1/templates/deployments/{id}", "GET /api/v1/vdcs/{id}/vnets/{vnet}/ipam"}},
 	}, words: map[string]words{
 		"VDC_PLACEMENT_UNAVAILABLE": {say: "No host can take a new machine right now.", do: "Try again in a moment.", sure: true},
-		"NUMBER_TAKEN":              {say: numberTaken, do: "It has another one now. Look at it once more.", sure: true},
+		"NUMBER_TAKEN":              {say: numberTaken.say, do: numberTaken.do, sure: true, taken: true},
 	}})
 }
 
@@ -141,9 +141,6 @@ func (v *visit) changeIt() ui.Post {
 	return v.sealed(values)
 }
 
-// numberTaken is what a person reads when somebody else has the number by now.
-const numberTaken = "The number of this machine was taken meanwhile."
-
 func makeMachine(v *visit) templ.Component {
 	var p plan
 	if err := json.Unmarshal([]byte(v.typed("plan")), &p); err != nil {
@@ -172,7 +169,7 @@ func makeMachine(v *visit) templ.Component {
 // number, because that would make a second one.
 func (v *visit) notMade(p plan, no *problem) templ.Component {
 	const unsure = "unsure"
-	if no.say == numberTaken && v.form.Has(unsure) {
+	if no.taken && v.form.Has(unsure) {
 		return v.failed(&problem{status: http.StatusConflict, say: "There is a machine with the number " + strconv.Itoa(p.Number) + " already.",
 			do: "It is most likely the one from before. Look at it before you make another one.", link: toMachines})
 	}
