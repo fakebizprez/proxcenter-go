@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+
+	"github.com/fakebizprez/proxcenter-go/backend/ids"
 )
 
 // size is what a machine has, and how many connections it takes. These numbers are
@@ -198,6 +200,49 @@ func fitTogether(all []listener) error {
 	}
 	if twice(all, func(l listener) int { return l.Port }) {
 		return &fault{"listeners", "Two listeners have the same port"}
+	}
+	return nil
+}
+
+// keepNumbers gives new listeners and targets their identifiers. Those that were there
+// before keep theirs, and a chosen guest its card. A target that is another guest or
+// another address now is a new one, because clients are sent to a target by its number.
+func keepNumbers(before, all []listener) error {
+	for i := range all {
+		l, old := &all[i], listener{ID: ids.UUID(), Next: 1}
+		if l.ID != "" {
+			at := slices.IndexFunc(before, func(o listener) bool { return o.ID == l.ID })
+			if at < 0 {
+				return &fault{fmt.Sprintf("listeners[%d].id", i), "The balancer has no such listener"}
+			}
+			old = before[at]
+		}
+		l.ID, l.Next = old.ID, old.Next
+		for j := range l.Targets {
+			t := &l.Targets[j]
+			t.MAC = ""
+			if t.ID != 0 {
+				at := slices.IndexFunc(old.Targets, func(o target) bool { return o.ID == t.ID })
+				if at < 0 {
+					return &fault{fmt.Sprintf("listeners[%d].targets[%d].id", i, j), "The listener has no such target"}
+				}
+				if was := old.Targets[at]; was.VMID == t.VMID && (t.VMID != 0 || was.Address == t.Address) {
+					t.MAC = was.MAC
+				} else {
+					t.ID = 0
+				}
+			}
+			if t.ID == 0 {
+				t.ID = l.Next
+				l.Next++
+			}
+		}
+		if twice(l.Targets, func(t target) int { return t.ID }) {
+			return &fault{fmt.Sprintf("listeners[%d].targets", i), "Two targets have the same identifier"}
+		}
+	}
+	if twice(all, func(l listener) string { return l.ID }) {
+		return &fault{"listeners", "Two listeners have the same identifier"}
 	}
 	return nil
 }

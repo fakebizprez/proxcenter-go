@@ -9,3 +9,5 @@
 //   - listener.go has what a tenant may ask for
 //   - words.go has the only way to write a line, and config.go the two files
 package balancers
+
+type object = map[string]any

@@ -37,11 +37,13 @@ A tenant puts a public address in front of guests of its virtual datacenter (vDC
 A balancer must never become a way into the network of the provider. So a target is one of two things:
 
 - **A guest of the same vDC**, by its number. It must be in the pool of the vDC, have a card in the network of the balancer, and its address there must be known from `vdc_ipam_allocations`. What the guest says about itself does not count. A container has no row there yet, so its address is typed in. The MAC is stored with the target, so a new guest with the same number is not the target. The caller needs `vm.view` on the guest.
-- **An address** in the subnet of that network. Not the gateway, not the first or last address, and not one of a balancer.
+- **An address** in the subnet of that network. Not the gateway, not the first or last address, and not one of a balancer. Its row in `vdc_ipam_allocations` has no guest, and every address with such a row is refused. That is also one of a guest that is just being made.
 
-A guest of another vDC, one without a card in the network and one that does not exist get the same 400. Names are not accepted, so nothing looks one up. The network needs a subnet whose addresses ProxCenter manages, with two free ones. It may not overlap the public network or a range that `k8s.Blocked` refuses.
+A guest of another vDC, one without a card in the network, one that the caller does not see and one that does not exist get the same 400. Names are not accepted, so nothing looks one up. The network needs a subnet whose addresses ProxCenter manages, a `/29` or larger, with two free ones. It may not overlap the public network or a range that `k8s.Blocked` refuses.
 
-The rules are checked when somebody saves, and again each time the configuration is built. The firewall of Proxmox is the second wall: a machine can open connections only to that subnet, through its private card.
+The rules are checked when somebody saves, and again each time the configuration is built. Then a target that breaks one is left out. One whose guest cannot be read stays, because its node may only be off. When the list of guests cannot be read, nothing is built.
+
+A target keeps its number while it is the same guest or the same address. Another guest or another address under an old identifier gets a new number. The firewall of Proxmox is the second wall: a machine can open connections only to that subnet, through its private card.
 
 ## What runs in Proxmox
 
