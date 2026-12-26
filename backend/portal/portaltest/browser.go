@@ -165,7 +165,7 @@ func (b *Browser) look(p *Page) {
 		b.s.Fatal(err)
 	}
 	p.root, p.Text = root, words(root)
-	if !strings.HasPrefix(p.Address, "/portal") || strings.HasPrefix(p.Address, "/portal/static/") || strings.HasPrefix(p.Address, "/portal/look/") {
+	if p.Header.Get("Content-Disposition") != "" || !strings.HasPrefix(p.Address, "/portal") || strings.HasPrefix(p.Address, "/portal/static/") || strings.HasPrefix(p.Address, "/portal/look/") {
 		return
 	}
 	for name, want := range map[string]string{"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY"} {

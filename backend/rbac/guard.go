@@ -22,6 +22,13 @@ import (
 // they open pages about the provider's infrastructure.
 var providerRoles = []string{"role_operator", "role_vm_admin", "role_viewer", "role_vm_user"}
 
+// ForTenants reports whether a role can be for somebody in a whole customer
+// tenant, as far as its id tells. The others are those of the provider, and those
+// for the members of one Kubernetes project.
+func ForTenants(id string) bool {
+	return !slices.Contains(authz.ProtectedRoles, id) && !slices.Contains(providerRoles, id) && !slices.Contains(projectRoles, id)
+}
+
 // networkIdentity are the permissions to change a MAC address or a VLAN, which
 // only a super admin grants.
 var networkIdentity = []string{"vm.config.nic.mac", "vm.config.nic.vlan"}

@@ -21,7 +21,7 @@ func TestServe(t *testing.T) {
 	if *serve == 0 {
 		t.Skip("only with -serve")
 	}
-	s := portaltest.New(t)
+	s := filtering(t)
 	s.Lab.Replaces = true
 	const day = 24 * time.Hour
 	yesterday := time.Now().Add(-day).Unix()
@@ -43,6 +43,40 @@ func TestServe(t *testing.T) {
 	s.Lab.Change(100, func(g *lab.Guest) {
 		g.Snapshots = []lab.Snapshot{{Name: "before-update", Description: "Goes when the shop runs.", Time: yesterday, Config: g.Config}}
 	})
+	servesWalls(s)
+	servesCosts(s)
+	s.Person("long", "acme", "role_tenant_viewer")
+	s.Exec(`UPDATE users SET name = 'Maximiliane von Hohenstein-Rothenburg ob der Tauber', email = 'maximiliane.von.hohenstein-rothenburg@subsidiary.example-company.test' WHERE id = 'long'`)
+	for _, email := range []string{"ann@example.com", portaltest.Mail(portaltest.Owner)} {
+		link, _ := invited(s, email, "role_tenant_viewer")
+		t.Logf("the link in the invitation for %s is %s", email, link)
+	}
+	s.Background()
 	t.Logf("open %s/portal for %s, and sign in as %s with the password “%s”. The others are in portaltest.", s.URL, *serve, portaltest.Mail(portaltest.Admin), portaltest.Password)
 	time.Sleep(*serve)
+}
+
+// servesWalls gives three machines rules and walls: one that has everything, one whose
+// firewall is off with rules that sleep, and one that is only held to its address.
+func servesWalls(s *portaltest.Stage) {
+	b := s.As(portaltest.Admin)
+	s.Lab.Wall(100, entry{"enable": 1, "policy_in": "DROP"},
+		entry{"type": "in", "action": "ACCEPT", "enable": 1, "source": "192.0.2.0/24,198.51.100.0/24", "proto": "tcp", "dport": "22", "comment": "from the office and from home"},
+		entry{"type": "in", "action": "ACCEPT", "enable": 1, "macro": "HTTPS"},
+		entry{"type": "in", "action": "REJECT", "enable": 0, "source": "2001:db8:85a3::8a2e:370:7334", "proto": "udp", "dport": "1000:2000", "sport": "53", "iface": "net0", "comment": "noise"})
+	for _, at := range []string{web, box} {
+		b.Open(at + "/walls/hold").Press("Hold it to its addresses").At(at)
+	}
+	b.Open(web+"/walls/extra").Press("Change them", "spoofing.extra.0.address", "10.20.0.50", "spoofing.extra.0.note", "shared with db-01").At(web)
+	b.Open(web+"/walls/outbound").Press("Block outbound traffic", "outbound.allowed.0.to", "198.51.100.0/24", "outbound.allowed.0.proto", "tcp", "outbound.allowed.0.ports", "80,443", "outbound.allowed.0.note", "updates of the system").At(web)
+	s.Lab.Wall(101, entry{"policy_out": "REJECT"}, entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "5432", "source": "10.20.0.0/24", "comment": "postgres"})
+}
+
+// servesCosts lets the tenant see what it had since two months ago.
+func servesCosts(s *portaltest.Stage) {
+	from := thisMonth().AddDate(0, -2, 0)
+	showsCosts(s, "acme", from, "Without VAT.\nThe invoice counts. Questions about it go to billing@hoster.example.")
+	prices(s, `{"currency": "EUR", "rates": {"vcpuHour": 0.0123, "ramGibHour": 0.00217, "storageGibMonth": 0.0973}}`)
+	held(s, from, time.Now().UTC())
+	s.As(portaltest.Admin).Open(costs+"/production/budget").Press("Set the budget", "amount", "80").At(costs)
 }

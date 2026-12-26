@@ -191,6 +191,7 @@ These routes are our own, so no recording shows a difference. `docs/invites.md` 
 | Anybody with one working link fills the audit log of the provider, or guesses at the present password with it. | A form with mistakes leaves no row, and refusals about one link have a limit. Only 5 passwords in 10 minutes are compared with the present one. |
 | An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
 | Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |
+| Any site opens a link of its own in the browser of somebody whose invitation is on the screen. The button there would join the other tenant, or change the password of another account. | The form names the link that its page showed (`backend/portal/link.go`), and nothing is sent for another one. The page for a new password says for which address it is. |
 | Changing the own password with `PATCH users/{id}` does not ask for the old one. | That route is recorded and stays. `POST auth/password` asks for it, and only that one makes the password the person's own. |
 
 ## Guest walls
@@ -208,6 +209,13 @@ The original let every guest of a virtual datacenter send with any address of it
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
 | A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
 | The audit log had only the id of a network, backup job or service account, so nobody could tell later what was deleted. | Closed in `backend/audit` with `Called` and `Made`: the route gives the name that it has read itself, never one from the request. |
+| The page of a machine called its outbound traffic blocked, and a card held, although somebody had taken that away in Proxmox. | In `backend/walls` and `backend/portal`: each protection and each card says for itself whether it is in effect. |
+| The untouched form for a new rule opened the whole machine. A rule for the private network opened its port on the public address when it was moved up. | In `backend/portal/firewall.go`: both ask first, and name who reaches what. |
+| A form for a new rule that was sent twice made two. Whoever deleted one of them believed that the port was closed. | In `backend/firewall/tenant.go`: a rule that says what another one says is refused, also when both come at once. |
+| A tenant could fill the file with the rules of a guest, which all nodes share, without end. | In `backend/firewall/tenant.go`: at most 200 rules. |
+| A tenant who may write rules could have written one that passes for ours, or have hit one of ours because the list had changed. | In `backend/firewall/tenant.go`: marks are refused, and every change is bound to the list that its caller saw. |
+
+This one stays, and the provider has to know it: a rule without a mark of ours counts as one of the tenant, also when the provider wrote it by hand. `docs/install.md` says before the update where such a rule belongs.
 
 ## Phase 3
 

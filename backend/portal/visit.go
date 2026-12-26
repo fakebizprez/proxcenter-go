@@ -3,6 +3,7 @@ package portal
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"mime"
 	"net/http"
 	"net/url"
@@ -47,6 +48,7 @@ type journey struct {
 
 	file    []byte // to send instead of a page, see gives
 	kind    string // of the file
+	name    string // under which the browser stores it, when it should
 	sockets bool   // the page opens a socket to this server
 
 	mu      sync.Mutex
@@ -128,6 +130,9 @@ func (v *visit) answer(contents templ.Component) error {
 	if v.file != nil {
 		v.sendCookies()
 		h.Set("Content-Type", v.kind)
+		if v.name != "" {
+			h.Set("Content-Disposition", `attachment; filename="`+v.name+`"`)
+		}
 		_, _ = v.w.Write(v.file)
 		return nil
 	}
@@ -197,7 +202,7 @@ func (v *visit) chosen(name string) []string { return v.form[name] }
 // other text goes there as it is, so that the route says what is wrong with it.
 func (v *visit) number(name string) any {
 	text := strings.TrimSpace(v.typed(name))
-	if n, err := strconv.ParseFloat(text, 64); err == nil {
+	if n, err := strconv.ParseFloat(text, 64); err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) {
 		return n
 	}
 	if text == "" {
@@ -326,6 +331,13 @@ func (v *visit) goTo(to string) templ.Component {
 func (v *visit) gives(kind string, file []byte) templ.Component {
 	v.kind, v.file = kind, file
 	return nil
+}
+
+// saves is gives for a file that a browser stores. The name has letters, digits, dots
+// and dashes.
+func (v *visit) saves(name, kind string, file []byte) templ.Component {
+	v.name = name
+	return v.gives(kind, file)
 }
 
 // live reports whether the script reads the page again to keep it fresh, see

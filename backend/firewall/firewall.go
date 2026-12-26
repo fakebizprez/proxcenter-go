@@ -5,7 +5,8 @@
 // The firewall of a cluster and its nodes belongs to the provider. A tenant of
 // virtual datacenters gets the answer for a route that does not exist there. It
 // reaches the firewall of its own guests, and the names of the provider's
-// objects, which the rules of its guests may use.
+// objects, which the rules of its guests may use. What it may do there with the
+// right vm.firewall is in tenant.go.
 package firewall
 
 import (
@@ -110,13 +111,13 @@ func Register(k *api.Kit) {
 	})
 
 	k.Path(guest, routes{
-		"GET":  {Do: ofOwnGuest(view, level(guestPath)), Token: "fw-vm-get"},
-		"PUT":  {Do: ofOwnGuest(manage, w.after(w.options, setGuestOptions)), Token: "fw-vm-options-update", Audit: ofGuest},
-		"POST": {Do: ofOwnGuest(manage, w.after(w.rules, addRule(rulesOf(guestPath)))), Token: "fw-vm-rule-create", Audit: ofGuest},
+		"GET":  {Do: orTheirs(view, level(guestPath), level(guestPath)), Token: "fw-vm-get"},
+		"PUT":  {Do: orTheirs(manage, w.after(w.options, setGuestOptions), w.after(w.options, setTheirOptions)), Token: "fw-vm-options-update", Audit: ofGuest},
+		"POST": {Do: orTheirs(manage, w.after(w.rules, addRule(rulesOf(guestPath))), w.after(w.rules, addTheirRule)), Token: "fw-vm-rule-create", Audit: ofGuest},
 	})
 	k.Path(guest+"/rules/{pos}", routes{
-		"PUT":    {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, changeRule(rulesOf(guestPath), updated)), position)), Token: "fw-vm-rule-update", Audit: row("rule", "pos")},
-		"DELETE": {Do: atPosition(ofOwnGuest(manage, w.after(w.rules, removeRule(rulesOf(guestPath), deleted)), position)), Token: "fw-vm-rule-delete", Audit: row("rule", "pos")},
+		"PUT":    {Do: atPosition(orTheirs(manage, w.after(w.rules, changeRule(rulesOf(guestPath), updated)), w.after(w.rules, changeTheirRule), position)), Token: "fw-vm-rule-update", Audit: row("rule", "pos")},
+		"DELETE": {Do: atPosition(orTheirs(manage, w.after(w.rules, removeRule(rulesOf(guestPath), deleted)), w.after(w.rules, removeTheirRule), position)), Token: "fw-vm-rule-delete", Audit: row("rule", "pos")},
 	})
 	k.Path(guest+"/nic-firewall", routes{"PUT": {Do: ofOwnGuest(manage, w.setCards), Token: "fw-vm-nic-firewall-update", Audit: ofGuest}})
 	k.Path(guest+"/log", routes{"GET": {Do: ofOwnGuest(view, guestLog)}})
@@ -191,6 +192,10 @@ func onConnection(c *api.Call, id, permission string, do func(*request) error, p
 	if err := c.Can(permission, authz.Connection(id)); err != nil {
 		return err
 	}
+	return load(c, id, do, params...)
+}
+
+func load(c *api.Call, id string, do func(*request) error, params ...param) error {
 	for _, p := range params {
 		if !p.valid(c.Param(p.name)) {
 			return bad(p.text)
@@ -238,20 +243,24 @@ func names(list func(*request) ([]object, error), key string) func(*api.Call) er
 // connection, so a tenant of virtual datacenters is also checked for the guest.
 func ofOwnGuest(permission string, do func(*request) error, params ...param) func(*api.Call) error {
 	return func(c *api.Call) error {
-		return onConnection(c, c.Param("connectionId"), permission, func(r *request) error {
-			if err := r.checkGuest(r.Param("vmType"), r.Param("node"), r.Param("vmid")); err != nil {
-				return err
+		return onConnection(c, c.Param("connectionId"), permission, onGuest(do, params...))
+	}
+}
+
+func onGuest(do func(*request) error, params ...param) func(*request) error {
+	return func(r *request) error {
+		if err := r.checkGuest(r.Param("vmType"), r.Param("node"), r.Param("vmid")); err != nil {
+			return err
+		}
+		for _, p := range params {
+			if !p.valid(r.Param(p.name)) {
+				return bad(p.text)
 			}
-			for _, p := range params {
-				if !p.valid(c.Param(p.name)) {
-					return bad(p.text)
-				}
-			}
-			if !vmidForm.MatchString(r.Param("vmid")) {
-				return api.Refuse(http.StatusInternalServerError, "Invalid vmid")
-			}
-			return do(r)
-		})
+		}
+		if !vmidForm.MatchString(r.Param("vmid")) {
+			return api.Refuse(http.StatusInternalServerError, "Invalid vmid")
+		}
+		return do(r)
 	}
 }
 

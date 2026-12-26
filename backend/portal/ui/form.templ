@@ -34,6 +34,18 @@ templ (f Form) With() {
 	</form>
 }
 
+// Line holds the fields of one of several things that a form asks for, such as one
+// address of many. Name says which one, and is only read out, because the fields of all
+// lines are called alike.
+type Line struct{ Name string }
+
+templ (l Line) With() {
+	<fieldset class="line">
+		<legend class="hidden">{ l.Name }</legend>
+		{ children... }
+	</fieldset>
+}
+
 // Search filters the list below it. It changes nothing, so its values are in the
 // address of the page, which can be kept and sent to others. Its contents are
 // Fields.

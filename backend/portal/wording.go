@@ -42,10 +42,11 @@ func (no *problem) read(list []reading) *problem {
 	return no
 }
 
-// lost says where to look when nobody knows what became of a change.
+// lost says where to look when nobody knows what became of a change, and is for one that
+// shows elsewhere than area.lost says.
 func (no *problem) lost(where ui.Link) *problem {
-	if no != nil && no.kind == asLost {
-		no.do, no.link = strings.Replace(no.do, "Look at the tasks", "Look under “"+where.Word+"”", 1), where
+	if no != nil && no.kind == asLost && !no.keyed {
+		no.do, no.link = "Look under “"+where.Word+"” before you try again."+no.askWith(), where
 	}
 	return no
 }
