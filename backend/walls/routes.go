@@ -59,15 +59,17 @@ func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
 	if err := inside(node); err != nil {
 		return g, err
 	}
-	if _, err := proxmox.Get[object](c.Context(), c.Proxmox, g.Conn, g.path("/status/current")); err != nil && !silent(err) {
+	if _, err := proxmox.Get[object](c.Context(), c.Proxmox, g.Conn, g.path("/status/current")); err != nil {
 		if err := d.find(c.Context(), &g, err); errors.Is(err, errGone) {
 			return g, noGuest
 		} else if err != nil {
 			return g, err
 		}
 		// The right may be one on the node.
-		if err := c.Can(permission, authz.VM(g.Conn.ID, g.Node, kind, number)); err != nil {
-			return g, err
+		if g.Node != node {
+			if err := c.Can(permission, authz.VM(g.Conn.ID, g.Node, kind, number)); err != nil {
+				return g, err
+			}
 		}
 	}
 	return g, nil
@@ -129,7 +131,7 @@ func (d *desk) show(c *api.Call) error {
 	w, err := d.open(c.Context(), g)
 	if silent(err) {
 		r, stored := rowOf(c.Context(), c.DB, g)
-		if r == nil || stored != nil {
+		if r == nil || r.Kind != g.Kind || r.Gone != nil || stored != nil {
 			return errors.Join(stored, err)
 		}
 		return c.JSON(http.StatusOK, data{r.unseen()})

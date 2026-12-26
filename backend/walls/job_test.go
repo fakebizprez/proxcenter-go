@@ -336,6 +336,14 @@ func TestNodeIsOff(t *testing.T) {
 	if a := s.get(100); a.State != waiting || len(a.Problems) != 1 || !strings.Contains(a.Problems[0], "node") || fmt.Sprint(a.Cards) == "[]" {
 		t.Errorf("the page shows %+v", a)
 	}
+	// A right on that node shows its guests, and no others that somebody names there.
+	s.person("watcher", "acme", "role_viewer", "node", "c:pve2")
+	if r := s.ask("watcher", "GET", s.path(100), ""); r.status != http.StatusOK {
+		t.Errorf("who may see the node: %d %s", r.status, r.text)
+	}
+	if r := s.ask("watcher", "GET", "/api/v1/connections/c/guests/qemu/pve2/102/walls", ""); r.status != http.StatusForbidden {
+		t.Errorf("a guest of another node: %d %s", r.status, r.text)
+	}
 	s.lab.Power("pve2", true)
 	s.round()
 	s.out("10.0.0.5", 100, lab.All)

@@ -75,9 +75,9 @@ func silent(err error) bool {
 var errGone = errors.New("the guest is not there")
 
 // find looks for the node of a guest again after an error that says it is not on
-// the one we thought.
+// the one we thought, or that this one does not answer.
 func (d *desk) find(ctx context.Context, g *Guest, err error) error {
-	if !guests.IsGone(err) {
+	if !guests.IsGone(err) && !silent(err) {
 		return err
 	}
 	node, lost := guests.Locate(ctx, d.k.Proxmox, g.Conn, g.Kind, g.number())
@@ -86,6 +86,8 @@ func (d *desk) find(ctx context.Context, g *Guest, err error) error {
 		return lost
 	case node == "":
 		return errGone
+	case node == g.Node && silent(err):
+		return nil // it is there, and nobody can ask it
 	case node == g.Node:
 		return err
 	}
