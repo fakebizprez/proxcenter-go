@@ -147,6 +147,23 @@ func TestDeleteOnlyOurs(t *testing.T) {
 	})
 }
 
+// An object beside the database that is not ours any more stays, and is named.
+func TestClearOnlyOurs(t *testing.T) {
+	s := serving(t)
+	id := s.created()
+	d := s.row(id)
+	policy, login := networks+"/"+d.Namespace+"/networkpolicies/"+d.Object, core+"/"+d.Namespace+"/secrets/"+d.Object+"-login"
+	s.kube.Put(t, policy, "", policy, `{"kind":"NetworkPolicy","apiVersion":"networking.k8s.io/v1","metadata":{"labels":{"proxcenter.io/database":"`+d.ID+`"}}}`,
+		login, "", login, `{"kind":"Secret","apiVersion":"v1","metadata":{"labels":{"app.kubernetes.io/managed-by":"proxcenter","proxcenter.io/database":"other"}}}`)
+	got := s.deleted(id, "name=shop&without=lastBackup")
+	if story := s.story(); got["state"] != "kept" || s.kube.Object(policy) == "" || s.kube.Object(login) == "" || !strings.Contains(story, policy) || !strings.Contains(story, login) {
+		t.Errorf("%v\n%s", got, story)
+	}
+	if left := s.kube.Paths(d.Object); len(left) != 2 {
+		t.Errorf("there is still %v", left)
+	}
+}
+
 // A volume that does not go is named, and one of somebody else is not touched.
 func TestVolumesThatStay(t *testing.T) {
 	s := serving(t)
@@ -361,6 +378,13 @@ func TestDeleteUnready(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM databases`) != 0 {
 		t.Error("a row is left")
+	}
+
+	// With a backup it may have been of use, so that stays.
+	id := s.created()
+	apitest.Exec(t, s.k, `UPDATE databases SET ready_at = NULL`, `UPDATE k8s_runs SET status = 'failed'`)
+	if got := s.deleted(id, "name=shop"); got["state"] != "kept" || got["backups"].(obj)["from"] == nil || s.base(s.row(id)) != 1 {
+		t.Errorf("with a backup: %v", got)
 	}
 }
 

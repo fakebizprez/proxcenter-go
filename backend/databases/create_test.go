@@ -188,6 +188,12 @@ func TestWrongOrders(t *testing.T) {
 	if status != http.StatusNotFound || fmt.Sprint(out) != fmt.Sprint(none) {
 		t.Errorf("without a grant: %d %v, and %v", status, out, none)
 	}
+	// Also when something else is wrong, which only somebody with a grant may hear.
+	for _, change := range []func(obj){set("version", "19"), set("size", "huge"), set("instances", 7), set("allowed", obj{"networks": []string{"x"}})} {
+		if status, out := s.ask("ann", "POST", mine, order(change)); status != http.StatusNotFound || fmt.Sprint(out) != fmt.Sprint(none) {
+			t.Errorf("without a grant: %d %v", status, out)
+		}
+	}
 	if _, out := s.ask("ann", "GET", mine, nil); len(out["data"].(obj)["offers"].([]any)) != 0 {
 		t.Errorf("without a grant there is an offer: %v", out)
 	}

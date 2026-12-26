@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
@@ -175,6 +177,23 @@ func TestWrongRestores(t *testing.T) {
 	}
 	if s.count(`SELECT count(*) FROM databases`) != rows || s.count(`SELECT count(*) FROM k8s_runs`) != runs {
 		t.Error("something of a refused restore was stored")
+	}
+}
+
+// The transaction that stores the new row looks at the source once more, because it can
+// have changed since the request began.
+func TestSourceInTheTransaction(t *testing.T) {
+	s := serving(t)
+	apitest.Exec(t, s.k, aDatabase("mine", "p", "shop", "acme", "mine", 1), aDatabase("theirs", "p", "other", "rival", "theirs", 1), aDatabase("going", "p", "shop", "acme", "going", 1),
+		`UPDATE databases SET image = '`+images["18"]+`', ready_at = now()`, `UPDATE databases SET purged_at = now(), kept_until = now() WHERE id = 'going'`)
+	for id, want := range map[string]string{"mine": "", "theirs": "404 NOT_FOUND", "none": "404 NOT_FOUND", "going": "409 NOT_PROTECTED"} {
+		d := &database{VDC: "shop"}
+		err := pgx.BeginFunc(t.Context(), s.k.DB, func(tx pgx.Tx) error {
+			return (&wanted{Platform: "p", StorageGB: 20, From: &origin{Database: id}}).begins(t.Context(), tx, d)
+		})
+		if said(err) != want || (d.SourceObject != "") != (want == "") {
+			t.Errorf("%s: %v, %+v", id, err, d)
+		}
 	}
 }
 
