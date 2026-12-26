@@ -23,17 +23,20 @@ templ databasesPage(v *visit, all allDatabases) {
 	} else if len(all.open()) == 0 {
 		@ui.Note{Kind: ui.Care, Title: "No database can be made at the moment.", Text: "Those that are there go on. Ask the provider when it is possible again."}
 	}
-	if len(there) > 0 {
-		@ui.Live{ID: "databases", Busy: all.isBusy()}.With() {
-			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address", Mono: true}, {Name: "Size"}, {Name: "Last backup"}}, Rows: databaseRows(v, there)}
-		}
-	} else if len(all.Offers) > 0 {
+	if len(there) == 0 && len(all.Offers) > 0 {
 		@ui.Empty{Title: "There is no database yet", Text: "You get an address, a user and a password, and never see a server. A backup is taken every day, and you can go back to any moment of the last days.", Do: offer(mayMake, newDatabaseButton(v))}
 	}
-	if len(kept) > 0 {
-		@ui.Part{Title: "Deleted, with backups", Under: "They cost nothing."}.With() {
-			<p>Until the day that stands there you can make a new database from the backups.</p>
-			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Backups until"}}, Rows: keptRows(v, kept)}
+	if len(all.Databases) > 0 {
+		@ui.Live{ID: "databases", Busy: all.isBusy()}.With() {
+			if len(there) > 0 {
+				@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address", Mono: true}, {Name: "Size"}, {Name: "Last backup"}}, Rows: databaseRows(v, there)}
+			}
+			if len(kept) > 0 {
+				@ui.Part{Title: "Deleted, with backups", Under: "They cost nothing."}.With() {
+					<p>Until the day that stands there you can make a new database from the backups.</p>
+					@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Backups until"}}, Rows: keptRows(v, kept)}
+				}
+			}
 		}
 	}
 	for _, o := range all.Offers {
@@ -97,9 +100,10 @@ templ databaseSizeCell(d database) {
 		{ d.Size.Name }
 		<br/>
 		<span class="quiet">
-			{ strconv.Itoa(d.StorageGB) + " GiB" }
 			if d.Instances > 1 {
-				{ ", " + count(d.Instances, "instance") }
+				{ strconv.Itoa(d.StorageGB) + " GiB, " + count(d.Instances, "instance") }
+			} else {
+				{ strconv.Itoa(d.StorageGB) + " GiB" }
 			}
 		</span>
 	</span>
@@ -124,7 +128,7 @@ func (d database) head(v *visit) ui.Head {
 	}
 	h.Under = append(h.Under, ui.Text("PostgreSQL "+d.Version))
 	if d.Newer != "" && !d.isKept() {
-		h.Under = append(h.Under, ui.Text(d.Newer+" is there"))
+		h.Under = append(h.Under, ui.Text(d.Newer+" can be installed"))
 	}
 	return h
 }
@@ -264,7 +268,7 @@ templ accessPart(v *visit, d database, may bool) {
 		}
 		if !d.Allowed.isNobody() && d.Host != "" {
 			<p class="quiet">
-				Whether a machine gets through, this line on it tells:
+				{ "Whether a machine gets through, this line on it tells: " }
 				@ui.Mono("nc -zv " + d.Host + " " + strconv.Itoa(d.Port))
 			</p>
 			<p class="quiet">A machine whose outbound traffic is blocked does not reach it either.</p>
@@ -383,9 +387,7 @@ templ keptDatabasePage(v *visit, d database) {
 	if !d.isPurged() {
 		@ui.Part{Title: "What is left"}.With() {
 			<p>
-				{ "Its backups are kept until " }
-				@d.keptUntil()
-				{ ". It costs nothing, and nobody can connect." }
+				@templ.Join(ui.Text("Its backups are kept until "), d.keptUntil(), ui.Text(". It costs nothing, and nobody can connect."))
 			</p>
 			if d.Backups.From.IsZero() {
 				<p class="quiet">No backup of it was ever done.</p>
@@ -436,8 +438,8 @@ templ loginPage(v *visit, d database, l login) {
 			{Name: "All in one address", Is: copied(l.URI, "the address with the password")},
 		}
 		<p class="quiet">
-			PostgreSQL checks the certificate with it only when it knows that:
-			<a href={ d.at(v, "certificate") }>download the certificate</a>, and keep it as ~/.postgresql/root.crt.
+			With this address, psql also needs the certificate:
+			<a href={ d.at(v, "certificate") }>download it</a>, and keep it as ~/.postgresql/root.crt.
 		</p>
 		<p>
 			@ui.Button{Word: "I have it", Look: ui.Main, To: d.at(v)}

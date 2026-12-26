@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,7 +33,7 @@ func databaseNameField(v *visit, name string) ui.Field {
 
 templ databaseSizeFields(v *visit, o platformOffer, size string, storage, instances int) {
 	@ui.Part{Title: "Size", Under: o.left()}.With() {
-		@v.pick(o.sizesToPick(size))
+		@v.pick(o.sizesToPick(size, 1))
 		@v.field(ui.Field{Name: "storageGb", Label: "Storage in GiB", Value: strconv.Itoa(storage), Digits: true, Required: true, Hint: join(o.aGiB(), "It can grow, and never gets smaller.")})
 		if pick := o.instancesToPick(instances); len(pick.Choices) == 1 {
 			<input type="hidden" name="instances" value={ pick.Choices[0].Value }/>
@@ -83,9 +84,8 @@ templ restoredDatabasePage(v *visit, d database, all allDatabases, w window) {
 			}
 			@v.pick(ui.Pick{Name: "when", Label: "Go back to", Required: true, Choices: []ui.Choice{
 				{Value: "newest", Word: "The newest state", Under: d.newestHint(), Chosen: true},
-				{Value: "moment", Word: "A moment", Under: "Such as the last one before a mistake.", With: v.field(ui.Field{Name: "at", Label: "Day and time in UTC", Type: "datetime-local", Hint: w.words()})},
+				{Value: "moment", Word: "A moment", Under: "Such as the last one before a mistake.", With: momentField(v, w, time.Now())},
 			}})
-			@inUTC(time.Now())
 		}
 		@ui.Part{Title: "The new database", Under: "It has PostgreSQL " + d.major() + " too."}.With() {
 			@databaseNameField(v, all.another(d.Name))
@@ -97,13 +97,12 @@ templ restoredDatabasePage(v *visit, d database, all allDatabases, w window) {
 	}
 }
 
-// inUTC tells what the clock of the visitor says at a moment in UTC, because nobody
-// should restore the wrong hour.
-templ inUTC(now time.Time) {
+// momentField also tells what the clock of the visitor says now, because nobody should
+// restore the wrong hour.
+templ momentField(v *visit, w window, now time.Time) {
+	@v.field(ui.Field{Name: "at", Label: "Day and time in UTC", Type: "datetime-local", Hint: w.words()})
 	<p class="quiet">
-		{ "It is " + ui.Time(now).String() + " now. In your zone that is " }
-		@ui.Time(now)
-		{ "." }
+		@templ.Join(ui.Text("It is "+ui.Time(now).String()+" now. In your zone that is "), ui.Time(now), ui.Text("."))
 	</p>
 }
 
@@ -129,8 +128,12 @@ templ accessPage(v *visit, d database) {
 		if v.no != nil && v.no.kind == asChanged {
 			<p>{ "Now it lets in " + d.Allowed.words() + "." }</p>
 		}
-		@ui.Form{Post: v.sends("", ui.Value{Name: "was", Value: d.wasAccess()}), Wrong: v.wrong(), Do: ui.Button{Word: "Write the list"}, Beside: ui.Link{Word: "Leave it as it is", To: d.at(v)}}.With() {
+		if len(v.mayConnect(d.offer, d.Allowed).Choices) == 0 {
 			@accessField(v, d.offer, d.Allowed)
+		} else {
+			@ui.Form{Post: v.sends("", ui.Value{Name: "was", Value: d.wasAccess()}), Wrong: v.wrong(), Do: ui.Button{Word: "Write the list"}, Beside: ui.Link{Word: "Leave it as it is", To: d.at(v)}}.With() {
+				@accessField(v, d.offer, d.Allowed)
+			}
 		}
 	}
 }
@@ -151,13 +154,13 @@ templ databaseSizePage(v *visit, d database) {
 // sizesToPick has the size of now too, when the provider does not offer that any more.
 func (d database) sizesToPick() ui.Pick {
 	o := *d.offer
-	for _, s := range o.Sizes {
-		if s.Name == d.Size.Name {
-			return o.sizesToPick(d.Size.Name)
-		}
+	if !slices.ContainsFunc(o.Sizes, func(s databaseSize) bool { return s.Name == d.Size.Name }) {
+		o.Sizes = append([]databaseSize{d.Size}, o.Sizes...)
 	}
-	o.Sizes = append([]databaseSize{d.Size}, o.Sizes...)
-	return o.sizesToPick(d.Size.Name)
+	// What it has now is free again for another size.
+	o.Used.VCPUs -= d.Instances * d.Size.VCPUs
+	o.Used.MemoryMB -= d.Instances * d.Size.MemoryMB
+	return o.sizesToPick(d.Size.Name, d.Instances)
 }
 
 templ storagePage(v *visit, d database) {
@@ -165,7 +168,7 @@ templ storagePage(v *visit, d database) {
 	@ui.Part{Title: "Storage", Under: d.offer.left()}.With() {
 		<p>It grows while the database runs. It never gets smaller. For that, go back to a moment in a new database.</p>
 		@ui.Form{Post: v.sends("", ui.Value{Name: "was", Value: d.wasStorage()}), Wrong: v.wrong(), Do: ui.Button{Word: "Give it more storage"}, Beside: ui.Link{Word: "Leave it as it is", To: d.at(v)}}.With() {
-			@v.field(ui.Field{Name: "storageGb", Label: "Storage in GiB", Value: strconv.Itoa(d.StorageGB), Digits: true, Required: true, Hint: join(d.offer.aGiB(), "All of it, and not only what is new.")})
+			@v.field(ui.Field{Name: "storageGb", Label: "Storage in GiB", Value: strconv.Itoa(d.StorageGB), Digits: true, Required: true, Hint: join("All of it, and not only what is new", d.offer.aGiB())})
 		}
 	}
 }

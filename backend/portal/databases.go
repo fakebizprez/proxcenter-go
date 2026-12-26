@@ -280,13 +280,13 @@ func (d database) serves() string {
 	}
 	switch n := d.serving(); {
 	case d.Serving == nil:
-		return "Nobody can see at the moment whether it serves."
+		return "Nobody can see at the moment whether it serves"
 	case n == 0:
-		return "No instance serves."
+		return "No instance serves"
 	case n == 1 && d.Instances == 1:
-		return "It serves."
+		return "It serves"
 	default:
-		return strconv.Itoa(n) + " of " + count(d.Instances, "instance") + " serve."
+		return strconv.Itoa(n) + " of " + count(d.Instances, "instance") + " serve"
 	}
 }
 
@@ -302,13 +302,13 @@ func (d database) trouble() ui.Note {
 		case d.isPurged():
 			n.Text = "Some of them may be gone already, so nobody can go back to them."
 		case d.isBeingMade():
-			n.Text = "Nobody can connect to it."
+			n.Text = "Nobody can connect to it. Go on with it, or delete it and make another one."
 		case d.isBeingDeleted() && d.serving() > 0:
 			n.Text = "Nothing about it has changed. To keep it, nothing is left to do."
 		case d.isBeingDeleted():
 			n.Text = "Nobody knows how much of it is gone already."
-		case d.doesWork("size", "instances"):
-			n.Text = "What it has stays as it is until then. Another change gives this one up."
+		case d.foundNoRoom():
+			n.Text = "It goes on as it was. Try again later, or change something else: that gives this one up."
 		default:
 			n.Text = "Another change takes this one along."
 		}
@@ -345,6 +345,11 @@ func (d database) steps() (out ui.Steps) {
 		out = append(out, step)
 	}
 	return out
+}
+
+// foundNoRoom says that a change stopped before anything of it was done.
+func (d database) foundNoRoom() bool {
+	return d.hasStopped() && d.doesWork("size", "instances") && len(d.Work.Steps) > 0 && d.Work.Steps[0].Status != "done"
 }
 
 // waitsForBackup says that a deletion still takes its last backup, which can take hours.

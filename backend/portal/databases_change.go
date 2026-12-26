@@ -189,12 +189,12 @@ func (v *visit) alreadyGone(d database) templ.Component {
 
 // goes is what a deletion takes, and what stays.
 func (d database) goes() ui.Changes {
+	if d.leavesNothing() {
+		return ui.Changes{{Is: ui.Text("The database goes. It was never ready, so there is nothing to keep of it."), Sign: ui.Goes}}
+	}
 	out := ui.Changes{{Is: ui.Text("The database goes, with its disks. Nobody can connect any more."), Sign: ui.Goes}}
 	if d.Host != "" {
 		out = append(out, ui.Change{Is: templ.Join(ui.Text("Its address "), ui.Mono(d.Host), ui.Text(" goes. A new database gets another one.")), Sign: ui.Goes})
-	}
-	if d.leavesNothing() {
-		return append(out, ui.Change{Is: ui.Text("It was never ready, so there is nothing to keep of it."), Sign: ui.Goes})
 	}
 	stay := "Its backups stay for a while after that."
 	if d.offer != nil {

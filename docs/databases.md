@@ -114,7 +114,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 - The same once more is no work and gets 200, unless the last work stopped.
 - A change is done when it can be seen: every instance runs with the size and the image, every claim has grown, the Service has the new list. The state that the operator gives can be the one from before.
 - **A full disk** stops PostgreSQL, and the operator then grows nothing by itself. So growing also enlarges the claims directly in that state, after checking that each one belongs to this database: the owner must be its Cluster, with its `uid`.
-- A newer image shows as “18.8 is there”. A person installs it. Nothing restarts by itself.
+- A newer image shows as “18.8 can be installed”. A person installs it. Nothing restarts by itself.
 - The password is 32 random letters and digits. It is in the cluster only, and not in our database. A new one is written by the request itself and is no run, because the answer has it. When the cluster does not answer to that, nobody knows which one holds, and the answer says to look with `password/show`. There is none to show before the database was ready once, and after its deletion began.
 
 ## Backups, restore and deletion

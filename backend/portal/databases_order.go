@@ -141,15 +141,16 @@ func (o platformOffer) limits() ui.Limits {
 	}
 }
 
-// sizesToPick are the sizes of a platform. now is the one that is chosen.
-func (o platformOffer) sizesToPick(now string) ui.Pick {
-	p := ui.Pick{Name: "size", Label: "Size", Required: true}
+// sizesToPick are the sizes of a platform. now is the one that is chosen, and times how
+// often a database takes it at least.
+func (o platformOffer) sizesToPick(now string, times int) ui.Pick {
+	p := ui.Pick{Name: "size", Label: "Processors and memory", Required: true}
 	if len(o.Sizes) > 0 && !slices.ContainsFunc(o.Sizes, func(s databaseSize) bool { return s.Name == now }) {
 		now = o.Sizes[0].Name
 	}
 	for _, s := range o.Sizes {
 		c := ui.Choice{Value: s.Name, Word: s.Name, Under: s.words() + ".", Right: inAMonth(s.Price, o.Currency), Chosen: s.Name == now}
-		if o.Used.VCPUs+s.VCPUs > o.Limits.VCPUs || o.Used.MemoryMB+s.MemoryMB > o.Limits.MemoryMB {
+		if o.Used.VCPUs+times*s.VCPUs > o.Limits.VCPUs || o.Used.MemoryMB+times*s.MemoryMB > o.Limits.MemoryMB {
 			c.Under += " More than you have left."
 		}
 		p.Choices = append(p.Choices, c)
@@ -168,9 +169,9 @@ func (o platformOffer) instancesToPick(now int) ui.Pick {
 		all = slices.Sorted(slices.Values(append(slices.Clone(all), now)))
 	}
 	for _, n := range all {
-		c := ui.Choice{Value: strconv.Itoa(n), Word: strconv.Itoa(n), Under: "When its server fails, the database stands still until that is back.", Chosen: n == now}
+		c := ui.Choice{Value: strconv.Itoa(n), Word: count(n, "instance"), Under: "When its server fails, the database stands still until that is back.", Chosen: n == now}
 		if n > 1 {
-			c.Under = "On " + strconv.Itoa(n) + " servers. When one fails, another one takes over, mostly within two minutes. "
+			c.Under = "Each on a server of its own. When one fails, another one takes over, mostly within two minutes. "
 			if times := map[int]string{2: "twice", 3: "three times"}[n]; times != "" {
 				c.Under += "It takes and costs " + times + " as much."
 			} else {

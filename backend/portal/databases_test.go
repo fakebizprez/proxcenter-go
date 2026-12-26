@@ -38,13 +38,13 @@ func openDatabases(s *portaltest.Stage) *operator {
 	kube.Register(s.T, s.Kit, "kube-of-provider")
 	bucket.Register(s.T, s.Kit, "bucket-of-provider")
 	for i := 1; i <= 3; i++ {
-		kube.Put(s.T, fmt.Sprintf("/api/v1/nodes/node-of-provider-%d", i), fmt.Sprintf(`{"kind":"Node","apiVersion":"v1","metadata":{"labels":{"topology.kubernetes.io/zone":"pve%d"}},"status":{"conditions":[{"type":"Ready","status":"True"}],"allocatable":{"cpu":"8","memory":"32Gi"}}}`, i))
+		kube.Put(s.T, fmt.Sprintf("/api/v1/nodes/node-of-provider-%d", i), fmt.Sprintf(`{"kind":"Node","apiVersion":"v1","metadata":{"labels":{"topology.kubernetes.io/zone":"pve%d"}},"status":{"conditions":[{"type":"Ready","status":"True"}],"allocatable":{"cpu":"15","memory":"60Gi"}}}`, i))
 	}
 	s.Exec(`INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, lets_networks, nat_addresses, created_at, updated_at)
 			VALUES ('main', 'kube-of-provider', 'Main', 'fast', 'bucket-of-provider', '{17,18}', '{1,3}', 7, 14, true, '{192.0.2.10}', now(), now())`,
 		`INSERT INTO database_sizes VALUES ('main', 'small', 1, 2048), ('main', 'large', 4, 8192), ('main', 'huge', 16, 65536)`,
 		`INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) VALUES ('d', 'default', 'kube-of-provider', 'databases', 'installed', '{"range": "10.60.0.0/28"}', 'root', now())`)
-	return &operator{kube.Postgres(bucket, "10.60.0.1", "10.60.0.2", "10.60.0.3", "10.60.0.4", "10.60.0.5", "10.60.0.6", "10.60.0.7"), s, kube, bucket, k8sruns.Of(s.Kit)}
+	return &operator{kube.Postgres(bucket, "10.60.0.1", "10.60.0.2", "10.60.0.3", "10.60.0.4", "10.60.0.5", "10.60.0.6", "10.60.0.7", "10.60.0.8", "10.60.0.9", "10.60.0.10", "10.60.0.11", "10.60.0.12"), s, kube, bucket, k8sruns.Of(s.Kit)}
 }
 
 // lets a virtual datacenter have databases, with 40 processors, 128 GiB of memory and
@@ -316,7 +316,9 @@ func TestDatabasesPage(t *testing.T) {
 
 	part("size, storage and instances", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Admin)
-		page := b.Open(shop).Follow("Change the size").Is(200).Has("small", "large", "The database restarts")
+		// What it has now is free again for another size: 40 cores are enough for one with 40.
+		s.Exec(`INSERT INTO database_sizes VALUES ('main', 'all', 40, 4096), ('main', 'more', 41, 4096)`)
+		page := b.Open(shop).Follow("Change the size").Is(200).Has("small", "large", "The database restarts", "all 40 cores, 4 GiB of memory. more 41 cores, 4 GiB of memory. More than you have left.")
 		page.Press("Change the size", "size", "large").Is(200).At(shop).Has("shop gets the size large.")
 		o.over()
 		b.Open(shop).Has("large: 4 cores, 8 GiB of memory", "Ready")
@@ -348,9 +350,9 @@ func TestDatabasesPage(t *testing.T) {
 
 		// A newer PostgreSQL is there. A person installs it.
 		s.Exec(`UPDATE databases SET image = replace(image, ':18.7-', ':18.6-') WHERE name = 'shop'`)
-		b.Open(shop).Has("PostgreSQL 18.6", "18.7 is there").Follow("Install 18.7").Is(200).Has("Install PostgreSQL 18.7 for shop?", "restarts").Press("Install 18.7").Is(200).At(shop).Has("shop gets PostgreSQL 18.7.")
+		b.Open(shop).Has("PostgreSQL 18.6", "18.7 can be installed").Follow("Install 18.7").Is(200).Has("Install PostgreSQL 18.7 for shop?", "restarts").Press("Install 18.7").Is(200).At(shop).Has("shop gets PostgreSQL 18.7.")
 		o.over()
-		b.Open(shop).Has("PostgreSQL 18.7").Lacks("is there")
+		b.Open(shop).Has("PostgreSQL 18.7").Lacks("can be installed")
 		b.Open(shop + "/update").At(shop) // nothing is newer any more
 	})
 
@@ -369,7 +371,7 @@ func TestDatabasesPage(t *testing.T) {
 		b.Open(shop).Has("The last work stopped")
 		// The same, while nobody can look: then nobody knows whether it serves.
 		o.away(true)
-		b.Open(shop).Has("The last work stopped", "Nobody can see at the moment whether it serves.").Lacks("0 of 3", "3 of 3")
+		b.Open(shop).Has("The last work stopped", "Nobody can see at the moment whether it serves").Lacks("0 of 3", "3 of 3")
 		o.away(false)
 		// Another change gives it up.
 		b.Open(shop+"/size").Press("Change the size", "size", "small").Is(200)
@@ -586,7 +588,7 @@ func TestDatabasesInTrouble(t *testing.T) {
 
 	s.Run("work that was cut off", func(s *portaltest.Stage) {
 		s.Exec(`UPDATE k8s_runs SET status = 'interrupted' WHERE id = '`+o.row("shop", "run_id")+`'`, `UPDATE k8s_run_steps SET status = 'interrupted' WHERE run_id = '`+o.row("shop", "run_id")+`' AND position = 5`)
-		b.Open(shop).Is(200).Has("The last work stopped", "The server stopped while it was at work.", "Cut off", "It serves.").Offers("Go on", "Show the password").Press("Go on").Is(200)
+		b.Open(shop).Is(200).Has("The last work stopped", "The server stopped while it was at work.", "Cut off", "It serves").Offers("Go on", "Show the password").Press("Go on").Is(200)
 		o.over()
 		b.Open(shop).Has("Ready")
 	})

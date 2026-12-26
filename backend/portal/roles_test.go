@@ -137,10 +137,10 @@ var everyPage = []struct {
 	{stock + "/size", [5]int{200, 403, 403, 200, 404}},
 	{stock + "/storage", [5]int{200, 403, 403, 200, 404}},
 	{stock + "/instances", [5]int{200, 403, 403, 200, 404}},
-	{stock + "/update", [5]int{200, 403, 403, 200, 404}}, // it leads to the database, which has the newest
-	{stock + "/backups", [5]int{200, 200, 200, 200, 404}},
-	{stock + "/backups/delete", [5]int{200, 403, 403, 200, 404}}, // and so does this, while it is there
-	{stock + "/restore", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/update", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/backups", [5]int{503, 503, 503, 503, 404}},        // only the cluster knows them, and it is away
+	{stock + "/backups/delete", [5]int{200, 403, 403, 200, 404}}, // it leads to the database, while that is there
+	{stock + "/restore", [5]int{503, 403, 403, 503, 404}},
 	{stock + "/delete", [5]int{200, 403, 403, 200, 404}},
 	{"/portal/databases/production/theirs", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/databases/beta/theirs", [5]int{404, 404, 404, 404, 200}},
@@ -210,14 +210,20 @@ func TestEveryPageEveryRole(t *testing.T) {
 	names.lets(portaltest.Beta, 5)
 	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"))
 	names.has(portaltest.Beta, "theirs", "secret-01.cust.net")
-	store := openDatabases(s)
-	store.lets(portaltest.Production, 5)
-	store.lets(portaltest.Beta, 5)
-	store.made(s.As(portaltest.Admin), portaltest.Production, "stock")
-	store.made(s.As(portaltest.Neighbor), portaltest.Beta, "secret-02")
-	// The server chooses the ids of these.
-	real := strings.NewReplacer("/databases/production/stock", "/databases/production/"+store.row("stock", "id"), "/databases/production/theirs", "/databases/production/"+store.row("secret-02", "id"),
-		"/databases/beta/theirs", "/databases/beta/"+store.row("secret-02", "id")).Replace
+	// Their cluster does not answer. With one that does, this test would be skipped on every
+	// computer without a private address, see k8stest.
+	token, err := s.Kit.Keys.Encrypt("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Exec(`INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('kube-of-provider', 'default', 'kube-of-provider', 'https://127.0.0.1:1', '`+token+`', 'token', now())`,
+		`INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('bucket-of-provider', 'default', 'bucket-of-provider', 'x', 'x', 'x', 'x', now())`,
+		`INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) VALUES ('d', 'default', 'kube-of-provider', 'databases', 'installed', '{}', 'root', now())`,
+		`INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, lets_networks, created_at, updated_at) VALUES ('main', 'kube-of-provider', 'Main', 'x', 'bucket-of-provider', '{18}', '{1,3}', 7, 14, true, now(), now())`,
+		`INSERT INTO database_sizes VALUES ('main', 'small', 1, 2048)`, `INSERT INTO database_grants VALUES ('main', 'production', 5, 40, 100000, 1000), ('main', 'beta', 5, 40, 100000, 1000)`,
+		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, address, ca, created_at, ready_at) VALUES
+			('stock', 'production', 'acme', 'main', 'kube-of-provider', 'pxc-db-a', 'stock', 'db-a', 'x/postgresql:18.6-x', 'small', 1, 2048, 20, 'x', 1, '10.60.0.1', 'x', now(), now()),
+			('theirs', 'beta', 'beta', 'main', 'kube-of-provider', 'pxc-db-b', 'secret-02', 'db-b', 'x/postgresql:18.7-x', 'small', 1, 2048, 20, 'x', 1, '10.60.0.2', 'x', now(), now())`)
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
@@ -228,7 +234,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
 			for _, page := range everyPage {
-				got := b.Open(real(page.path)).Is(page.status[i])
+				got := b.Open(page.path).Is(page.status[i])
 				if page.status[i] == 404 && (page.path != picture || who == portaltest.Neighbor) {
 					got.Lacks("web-01", "secret-01", "test-01")
 				}
@@ -244,7 +250,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 		for _, who := range []string{"norole", portaltest.Owner, portaltest.Provider} {
 			b := s.As(who)
 			for _, page := range everyPage {
-				got := b.Open(real(page.path)).Lacks("web-01", "secret-01", "secret-02", "test-01")
+				got := b.Open(page.path).Lacks("web-01", "secret-01", "secret-02", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
 				hidden := slices.Contains([]string{"machines", "networks", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
