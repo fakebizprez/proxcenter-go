@@ -136,6 +136,9 @@ type Cluster struct {
 	Trouble func(method, path string, form url.Values) *Trouble
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
+	// Replaces lets a restore take the place of a guest. Otherwise asking for that
+	// fails the test.
+	Replaces bool
 
 	mu      sync.Mutex
 	nodes   []string
@@ -733,10 +736,15 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 	case name == "":
 		return refuse(400, "ostemplate: property is missing and it is not optional")
 	}
-	if on(form.Get("force")) {
+	replaces := on(form.Get("force"))
+	if replaces && !c.Replaces {
 		c.tb.Errorf("a restore over an existing guest was asked for")
 	}
-	if g := c.guests[vmid]; g != nil {
+	old := c.guests[vmid]
+	if g := old; g != nil && (!replaces || g.Status == "running" || g.Config["lock"] != nil) {
+		if replaces {
+			return refuse(500, "unable to restore VM %d - vm is running", vmid)
+		}
 		return refuse(500, "unable to restore VM %d - VM %d already exists on node '%s'", vmid, vmid, g.Node)
 	}
 	a, _ := c.archive(name)
@@ -774,7 +782,11 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		if on(form.Get("start")) {
 			g.boot()
 		}
-	}, func() { delete(c.guests, vmid) })
+	}, func() {
+		if delete(c.guests, vmid); old != nil {
+			c.guests[vmid] = old
+		}
+	})
 }
 
 func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values, trouble Trouble) any {

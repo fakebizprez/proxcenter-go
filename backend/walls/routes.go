@@ -252,11 +252,11 @@ func (w *work) state(p plan) (state string, problems []string) {
 		problems = append(problems, "The cards of this container were changed outside of ProxCenter. Check that it is still the same one.")
 	}
 	switch {
-	case w.row == nil || w.row.State == listed || !p.needed() && w.row.State != waiting:
+	case w.row == nil || w.row.State == listed || !p.needed() && !w.row.begun():
 		return Open, problems
 	case w.row.State == paused:
 		return paused, append(problems, "Walls rest since the configuration was imported.")
-	case w.row.Up == nil || w.row.State == waiting:
+	case w.row.Up == nil || w.row.begun():
 		return waiting, problems
 	}
 	if gone := w.byHand(p); len(gone) > 0 {

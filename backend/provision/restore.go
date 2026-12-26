@@ -96,6 +96,12 @@ func restore(c *api.Call) error {
 		unlock()
 		return err
 	}
+	if r.wall.Keeps() && loose.Truthy(body["live"]) && r.kind != "lxc" {
+		err := api.Refuse(http.StatusConflict, "This machine is held to its own addresses, and starts only when that is so again. Restore it without a live start")
+		unlock()
+		r.wall.Failed(c.Context(), err)
+		return err
+	}
 	raw, err := post(c, r.conn, nodePath(node, "/"+r.kind), r.form())
 	task := taskOf(raw)
 	hold.Settle(c.Kit, r.conn, node, task, err)
@@ -439,7 +445,7 @@ func (r *restoration) form() proxmox.Form {
 	set("storage", r.storage)
 	set("bwlimit", r.body["bwlimit"])
 	flag("unique", loose.Truthy(r.body["unique"]))
-	flag("start", loose.Truthy(r.body["start"]))
+	flag("start", loose.Truthy(r.body["start"]) && !r.wall.Keeps())
 	flag("live-restore", loose.Truthy(r.body["live"]) && r.kind != "lxc")
 	flag("force", loose.Truthy(r.body["force"]))
 	flag("allow-identity-mismatch", r.differs) // older versions do not know it
@@ -480,7 +486,13 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 		failed("firewall", r.filterCards(ctx, k))
 	}
 	// It goes by the addresses of the guest, so it comes after them.
-	defer func() { failed("walls", r.wall.Protect(ctx)) }()
+	defer func() {
+		err := r.wall.Protect(ctx)
+		if failed("walls", err); err == nil && r.wall.Keeps() && loose.Truthy(r.body["start"]) {
+			_, err := k.Proxmox.PVE(ctx, r.conn, proxmox.Request{Method: http.MethodPost, Path: r.path("/status/start")})
+			failed("start", err)
+		}
+	}()
 	if r.kind == "lxc" {
 		return
 	}

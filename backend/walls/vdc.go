@@ -139,7 +139,7 @@ func (r *row) fill(v *guestView, online, featured bool) {
 		if !idle {
 			v.State = paused
 		}
-	case r.State == waiting:
+	case r.begun():
 		v.State = waiting
 	case r.Spoofing:
 		v.State = held

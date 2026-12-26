@@ -25,13 +25,15 @@ type New struct {
 	d       *desk
 	guest   Guest
 	created bool // the row is ours
+	had     *row // what was there before a restore
 }
 
 // Expect writes down that a guest is about to be made, so that the job finds it
 // after a stop of the server. config is what the guest will have, and from the one
 // it is copied from. Without both, as for a restore, the guest is looked at when it
 // is there. It is nil when the guest gets no wall by itself. The row of another
-// guest that has the number stays until the new one is there.
+// guest that has the number stays until the new one is there. A restore marks it, so
+// that the job looks at what has come from the backup.
 func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, from *Guest) (*New, error) {
 	n := &New{d: deskOf(k), guest: g}
 	var source *row
@@ -65,6 +67,18 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 	if source == nil {
 		source = &row{}
 	}
+	if config == nil {
+		if n.had, err = rowOf(ctx, k.DB, g); err != nil {
+			return nil, err
+		}
+		if n.had != nil {
+			_, err := k.DB.Exec(ctx, `UPDATE guest_walls SET state = '`+expects+`', shown = NULL, updated_at = $3 WHERE connection_id = $1 AND vmid = $2`, g.Conn.ID, g.VMID, now())
+			if err != nil {
+				return nil, fmt.Errorf("store that a guest is being restored: %w", err)
+			}
+			return n, nil
+		}
+	}
 	// A copy has the firewall of its source, so what was switched on there was
 	// switched on here too, and what was blocked stays so.
 	tag, err := k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, blocked, dns, allowed, switched, state, created_at, updated_at) VALUES ($1, $2, $3, false, $4, $5, $6, $7, '`+waiting+`', $8, $8) ON CONFLICT DO NOTHING`,
@@ -76,9 +90,24 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 	return n, nil
 }
 
+// Keeps reports whether there was a wall already. Then the guest is not to run before
+// Protect has put it up again.
+func (n *New) Keeps() bool {
+	return n != nil && n.had != nil && (n.had.any() || len(n.had.Lists) > 0)
+}
+
 // Failed forgets a guest that was surely not made.
 func (n *New) Failed(ctx context.Context, err error) {
-	if n == nil || !n.created || proxmox.MaybeDone(err) {
+	if n == nil || proxmox.MaybeDone(err) {
+		return
+	}
+	if n.had != nil {
+		if _, err := n.d.k.DB.Exec(context.WithoutCancel(ctx), `UPDATE guest_walls SET state = $3 WHERE connection_id = $1 AND vmid = $2 AND state = '`+expects+`'`, n.guest.Conn.ID, n.guest.VMID, n.had.State); err != nil {
+			n.d.k.Log.Error("cannot store that a guest was not restored", "connection", n.guest.Conn.ID, "vmid", n.guest.VMID, "error", err)
+		}
+		return
+	}
+	if !n.created {
 		return
 	}
 	if _, err := n.d.k.DB.Exec(context.WithoutCancel(ctx), `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2 AND identity = ''`, n.guest.Conn.ID, n.guest.VMID); err != nil {
@@ -121,7 +150,8 @@ func (n *New) After(r *http.Request, task string) {
 
 // Protect gives a new guest its wall, or brings the one it has up to date. held is
 // false when the guest was only put in the list: nobody is held by itself when more
-// would take effect than the wall. A guest without a card on a network of a virtual
+// would take effect than the wall. For a guest that has a wall already that is an error,
+// because it may not be started then. A guest without a card on a network of a virtual
 // datacenter gets none.
 func Protect(ctx context.Context, k *api.Kit, g Guest) (held bool, err error) {
 	return deskOf(k).protect(ctx, g, false)
@@ -156,14 +186,15 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	_, automatic := w.managed(w.Config)
 	known := w.row != nil && w.row.made()
 	want := w.has()
-	// A copy or a restored guest that still has lists was held.
-	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == ""
+	// A copy or a restored guest that still has lists was held, unless they are only
+	// for a card of a feature.
+	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == "" && !w.featured()
 	was, found, is := w.isBlocked()
 	if is && !want.Blocked {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
-	if !want.any() {
-		if w.row != nil && !w.row.made() && !w.featured() {
+	if !want.any() && !w.featured() {
+		if w.row != nil && (!w.row.made() || w.row.State == expects) { // nobody has to look after it any more
 			return false, w.forget(ctx)
 		}
 		return false, nil
@@ -191,9 +222,11 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 			why = (&Wakes{fresh}).Error()
 		}
 	}
-	if why != "" {
+	if why != "" && !(known && (w.has().any() || w.featured())) {
 		return false, w.list(ctx, why)
 	}
+	// Who has a wall keeps it, whatever firewall a backup brought. What would wake
+	// something up is left to a person, and the row waits with the reason.
 	changes := w.changes(p, all)
 	if err := w.raise(ctx, want, agreed, nil, all, free); err != nil {
 		return false, err

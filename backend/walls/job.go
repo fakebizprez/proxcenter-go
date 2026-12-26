@@ -82,7 +82,8 @@ func (d *desk) cluster(ctx context.Context, id string, rows []row) error {
 			if ctx.Err() != nil {
 				return
 			}
-			if err := d.visit(ctx, conn, c, r); err != nil && ctx.Err() == nil {
+			var wakes *Wakes // that is for a person, and the page says so
+			if err := d.visit(ctx, conn, c, r); err != nil && !errors.As(err, &wakes) && ctx.Err() == nil {
 				d.k.Log.Warn("cannot bring the wall of a guest up to date", "connection", id, "vmid", r.VMID, "error", err)
 			}
 		})
@@ -100,7 +101,7 @@ func (d *desk) visit(ctx context.Context, conn proxmox.Connection, c census, r r
 		return nil // nobody can ask it, and it sends nothing
 	}
 	g := Guest{conn, at.Kind, at.Node, r.VMID}
-	if !r.made() && r.State == waiting {
+	if !r.made() && r.State == waiting || r.State == expects {
 		_, err := d.protect(ctx, g, true)
 		return err
 	}
@@ -161,7 +162,7 @@ func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 	}
 	have := w.has()
 	idle := !have.any() && !w.featured()
-	all := w.row.State == waiting
+	all := w.row.begun()
 	p := w.plan(w.Config, w.Runs, have)
 	defer func() { err = errors.Join(err, w.show(ctx)) }()
 	if w.row.State == paused || w.row.State == listed || w.foreign() != "" || !all && (idle || w.tornDown(p)) {

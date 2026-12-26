@@ -48,12 +48,13 @@ For each new guest with a card on a managed network of a vDC: created, cloned, d
 
 The steps of a clone have a fixed order: the public card out of the copy (`docs/public-addresses.md`), `ipam`, `walls`, `qos`, `ha`. `ha` starts the guest. So it is left out with an error when the public card or the wall failed.
 
-- A guest that starts in the same request (`start=1`), or at once by hand, runs a few seconds without it.
+- A new guest that starts in the same request (`start=1`), or at once by hand, runs a few seconds without it. One that comes from a backup with `live` runs without it until the restore has ended, because Proxmox locks its configuration so long.
 - A clone and a backup bring the firewall of the source with them, with its addresses. So a copy of a held guest is always looked at, also where walls are switched off. It loses the addresses of the source, and its extra ones. Blocked outbound traffic stays blocked.
 - Nobody knows what firewall a backup brings before it is restored. So each restored guest is looked at as soon as any guest here has a wall, or walls are on for a network of the cluster. Before that nothing is asked.
 - A copy of a guest whose cards are not all filtered gets its own lists, because they count at once. The firewall of the other card is left to a person.
 - Machines of Kubernetes clusters that ProxCenter builds get no wall by themselves. Their pods and services answer from addresses that nobody gave out. Neither do machines that a migration brings from another platform, which nobody has looked at yet. Both are listed like guests that exist already.
 - **Nothing wakes up by itself.** If the firewall of the new guest is off, but has rules that are switched on, a policy, or `dhcp` or `ndp` set to 0, the wall does not go on. The guest is in the list with the reason.
+- **A restore over a guest with a wall** takes nothing of it away, whatever firewall the backup brings. Its lists and rules come back, and what wakes nothing goes on again. If something would wake up, both switches stay as they are, the row waits with the reason, and a person puts the wall up. Such a guest does not run without its wall: Proxmox gets the request without `start`, the server starts it when the wall is there, and not at all when that failed. `live` is refused with 409. The row is marked before Proxmox is asked (`expects`), so that the job does the rest after a warning, a lost answer or a stop of the server. Then nobody starts the guest.
 - **Guests that exist already** are only listed. A person puts the wall up.
 
 ## Switching the firewall on must not cut off or open a guest
@@ -194,6 +195,7 @@ Whoever makes, changes or moves a guest uses these. A `*New` and a `*Change` of 
 ```go
 func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, from *Guest) (*New, error) // right before Proxmox is asked
 func (n *New) Failed(ctx context.Context, err error) // forgets the guest, unless it may be there
+func (n *New) Keeps() bool                           // there was a wall already, so the guest must not run before Protect
 func (n *New) Protect(ctx context.Context) error     // the guest is there
 func (n *New) After(r *http.Request, task string)    // the same after the answer, when a task has ended
 func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Change, error) // before a configuration is written
@@ -207,7 +209,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 `guests.MoveWall` and the deletion are in `backend/guests`, because walls build on that package.
 
-- `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
+- `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A guest that had a wall before and cannot have it now without waking something up is an error: do not start it. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
 - `Look` says what `Allow` would do, and changes nothing. `seen` is the digest that a later call is compared with: the caller looks again right before `Allow`.
 - When `Allow` fails before anything was changed in Proxmox, what the same `who` had before is stored again, and the row is as it was.
 - `Allow` stores the addresses in the place of those the same `who` had at the card, and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.

@@ -180,7 +180,8 @@ The original let every guest of a virtual datacenter send with any address of it
 | Gap | Closed |
 |---|---|
 | An address that could not be taken out of the list of a guest was given out at the second try, although the guest could still use it. | In `backend/walls`: the row says what may still be in Proxmox. |
-| A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container, or by restoring a backup from before. | In `backend/provision` and `backend/walls`. |
+| A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container. | In `backend/provision` and `backend/walls`. |
+| A tenant could get rid of the wall by restoring a backup from before over the guest. When its firewall was off and had a rule, both switches of the wall went off for good. | In `backend/walls`: they stay, and the guest waits for a person when something would wake up. In `backend/provision`: it does not start before its wall is there. |
 | Whoever ran one guest could take the shared address of another guest, also of one that they may not see. | In `backend/walls`: the caller must be allowed to change the walls of all guests that have it. |
 | An address of a balancer that could not be taken from another guest was given to its machine later, although the caller was told that it failed. | In `backend/walls`: nothing is left of such an attempt, and the job takes an address from others before it gives it to a card. |
 | Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
