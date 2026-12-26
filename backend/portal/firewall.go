@@ -609,8 +609,10 @@ func (f firewall) wider(m machine, r rule, below []rule, all bool) *ui.Question 
 		if q.Title == "" {
 			q.Title, q.Do = "Let this in on "+card+" too?", ui.Button{Word: "Let it in there too"}
 		}
-		q.Changes = append(q.Changes, ui.Change{Is: ui.Text("The rule is asked before the one that ProxCenter has " + o.ours() + ", which refuses the rest on " + card + "."), Sign: ui.Goes},
-			ui.Change{Is: ui.Text(r.gets(m) + " on " + card + " then."), Sign: ui.Wakes})
+		q.Changes = append(q.Changes, ui.Change{Is: ui.Text("The rule is asked before the one that ProxCenter has " + o.ours() + ", which refuses the rest on " + card + "."), Sign: ui.Goes})
+		if !all {
+			q.Changes = append(q.Changes, ui.Change{Is: ui.Text(r.gets(m) + " on " + card + " then."), Sign: ui.Wakes})
+		}
 	}
 	if q.Title == "" {
 		return nil
@@ -693,16 +695,16 @@ func (f firewall) wakesUp(m machine, stopped []string) ui.Changes {
 		}
 	}
 	if len(stopped) > 0 {
-		sends := "nothing"
+		sends := "sends nothing there"
 		if m.container() {
-			sends = "nothing but what comes from the address in its configuration"
+			sends = "sends there only from the address in its configuration"
 		}
-		wakes(ui.Goes, "The filter for addresses takes effect. That was set before, and %s has no list of addresses. So %s can send %s there any more. Hold it to its addresses first.", strings.Join(stopped, " and "), m.Name, sends)
+		wakes(ui.Goes, "The filter for addresses takes effect. That was set before, and %s has no list of addresses. From then on, %s %s. Hold it to its addresses first.", strings.Join(stopped, " and "), m.Name, sends)
 	}
 	if !slices.ContainsFunc(f.rules, rule.letsIn) {
 		wakes(ui.Goes, "No rule lets anybody in. If you refuse the rest, nobody reaches %s from its networks any more. Its screen here goes on working.", m.Name)
 	}
-	return append(out, ui.Change{Is: ui.Text("Only the provider can switch it off again. You can let everything in instead.")})
+	return append(out, ui.Change{Is: ui.Text("Only the provider can switch it off again. You can let everything in instead."), Sign: ui.Wakes})
 }
 
 // bare names the cards whose firewall is off, so that no rule counts for them.

@@ -31,6 +31,7 @@ func TestEachProtection(t *testing.T) {
 		"as it should be":              {func() {}, held, held, blocked, true, false},
 		"the policy goes":              {without("policy_out"), changed, held, changed, true, false},
 		"the filter goes":              {without("ipfilter"), changed, changed, blocked, false, false},
+		"that for hardware addresses":  {options(func(o setting) { o["macfilter"] = 0 }), changed, changed, blocked, false, false},
 		"the firewall goes off":        {options(func(o setting) { o["enable"] = 0 }), changed, changed, changed, false, false},
 		"that of the card goes off":    {func() { s.unfilter(100) }, changed, changed, changed, false, false},
 		"somebody adds an address":     {func() { s.lab.Entry(100, "ipfilter-net0", "10.0.0.12") }, changed, changed, blocked, false, false},

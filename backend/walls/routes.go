@@ -374,7 +374,8 @@ func (w *work) inEffect(p plan, card string) bool {
 		return true
 	}
 	one := w.Sets[setOf(card)]
-	if !w.Cluster || !firewall.IsOn(w.Options) || !isOn(w.Options["ipfilter"]) || one == nil {
+	off := slices.ContainsFunc(lacking(w.Options, p), func(f [2]string) bool { return !strings.HasPrefix(f[0], "policy") })
+	if !w.Cluster || off || one == nil {
 		return false
 	}
 	for _, config := range []object{w.Config, w.Runs} {

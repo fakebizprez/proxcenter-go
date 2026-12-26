@@ -376,7 +376,7 @@ func TestListsWithSpaces(t *testing.T) {
 func TestFilterWakesUp(t *testing.T) {
 	s := walled(t)
 	b := s.As(portaltest.Admin)
-	const web1 = "The filter for addresses takes effect. That was set before, and net0 has no list of addresses. So web-01 can send nothing there any more. Hold it to its addresses first."
+	const web1 = "The filter for addresses takes effect. That was set before, and net0 has no list of addresses. From then on, web-01 sends nothing there. Hold it to its addresses first."
 	leaves := func(want lab.Firewalls) {
 		t.Helper()
 		if got := s.Lab.Leaves(lab.Packet{VMID: 100, From: "10.20.0.77", To: "192.0.2.1", Proto: "tcp", Port: 443}); got != want {
@@ -397,7 +397,7 @@ func TestFilterWakesUp(t *testing.T) {
 
 	// A container always has the address in its configuration.
 	s.Lab.Wall(102, entry{"ipfilter": 1})
-	b.Open(box + "/firewall").Has("So cache-01 can send nothing but what comes from the address in its configuration there any more.")
+	b.Open(box + "/firewall").Has("From then on, cache-01 sends there only from the address in its configuration.")
 }
 
 func TestSwitchFirewallOn(t *testing.T) {
