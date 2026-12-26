@@ -248,7 +248,9 @@ func (a *Allowed) tidy() { a.List = tidied(a.List) }
 
 func tidied(all []netip.Prefix) (out []netip.Prefix) {
 	for _, p := range slices.SortedFunc(slices.Values(all), netip.Prefix.Compare) {
-		if last := len(out) - 1; last < 0 || !out[last].Contains(p.Addr()) {
+		last := len(out) - 1
+		// Of everything, each entry is needed, see there.
+		if last < 0 || p != out[last] && (!out[last].Contains(p.Addr()) || slices.Contains(everything, p)) {
 			out = append(out, p)
 		}
 	}
