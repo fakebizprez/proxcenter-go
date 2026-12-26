@@ -14,7 +14,7 @@ templ domainsPage(v *visit, all allDomains) {
 		@ui.Empty{Title: "The provider has not opened DNS for " + v.vdc.Name, Text: "With it, the name servers of the provider answer for your domains, and you edit the records here. Ask the provider for it."}
 	} else {
 		if all.Paused {
-			@ui.Note{Kind: ui.Care, Title: "The provider has paused the DNS server.", Text: "Nothing can be changed at the moment. What is there stays as it is."}
+			@pausedNote()
 		}
 		if len(all.Zones) == 0 {
 			@ui.Empty{Title: "There is no domain yet", Text: "A domain such as example.org says where your website and your mail are. The name servers of the provider answer for it, and you edit its records here.", Do: offer(mayAdd, newDomainButton(v))}
@@ -30,6 +30,10 @@ templ domainsPage(v *visit, all allDomains) {
 			}
 		}
 	}
+}
+
+templ pausedNote() {
+	@ui.Note{Kind: ui.Care, Title: "The provider has paused the DNS server.", Text: "Nothing can be changed at the moment. What is there stays as it is."}
 }
 
 func newDomainButton(v *visit) ui.Button {
@@ -122,12 +126,18 @@ templ busyDomainPage(v *visit, d domain) {
 }
 
 templ waitingDomainPage(v *visit, d domain, answers []asked) {
-	{{ may := v.may(changeDNS) }}
+	{{
+		may := v.may(changeDNS)
+		mayMake := may && !d.Paused
+	}}
 	@d.head(v)
+	if d.Paused {
+		@pausedNote()
+	}
 	if d.ranOut() {
 		@ui.Part{Title: "What now"}.With() {
 			<p>Nobody has proven in time that the domain is yours. Ask for it again, and you get a new record.</p>
-			if may {
+			if mayMake {
 				<p>
 					@ui.Button{Word: "Ask for it again", Look: ui.Main, To: v.asksFor(d.Shown)}
 				</p>
@@ -140,7 +150,7 @@ templ waitingDomainPage(v *visit, d domain, answers []asked) {
 			} else {
 				<p>The domain is not there yet, because the DNS server did not make it. Nothing is lost.</p>
 			}
-			if may {
+			if mayMake {
 				@ui.Form{Post: v.sends("", ui.Value{Name: "do", Value: "prove"}), Wrong: v.wrong(), Do: ui.Button{Word: "Try again"}}.With()
 			}
 		}
@@ -159,11 +169,11 @@ templ waitingDomainPage(v *visit, d domain, answers []asked) {
 			if len(answers) > 0 {
 				@ui.Table{Caption: "What the name servers of the domain said", Columns: []ui.Column{{Name: "Name server", Mono: true}, {Name: "What it does"}}, Rows: askedRows(answers)}
 			}
-			if may {
+			if mayMake {
 				@ui.Form{Post: v.sends("", ui.Value{Name: "do", Value: "prove"}), Wrong: v.wrong(), Do: ui.Button{Word: "Check and create"}}.With() {
 					<p>Each name server of the domain is asked, and more than half of them must answer.</p>
 				}
-			} else {
+			} else if !may {
 				<p>Somebody who may change DNS here has to do that.</p>
 			}
 		}
@@ -210,8 +220,11 @@ templ nameServerList(d domain) {
 // domainPage is the page of a domain that is there. noSets says why its records could
 // not be read, and to is where it points, when somebody just looked.
 templ domainPage(v *visit, d domain, sets []recordSet, noSets *problem, to *pointing) {
-	{{ may := v.may(changeDNS) }}
+	{{ may := v.may(changeDNS) && !d.Paused }}
 	@d.head(v, v.newRecord(d, may && noSets == nil)...)
+	if d.Paused {
+		@pausedNote()
+	}
 	if d.wrong() == "DNS_NOT_REMOVED" {
 		@ui.Note{Kind: ui.Care, Title: "The last attempt to delete it failed.", Text: "The domain is still there."}
 	}

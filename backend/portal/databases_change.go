@@ -36,8 +36,12 @@ func (v *visit) changeDatabase(was func(database) string, what string, to any, s
 	if v.typed("was") != was(d) {
 		return v.again(changed())
 	}
-	if _, no := ask[none](v, patch(d.route(v)...).with(map[string]any{what: to})); no != nil {
+	began, no := ask[accepted](v, patch(d.route(v)...).with(map[string]any{what: to}))
+	switch {
+	case no != nil:
 		return v.again(no.ofDatabase(v, d.link(v)))
+	case !bool(began):
+		return v.done(d.at(v), "This is how it was already.", "Nothing was changed.")
 	}
 	return v.done(d.at(v), strings.ReplaceAll(said, "$", d.Name), "")
 }
@@ -152,7 +156,9 @@ func askDatabaseGone(v *visit) templ.Component {
 }
 
 // deleteDatabase deletes it, goes on with a deletion that stopped, or ends the wait for its
-// last backup. The same form once more changes nothing: the route answers with the database
+// last backup. While the database still stands, a deletion begins anew and takes a backup of
+// its own: people may have worked with it since the one that stopped took one, if it did.
+// The same form once more changes nothing: the route answers with the database
 // as it is, and never takes the backups.
 func deleteDatabase(v *visit) templ.Component {
 	d, _, no := v.databaseToChange()
@@ -165,12 +171,12 @@ func deleteDatabase(v *visit) templ.Component {
 	if d.isKept() {
 		return v.alreadyGone(d)
 	}
-	q, without := del(d.route(v)...).where("name", d.Name), v.typed("backup") == withoutBackup
+	q := del(d.route(v)...).where("name", d.Name)
 	switch {
-	case without:
+	case d.isGoing() && d.hasStopped() && d.isBeingDeleted() && d.Work.CanContinue:
+		q = post(d.route(v, "/continue")...) // it knows for which disks it waits
+	case v.typed("backup") == withoutBackup:
 		q = q.where("without", "lastBackup")
-	case d.hasStopped() && d.isBeingDeleted() && d.Work.CanContinue:
-		q = post(d.route(v, "/continue")...) // it knows what it has done already
 	}
 	left, no := ask[data[database]](v, q)
 	switch {

@@ -36,6 +36,7 @@ type view struct {
 	DiskPercent  *int      `json:"diskPercent,omitempty"`
 	Backups      backedUp  `json:"backups"`
 	RestoredFrom *restored `json:"restoredFrom"`
+	DeletedAt    *web.Time `json:"deletedAt"` // when its deletion began in the cluster. From then on nobody works with it
 	KeptUntil    *web.Time `json:"keptUntil"`
 	CreatedAt    web.Time  `json:"createdAt"`
 	ReadyAt      *web.Time `json:"readyAt"` // for the first time. Before that there is no password, and mostly nothing to keep
@@ -170,7 +171,7 @@ func (d *database) view(ctx context.Context, k *api.Kit, n names, lines bool) (v
 	}
 	state, problem, has := d.stateOf(s, w)
 	v := view{ID: d.ID, Name: d.Name, Platform: d.Platform, State: state, Problem: problem, Version: versionOf(d.Image), Newer: newer(d.Image), Size: d.Size, StorageGB: d.StorageGB, Instances: d.Instances,
-		Host: d.Address, Port: databasePort, User: user, Database: user, CA: d.CA, KeptUntil: at(d.Kept), CreatedAt: web.Time{Time: d.Created}, ReadyAt: at(d.Ready),
+		Host: d.Address, Port: databasePort, User: user, Database: user, CA: d.CA, DeletedAt: at(d.Deleted), KeptUntil: at(d.Kept), CreatedAt: web.Time{Time: d.Created}, ReadyAt: at(d.Ready),
 		Allowed: letIn{Addresses: []letAddress{}, Networks: []letNetwork{}, Shared: d.Allowed.Shared, Leaving: !d.Leaving.empty()}}
 	for _, id := range d.Allowed.Addresses {
 		if a, ok := n.addresses[id]; ok {

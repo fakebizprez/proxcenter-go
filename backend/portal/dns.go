@@ -72,6 +72,7 @@ type domain struct {
 	}
 	Problem     *struct{ Code string }
 	NameServers []string
+	Paused      bool      // the provider lets nobody change anything
 	Made        time.Time `json:"createdAt"`
 }
 

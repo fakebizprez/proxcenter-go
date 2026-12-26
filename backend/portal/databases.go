@@ -121,6 +121,7 @@ type database struct {
 		Database, Name string
 		At             *time.Time
 	} `json:"restoredFrom"`
+	Gone  *time.Time `json:"deletedAt"` // since then nobody works with it, also when its deletion stopped
 	Kept  string     `json:"keptUntil"`
 	Made  time.Time  `json:"createdAt"`
 	Ready *time.Time `json:"readyAt"`
@@ -223,9 +224,13 @@ func (d database) isBeingMade() bool    { return d.Ready == nil }
 func (d database) isBeingDeleted() bool { return d.doesWork("delete", "deleteNow", "forget") }
 func (d database) isPurged() bool       { return d.doesWork("purge") }
 
+// isGoing says that its deletion has begun in the cluster. Before that a deletion has
+// changed nothing, whatever its work did.
+func (d database) isGoing() bool { return d.Gone != nil && !d.isKept() }
+
 // isUsable says that somebody can connect to it, or change it.
 func (d database) isUsable() bool {
-	return d.Ready != nil && !d.isKept() && !(d.isBusy() && d.isBeingDeleted())
+	return d.Ready != nil && !d.isKept() && !d.isGoing() && !(d.isBusy() && d.isBeingDeleted())
 }
 
 // canChange says that a change would begin: nothing else is being done with it, and the
@@ -271,6 +276,14 @@ func (d database) state() templ.Component {
 	return ui.State(ui.Care, "Not known")
 }
 
+// now is what it has. What somebody asked for last can have found no room.
+func (d database) now() (databaseSize, int) {
+	if d.Has != nil {
+		return d.Has.Size, d.Has.Instances
+	}
+	return d.Size, d.Instances
+}
+
 func (d database) serving() int {
 	if d.Serving == nil {
 		return 0
@@ -284,10 +297,7 @@ func (d database) serves() string {
 	if d.State != "failed" && d.State != "changing" || d.isBeingMade() || d.isKept() {
 		return ""
 	}
-	of := d.Instances
-	if d.Has != nil {
-		of = d.Has.Instances
-	}
+	_, of := d.now()
 	switch n := d.serving(); {
 	case d.Serving == nil:
 		return "Nobody can see at the moment whether it serves"
@@ -311,12 +321,14 @@ func (d database) trouble() ui.Note {
 		switch {
 		case d.isPurged():
 			n.Text = "Some of them may be gone already, so nobody can go back to them."
+		case d.isGoing():
+			n.Text = "Nobody knows how much of it is gone already."
 		case d.isBeingMade():
 			n.Text = "Nobody can connect to it. Go on with it, or delete it and make another one."
 		case d.isBeingDeleted() && d.serving() > 0:
 			n.Text = "Nothing about it has changed. To keep it, nothing is left to do."
 		case d.isBeingDeleted():
-			n.Text = "Nobody knows how much of it is gone already."
+			n.Text = "Its deletion has not begun."
 		case d.foundNoRoom():
 			n.Text = "It goes on as it was. Try again later, or change something else: that gives this one up."
 		default:

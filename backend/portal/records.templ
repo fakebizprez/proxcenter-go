@@ -121,7 +121,7 @@ templ setPage(v *visit, d domain, set recordSet, f setForm) {
 		}
 	}
 	@ui.Part{Title: "The records", Under: kindOf(set.Type).is}.With() {
-		@ui.Form{Post: v.sends(set.at(v, d), ui.Value{Name: "seen", Value: set.Seen}), Wrong: v.wrong(), Do: ui.Button{Word: "Write them"}, Beside: ui.Link{Word: "Leave them as they are", To: d.at(v)}}.With() {
+		@ui.Form{Post: v.sends(set.at(v, d), v.saw("seen", set.Seen)), Wrong: v.wrong(), Do: ui.Button{Word: "Write them"}, Beside: ui.Link{Word: "Leave them as they are", To: d.at(v)}}.With() {
 			@f.records
 			if len(set.Off) > 0 {
 				<div>

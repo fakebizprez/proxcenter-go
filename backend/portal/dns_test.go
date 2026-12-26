@@ -361,9 +361,13 @@ func TestDNSPage(t *testing.T) {
 		page := b.Open(example).Is(200).Has("example.org", "The DNS server does not answer.", "Try again", "ns1.provider.com").Lacks("There is no record")
 		b.Open(example+"/delete").Press("Delete example.org", "name", "example.org").Is(502).Has("Not possible at the moment", "Nothing was changed.")
 		d.Down(false)
+		waits := b.Open(domains+"/production/new").Press("Add it", "name", "waits.org").Is(200).Offers("Check and create").Address
 		d.pause(true)
+		b.Open(waits).Is(200).Has("The provider has paused the DNS server.", "Waits for the proof").Lacks("Somebody who may change DNS here").Withholds("Check and create").Offers("Give it up")
+		b.Open(waits+"/delete").Press("Give it up", "name", "waits.org").Is(200).At(domains).Has("waits.org is given up.")
 		b.Open(domains).Is(200).Has("The provider has paused the DNS server.", "example.org").Withholds("New domain")
 		b.Open(domains+"/production/new").Press("Add it", "name", "later.cust.net").Is(409).Has("Not possible at the moment", "The provider has paused the DNS server", "Nothing was changed")
+		b.Open(example).Is(200).Has("The provider has paused the DNS server.", "Nothing can be changed at the moment.", "Ready").Withholds("New record", "Change of @ A", "Delete example.org").Offers("Download the zone")
 		held := b.Open(example+"/delete").Press("Delete example.org", "name", "example.org").Is(409).Has("Not possible at the moment")
 		if d.changed() {
 			s.Error("a paused server was changed")
@@ -383,6 +387,15 @@ func TestDNSPage(t *testing.T) {
 		b.Open(domains+"/production/swapped/delete").Press("Delete swapped.cust.net", "name", "swapped.cust.net").Is(409).Has("Somebody replaced this domain on the DNS server")
 		page := b.Open(domains+"/production/away").Is(200).Has("The domain is not on the DNS server any more", "Deleting it here takes only the entry away").Withholds("New record", "Download the zone")
 		b.Open(domains).Has("Not on the DNS server", "Replaced by another one")
+		// What is known stays so while nobody can read the records.
+		d.Down(true)
+		b.Open(domains+"/production/swapped").Is(200).Has("Replaced by another one", "The DNS server does not answer.").Lacks("Ready", "nothing is left to do", "It takes the domain off the net").Withholds("New record", "Delete swapped.cust.net")
+		b.Open(domains+"/production/away").Is(200).Has("Not on the DNS server", "Only the entry here goes.").Lacks("Ready")
+		d.Down(false)
+		// It fits again, and the page says so before the next look of the server does.
+		d.Alter("swapped.cust.net", func(z *dnstest.Zone) { z.Account = "pxc-00000000000000000swapped" })
+		b.Open(domains + "/production/swapped").Has("Ready").Offers("New record")
+		d.Alter("swapped.cust.net", func(z *dnstest.Zone) { z.Account = "intruder" })
 		d.changed()
 		page.Follow("Delete away.cust.net").Has("It is not on the DNS server any more").Press("Delete away.cust.net", "name", "away.cust.net").Is(200).At(domains).Has("The domain away.cust.net is deleted.")
 		if d.changed() || d.Zone("swapped.cust.net") == nil {

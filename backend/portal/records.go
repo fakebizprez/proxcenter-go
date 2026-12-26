@@ -157,7 +157,7 @@ func (v *visit) sets(d domain) ([]recordSet, domain, *problem) {
 	}
 	if was := (domain{Problem: found}); was.isLost() {
 		d.Problem = found
-	} else if d.isLost() {
+	} else if no == nil && d.isLost() {
 		d.Problem = nil
 	}
 	return answer.Sets, d, no.back(v, d.link(v))
@@ -297,9 +297,9 @@ func makeRecord(v *visit) templ.Component {
 // Written over the others, those would be gone.
 func (v *visit) addTo(d domain, set recordSet, values []string, ttl int) templ.Component {
 	v.title, v.status = "Change "+set.called(d), http.StatusConflict
-	all := set
-	if set.Type == "CNAME" {
-		all.Records = nil
+	all, first := set, ui.Note{Kind: ui.Care, Title: "There are such records already.", Text: "Yours stand below them. Nothing is written yet.", New: true}
+	if set.Type == "CNAME" { // a name has one
+		all.Records, first.Title, first.Text = nil, "There is an alias already.", "Yours would take its place. Nothing is written yet."
 	}
 	for _, text := range values {
 		if !slices.Contains(all.Records, text) {
@@ -311,7 +311,7 @@ func (v *visit) addTo(d domain, set recordSet, values []string, ttl int) templ.C
 	}
 	return setPage(v, d, set, setForm{
 		records: kindOf(set.Type).field("records", all.lines()), ttl: ttlField(all.TTL), changes: set.changes(all.Records, all.TTL),
-		first: ui.Note{Kind: ui.Care, Title: "There are such records already.", Text: "Yours stand below them. Nothing is written yet.", New: true},
+		first: first,
 	})
 }
 

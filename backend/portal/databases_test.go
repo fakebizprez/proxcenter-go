@@ -348,10 +348,19 @@ func TestDatabasesPage(t *testing.T) {
 		page.Press("Change the size", "size", "large").Is(200).At(shop).Has("shop gets the size large.")
 		o.over()
 		b.Open(shop).Has("large: 4 cores, 8 GiB of memory", "Ready")
-		page.Press("Change the size", "size", "huge").Is(409).Has("Somebody changed this meanwhile.")
+		page.Press("Change the size", "size", "huge").Is(409).Has("Somebody changed this meanwhile.", "The size is large now.")
 		if o.row("shop", "size") != "large" {
 			s.Error("an old form changed the size")
 		}
+		// The provider gives the size other figures. The database keeps its own.
+		s.Exec(`UPDATE database_sizes SET vcpus = 6, memory_mb = 12288 WHERE name = 'large'`)
+		page = b.Open(shop+"/size").Has("large 4 cores, 8 GiB of memory.", "The provider has changed this size since.").Lacks("large 6 cores", "12 GiB")
+		page.Press("Change the size").Is(200).At(shop).Has("This is how it was already.", "Nothing was changed.").Lacks("gets the size")
+		if o.row("shop", "vcpus") != "4" {
+			s.Error("it has other figures")
+		}
+		s.Exec(`UPDATE database_sizes SET vcpus = 4, memory_mb = 8192 WHERE name = 'large'`)
+		b.Open(shop + "/size").Lacks("has changed this size")
 
 		page = b.Open(shop).Follow("Give it more storage").Is(200).Has("never gets smaller")
 		if form := page.Form("Give it more storage"); form.Get("storageGb") != "20" {
@@ -362,10 +371,23 @@ func TestDatabasesPage(t *testing.T) {
 		sent.Press("Give it more storage", "storageGb", "40").Is(200).At(shop).Has("shop gets 40 GiB of storage.")
 		o.over()
 		b.Open(shop).Has("40 GiB")
+		// What the page refuses by itself must not hide that somebody else was faster.
+		s.Exec(`UPDATE databases SET storage_gb = 20 WHERE name = 'shop'`)
+		old := b.Open(shop + "/storage")
+		s.Exec(`UPDATE databases SET storage_gb = 40 WHERE name = 'shop'`)
+		old = old.Press("Give it more storage", "storageGb", "").Is(422).Press("Give it more storage", "storageGb", "50").Is(409).Has("Somebody changed this meanwhile.", "Now it is “40”.")
+		if o.row("shop", "storage_gb") != "40" {
+			s.Error("an old form changed the storage")
+		}
 
 		page = b.Open(shop).Follow("Change the instances").Is(200).Has("three times as much", "another one takes over")
 		page.Press("Change the instances", "instances", "3").Is(200).At(shop).Has("shop gets 3 instances.")
 		o.over()
+		again := page.Press("Change the instances", "instances", "1").Is(409).Has("Somebody changed this meanwhile.", "It has 3 instances now.")
+		if o.row("shop", "instances") != "3" {
+			s.Error("an old form changed the instances")
+		}
+		again.Press("Change the instances", "instances", "3").Is(200).Has("This is how it was already.")
 		b.Open(shop).Has("3 of 3 serve", "Ready")
 		o.Lose("node-of-provider-2")
 		o.look()
@@ -701,6 +723,119 @@ func TestDatabasesInTrouble(t *testing.T) {
 			s.Error("the row is still there")
 		}
 	})
+}
+
+// TestDeletionThatStopped has the ways out of a deletion that did not get to its end. A
+// last backup that the page promises is taken, and nobody works with what is half gone.
+func TestDeletionThatStopped(t *testing.T) {
+	s := portaltest.New(t)
+	o := openDatabases(s)
+	o.lets(portaltest.Production, 9)
+	b := s.As(portaltest.Admin)
+	object := func(name string) string {
+		return "/apis/postgresql.cnpg.io/v1/namespaces/" + o.row(name, "namespace") + "/clusters/" + o.row(name, "object")
+	}
+	// refuses has the cluster refuse to delete a database, or take it again.
+	refuses := func(path string, also ...func()) {
+		o.kube.Break(func(call string) k8stest.Trouble {
+			if path != "" && call == "DELETE "+path {
+				for _, do := range also {
+					do()
+				}
+				return k8stest.Refused
+			}
+			return 0
+		})
+	}
+	backups := func(name string) (n int) {
+		for _, key := range o.bucket.Keys() {
+			if strings.Contains(key, "/"+o.row(name, "object")+"/base/") && strings.HasSuffix(key, "backup.info") {
+				n++
+			}
+		}
+		return n
+	}
+	// ends goes on with the deletion as the page has it, and wants a new backup.
+	ends := func(s *portaltest.Stage, one, name string) {
+		s.Helper()
+		refuses("")
+		before, run := backups(name), o.row(name, "run_id")
+		page := b.Open(one).Follow("Go on deleting "+name).Has("With a last backup", "Without it, nothing is deleted.")
+		if form := page.Form("Delete " + name); form.Get("backup") != "last" {
+			s.Errorf("the form begins with %v", form)
+		}
+		page.Press("Delete "+name, "name", name).Is(200).At(one)
+		o.over()
+		b.Open(one).Has("Deleted", "Its backups are kept until")
+		if got := backups(name); got != before+1 || o.row(name, "work") != "delete" || o.row(name, "run_id") == run {
+			s.Errorf("there are %d backups and were %d, after the work %s", got, before, o.row(name, "work"))
+		}
+	}
+
+	s.Run("begun without a backup", func(s *portaltest.Stage) {
+		o.s = s
+		one := o.made(b, portaltest.Production, "shop")
+		o.away(true)
+		refuses(object("shop"))
+		b.Open(one+"/delete").Press("Delete shop", "name", "shop", "backup", "without").Is(200).At(one)
+		o.over()
+		o.away(false)
+		b.Open(one).Has("The last work stopped", "It serves", "Nothing about it has changed. To keep it, nothing is left to do.").Offers("Show the password")
+		ends(s, one, "shop")
+	})
+
+	s.Run("stopped after its backup", func(s *portaltest.Stage) {
+		o.s = s
+		one := o.made(b, portaltest.Production, "wiki")
+		refuses(object("wiki"))
+		was := backups("wiki")
+		b.Open(one+"/delete").Press("Delete wiki", "name", "wiki").Is(200)
+		o.over()
+		if backups("wiki") != was+1 {
+			s.Fatal("the first try took no backup")
+		}
+		b.Open(one).Has("The last work stopped", "Nothing about it has changed.").Offers("Show the password", "Change the size")
+		ends(s, one, "wiki")
+	})
+
+	s.Run("half gone", func(s *portaltest.Stage) {
+		o.s = s
+		one := o.made(b, portaltest.Production, "blog")
+		path := object("blog")
+		refuses(path, func() { o.kube.Refuse("GET "+path, http.StatusInternalServerError) }) // nobody knows whether it was done
+		o.away(true)
+		b.Open(one+"/delete").Press("Delete blog", "name", "blog", "backup", "without").Is(200)
+		o.over()
+		o.away(false)
+		page := b.Open(one).Has("The last work stopped", "It serves", "Nobody knows how much of it is gone already.").Lacks("Nothing about it has changed", "Go on with it").
+			Withholds("Show the password", "New password", "Change who may connect", "Change the size", "Give it more storage", "All backups", "Delete blog")
+		for _, below := range []string{"/size", "/access", "/storage", "/password/new"} {
+			b.Open(one + below).At(one)
+		}
+		b.Open(one + "/backups").Withholds("Take a backup now")
+		refuses("")
+		o.kube.Refuse("GET "+path, 0)
+		run, before := o.row("blog", "run_id"), backups("blog")
+		page.Follow("Go on deleting blog").Has("Its deletion has begun, so there can be no last backup.").Lacks("With a last backup", "A last backup is taken first", "nothing is deleted").Press("Delete blog", "name", "blog").Is(200).At(one)
+		o.over()
+		b.Open(one).Has("Deleted", "Its backups are kept until")
+		if o.row("blog", "run_id") != run || backups("blog") != before {
+			s.Error("another work went on, which does not know the disks")
+		}
+	})
+
+	s.Run("never ready, with a backup", func(s *portaltest.Stage) {
+		o.s = s
+		one := o.made(b, portaltest.Production, "half")
+		s.Exec(`UPDATE databases SET ready_at = NULL WHERE name = 'half'`)
+		before := backups("half")
+		b.Open(one+"/delete").Has("It was never ready, so no last backup is taken.").Lacks("A last backup is taken first", "With a last backup").Press("Delete half", "name", "half").Is(200)
+		o.over()
+		if backups("half") != before || o.row("half", "work") != "deleteNow" {
+			s.Error("the page said what is not so")
+		}
+	})
+	o.s = s
 }
 
 // began moves the first backup of a database into the past, so that there is a moment to

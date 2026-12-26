@@ -546,7 +546,7 @@ func setPage(v *visit, d domain, set recordSet, f setForm) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Post: v.sends(set.at(v, d), ui.Value{Name: "seen", Value: set.Seen}), Wrong: v.wrong(), Do: ui.Button{Word: "Write them"}, Beside: ui.Link{Word: "Leave them as they are", To: d.at(v)}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: v.sends(set.at(v, d), v.saw("seen", set.Seen)), Wrong: v.wrong(), Do: ui.Button{Word: "Write them"}, Beside: ui.Link{Word: "Leave them as they are", To: d.at(v)}}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

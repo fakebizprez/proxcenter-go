@@ -473,7 +473,7 @@ func TestDeletionRefused(t *testing.T) {
 	}
 	refuse(func() {})
 	got := s.deleted(id, "name=shop")
-	if row := s.row(id); got["state"] != "failed" || got["serving"] != 1.0 || row.Deleted != nil || row.From != nil || row.To != nil {
+	if row := s.row(id); got["state"] != "failed" || got["serving"] != 1.0 || got["deletedAt"] != nil || row.Deleted != nil || row.From != nil || row.To != nil {
 		t.Errorf("a deletion that was refused: %v\n%+v", got, row)
 	}
 	for _, path := range []string{"/password/show", "/password/reset", "/backups"} {
@@ -487,7 +487,7 @@ func TestDeletionRefused(t *testing.T) {
 	refuse(func() { s.kube.Refuse("GET "+path, http.StatusInternalServerError) })
 	got = s.deleted(id, "name=shop&without=lastBackup")
 	first := s.row(id).To
-	if got["state"] != "failed" || first == nil || s.row(id).Deleted == nil {
+	if got["state"] != "failed" || got["deletedAt"] == nil || first == nil || s.row(id).Deleted == nil {
 		t.Fatalf("while nobody knows: %v", got)
 	}
 	s.kube.Refuse("GET "+path, 0)

@@ -150,7 +150,8 @@ func TestDNSRecordsPage(t *testing.T) {
 		add.Press("Write them").Is(200).At(page).Has("Others may have the old answer for up to 5 minutes.")
 		is("api."+zone, "A", "203.0.113.20", "203.0.113.21", "203.0.113.22")
 		// A name stands for one other name.
-		add = form.Press("Write it", "name", "blog", "type", "CNAME", "CNAME", "other.example.com").Is(409).Has("pages.example.com goes", "other.example.com comes")
+		add = form.Press("Write it", "name", "blog", "type", "CNAME", "CNAME", "other.example.com").Is(409).
+			Has("There is an alias already.", "Yours would take its place. Nothing is written yet.", "pages.example.com goes", "other.example.com comes").Lacks("Yours stand below them")
 		if got := add.Form("Write them").Get("records"); got != "other.example.com" {
 			s.Errorf("the form has %q", got)
 		}
@@ -206,6 +207,23 @@ func TestDNSRecordsPage(t *testing.T) {
 		}
 		asks.Press("Write them").Is(200).At(page).Has("5 fast.example.com")
 		is(zone, "MX", "10 mx1.example.com.", "5 fast.example.com.")
+		// The same after a mistake that the page itself finds: it says so before anything goes.
+		for name, wrong := range map[string][]string{"ttl": {"records", "10 mx1.example.com\r\n5 fast.example.com", "ttl", "soon"}, "records": {"records", ""}, "the route": {"records", "10 203.0.113.1"}} {
+			d.Change(zone, zone, "MX", "10 mx1.example.com.")
+			form := b.Open(page + "/records/MX/@")
+			if name == "the route" {
+				form = form.Press("Write them", wrong...).Is(400)
+			}
+			d.Change(zone, zone, "MX", "10 mx1.example.com.", "30 backup.example.com.")
+			if name != "the route" {
+				form = form.Press("Write them", wrong...).Is(422)
+			}
+			d.changed()
+			form = form.Press("Write them", "records", "10 mx1.example.com\r\n5 fast.example.com", "ttl", "600").Is(409).Has("Somebody changed these records meanwhile.", "30 backup.example.com goes")
+			unchanged()
+			form.Press("Write them").Is(200).At(page)
+			is(zone, "MX", "10 mx1.example.com.", "5 fast.example.com.")
+		}
 		// They are all gone.
 		form = b.Open(page + "/records/A/api")
 		d.Change(zone, "api."+zone, "A")
@@ -281,4 +299,33 @@ func TestDNSRecordsPage(t *testing.T) {
 		found.Press("Show", "q", "nothing").Has("No record fits")
 		b.Open(page).Withholds("Show")
 	})
+}
+
+// TestDNSPagesOnPowerDNS uses the pages with a real server, when one is installed.
+func TestDNSPagesOnPowerDNS(t *testing.T) {
+	real := dnstest.Real(t)
+	s := portaltest.New(t)
+	d := &nameServers{s: s}
+	d.id = d.admin("POST", "/admin/dns-servers", map[string]any{"name": "Box 7", "apiUrl": real.URL, "apiKey": real.Key, "nameServers": []string{"ns1.provider.com", "ns2.provider.com"},
+		"soa": map[string]string{"contact": "hostmaster@provider.com"}, "parents": []string{"cust.net"}})["id"].(string)
+	d.lets(portaltest.Production, 5)
+	b := s.As(portaltest.Admin)
+	page := b.Open(domains+"/production/new").Press("Add it", "name", "shop.cust.net").Is(200).Has("The domain shop.cust.net is there.", "SOA the domain", "@ NS name servers ns1.provider.com ns2.provider.com").Address
+	form := b.Open(page + "/records/new")
+	for _, one := range [][3]string{{"@", "A", "203.0.113.10"}, {"@", "AAAA", "2001:db8::10"}, {"www", "CNAME", "shop.cust.net"}, {"@", "MX", "10 mx1.example.com\r\n20 mx2.example.com"},
+		{"@", "TXT", "v=spf1 mx -all\r\nsaid \"yes\"\r\n\"\""}, {"_sip._tcp", "SRV", "10 5 5060 sip.example.com"}, {"@", "CAA", `0 issue "letsencrypt.org"`}, {"branch", "NS", "ns1.example.com"}} {
+		form.Press("Write it", "name", one[0], "type", one[1], one[1], one[2]).Is(200).At(page).Has(" written.")
+	}
+	b.Open(page).Has("@ A address 203.0.113.10 3600", "@ AAAA address 2001:db8::10", "www CNAME alias shop.cust.net", "10 mx1.example.com 20 mx2.example.com", `said "yes"`, "v=spf1 mx -all", "10 5 5060 sip.example.com", `0 issue "letsencrypt.org"`, "branch NS")
+	b.Open(page + "/records/TXT/@").Press("Write them").Is(200).Has("This is how it was already.")
+	form.Press("Write it", "name", "www", "type", "A", "A", "203.0.113.20").Is(400).Has("An alias is the only record at its name")
+	old := b.Open(page + "/records/MX/@")
+	real.Util("replace-rrset", "shop.cust.net", "@", "MX", "300", "30 backup.example.com")
+	old = old.Press("Write them", "ttl", "soon").Is(422).Press("Write them", "ttl", "600").Is(409).Has("Somebody changed these records meanwhile.", "30 backup.example.com goes")
+	old.Press("Write them").Is(200).Has("10 mx1.example.com 20 mx2.example.com 600")
+	b.Open(page + "/records/A/@/delete").Press("Delete it").Is(200).At(page).Has("The A records of shop.cust.net are deleted.").Lacks("203.0.113.10")
+	if file := b.Open(page).Follow("Download the zone").Is(200); !strings.Contains(file.HTML, "www.shop.cust.net.") {
+		s.Errorf("the file is %s", file.HTML)
+	}
+	b.Open(page+"/delete").Press("Delete shop.cust.net", "name", "shop.cust.net").Is(200).At(domains).Has("The domain shop.cust.net is deleted.", "Names that are held for you")
 }
