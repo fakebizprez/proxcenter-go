@@ -121,6 +121,17 @@ func (b box) alive(ctx context.Context, text string) error {
 	return err
 }
 
+// rest lets the other machine take the public address, and rise takes part again.
+func (b box) rest(ctx context.Context) error {
+	_, err := b.do(ctx, restScript, usualWait)
+	return err
+}
+
+func (b box) rise(ctx context.Context) error {
+	_, err := b.do(ctx, riseScript, usualWait)
+	return err
+}
+
 // tidy deletes the certificates that are not among these.
 func (b box) tidy(ctx context.Context, sums ...string) error {
 	_, err := b.do(ctx, tidyScript, shortWait, sums...)

@@ -60,14 +60,13 @@ func (w *work) look(ctx context.Context) seen {
 	site, err := publicips.SiteOf(ctx, w.DB, w.PublicIP)
 	var mu sync.Mutex
 	var all sync.WaitGroup
-	for i := range w.machines {
-		m := w.machines[i]
+	for _, m := range w.whole() {
 		if err != nil {
 			s.Machines[m.Corner] = glimpse{How: unseen, Why: err.Error()}
 			continue
 		}
 		all.Go(func() {
-			g, targets := w.glance(ctx, m, site)
+			g, targets := w.glance(ctx, *m, site)
 			mu.Lock()
 			defer mu.Unlock()
 			s.Machines[m.Corner] = g
@@ -141,14 +140,15 @@ func (m *machine) altered(s sight) string {
 func (w *work) judge() (state, problem string) {
 	count, holders := map[string]int{}, 0
 	holds, late, refused, changed := false, w.Wanted == "", false, false
-	for _, m := range w.machines {
+	all := w.whole()
+	for _, m := range all {
 		g := w.Seen.Machines[m.Corner]
 		count[g.How]++
 		if g.Holds {
 			holders++
 		}
 		holds, changed = holds || g.Holds && g.How == serves, changed || g.Changed
-		late = late || m.Has != w.Wanted && (g.How == serves || w.Machines == 1)
+		late = late || m.Has != w.Wanted && (g.How == serves || len(all) == 1)
 		refused = refused || m.Refused == w.Wanted && w.Wanted != ""
 	}
 	switch {

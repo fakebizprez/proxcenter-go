@@ -16,9 +16,8 @@ import (
 // plan is what the machines of a balancer are to run, worked out at this moment from what
 // is stored.
 type plan struct {
-	setup
-	text, sum string // the file of HAProxy, and what HAProxy tells about it
-	files     []certificate
+	setup // without a size, which each machine has for itself
+	files []certificate
 	// mark stands for the values in setup, and not for the file. A newer version of this
 	// program may write them in another way, and that alone changes nothing at a machine.
 	mark string
@@ -37,7 +36,7 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 	if site.VDC != w.VDC || site.Owner != w.owner() {
 		return p, errors.New("The public address does not belong to this balancer")
 	}
-	p.setup = setup{Public: site.IP, Network: f.Range, Size: w.Size, Certificates: map[string]string{}}
+	p.setup = setup{Public: site.IP, Network: f.Range, Certificates: map[string]string{}}
 	stored, moved := f.follow(w.Listeners)
 	if p.Listeners, err = f.now(ctx, stored); err != nil {
 		return p, err
@@ -50,7 +49,8 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 		p.Certificates[id] = c.Sum
 		p.files = append(p.files, c)
 	}
-	if p.text, p.sum, err = p.haproxy(); err != nil {
+	// What cannot be written goes to no machine. That does not depend on its size.
+	if _, _, err := p.file(&machine{Size: sizes[0].Name}); err != nil {
 		return p, err
 	}
 	raw, err := json.Marshal(p.setup)
@@ -71,6 +71,13 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 	}
 	w.Wanted, w.Listeners = p.mark, stored
 	return p, nil
+}
+
+// file is what HAProxy of a machine gets, and the SHA-256 that it then tells.
+func (p *plan) file(m *machine) (text, sum string, err error) {
+	s := p.setup
+	s.Size = m.Size
+	return s.haproxy()
 }
 
 // sums are the names of the certificates of a plan.
@@ -96,19 +103,9 @@ func (w *work) begin(ctx context.Context) error {
 			return err
 		}
 	}
-	var state string
-	err = w.run.Until(serveWithin, pause, "The balancer did not serve", func() (bool, error) {
-		w.Seen = w.look(ctx)
-		state, _ = w.judge()
-		return state == serving, nil
-	})
-	if err != nil {
-		for _, m := range w.machines {
-			w.warn("The machine %d is %s.", m.VMID, w.Seen.Machines[m.Corner])
-		}
+	if err := w.settles(ctx); err != nil {
 		return err
 	}
-	w.say("It serves.")
 	return w.record(ctx)
 }
 
@@ -170,9 +167,13 @@ func (w *work) give(ctx context.Context, m *machine, p *plan) error {
 	if _, err := w.ours(ctx, m); err != nil {
 		return err
 	}
+	text, sum, err := p.file(m)
+	if err != nil {
+		return err
+	}
 	b, agent := w.box(m)
 	defer w.leave(ctx, agent)
-	err := b.apply(ctx, p.text, p.sum, p.files...)
+	err = b.apply(ctx, text, sum, p.files...)
 	if errors.Is(err, errRefused) || errors.Is(err, errKept) {
 		m.Refused = p.mark
 		return errors.Join(fmt.Errorf("The machine %d: %w", m.VMID, err), m.store(ctx, w.DB, `refused = $2`, m.Refused))
@@ -180,11 +181,11 @@ func (w *work) give(ctx context.Context, m *machine, p *plan) error {
 	if err != nil {
 		return fmt.Errorf("The machine %d: %w", m.VMID, err)
 	}
-	m.Has, m.Runs, m.File, m.Refused, m.State = p.mark, p.sum, sumOf(p.text), "", ready
+	m.Has, m.Runs, m.File, m.Refused, m.State = p.mark, sum, sumOf(text), "", ready
 	if err := m.store(ctx, w.DB, `has = $2, runs = $3, file = $4, refused = '', state = $5`, m.Has, m.Runs, m.File, m.State); err != nil {
 		return err
 	}
-	w.say("HAProxy on the machine %d runs %s.", m.VMID, p.sum[:12])
+	w.say("HAProxy on the machine %d runs %s.", m.VMID, sum[:12])
 	return nil
 }
 

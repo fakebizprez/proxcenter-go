@@ -344,7 +344,10 @@ func listPlatforms(c *api.Call) error {
 
 // read reads the body of a request. A field that it does not know is a mistake.
 func read(c *api.Call, to any) error {
-	d := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 1<<20))
+	return understand(json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 1<<20)), to)
+}
+
+func understand(d *json.Decoder, to any) error {
 	d.DisallowUnknownFields()
 	if err := d.Decode(to); err != nil {
 		return wrong("", "The request cannot be read: "+err.Error())

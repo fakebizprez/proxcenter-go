@@ -101,6 +101,42 @@ func TestRemove(t *testing.T) {
 
 // Somebody can copy the notes of a machine to another one. Its name and its identity are
 // compared too, once they are known.
+// A machine that is about to go is switched off at once, and no other one.
+func TestStop(t *testing.T) {
+	k, c, _, m := started(t)
+	ours := mark.Notes("Leave it.", "")
+	for name, tt := range map[string]struct {
+		notes, status, want string
+		foreign             bool
+		trouble             *lab.Trouble
+	}{
+		"ours":               {ours, "running", "stopped", false, nil},
+		"off already":        {ours, "stopped", "stopped", false, nil},
+		"another one":        {"my notes", "running", "running", true, nil},
+		"the answer is lost": {ours, "running", "stopped", false, &lab.Trouble{Lost: true}},
+	} {
+		c.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+			if method == "POST" {
+				return tt.trouble
+			}
+			return nil
+		}
+		c.Put(9000, lab.Guest{Kind: "qemu", Status: tt.status, Stubborn: true, Config: config(tt.notes)})
+		own := m
+		if err := own.Stop(t.Context(), k.Proxmox); errors.Is(err, ErrForeign) != tt.foreign || !tt.foreign && err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if got := c.Guest(9000).Status; got != tt.want {
+			t.Errorf("%s: it is %s", name, got)
+		}
+	}
+	c.Trouble = nil
+	c.Drop(9000)
+	if err := m.Stop(t.Context(), k.Proxmox); err != nil {
+		t.Errorf("one that is gone: %v", err)
+	}
+}
+
 func TestIdentityToo(t *testing.T) {
 	k, c, _, m := started(t)
 	m.Name, m.Identity = "ours", "AA-1"

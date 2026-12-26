@@ -115,7 +115,7 @@ CREATE INDEX "balancers_network_id_idx" ON "balancers"("network_id");
 -- identifier uuid is stored before it starts. has and refused stand for what it runs, or
 -- did not take, as wanted does above. runs is the SHA-256 that HAProxy tells, file and
 -- alive are those of the files of HAProxy and keepalived on its disk, and ports are those
--- that its firewall lets in.
+-- that its firewall lets in. old says that a new machine is to take its place.
 -- There is no foreign key to the balancer: a restored configuration may not have it any
 -- more, and what is known of a machine that is still there must not go with it.
 CREATE TABLE "balancer_machines" (
@@ -128,7 +128,9 @@ CREATE TABLE "balancer_machines" (
     "name" TEXT NOT NULL,
     "uuid" TEXT NOT NULL DEFAULT '',
     "template_id" TEXT NOT NULL,
+    "size" TEXT NOT NULL DEFAULT '',
     "state" TEXT NOT NULL,
+    "old" BOOLEAN NOT NULL DEFAULT false,
     "has" TEXT NOT NULL DEFAULT '',
     "refused" TEXT NOT NULL DEFAULT '',
     "runs" TEXT NOT NULL DEFAULT '',

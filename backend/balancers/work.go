@@ -154,6 +154,16 @@ func (w *work) inCorner(at int) *machine {
 	return nil
 }
 
+// whole are the machines whose making came to its end.
+func (w *work) whole() (out []*machine) {
+	for i := range w.machines {
+		if w.machines[i].State == ready {
+			out = append(out, &w.machines[i])
+		}
+	}
+	return out
+}
+
 func (w *work) box(m *machine) (box, *filerestore.Agent) {
 	agent := filerestore.NewAgent(w.Proxmox, w.conn, m.Node, m.VMID)
 	return box{agent}, agent
@@ -176,6 +186,16 @@ func (w *work) ours(ctx context.Context, m *machine) (object, error) {
 
 // owner is for whom the balancer has its public address.
 func (b *balancer) owner() publicips.Owner { return publicips.Owner{Kind: "balancer", ID: b.ID} }
+
+// hasPublic reports whether the public address still belongs to the balancer. An import can
+// have given it to somebody else.
+func (w *work) hasPublic(ctx context.Context, db authz.Querier) (bool, error) {
+	site, err := publicips.SiteOf(ctx, db, w.PublicIP)
+	if api.IsRefusal(err) {
+		return false, nil // there is no such address
+	}
+	return err == nil && site.VDC == w.VDC && site.Owner == w.owner(), err
+}
 
 func init() { publicips.Named("balancer", `SELECT name FROM balancers WHERE id = $1`) }
 

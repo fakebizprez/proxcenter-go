@@ -63,6 +63,8 @@ case "$*" in
 	fi ;;
 "reload-or-restart keepalived") [ ! -e /run/no-keepalived ] || exit 1; touch /run/keepalived ;;
 "-q is-active keepalived") [ -e /run/keepalived ] ;;
+"-q disable --now keepalived") rm -f /run/keepalived ;;
+"-q enable --now keepalived") [ ! -e /run/no-keepalived ] || exit 1; touch /run/keepalived ;;
 "is-active keepalived") if [ -e /run/keepalived ]; then echo active; else echo inactive; exit 3; fi ;;
 esac
 `,
@@ -278,6 +280,18 @@ func behaves(t *testing.T, b box, s setup, all []certificate, keeps func(bool)) 
 	if got, err := b.look(ctx, s.Public); err != nil || got.Alive != sumOf("two") || !got.AliveRuns {
 		t.Errorf("keepalived: %+v, %v", got, err)
 	}
+	for _, step := range []struct {
+		what string
+		do   func(context.Context) error
+		runs bool
+	}{{"it gives the address away", b.rest, false}, {"and once more", b.rest, false}, {"it takes part again", b.rise, true}, {"and once more", b.rise, true}} {
+		if err := step.do(ctx); err != nil {
+			t.Errorf("%s: %v", step.what, err)
+		}
+		if got, err := b.look(ctx, s.Public); err != nil || got.AliveRuns != step.runs || got.Alive != sumOf("two") || got.Runs != sum2 {
+			t.Errorf("%s: %+v, %v", step.what, got, err)
+		}
+	}
 }
 
 // The scripts do in a machine with the real HAProxy what they should.
@@ -442,6 +456,10 @@ func TestRealMachine(t *testing.T) {
 	fail(os.WriteFile("/run/no-keepalived", nil, 0o600))
 	if err := b.alive(ctx, "three"); !errors.Is(err, errKept) {
 		t.Errorf("keepalived does not start: %v", err)
+	}
+	fail(b.rest(ctx))
+	if err := b.rise(ctx); err == nil {
+		t.Error("keepalived does not start, and the machine says that it does")
 	}
 	fail(exec.CommandContext(ctx, "ip", "addr", "add", "127.0.0.20/32", "dev", "lo").Run())
 	if !look().Holds {

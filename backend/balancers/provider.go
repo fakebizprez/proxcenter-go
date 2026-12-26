@@ -27,6 +27,8 @@ type guest struct {
 	Name     string `json:"name"`
 	State    string `json:"state"`
 	Template string `json:"templateId"`
+	Size     string `json:"size"`
+	Old      bool   `json:"old"` // a new one is to take its place
 	How      string `json:"how"`
 	Holds    bool   `json:"holds"`
 	Changed  bool   `json:"changed"` // by hand
@@ -62,7 +64,7 @@ func oversee(ctx context.Context, k *api.Kit, b balancer) (o overseen, err error
 	o.Guests = []guest{}
 	for _, m := range machines {
 		g := b.Seen.Machines[m.Corner]
-		o.Guests = append(o.Guests, guest{Place: m.Corner, Node: m.Node, VMID: m.VMID, Name: m.Name, State: m.State, Template: m.Template, How: g.How, Holds: g.Holds, Changed: g.Changed, Why: g.Why})
+		o.Guests = append(o.Guests, guest{Place: m.Corner, Node: m.Node, VMID: m.VMID, Name: m.Name, State: m.State, Template: m.Template, Size: m.Size, Old: m.Old, How: g.How, Holds: g.Holds, Changed: g.Changed, Why: g.Why})
 	}
 	return o, nil
 }
@@ -142,11 +144,7 @@ func startMachines(c *api.Call) error {
 		return errPaused
 	}
 	started, failed := false, error(nil)
-	for i := range w.machines {
-		m := &w.machines[i]
-		if m.State != ready {
-			continue // its making did not come to an end
-		}
+	for _, m := range w.whole() {
 		did, err := w.wake(ctx, m)
 		if started = started || did; err != nil {
 			failed = errors.Join(failed, fmt.Errorf("The machine %d: %w", m.VMID, err))

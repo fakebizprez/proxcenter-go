@@ -17,6 +17,7 @@
 //     configure.go gives the machines their files, and watch.go looks at them
 //   - change.go brings changes to the machines, and job.go those that a machine could not
 //     take at once. alerts.go says what people should hear of
+//   - renew.go puts new machines in the place of old ones, and remove.go takes one away
 //   - certificates.go has the certificates of a tenant
 //   - provider.go is what the provider sees of all balancers
 package balancers
@@ -99,9 +100,11 @@ func forTenants(k *api.Kit) {
 		"PUT": {Do: in(manage, changeBalancer), Audit: row("balancer", "balancer")},
 	})
 	k.Path(one+"/health", map[string]api.Route{"GET": {Do: in(view, showHealth)}})
-	on := row("balancer", "balancer")
-	on.Action = "continue"
-	k.Path(one+"/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: on}})
+	for action, do := range map[string]func(*api.Call, vdc.Place) error{"continue": goOn, "renew": renewBalancer} {
+		on := row("balancer", "balancer")
+		on.Action = action
+		k.Path(one+"/"+action, map[string]api.Route{"POST": {Do: in(manage, do), Audit: on}})
+	}
 
 	// Somebody may put a key into the wrong field, so no row has what was sent.
 	bring, change := row("balancer_certificate", ""), row("balancer_certificate", "certificate")

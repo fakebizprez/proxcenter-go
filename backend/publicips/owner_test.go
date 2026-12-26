@@ -307,6 +307,47 @@ func TestShared(t *testing.T) {
 	}
 }
 
+// While a node is off nobody can look at the cluster, and after a day the last look counts for
+// nothing. A machine that takes over from one on that node gets the address all the same: its
+// owner has had it the whole time. The first machine of an owner does not.
+func TestSharedWithoutALook(t *testing.T) {
+	s := newStage(t)
+	pool := s.pool(nil)
+	a, err := s.has(Wish{VDC: "v1", Pool: pool}, front)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := Plug{Open: []Opening{{Proto: "tcp", Ports: "443"}}, Shared: true}
+	stale := func() {
+		s.exec(`UPDATE public_ip_pools SET looked_at = now() - interval '2 days'`)
+		s.lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+			if method == "GET" && strings.HasSuffix(path, "/qemu/950/config") {
+				return &lab.Trouble{Status: 595, Message: "No route to host"}
+			}
+			return nil
+		}
+	}
+	s.machine(950) // a guest that nobody can read
+	one, two := s.machine(900), s.machine(901)
+	stale()
+	if _, err := Attach(t.Context(), s.Kit, a.ID, front, one, p); code(err) != "PUBLIC_IP_PAUSED" {
+		t.Errorf("the first machine without a look: %v", err)
+	}
+	s.lab.Trouble = nil
+	s.want(200, "root", "POST", adminPools+"/"+pool+"/look", nil)
+	if _, err := Attach(t.Context(), s.Kit, a.ID, front, one, p); err != nil {
+		t.Fatal(err)
+	}
+	stale()
+	if _, err := Attach(t.Context(), s.Kit, a.ID, front, two, p); err != nil {
+		t.Errorf("the machine that takes over: %v", err)
+	}
+	s.exec(`UPDATE public_ip_pools SET found = '[{"address": "203.0.113.10", "type": "node", "node": "pve1"}]'`)
+	if _, err := Attach(t.Context(), s.Kit, a.ID, front, two, p); code(err) != "PUBLIC_IP_ELSEWHERE" {
+		t.Errorf("an address that somebody else uses: %v", err)
+	}
+}
+
 // What a balancer cannot have it hears, and nothing is left. Its context may end.
 func TestOwnerTrouble(t *testing.T) {
 	s := newStage(t)

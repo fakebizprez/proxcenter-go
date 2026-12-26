@@ -342,6 +342,19 @@ func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) 
 	return e.run(ctx, card, (*work).detach)
 }
 
+// Needed refuses while something else relies on an address that goes back with its owner, as
+// Release does. Ask it before the machines go.
+func Needed(ctx context.Context, db authz.Querier, id string, by Owner) error {
+	var picked bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ips WHERE id = $1 AND owner_kind = $2 AND owner_id = $3 AND picked AND given_back_at IS NULL)`, id, by.Kind, by.ID).Scan(&picked); err != nil {
+		return fmt.Errorf("read who has a public address: %w", err)
+	}
+	if !picked {
+		return nil
+	}
+	return vdc.Free(ctx, db, "address", id)
+}
+
 // Release ends that an owner has an address. One that the tenant had before is its own
 // again, and one that was taken for the owner rests. It does nothing to one that was
 // released already.

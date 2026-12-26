@@ -40,6 +40,7 @@ var makeSteps = []k8sruns.Step{{Key: stepAddresses, Title: "Addresses"}, {Key: s
 
 func addMaking(k *api.Kit) {
 	addChanging(k)
+	addRenewing(k)
 	k8sruns.Of(k).Add(makeRun, k8sruns.Kind{Do: makeBalancer, Resumes: true, Row: rowOf("create")})
 }
 
@@ -237,9 +238,9 @@ func (w *work) planned(ctx context.Context, at int) (*machine, error) {
 		return nil, err
 	}
 	from, _ := templateFor(templates, node)
-	m := machine{ID: ids.UUID(), Balancer: w.ID, Corner: corners[at], Connection: w.conn.ID, Node: node, Name: w.machineName(at), Template: from.ID, State: making, Ports: []int{}}
-	if _, err := w.DB.Exec(ctx, `INSERT INTO balancer_machines (id, balancer_id, place, connection_id, node, vmid, name, template_id, state, created_at) VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9)`,
-		m.ID, m.Balancer, m.Corner, m.Connection, m.Node, m.Name, m.Template, m.State, now()); err != nil {
+	m := machine{ID: ids.UUID(), Balancer: w.ID, Corner: corners[at], Connection: w.conn.ID, Node: node, Name: w.machineName(at), Template: from.ID, Size: w.Size, State: making, Ports: []int{}}
+	if _, err := w.DB.Exec(ctx, `INSERT INTO balancer_machines (id, balancer_id, place, connection_id, node, vmid, name, template_id, size, state, created_at) VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9, $10)`,
+		m.ID, m.Balancer, m.Corner, m.Connection, m.Node, m.Name, m.Template, m.Size, m.State, now()); err != nil {
 		return nil, fmt.Errorf("store a machine of a balancer: %w", err)
 	}
 	w.machines = append(w.machines, m)
@@ -472,9 +473,9 @@ func (w *work) shape(ctx context.Context, m *machine) error {
 	if err != nil {
 		return err
 	}
-	size, known := sizeOf(w.Size)
+	size, known := sizeOf(m.Size)
 	if !known {
-		return fmt.Errorf("there is no size %q", w.Size)
+		return fmt.Errorf("there is no size %q", m.Size)
 	}
 	config, err := w.ours(ctx, m)
 	if err != nil {

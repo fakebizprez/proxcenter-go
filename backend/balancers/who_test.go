@@ -77,6 +77,7 @@ func TestWho(t *testing.T) {
 		check("change", s.ask(user, "PUT", mine+"/"+id, object{"version": 1, "name": ""}), want[1], 400)
 		check("the health", s.ask(user, "GET", mine+"/"+id+"/health", nil), want[0])
 		check("go on", s.ask(user, "POST", mine+"/"+id+"/continue", nil), want[1], 409)
+		check("renew", s.ask(user, "POST", mine+"/"+id+"/renew", object{"machines": 9}), want[1], 400)
 		check("the certificates", s.ask(user, "GET", certificates, nil), want[0])
 		check("bring one", s.ask(user, "POST", certificates, object{}), want[1], 400)
 		check("change one", s.ask(user, "PUT", certificates+"/"+cert, object{}), want[1], 400)
@@ -107,7 +108,8 @@ func TestWho(t *testing.T) {
 		s.lab.Changes()
 		for _, user := range []string{"ann", "root"} {
 			for _, one := range foreign["balancer"] {
-				for _, r := range []reply{s.ask(user, "GET", mine+"/"+one, nil), s.ask(user, "POST", mine+"/"+one+"/continue", nil), s.ask(user, "GET", mine+"/"+one+"/health", nil), s.ask(user, "PUT", mine+"/"+one, object{"version": 1, "name": "x"})} {
+				for _, r := range []reply{s.ask(user, "GET", mine+"/"+one, nil), s.ask(user, "POST", mine+"/"+one+"/continue", nil), s.ask(user, "GET", mine+"/"+one+"/health", nil), s.ask(user, "PUT", mine+"/"+one, object{"version": 1, "name": "x"}),
+					s.ask(user, "POST", mine+"/"+one+"/renew", nil)} {
 					if nothing := s.ask(user, "GET", mine+"/nothing", nil); r.Code != none || r.Body.String() != nothing.Body.String() {
 						t.Errorf("%s reaches a foreign balancer: %d %s", user, r.Code, r.Body)
 					}

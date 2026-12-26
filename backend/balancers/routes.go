@@ -119,14 +119,20 @@ const (
 // somebody works, or whose work stopped, is not as it was seen last.
 func (b *balancer) withWork(v *k8sruns.View) (state, problem string) {
 	state, problem = b.State, b.Problem
-	if v == nil {
-		if b.ServedAt == nil { // the work was forgotten
-			return failed, "Its making did not come to an end. Delete it, and make another one."
-		}
+	switch {
+	case v == nil && b.DeletingAt != nil: // the work was forgotten
+		return failed, "Its deletion did not come to an end. Delete it once more."
+	case v == nil && b.ServedAt == nil:
+		return failed, "Its making did not come to an end. Delete it, and make another one."
+	case v == nil:
 		return state, problem
 	}
 	making := v.Kind == makeRun
 	switch {
+	case v.Status == k8sruns.Running && b.DeletingAt != nil:
+		return deleting, ""
+	case b.DeletingAt != nil:
+		return failed, "Its deletion stopped" + at(v) + ". Let it go on, or ask the provider."
 	case v.Status == k8sruns.Running && making:
 		return building, ""
 	case v.Status == k8sruns.Running:
@@ -186,17 +192,20 @@ func (b *balancer) show(ctx context.Context, k *api.Kit, templates []template, g
 	if err != nil {
 		return s, err
 	}
-	nodes := map[string]bool{}
+	nodes, old := map[string]bool{}, false
 	for _, m := range machines {
-		nodes[m.Node] = true
 		if b.Seen.Machines[m.Corner].How == serves {
 			s.Serving++
 		}
+		if old = old || m.Old; m.Old {
+			continue
+		}
+		nodes[m.Node] = true
 		if t, there := templateFor(templates, m.Node); there && t.ID != m.Template {
 			s.Newer = true
 		}
 	}
-	s.SameHost = len(machines) == 2 && len(nodes) == 1
+	s.SameHost = s.Machines == 2 && len(machines) == 2 && len(nodes) == 1
 
 	var v *k8sruns.View
 	if b.Run != "" {
@@ -205,8 +214,11 @@ func (b *balancer) show(ctx context.Context, k *api.Kit, templates []template, g
 		}
 	}
 	s.State, s.Problem = b.withWork(v)
-	// Work that failed is over once the balancer serves again.
-	if v != nil && (v.Status == k8sruns.Running || v.Status == k8sruns.Done || s.State != serving) {
+	if old = old && s.State != changing && b.DeletingAt == nil; old && s.Problem == "" {
+		s.Problem = "Not all of its machines are replaced yet. Let the work go on, or renew it again."
+	}
+	// Work that failed is over once the balancer serves again and nothing is left to do.
+	if v != nil && (v.Status == k8sruns.Running || v.Status == k8sruns.Done || s.State != serving || old && v.Kind == renewRun) {
 		s.Work = &labor{Title: v.Title, Status: v.Status, CanContinue: v.CanGoOn, Steps: []step{}}
 		for _, one := range v.Steps {
 			s.Work.Steps = append(s.Work.Steps, step{one.Title, one.Status})
@@ -418,6 +430,17 @@ func certified(ctx context.Context, tx pgx.Tx, vdc string, all []listener) error
 	return err
 }
 
+// shaped checks the size of the machines and their number.
+func shaped(size string, machines int) error {
+	if machines != 1 && machines != 2 {
+		return wrong("machines", "A load balancer has one machine or two")
+	}
+	if _, known := sizeOf(size); !known {
+		return wrong("size", "A size is small, medium or large")
+	}
+	return nil
+}
+
 func createBalancer(c *api.Call, home vdc.Place) error {
 	var in struct {
 		Name      string `json:"name"`
@@ -448,14 +471,11 @@ func createBalancer(c *api.Call, home vdc.Place) error {
 	if err := called(in.Name, in.Note); err != nil {
 		return err
 	}
-	size, known := sizeOf(in.Size)
-	switch {
-	case (in.Pool == "") == (in.Address == ""):
+	if (in.Pool == "") == (in.Address == "") {
 		return wrong("publicPool", "Name a pool of public addresses, or an address that you have already")
-	case in.Machines != 1 && in.Machines != 2:
-		return wrong("machines", "A load balancer has one machine or two")
-	case !known:
-		return wrong("size", "A size is small, medium or large")
+	}
+	if err := shaped(in.Size, in.Machines); err != nil {
+		return err
 	}
 	f, err := fieldOf(ctx, c.Kit, home.ID, in.Network)
 	if err != nil {
@@ -481,7 +501,7 @@ func createBalancer(c *api.Call, home vdc.Place) error {
 		return err
 	}
 
-	b := balancer{ID: ids.UUID(), VDC: home.ID, Network: f.ID, Name: in.Name, Note: in.Note, Size: size.Name, Machines: in.Machines, Listeners: listeners, Run: ids.UUID()}
+	b := balancer{ID: ids.UUID(), VDC: home.ID, Network: f.ID, Name: in.Name, Note: in.Note, Size: in.Size, Machines: in.Machines, Listeners: listeners, Run: ids.UUID()}
 	_, err = k8sruns.Of(c.Kit).Start(c, k8sruns.New{ID: b.Run, Kind: makeRun, Title: "Make the balancer", Target: b.Name, Tenant: home.Tenant, Lock: lockOf(b.ID), Plan: b.ID, Steps: makeSteps}, func(tx pgx.Tx) error {
 		if err := oneMore(ctx, tx, home); err != nil {
 			return err

@@ -95,6 +95,17 @@ systemctl reload-or-restart keepalived && systemctl -q is-active keepalived && e
 echo "keepalived does not run" >&2; exit 11
 `}
 
+	// restScript lets the other machine have the public address, also after a restart of
+	// this one. riseScript takes that back.
+	restScript = script{"pxc-rest", alone + `systemctl -q disable --now keepalived
+systemctl -q is-active keepalived || exit 0
+echo "keepalived does not stop" >&2; exit 1
+`}
+	riseScript = script{"pxc-rise", alone + `systemctl -q enable --now keepalived
+systemctl -q is-active keepalived && exit 0
+echo "keepalived does not start" >&2; exit 1
+`}
+
 	// lookScript only reads. $1 is the public address.
 	lookScript = script{"pxc-look", asksHAProxy + `sum() { if [ -f "$1" ]; then sha256sum < "$1" | cut -d' ' -f1; else echo -; fi; }
 echo "file $(sum /etc/haproxy/haproxy.cfg)"

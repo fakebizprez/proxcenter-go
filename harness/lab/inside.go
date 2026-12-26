@@ -270,6 +270,12 @@ func (c *Cluster) does(vmid int, g *Guest, command []string) (out, why string, c
 		in.Alive = in.Files[aliveConfig]
 		c.holders(publicIn(in.Alive))
 		return "", "", 0
+	case "pxc-rest":
+		in.Alive = ""
+		return "", "", 0
+	case "pxc-rise":
+		in.Alive = in.Files[aliveConfig]
+		return "", "", 0
 	case "pxc-look":
 		return c.show(vmid, in, args[0]), "", 0
 	case "pxc-ready":

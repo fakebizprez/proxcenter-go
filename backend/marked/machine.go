@@ -473,6 +473,16 @@ func (m Machine) ShutDown(ctx context.Context, p *proxmox.Client, patience time.
 	return m.power(ctx, p, "shutdown", "stopped", proxmox.Form{{"timeout", strconv.Itoa(int(patience.Seconds()))}, {"forceStop", "0"}}, patience+time.Minute)
 }
 
+// Stop switches the machine off at once, if it carries the mark. It is for one that keeps
+// nothing, and that is about to go.
+func (m *Machine) Stop(ctx context.Context, p *proxmox.Client) error {
+	config, err := m.Own(ctx, p)
+	if err != nil || config == nil {
+		return err
+	}
+	return m.power(ctx, p, "stop", "stopped", proxmox.Form{}, shortTask)
+}
+
 // How a machine showed that it runs.
 const (
 	Agent = "agent" // its guest agent answered

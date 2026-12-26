@@ -106,10 +106,12 @@ type machine struct {
 	Runs                                   string // the SHA-256 that HAProxy tells
 	Ports                                  []int  // that its firewall lets in
 	File, Alive                            string // the SHA-256 of the files of HAProxy and keepalived
+	Size                                   string
+	Old                                    bool // a new one is to take its place
 }
 
 func machinesOf(ctx context.Context, db authz.Querier, balancer string) ([]machine, error) {
-	rows, err := db.Query(ctx, `SELECT id, balancer_id, place, connection_id, node, vmid, name, uuid, template_id, state, has, refused, runs, ports, file, alive FROM balancer_machines WHERE balancer_id = $1 ORDER BY place`, balancer)
+	rows, err := db.Query(ctx, `SELECT id, balancer_id, place, connection_id, node, vmid, name, uuid, template_id, state, has, refused, runs, ports, file, alive, size, old FROM balancer_machines WHERE balancer_id = $1 ORDER BY place`, balancer)
 	if err != nil {
 		return nil, fmt.Errorf("read the machines of a balancer: %w", err)
 	}

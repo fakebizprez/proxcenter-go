@@ -59,10 +59,7 @@ func changeMachines(r *k8sruns.Run, step string) error {
 // refused it before, or that runs something else than it was given.
 func (w *work) bring(ctx context.Context, p *plan, byPerson bool) (late []string, err error) {
 	w.Seen = w.look(ctx)
-	order := make([]*machine, len(w.machines))
-	for i := range w.machines {
-		order[i] = &w.machines[i]
-	}
+	order := w.whole()
 	holds := func(m *machine) int {
 		if w.Seen.Machines[m.Corner].Holds {
 			return 1
@@ -217,18 +214,24 @@ func awake(ctx context.Context, db authz.Querier, connection string) error {
 	return err
 }
 
-// takes refuses a change of a balancer that is not there yet, or that is another one since
-// somebody looked.
-func (b *balancer) takes(version int) error {
+// stands refuses work on a balancer that is not there yet, or not for long.
+func (b *balancer) stands() error {
 	switch {
 	case b.DeletingAt != nil:
 		return refuse(http.StatusConflict, "DELETING", "This load balancer is being deleted")
 	case b.ServedAt == nil:
 		return refuse(http.StatusConflict, "NOT_MADE", "This load balancer never served. Let its making go on first, or delete it.")
-	case version != b.Version:
-		return refuse(http.StatusConflict, "CHANGED", "Somebody has changed this load balancer since you looked. Look at it again.")
 	}
 	return nil
+}
+
+// takes also refuses a change of a balancer that is another one since somebody looked.
+func (b *balancer) takes(version int) error {
+	err := b.stands()
+	if err == nil && version != b.Version {
+		err = refuse(http.StatusConflict, "CHANGED", "Somebody has changed this load balancer since you looked. Look at it again.")
+	}
+	return err
 }
 
 func alike(a, b []listener) (bool, error) {
