@@ -9,15 +9,23 @@ import (
 
 templ activityPage(v *visit, runs []runningTask, noRunning *problem, h taskHistory) {
 	@ui.Head{Title: "Activity", Under: v.activityOf(), Acts: v.toAudit()}
-	@ui.Part{Title: "Runs now"}.With() {
-		if noRunning != nil {
-			@noRunning
-		} else if len(runs) == 0 {
-			<p>Nothing runs at the moment.</p>
-		} else {
-			@runningTable(v, runs)
+	@ui.Live{ID: "now", Busy: len(runs) > 0}.With() {
+		@ui.Part{Title: "Runs now"}.With() {
+			if noRunning != nil {
+				@noRunning
+			} else if len(runs) == 0 {
+				<p>Nothing runs at the moment.</p>
+			} else {
+				@runningTable(v, runs)
+			}
 		}
 	}
+	if !h.leftOut {
+		@historyPart(v, h)
+	}
+}
+
+templ historyPart(v *visit, h taskHistory) {
 	@ui.Part{Title: "What ran", Under: "As long as the hosts remember it.", Wide: true}.With() {
 		@ui.Search{To: address("activity")}.With() {
 			@ui.Field{Name: "q", Label: "Name or number of a machine", Type: "search", Value: v.query("q")}

@@ -83,6 +83,9 @@ func TestBackupsPage(t *testing.T) {
 		near.ran("vzdump", 0, day, 2*time.Minute, "job errors", command)
 		near.ran("vzdump", 0, time.Hour, time.Minute, "OK", "vzdump 200 --storage vault")
 		page := s.As(portaltest.Admin).Open(list).Has("Failed").Follow("Nightly <one>").Is(200).At(job)
+		if !strings.Contains(page.HTML, `<div id="runs" data-live="15">`) {
+			s.Error("the runs do not stay fresh")
+		}
 		page.Has("Every Saturday at 21:30", "3 latest, 4 weekly", "vault", "While they run", "Failed", "At least one machine could not be backed up.", "Done", "1m 30s", "2m 0s").Lacks("pve1", "200")
 	})
 

@@ -109,10 +109,11 @@ type taskHistory struct {
 
 	kind, result, days string
 	no                 *problem
+	leftOut            bool // the page is only read for what runs
 }
 
 func activity(v *visit) templ.Component {
-	h := taskHistory{kind: v.oneOf("kind", taskKinds, ""), result: v.oneOf("result", results, ""), days: v.oneOf("days", spans, "7")}
+	h := taskHistory{leftOut: v.r.Header.Get("X-Portal-Live") != "", kind: v.oneOf("kind", taskKinds, ""), result: v.oneOf("result", results, ""), days: v.oneOf("days", spans, "7")}
 	n, _ := strconv.Atoi(h.days)
 	now := time.Now()
 	past := get("/api/v1/events/archive").where("since", strconv.FormatInt(now.AddDate(0, 0, -n).Unix(), 10), "until", strconv.FormatInt(now.Unix(), 10),
@@ -126,15 +127,19 @@ func activity(v *visit) templ.Component {
 		noRunning *problem
 	)
 	atOnce(
-		func() { found, h.no = ask[taskHistory](v, past) },
+		func() {
+			if !h.leftOut {
+				found, h.no = ask[taskHistory](v, past)
+			}
+		},
 		// However few it is asked for, this route returns everything that runs. The one
 		// that lists only that does not know the names of the machines.
 		func() {
 			live, noRunning = ask[data[[]runningTask]](v, get("/api/v1/events").where("source", "tasks", "limit", "1"))
 		},
 	)
-	if h.no != nil && h.no.status == http.StatusForbidden {
-		return v.failed(h.no)
+	if no := firstOf(h.no, noRunning); no != nil && no.status == http.StatusForbidden {
+		return v.failed(no)
 	}
 	h.Tasks, h.Meta = found.Tasks, found.Meta
 	return activityPage(v, slices.DeleteFunc(live.Data, func(t runningTask) bool { return t.Ended != nil }), noRunning, h)

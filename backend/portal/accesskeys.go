@@ -420,14 +420,17 @@ func changeProgram(v *visit) templ.Component {
 
 func switchProgram(on bool) func(*visit) templ.Component {
 	return func(v *visit) templ.Component {
-		a, no := ask[data[serviceAccount]](v, patch("/api/v1/service-accounts/", v.param("account")).with(map[string]bool{"enabled": on}))
+		a, no := v.program(v.param("account"))
 		if no != nil {
+			return v.failed(no)
+		}
+		if _, no := ask[none](v, patch("/api/v1/service-accounts/", a.ID).called(a.Name).with(map[string]bool{"enabled": on})); no != nil {
 			return v.again(no.lost(v.back()))
 		}
 		if on {
-			return v.done(a.Data.at(), a.Data.Name+" is switched on.", "Its tokens work again.")
+			return v.done(a.at(), a.Name+" is switched on.", "Its tokens work again.")
 		}
-		return v.done(a.Data.at(), a.Data.Name+" is switched off.", "Its tokens do not work until it is switched on again.")
+		return v.done(a.at(), a.Name+" is switched off.", "Its tokens do not work until it is switched on again.")
 	}
 }
 
@@ -513,7 +516,7 @@ func deleteProgram(v *visit) templ.Component {
 	if !v.named(a.Name) {
 		return askProgramGone(v)
 	}
-	if _, no := ask[none](v, del("/api/v1/service-accounts/", a.ID)); no != nil {
+	if _, no := ask[none](v, del("/api/v1/service-accounts/", a.ID).called(a.Name)); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(v.area.address(), "The service account "+a.Name+" is deleted.", "")

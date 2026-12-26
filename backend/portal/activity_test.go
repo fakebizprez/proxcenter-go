@@ -2,6 +2,8 @@ package portal_test
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -70,6 +72,29 @@ func TestActivityPage(t *testing.T) {
 		}
 		next.Follow("Previous").Has("1 to 50 of 61")
 		b.Open(page + "?page=x&days=-4&kind=%3Cb%3E&result=y").Is(200)
+	})
+
+	s.Run("kept fresh", func(s *portaltest.Stage) {
+		// The script reads what runs again and again. The history takes long, so it is
+		// not in that answer.
+		b := s.As(portaltest.Viewer)
+		b.Open(page).Has("Runs now", "What ran")
+		r, err := http.NewRequestWithContext(s.Context(), http.MethodGet, s.URL+page, nil)
+		if err != nil {
+			s.Fatal(err)
+		}
+		name := s.Kit.Sessions.CookieName()
+		r.AddCookie(&http.Cookie{Name: name, Value: b.Cookie(name)})
+		r.Header.Set("X-Portal-Live", "1")
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			s.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, _ := io.ReadAll(res.Body)
+		if text := string(body); !strings.Contains(text, `<div id="now" data-live="3">`) || !strings.Contains(text, "Runs for") || strings.Contains(text, "What ran") {
+			s.Errorf("the script gets %s", text)
+		}
 	})
 
 	s.Run("a cluster that does not answer", func(s *portaltest.Stage) {
