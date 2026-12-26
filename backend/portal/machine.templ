@@ -1,0 +1,47 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ machinePage(v *visit, m machine, a about) {
+	{{ usual, seldom := offered(v, m, a.Paused) }}
+	@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, a), Acts: usual}
+	if len(seldom) > 0 {
+		@ui.Part{Title: "Power", Under: "When it does not react any more."}.With() {
+			<div class="acts">
+				for _, b := range seldom {
+					@b
+				}
+			</div>
+		}
+	}
+	@sizePart(m)
+	@v.partsOfMachine(m.guest())
+}
+
+templ sinceTime(at templ.Component) {
+	<span>
+		since 
+		@at
+	</span>
+}
+
+templ sizePart(m machine) {
+	@ui.Part{Title: "Size"}.With() {
+		@ui.Facts{
+			{Name: "Processors", Is: ui.Text(cores(m.processors()))},
+		}
+	}
+}
+
+// powerPage asks before a machine loses what it has not written down.
+templ powerPage(v *visit, m machine, a action) {
+	@ui.Question{
+		Title:   a.word + ": " + m.Name + "?",
+		Back:    m.link(m.Name),
+		Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
+		Post:    v.sends(""),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: a.word, Look: ui.Danger},
+		Leave:   m.link("Leave it as it is"),
+	}.With()
+}

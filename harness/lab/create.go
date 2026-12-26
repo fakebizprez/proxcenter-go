@@ -11,7 +11,7 @@ import (
 )
 
 // notConfig are the parameters of a creation that say how, and not what.
-var notConfig = []string{"vmid", "archive", "ostemplate", "restore", "storage", "unique", "start", "pool"}
+var notConfig = []string{"vmid", "archive", "ostemplate", "restore", "storage", "unique", "start", "pool", "force", "bwlimit", "live-restore", "allow-identity-mismatch"}
 
 var newDisk = regexp.MustCompile(`^([a-z][\w.-]*):(cloudinit|[0-9.]+)((?:,.*)?)$`)
 

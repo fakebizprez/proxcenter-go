@@ -8,6 +8,7 @@
 package lab
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,6 +34,8 @@ type Vault struct {
 	mu       sync.Mutex
 	archives []*Archive
 	made     int
+
+	datastore, namespace string // of a BackupServer
 }
 
 // Archive is one backup.
@@ -62,8 +65,7 @@ func (v *Vault) Add(a Archive) {
 	defer v.mu.Unlock()
 	v.made++
 	if a.Name == "" {
-		ext := map[string]string{"qemu": "vma.zst", "lxc": "tar.zst"}[a.Kind]
-		a.Name = fmt.Sprintf("backup/vzdump-%s-%d-%s-%d.%s", a.Kind, a.VMID, time.Unix(a.Time, 0).UTC().Format("2006_01_02-15_04_05"), v.made, ext)
+		a.Name = v.name(a)
 	}
 	v.archives = append(v.archives, &a)
 }
@@ -72,23 +74,40 @@ func (v *Vault) Add(a Archive) {
 type Guest struct {
 	Kind, Node, Status string
 	Config             obj
+	Pool               string
 	// Silent says that its guest agent does not answer. Dies says that it stops
-	// right after its start. Stubborn says that it does not shut down.
-	Silent, Dies, Stubborn bool
+	// right after its start. Stubborn says that it does not shut down. Fixed says
+	// that its hardware changes only at its next start.
+	Silent, Dies, Stubborn, Fixed bool
 	// Since is when it was started. One that runs without it has been up for ten
 	// minutes, whenever somebody asks.
 	Since time.Time
+	// Paused is one that was suspended. Proxmox still says that it runs.
+	Paused bool
+	// Snapshots are its snapshots, the oldest first.
+	Snapshots []Snapshot
+
+	runs obj // the configuration it runs with, when that is another one
 }
 
 func (g *Guest) copy() *Guest {
 	own := *g
-	own.Config = maps.Clone(g.Config)
+	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
+	own.Snapshots = slices.Clone(g.Snapshots)
 	return &own
+}
+
+// now is the configuration a guest runs with.
+func (g *Guest) now() obj {
+	if g.runs != nil && g.Status == "running" {
+		return g.runs
+	}
+	return g.Config
 }
 
 // boot starts a guest.
 func (g *Guest) boot() {
-	g.Status, g.Since = "running", time.Now()
+	g.Status, g.Since, g.Paused, g.runs = "running", time.Now(), false, nil
 	if g.Dies {
 		g.Status = "stopped"
 	}
@@ -122,17 +141,22 @@ type Cluster struct {
 	Trouble func(method, path string, form url.Values) *Trouble
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
+	// Replaces lets a restore take the place of a guest. Otherwise asking for that
+	// fails the test.
+	Replaces bool
 
 	mu      sync.Mutex
 	nodes   []string
 	guests  map[int]*Guest
 	vaults  map[string]*Vault
 	bridges []any
+	pools   []string
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
 	made    int
 	fire    fire
+	typed   map[int][]uint32
 	down    map[string]bool
 	tb      testing.TB
 }
@@ -193,6 +217,13 @@ func (c *Cluster) Change(vmid int, f func(*Guest)) {
 	f(c.guests[vmid])
 }
 
+// Pools makes resource pools.
+func (c *Cluster) Pools(names ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pools = append(c.pools, names...)
+}
+
 // Numbers returns the numbers of all guests.
 func (c *Cluster) Numbers() []int {
 	c.mu.Lock()
@@ -243,6 +274,10 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	form, _ := url.ParseQuery(string(body))
 	path := strings.TrimPrefix(r.URL.Path, "/api2/json")
+	if strings.HasSuffix(path, "/vncwebsocket") {
+		c.screen(w, r)
+		return
+	}
 	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
 		form = r.URL.Query()
 	}
@@ -337,6 +372,10 @@ func (c *Cluster) resources(kind string) []any {
 		if tags := g.Config["tags"]; tags != nil {
 			row["tags"] = tags
 		}
+		if g.Pool != "" {
+			row["pool"] = g.Pool
+			row["maxcpu"], row["maxmem"] = g.size()
+		}
 		out = append(out, row)
 	}
 	if kind == "vm" {
@@ -364,7 +403,12 @@ func (g *Guest) name() string {
 func (c *Cluster) stores() []obj {
 	out := []obj{{"storage": "disks", "type": "lvmthin", "content": "images,rootdir", "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}}
 	for _, name := range slices.Sorted(maps.Keys(c.vaults)) {
-		out = append(out, obj{"storage": name, "type": "nfs", "content": "backup", "shared": 1, "server": "10.0.0.9", "export": "/vault", "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30})
+		s := obj{"storage": name, "type": "nfs", "content": "backup", "shared": 1, "server": "10.0.0.9", "export": "/vault", "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}
+		if v := c.vaults[name]; v != nil && v.datastore != "" {
+			s["type"], s["server"], s["datastore"], s["namespace"] = "pbs", "127.0.0.1", v.datastore, v.namespace
+			delete(s, "export")
+		}
+		out = append(out, s)
 	}
 	return out
 }
@@ -378,7 +422,7 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	}
 	switch at(0) {
 	case "pools":
-		return []any{}
+		return c.pool(at(1))
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":
@@ -414,6 +458,28 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		return c.node(method, at(1), path[2:], form, trouble)
 	}
 	return refuse(501, "Method '%s /%s' not implemented", method, strings.Join(path, "/"))
+}
+
+func (c *Cluster) pool(name string) any {
+	if name == "" {
+		out := []any{}
+		for _, p := range c.pools {
+			out = append(out, obj{"poolid": p})
+		}
+		return out
+	}
+	if no := c.noPool(name); no != nil {
+		return no
+	}
+	return obj{"members": slices.DeleteFunc(c.resources("vm"), func(row any) bool { return row.(obj)["pool"] != name })}
+}
+
+// noPool refuses a pool that is not there.
+func (c *Cluster) noPool(name string) any {
+	if name == "" || slices.Contains(c.pools, name) {
+		return nil
+	}
+	return refuse(500, "pool '%s' does not exist", name)
 }
 
 func (c *Cluster) cluster(method string, path []string, form url.Values) any {
@@ -594,17 +660,25 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 	case name == "" || kind == "lxc" && form.Get("restore") != "1":
 		return refuse(501, "this stand-in makes no containers, and only restores them")
 	}
-	if form.Get("force") != "" {
+	replaces := on(form.Get("force"))
+	if replaces && !c.Replaces {
 		c.tb.Errorf("a restore over an existing guest was asked for")
 	}
-	if g := c.guests[vmid]; g != nil {
+	old := c.guests[vmid]
+	if g := old; g != nil && (!replaces || g.Status == "running" || g.Config["lock"] != nil) {
+		if replaces {
+			return refuse(500, "unable to restore VM %d - vm is running", vmid)
+		}
 		return refuse(500, "unable to restore VM %d - VM %d already exists on node '%s'", vmid, vmid, g.Node)
 	}
 	a, _ := c.archive(name)
 	if a == nil || a.Kind != kind {
 		return refuse(500, "volume '%s' does not exist", name)
 	}
-	g := &Guest{Kind: kind, Node: node, Status: "stopped", Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
+	if no := c.noPool(form.Get("pool")); no != nil {
+		return no
+	}
+	g := &Guest{Kind: kind, Node: node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
 	c.guests[vmid] = g
 	config := maps.Clone(a.Config)
 	return c.task(node, map[string]string{"qemu": "qmrestore", "lxc": "vzrestore"}[kind], vmid, trouble, func() {
@@ -615,7 +689,8 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 			bus := strings.TrimRight(key, "0123456789")
 			if slices.Contains(drives, bus) && !strings.Contains(line, "media=cdrom") && !strings.HasPrefix(line, "/") {
 				_, rest, _ := strings.Cut(line, ",")
-				config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", form.Get("storage"), vmid, disk, rest)
+				was, _, _ := strings.Cut(line, ":")
+				config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", cmp.Or(form.Get("storage"), was), vmid, disk, rest)
 				disk++
 			}
 			if bus == "net" && form.Get("unique") == "1" {
@@ -623,25 +698,48 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 			}
 		}
 		for key := range form {
-			if !slices.Contains([]string{"vmid", "archive", "ostemplate", "restore", "storage", "unique"}, key) {
+			if !slices.Contains(notConfig, key) {
 				config[key] = form.Get(key)
 			}
 		}
-	}, func() { delete(c.guests, vmid) })
+		if on(form.Get("start")) {
+			g.boot()
+		}
+	}, func() {
+		if delete(c.guests, vmid); old != nil {
+			c.guests[vmid] = old
+		}
+	})
 }
 
 func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values, trouble Trouble) any {
 	still := func(kind string, do func()) any { return c.task(g.Node, kind, vmid, trouble, do, nil) }
 	prefix := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
+	if answer, known := c.machine(method, path, vmid, g, form, still); known {
+		return answer
+	}
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
+		if on(form.Get("current")) {
+			config = maps.Clone(g.now())
+		}
 		delete(config, addressKey)
 		if text, ok := config["description"].(string); ok {
 			config["description"] = strings.TrimRight(text, "\n") + "\n"
 		}
+		if config["digest"] == nil {
+			config["digest"] = g.digest()
+		}
 		return config
 	case "PUT config", "POST config":
+		if seen := form.Get("digest"); seen != "" && g.Config["digest"] == nil && seen != g.digest() {
+			return refuse(500, "detected modified configuration - file changed by other user? Try again.")
+		}
+		form.Del("digest")
+		if g.Fixed && g.Status == "running" && g.runs == nil {
+			g.runs = maps.Clone(g.Config)
+		}
 		for key := range form {
 			if key != "delete" && key != "background_delay" {
 				g.Config[key] = form.Get(key)
@@ -652,9 +750,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		}
 		return nil
 	case "GET status/current":
-		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime()}
-	case "GET snapshot":
-		return []any{obj{"name": "current"}}
+		return g.status(vmid)
 	case "POST status/start":
 		if g.Config["lock"] != nil {
 			return refuse(500, "VM is locked (%v)", g.Config["lock"])
@@ -689,13 +785,16 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if g.Status == "running" && g.Kind == "lxc" {
 			return refuse(500, "Full clone of a running container is only possible from a snapshot")
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
+		if no := c.noPool(form.Get("pool")); no != nil {
+			return no
+		}
+		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
 			c.fire.copy(vmid, to)
 			for key := range form {
-				if key != "newid" && key != "full" {
+				if key != "newid" && key != "full" && key != "pool" {
 					n.Config[key] = form.Get(key)
 				}
 			}
