@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
@@ -24,10 +25,12 @@ const (
 
 // glimpse is how one machine was. Only the provider reads Why.
 type glimpse struct {
-	How   string `json:"how"`
-	Holds bool   `json:"holds"` // the public address
-	Runs  string `json:"runs"`  // what HAProxy tells
-	Why   string `json:"why,omitempty"`
+	How     string     `json:"how"`
+	Holds   bool       `json:"holds"`   // the public address
+	Runs    string     `json:"runs"`    // what HAProxy tells
+	Changed bool       `json:"changed"` // by hand
+	Why     string     `json:"why,omitempty"`
+	Since   *time.Time `json:"since,omitempty"` // when somebody saw for the first time that it does not serve
 
 	files []string // the certificates on its disk
 }
@@ -48,6 +51,7 @@ func (g glimpse) String() string {
 type seen struct {
 	Machines map[string]glimpse           `json:"machines"`
 	Targets  map[string]map[int]condition `json:"targets"`
+	Down     *time.Time                   `json:"down,omitempty"` // since when the balancer is
 }
 
 // look asks all machines how they are. It changes nothing.
@@ -107,19 +111,43 @@ func (w *work) glance(ctx context.Context, m machine, site publicips.Site) (glim
 		g.How, g.Why = broken, "HAProxy does not run"
 	case !s.AliveRuns:
 		g.How, g.Why = broken, "keepalived does not run"
+	case m.Has == w.Wanted: // otherwise it gets another file soon
+		g.Why = m.altered(s)
+		g.Changed = g.Why != ""
 	}
 	return g, s.Targets
+}
+
+// altered says what somebody has changed by hand in a machine, or "".
+func (m *machine) altered(s sight) string {
+	switch {
+	case s.File != m.File:
+		return "Somebody has changed the file of HAProxy"
+	case s.Runs != m.Runs:
+		return "HAProxy runs another file than it was given"
+	case s.Alive != m.Alive:
+		return "Somebody has changed the file of keepalived"
+	}
+	for _, whole := range s.Certificates {
+		if !whole {
+			return "Somebody has changed a certificate"
+		}
+	}
+	return ""
 }
 
 // judge says how the balancer is from what was seen, and what is wrong in words for its
 // tenant.
 func (w *work) judge() (state, problem string) {
-	count := map[string]int{}
-	holds, late, refused := false, w.Wanted == "", false
+	count, holders := map[string]int{}, 0
+	holds, late, refused, changed := false, w.Wanted == "", false, false
 	for _, m := range w.machines {
 		g := w.Seen.Machines[m.Corner]
 		count[g.How]++
-		holds = holds || g.Holds && g.How == serves
+		if g.Holds {
+			holders++
+		}
+		holds, changed = holds || g.Holds && g.How == serves, changed || g.Changed
 		late = late || m.Has != w.Wanted && (g.How == serves || w.Machines == 1)
 		refused = refused || m.Refused == w.Wanted && w.Wanted != ""
 	}
@@ -128,8 +156,12 @@ func (w *work) judge() (state, problem string) {
 		return waiting, "The load balancer did not take the last change. The one before it serves. Change it again, or ask the provider."
 	case (holds || count[silent]+count[unseen] > 0) && late:
 		return waiting, lateText
+	case holds && holders > 1:
+		return degraded, "Both of its machines have the public address, because they do not hear each other. That ends once they do."
 	case holds && count[serves] < w.Machines:
 		return degraded, "One of its two machines does not serve at the moment."
+	case holds && changed:
+		return serving, "Somebody has changed one of its machines by hand. Renew it."
 	case holds:
 		return serving, ""
 	case count[silent]+count[unseen] > 0:
@@ -138,12 +170,64 @@ func (w *work) judge() (state, problem string) {
 	return down, "It does not serve at the moment."
 }
 
+// date says since when something does not serve. While nobody can look, that stays as it
+// was.
+func (w *work) date(at time.Time) {
+	since := func(before *time.Time, bad, unknown bool) *time.Time {
+		if bad && before == nil {
+			return &at
+		}
+		if bad || unknown {
+			return before
+		}
+		return nil
+	}
+	for corner, g := range w.Seen.Machines {
+		g.Since = since(w.before.Machines[corner].Since, g.How != serves && g.How != unseen, g.How == unseen)
+		w.Seen.Machines[corner] = g
+	}
+	w.Seen.Down = since(w.before.Down, w.State == down, w.State == unknown)
+}
+
+// How a target is that was left out of the configuration, see field.now.
+var (
+	guestLeft    = condition{"down", "is not in this network any more"}
+	addressTaken = condition{"down", "belongs to somebody else now"}
+)
+
+// missed adds the targets that were left out to what was seen. Without a new plan they are
+// those from before.
+func (w *work) missed() {
+	in := func(id string, number int) bool {
+		if w.plan == nil {
+			before := w.before.Targets[id][number]
+			return before != guestLeft && before != addressTaken
+		}
+		return slices.ContainsFunc(w.plan.Listeners, func(l listener) bool {
+			return l.ID == id && slices.ContainsFunc(l.Targets, func(t target) bool { return t.ID == number })
+		})
+	}
+	for _, l := range w.Listeners {
+		for _, t := range l.Targets {
+			if _, known := w.Seen.Targets[l.ID][t.ID]; known || in(l.ID, t.ID) {
+				continue
+			}
+			if w.Seen.Targets[l.ID] == nil {
+				w.Seen.Targets[l.ID] = map[int]condition{}
+			}
+			w.Seen.Targets[l.ID][t.ID] = map[bool]condition{true: guestLeft, false: addressTaken}[t.VMID != 0]
+		}
+	}
+}
+
 // record stores what was seen, and what follows from it. It does nothing when somebody has
 // asked for something else meanwhile: then it is not true any more.
 func (w *work) record(ctx context.Context) error {
 	w.State, w.Problem = w.judge()
 	at := now()
 	w.CheckedAt = &at
+	w.date(at)
+	w.missed()
 	_, err := w.DB.Exec(ctx, `UPDATE balancers SET state = $2, problem = $3, seen = $4, checked_at = $5, served_at = CASE WHEN $6 THEN coalesce(served_at, $5) ELSE served_at END WHERE id = $1 AND wanted = $7`,
 		w.ID, w.State, w.Problem, w.Seen, at, w.State == serving || w.State == degraded, w.Wanted)
 	if err != nil {

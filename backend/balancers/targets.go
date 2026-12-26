@@ -282,6 +282,25 @@ func (f *field) settle(c *api.Call, t *target) error {
 	return nil
 }
 
+// follow gives the targets that are guests the addresses that their cards have now, also
+// one that is no target any more.
+func (f *field) follow(stored []listener) (out []listener, moved bool) {
+	out = slices.Clone(stored)
+	for i := range out {
+		out[i].Targets = slices.Clone(out[i].Targets)
+		for j := range out[i].Targets {
+			t := &out[i].Targets[j]
+			if t.VMID == 0 || t.MAC == "" {
+				continue
+			}
+			if own, known := f.of(t.VMID, t.MAC); known && own.Address != t.Address {
+				t.Address, moved = own.Address, true
+			}
+		}
+	}
+	return out, moved
+}
+
 // now returns the listeners with the targets they have at this moment. The rules are
 // the same as when somebody saved them. Who breaks one is left out: a guest that is
 // gone, left the vDC or was replaced, and an address that is no target any more. While

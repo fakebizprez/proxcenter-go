@@ -38,7 +38,8 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 		return p, errors.New("The public address does not belong to this balancer")
 	}
 	p.setup = setup{Public: site.IP, Network: f.Range, Size: w.Size, Certificates: map[string]string{}}
-	if p.Listeners, err = f.now(ctx, w.Listeners); err != nil {
+	stored, moved := f.follow(w.Listeners)
+	if p.Listeners, err = f.now(ctx, stored); err != nil {
 		return p, err
 	}
 	pems, err := pemsOf(ctx, w.Kit, w.VDC, certificatesIn(p.Listeners))
@@ -57,17 +58,18 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 		return p, err
 	}
 	p.mark = sumOf(string(raw))
-	if p.mark == w.Wanted {
+	w.plan = &p
+	if p.mark == w.Wanted && !moved {
 		return p, nil
 	}
-	tag, err := w.DB.Exec(ctx, `UPDATE balancers SET wanted = $2 WHERE id = $1 AND changed = $3`, w.ID, p.mark, w.Changed)
+	tag, err := w.DB.Exec(ctx, `UPDATE balancers SET wanted = $2, listeners = $4 WHERE id = $1 AND changed = $3`, w.ID, p.mark, w.Changed, stored)
 	if err == nil && tag.RowsAffected() == 0 {
 		err = errors.New("Somebody has changed the balancer meanwhile")
 	}
 	if err != nil {
 		return p, fmt.Errorf("store what a balancer is to run: %w", err)
 	}
-	w.Wanted = p.mark
+	w.Wanted, w.Listeners = p.mark, stored
 	return p, nil
 }
 
@@ -155,7 +157,11 @@ func (w *work) equip(ctx context.Context, m *machine) error {
 	if err != nil {
 		return err
 	}
-	return b.alive(ctx, text)
+	if err := b.alive(ctx, text); err != nil {
+		return err
+	}
+	m.Alive = sumOf(text)
+	return m.store(ctx, w.DB, `alive = $2`, m.Alive)
 }
 
 // give lets HAProxy of a machine run a plan. When it does not take it, the one before runs
@@ -174,8 +180,8 @@ func (w *work) give(ctx context.Context, m *machine, p *plan) error {
 	if err != nil {
 		return fmt.Errorf("The machine %d: %w", m.VMID, err)
 	}
-	m.Has, m.Runs, m.Refused, m.State = p.mark, p.sum, "", ready
-	if err := m.store(ctx, w.DB, `has = $2, runs = $3, refused = '', state = $4`, m.Has, m.Runs, m.State); err != nil {
+	m.Has, m.Runs, m.File, m.Refused, m.State = p.mark, p.sum, sumOf(p.text), "", ready
+	if err := m.store(ctx, w.DB, `has = $2, runs = $3, file = $4, refused = '', state = $5`, m.Has, m.Runs, m.File, m.State); err != nil {
 		return err
 	}
 	w.say("HAProxy on the machine %d runs %s.", m.VMID, p.sum[:12])

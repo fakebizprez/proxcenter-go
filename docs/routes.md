@@ -37,6 +37,7 @@ Node has nothing like these:
 - `admin/balancer-platforms/{connection}/prepare`: GET, POST, the template that the machines of load balancers are cloned from
 - `admin/balancer-platforms/{connection}/prepare/{action}`: POST, with `continue`, `undo` or `stop`
 - `admin/balancers` and `admin/balancers/{balancer}`: GET, all load balancers with their machines, and the log of the last work, `?after=` a line
+- `admin/balancers/{balancer}/start`: POST, starts its machines that are off
 - `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`

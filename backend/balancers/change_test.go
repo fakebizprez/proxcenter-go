@@ -63,11 +63,15 @@ func (s *stage) open(vmid int, call string) {
 // job lets the job of a server look once at all balancers.
 func (s *stage) job() {
 	s.Helper()
-	j := newJob(s.Kit)
-	defer j.lease.Release()
-	if err := j.pass(s.Context()); err != nil {
+	if err := s.pass(); err != nil {
 		s.Error(err)
 	}
+}
+
+func (s *stage) pass() error {
+	j := newJob(s.Kit)
+	defer j.lease.Release()
+	return j.pass(s.Context())
 }
 
 func TestChange(t *testing.T) {

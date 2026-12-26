@@ -63,9 +63,12 @@ func (j *job) pass(ctx context.Context) error {
 	return err
 }
 
+// idle is a condition for hold: no run works on the balancer.
+var idle = ` AND NOT EXISTS (SELECT FROM k8s_runs WHERE lock = '` + lockOf("") + `' || balancers.id)`
+
 // visit looks at one balancer, unless somebody else works on it.
 func (j *job) visit(ctx context.Context, id string) error {
-	ctx, free, ok, err := hold(ctx, j.Kit, id, ` AND NOT EXISTS (SELECT FROM k8s_runs WHERE lock = '`+lockOf("")+`' || balancers.id)`)
+	ctx, free, ok, err := hold(ctx, j.Kit, id, idle)
 	if err != nil || !ok {
 		return err
 	}

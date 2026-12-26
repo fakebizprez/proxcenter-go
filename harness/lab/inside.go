@@ -31,6 +31,9 @@ type Inside struct {
 	// Loaded and Alive are the files that HAProxy and keepalived run with, or "" when
 	// they are off.
 	Loaded, Alive string
+	// Deaf says that keepalived does not hear the other machine, so it takes the address
+	// too.
+	Deaf bool
 	// Missing are packages that the first start did not bring, and Sealed says that
 	// nobody can sign in any more.
 	Missing []string
@@ -80,7 +83,7 @@ func (c *Cluster) Commands(vmid int) []string {
 }
 
 // Holders returns the machines that have a public address. keepalived leaves it where it
-// is until its machine fails.
+// is until its machine fails, also with its node.
 func (c *Cluster) Holders(address string) []int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -93,19 +96,16 @@ func (c *Cluster) holders(address string) []int {
 	}
 	fit := func(vmid int) bool {
 		g := c.guests[vmid]
-		return g != nil && g.Status == "running" && g.Inside != nil && g.Inside.Loaded != "" && strings.Contains(g.Inside.Alive, "        "+address+"/")
+		return g != nil && g.Status == "running" && !c.down[g.Node] && g.Inside != nil && g.Inside.Loaded != "" && strings.Contains(g.Inside.Alive, "        "+address+"/")
 	}
-	if fit(c.held[address]) {
-		return []int{c.held[address]}
-	}
-	delete(c.held, address)
-	for _, vmid := range slices.Sorted(maps.Keys(c.guests)) {
-		if fit(vmid) {
-			c.held[address] = vmid
-			return []int{vmid}
+	all := slices.Sorted(maps.Keys(c.guests))
+	if !fit(c.held[address]) {
+		delete(c.held, address)
+		if i := slices.IndexFunc(all, fit); i >= 0 {
+			c.held[address] = all[i]
 		}
 	}
-	return nil
+	return slices.DeleteFunc(all, func(vmid int) bool { return vmid != c.held[address] && !(fit(vmid) && c.guests[vmid].Inside.Deaf) })
 }
 
 // settle lets keepalived decide after something has changed.

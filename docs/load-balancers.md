@@ -135,16 +135,20 @@ Steps 3 to 5 are one script in the machine, so a server that stops in between le
 
 ## States and the job
 
-`building`, `serving`, `changing`, `degraded` (one of two machines serves), `waiting` (the last change is not in yet, the one before serves), `down`, `unknown` (Proxmox does not answer), `failed` (the work stopped, with its step) and `deleting`.
+`building`, `serving`, `changing`, `degraded` (one of two machines serves, or both have the address), `waiting` (the last change is not in yet, the one before serves), `down`, `unknown` (Proxmox does not answer), `failed` (the work stopped, with its step) and `deleting`.
 
 While somebody works on a balancer, it shows `building`, `changing` or `deleting`. When its making stopped, it is `failed`. A change that stopped leaves what is really there: `waiting`, or `degraded` when one of two machines has it. Until it serves for the first time, it cannot be changed, only continued or deleted.
 
-A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
+A job (lease `balancers`) sends each machine one command a minute that only reads: the SHA-256 of the files, what HAProxy says it runs, who has the address, the certificates on the disk, and the state of each target. It changes something in two cases only, and both finish what a person asked for:
 
 - A saved change that a machine could not take is sent again.
-- The address of a chosen guest changed, or the guest is gone. The configuration follows. A listener without a target stays open and answers nobody.
+- The address of a chosen guest changed, or the guest is gone. The configuration follows. What GET shows has the new address, and the version stays. A target that was left out is `down` and says why. A listener without a target stays open and answers nobody.
 
-Everything else is shown with a button: a machine that is off or gone, a file that somebody changed by hand, a newer template, two machines with the address. Nothing is started, renewed or deleted by itself. While a run works on a balancer, the job leaves it alone. While the platform is paused after an import, it only reads (see “What is stored”). An alert goes to the provider when a machine is down, and to the tenant when a balancer is down or a certificate ends within 14 days.
+Everything else is shown with a button: a machine that is off or gone, a file that somebody changed by hand, a newer template, two machines with the address. Nothing is started, renewed or deleted by itself. While a run works on a balancer, the job leaves it alone. While the platform is paused after an import, it only reads (see “What is stored”).
+
+- **Changed by hand** is a file of HAProxy, keepalived or a certificate that is not the one that was sent, or another one that HAProxy runs. The tenant reads that one of its machines was changed, and the provider which file. Renew brings a new machine.
+- **Start** is for the provider, who may know why a machine is off. The answer comes once Proxmox has started those that are off. When one of them cannot be started, the others are, and the answer is 409 `NOT_STARTED` with the reason.
+- **Alerts**, of the type `balancers`: the provider hears of a machine that does not serve, and the tenant of a balancer that is down, both after three minutes, and of a certificate that ends within 14 days, when a balancer uses it. What a tenant reads names the virtual datacenter and no cluster. While nobody can look, an alert neither begins nor ends.
 
 **Renew** replaces the machines, also for another size or number. A new machine gets the free private address and must serve before keepalived stops on the old one, which is then deleted. A single machine becomes a pair for that time. With two, the one without the public address goes first, and then its place is free. ProxCloud measured about 0.8 seconds for such a planned switch, and about 3 when a machine died. Open connections break.
 

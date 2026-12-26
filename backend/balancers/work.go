@@ -32,15 +32,17 @@ type work struct {
 	conn     proxmox.Connection
 	machines []machine
 
-	run *k8sruns.Run // nil for the job
-	in  *field       // see field
+	run    *k8sruns.Run // nil for the job
+	in     *field       // see field
+	before seen         // what somebody saw before this work
+	plan   *plan        // what wanted has worked out
 	// gave says that a machine got something since somebody looked.
 	gave bool
 }
 
 // openWork reads a balancer with everything around it.
 func openWork(ctx context.Context, k *api.Kit, b balancer) (*work, error) {
-	w := &work{Kit: k, balancer: b}
+	w := &work{Kit: k, balancer: b, before: b.Seen}
 	var err error
 	if w.home, err = vdc.ByID(ctx, k.DB, b.VDC); err != nil {
 		return nil, err
