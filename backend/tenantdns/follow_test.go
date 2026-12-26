@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -434,4 +435,26 @@ func TestStrangeAddress(t *testing.T) {
 	if got := r.get("mine", "A"); got.text("warning") == "" {
 		t.Errorf("after it was given back: %s", got.Body)
 	}
+}
+
+// Settle has the running job write at once, and not at its next minute.
+func TestSettle(t *testing.T) {
+	s := newStage(t)
+	s.server(nil)
+	s.follows()
+	r := s.records("v1", s.zone("ann", "v1", "shop.cust.net"))
+	r.follow("www", "A", PublicIP, "ten")
+	ctx, stop := context.WithCancel(t.Context())
+	over := make(chan struct{})
+	go func() { defer close(over); watch(s.Kit)(ctx) }()
+	defer func() { stop(); <-over }()
+	s.moved(PublicIP, "ten", givesBack+`'ten'`)
+	Settle(s.Kit)
+	for range 100 {
+		if s.dns.Contents("shop.cust.net", "www.shop.cust.net", "A") == nil {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Error("the record is still there after five seconds")
 }
