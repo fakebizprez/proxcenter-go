@@ -80,6 +80,9 @@ type Guest struct {
 	Since time.Time
 	// Pool is the resource pool it is in, if any.
 	Pool string
+
+	snaps  []snapshot
+	parent string // the last snapshot
 }
 
 func (g *Guest) copy() *Guest {
@@ -136,6 +139,7 @@ type Cluster struct {
 	made    int
 	fire    fire
 	down    map[string]bool
+	split   bool // it has no quorum
 	tb      testing.TB
 }
 
@@ -260,6 +264,8 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var answer any
 	if trouble.Status != 0 {
 		answer = refusal{trouble.Status, trouble.Message}
+	} else if r.Method != http.MethodGet && c.lost() {
+		answer = refuse(500, "cluster not ready - no quorum?")
 	} else {
 		c.mu.Lock()
 		if r.Method != http.MethodGet {
@@ -429,9 +435,10 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 	case call == "GET resources":
 		return c.resources(form.Get("type"))
 	case call == "GET status":
-		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": 1, "version": 3}}
+		number := map[bool]int{true: 1}
+		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": number[!c.split], "version": 3}}
 		for i, n := range c.nodes {
-			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": 1, "local": 1})
+			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": number[!c.down[n]], "local": 1})
 		}
 		return out
 	case call == "GET nextid":
@@ -638,6 +645,9 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values, trouble Trouble) any {
 	still := func(kind string, do func()) any { return c.task(g.Node, kind, vmid, trouble, do, nil) }
 	prefix := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
+	if rest, is := strings.CutPrefix(path+"/", "snapshot/"); is {
+		return c.snapshots(method, strings.FieldsFunc(rest, func(r rune) bool { return r == '/' }), vmid, g, form, trouble)
+	}
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
@@ -658,8 +668,6 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		return nil
 	case "GET status/current":
 		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime()}
-	case "GET snapshot":
-		return []any{obj{"name": "current"}}
 	case "POST status/start":
 		if g.Config["lock"] != nil {
 			return refuse(500, "VM is locked (%v)", g.Config["lock"])
