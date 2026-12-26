@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 )
 
@@ -258,6 +259,44 @@ func TestLastPlace(t *testing.T) {
 	}
 	if r := s.want(409, "ann", "POST", under("v3"), object{"name": "two.cust.net"}); code(r) != nameTaken {
 		t.Errorf("a name held for another tenant: %s", r.Body)
+	}
+}
+
+// What was decided while a request waited for its turn counts.
+func TestMakeAfterOthers(t *testing.T) {
+	const lock = `SELECT pg_advisory_xact_lock(hashtext('tenant-dns'))`
+	s := newStage(t)
+	server := s.server(nil)
+	behind := func(want int, code, path string, body any, statements ...string) {
+		t.Helper()
+		var r reply
+		_ = apitest.Behind(t, s.Kit, statements, func() error { r = s.ask("ann", "POST", path, body); return nil })
+		if r.Code != want || r.text("code") != code {
+			t.Errorf("%d %s, want %d %s", r.Code, r.Body, want, code)
+		}
+	}
+	s.want(200, "ann", "GET", under("v1"), nil) // the session is there
+	row := func(id, vdc, name string) string {
+		return `INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, created_at) VALUES ('` + id + `', '` + server + `', '` + vdc + `', '` + name + `', '` + id + `', 'making', 'proof', now(), now())`
+	}
+	shop := object{"name": "shop.cust.net"}
+	behind(409, nameTaken, under("v1"), shop, lock, row("a", "v2", "shop.cust.net"))
+	behind(409, nameTaken, under("v1"), object{"name": "example.org"}, lock, row("b", "v2", "www.example.org"))
+	s.exec(`DELETE FROM dns_zones`)
+	behind(409, "DNS_LIMIT", under("v1"), shop, lock, `UPDATE dns_grants SET most = 0 WHERE vdc_id = 'v1'`)
+	s.grant(server, "v1", 5)
+	behind(409, nameTaken, under("v1"), shop, lock, `UPDATE dns_grants SET parents = '{}' WHERE vdc_id = 'v1'`)
+	s.grant(server, "v1", 5)
+	behind(409, "DNS_PAUSED", under("v1"), shop, lock, `UPDATE dns_servers SET paused = true`)
+	s.exec(`UPDATE dns_servers SET paused = false`)
+	if calls := s.dns.Calls(); slices.ContainsFunc(calls, func(c string) bool { return strings.HasPrefix(c, "POST") }) {
+		t.Errorf("PowerDNS was asked %q", calls)
+	}
+
+	// The virtual datacenter goes at this moment.
+	behind(404, "", under("v1"), shop, `SELECT FROM vdcs WHERE id = 'v1' FOR UPDATE`, `DELETE FROM vdcs WHERE id = 'v1'`)
+	if s.dns.Zone("shop.cust.net") != nil {
+		t.Error("a zone is left without an owner")
 	}
 }
 

@@ -478,7 +478,10 @@ func (d desk) make(z *zone, fresh bool) error {
 		if earlier == nil {
 			return z.store(d, tx)
 		}
-		_, err = tx.Exec(d.Context(), `UPDATE dns_zones SET state = $2, sent_at = $3, basis = $4, problem = '' WHERE id = $1`, z.ID, z.State, z.sent(), z.Basis)
+		tag, err := tx.Exec(d.Context(), `UPDATE dns_zones SET state = $2, sent_at = $3, basis = $4, problem = '' WHERE id = $1`, z.ID, z.State, z.sent(), z.Basis)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = missing("DNS zone")
+		}
 		return err
 	}); err != nil {
 		if isTaken(err) {

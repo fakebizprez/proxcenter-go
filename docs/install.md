@@ -62,6 +62,8 @@ Often useful:
 
 Behind a reverse proxy, the proxy must send `X-Forwarded-Proto` and `X-Forwarded-For`, and pass on WebSockets.
 
+Tenants can have DNS zones on a PowerDNS server of the provider, see `tenant-dns.md`. To check who has a domain, the server asks name servers on the internet itself. So it needs TCP port 53 to the outside, without a proxy, and a resolver that nobody else controls: whoever can change its answers could claim a domain.
+
 ## Copies
 
 - **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.

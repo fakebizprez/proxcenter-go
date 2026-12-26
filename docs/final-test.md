@@ -27,6 +27,7 @@ Read these files in this order. The first ones can do the most harm.
 | Lets a second server take over, and tells the app its address | `backend/standby`, see `docs/standby.md` |
 | Decides whether a request that is sent again may run, and keeps its answer for a day | `backend/once`, `backend/api/once.go`, see `docs/safe-retries.md` |
 | Sends requests to routes from inside the program, with the cookie or the token of the caller | `backend/api/ask.go` |
+| Decides which tenant gets which DNS name, and deletes zones from the name servers of the provider | `backend/tenantdns`, above all `names.go`, `proof.go`, `zones.go` and `remove.go`, see `docs/tenant-dns.md` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -47,6 +48,7 @@ Start with a cluster that holds only test guests.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **DNS:** add your PowerDNS server, which should not be the one that serves your own domains, and press the test. Prove a domain that is registered for this, make its records, enter your name servers at the registrar, and ask for it from outside. Then try to get a domain that somebody else has, and one that points to your name servers without a zone. Change a record by hand in PowerDNS and look at what the page says. Only PowerDNS 4.8.3 with SQLite was ever tried, so repeat this with the version and the database you have.
 
 ## Never tried at all
 

@@ -174,6 +174,18 @@ func TestLooks(t *testing.T) {
 	})
 }
 
+// A zone that is made or deleted while the list is read is not lost.
+func TestFindingsMeanwhile(t *testing.T) {
+	there := []remote{{Name: "new.org", Account: "pxc-new"}, {Name: "old.org", Account: "pxc-old"}}
+	fresh, old := zone{ID: "new", Name: "new.org", Mark: "pxc-new", State: active}, zone{ID: "old", Name: "old.org", Mark: "pxc-old", State: removing}
+	if got := (server{}).findings([]zone{old}, []zone{fresh}, there); len(got) != 0 {
+		t.Errorf("found %+v", got)
+	}
+	if got := (server{}).findings(nil, nil, there); len(got) != 2 {
+		t.Errorf("found %+v", got)
+	}
+}
+
 // A provider without a DNS server has a job that touches nothing.
 func TestNoServerNoLease(t *testing.T) {
 	s := newStage(t)

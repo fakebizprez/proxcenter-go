@@ -96,6 +96,15 @@ func TestProof(t *testing.T) {
 				d.server[n].Lie(func(m *dnsmessage.Message) { m.Authoritative = false })
 			}
 		}, false},
+		{"two are not authoritative about the record", func(d *domain) {
+			for _, n := range []int{1, 2} {
+				d.server[n].Lie(func(m *dnsmessage.Message) {
+					if m.Questions[0].Type == dnsmessage.TypeTXT {
+						m.Authoritative = false
+					}
+				})
+			}
+		}, false},
 		{"answers to another question", func(d *domain) {
 			for _, n := range all {
 				d.server[n].Lie(func(m *dnsmessage.Message) { m.ID++ })
@@ -113,6 +122,13 @@ func TestProof(t *testing.T) {
 			d.server[1].Lie(func(m *dnsmessage.Message) {
 				if m.Questions[0].Type == dnsmessage.TypeTXT {
 					m.Answers = []dnsmessage.Resource{dnstest.Resource(challenge+"example.org", "CNAME", "proof.hoster.net"), dnstest.Resource("proof.hoster.net", "TXT", value)}
+				}
+			})
+		}, false},
+		{"an alias beside the value", func(d *domain) {
+			d.server[1].Lie(func(m *dnsmessage.Message) {
+				if m.Questions[0].Type == dnsmessage.TypeTXT {
+					m.Answers = append(m.Answers, dnstest.Resource(challenge+"example.org", "CNAME", "proof.hoster.net"))
 				}
 			})
 		}, false},
@@ -246,6 +262,12 @@ func TestProofBelow(t *testing.T) {
 			d.Host("ns.liar.net", "53.0.0.1")
 			d.Serve("53.0.0.1", name, name+" NS ns.liar.net", text)
 		}, false},
+		{"a liar delegates it to itself, and the others are silent", func(d *domain) {
+			d.silence(1, 2)
+			d.server[3].Zone("example.org", records("example.org", all, name+" NS ns.liar.net")...)
+			d.Host("ns.liar.net", "53.0.0.1")
+			d.Serve("53.0.0.1", name, name+" NS ns.liar.net", text)
+		}, false},
 		{"a liar gives another address for the server of the name", func(d *domain) {
 			for _, n := range all {
 				at := "52.0.0.1"
@@ -267,8 +289,10 @@ func TestProofBelow(t *testing.T) {
 		t.Run(tt.what, func(t *testing.T) {
 			d := newDomain(t)
 			tt.change(d)
-			if got := d.names.prove(t.Context(), name, value, nil); got.ok != tt.ok {
-				t.Errorf("%+v", got)
+			for range 10 { // whoever answers first
+				if got := d.names.prove(t.Context(), name, value, nil); got.ok != tt.ok {
+					t.Fatalf("%+v", got)
+				}
 			}
 		})
 	}
