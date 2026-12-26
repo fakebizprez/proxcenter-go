@@ -47,6 +47,11 @@ func (t *tool) read(raw json.RawMessage) (given, error) {
 	if g.args, err = check(t.known(), sent, ""); err != nil {
 		return g, err
 	}
+	for _, a := range t.args {
+		if _, there := g.args[a.name]; there && a.onlyOn != "" && a.onlyOn != kindOf(g.args) {
+			return g, fmt.Errorf("The argument %q is only for a %s.", a.name, kindNames[a.onlyOn])
+		}
+	}
 	take := func(name string) any {
 		v := g.args[name]
 		delete(g.args, name)
@@ -61,6 +66,16 @@ func (t *tool) read(raw json.RawMessage) (given, error) {
 		g.limit = int(min(max(n, 1), mostLimit))
 	}
 	return g, nil
+}
+
+var kindNames = map[string]string{"qemu": "virtual machine", "lxc": "container"}
+
+// kindOf returns the kind of the guest that a call names.
+func kindOf(args map[string]any) string {
+	key, _ := args[aGuest.name].(string)
+	_, rest, _ := strings.Cut(key, ":")
+	kind, _, _ := strings.Cut(rest, ":")
+	return kind
 }
 
 // check goes through the fields of an object, or the arguments when in is empty.

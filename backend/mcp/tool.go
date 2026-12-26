@@ -55,6 +55,7 @@ type arg struct {
 	is       kind
 	of       []arg    // the fields of an object
 	only     []string // the values a text can have
+	onlyOn   string   // "qemu" or "lxc": it is for such a guest, and the route ignores it for others
 	optional bool
 	missing  string // what a question says when it is not given or empty
 	secret   bool   // never shown again

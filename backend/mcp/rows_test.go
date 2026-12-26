@@ -67,6 +67,9 @@ func (t *tool) wrong(others []*tool) (found []string) {
 		fill(a.place(), a.optional)
 		say(a.hides() && (inPath(e.Path, a.place()) || reads || e.Method == http.MethodDelete), "%s would be in an address", a.name)
 	}
+	for _, a := range t.args {
+		say(a.onlyOn != "" && (names[aGuest.name].is != guest || kindNames[a.onlyOn] == ""), "%s is for a kind of guest that it does not know", a.name)
+	}
 	for place := range t.fixed {
 		say(strings.Contains(place, "{"), "it has no fixed place %s", strings.Trim(place, "{}"))
 		fill(place, false)
@@ -203,6 +206,11 @@ func TestRows(t *testing.T) {
 		"note has fields and is no object": func() tool {
 			r := start()
 			r.args = append(r.args, arg{name: "note", about: "X.", of: []arg{{name: "a", about: "X."}}})
+			return r
+		},
+		"note is for a kind of guest that it does not know": func() tool {
+			r := start()
+			r.args = append(r.args, arg{name: "note", about: "X.", onlyOn: "vm"})
 			return r
 		},
 		"list has no fields": func() tool {
