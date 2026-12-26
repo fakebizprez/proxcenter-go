@@ -81,7 +81,7 @@ What the page says before, as codes in `effects`:
 
 A guest that is off gets neither `NOW` nor `RESTART`. The codes are for a change that is still to be made: putting the address on the same guest again has none when all is there.
 
-The private card gets its gateway back when it has the same address in the same network as then, has none, and no other card has one that we did not take. Otherwise `problems` names the card and the gateway, until the address is put on a guest again.
+The private card gets its gateway back when it has the same address in the same network as then, has none, and no other card has one that we did not take. Otherwise `problems` names the card and the gateway, until the address is put on a guest again. What is given back is what was taken last: when the guest went back to a snapshot with another gateway, and gets the address again, that one is written down in place of the old one.
 
 Whether a machine has cloud-init inside, or whether it did its work, is not known. The page says “should work after the restart”, never “works”.
 

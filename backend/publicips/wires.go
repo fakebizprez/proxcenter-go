@@ -200,22 +200,30 @@ func ends(config object, next step) (object, error) {
 	return config, errors.New("this change of a guest does not come to an end")
 }
 
-// remember stores what a form takes from the guest, before it is taken.
+// remember stores what a form takes from the guest, before it is taken. What the guest
+// has now is newer than what is stored: it may have gone back to a snapshot since. When it
+// has lost our card with that, nothing that was taken before counts any more.
 func (w *work) remember(ctx context.Context, form proxmox.Form) error {
 	if w.State != attaching {
 		return nil
 	}
-	had := len(w.Took.Gateways)
-	for _, g := range w.gives(w.next) {
-		if !slices.ContainsFunc(w.Took.Gateways, func(o wayOut) bool { return o.Card == g.Card }) {
-			w.Took.Gateways = append(w.Took.Gateways, g)
+	had := w.Took
+	if takes := w.gives(w.next); len(takes) > 0 {
+		var others []wayOut
+		if w.ours(w.next) {
+			others = slices.DeleteFunc(slices.Clone(had.Gateways), func(o wayOut) bool {
+				return slices.ContainsFunc(takes, func(g wayOut) bool { return g.Card == o.Card })
+			})
 		}
+		w.Took.Gateways = append(others, takes...)
 	}
-	at := slices.IndexFunc(form, func(f [2]string) bool { return f[0] == "nameserver" })
-	if at >= 0 {
+	if !w.ours(w.next) { // name servers come with the card
+		w.Took.DNS = ""
+	}
+	if at := slices.IndexFunc(form, func(f [2]string) bool { return f[0] == "nameserver" }); at >= 0 {
 		w.Took.DNS = form[at][1]
 	}
-	if at < 0 && had == len(w.Took.Gateways) {
+	if w.Took.DNS == had.DNS && slices.Equal(w.Took.Gateways, had.Gateways) {
 		return nil
 	}
 	return w.store(ctx, `took = $4`, w.Took)

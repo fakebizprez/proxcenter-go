@@ -156,6 +156,38 @@ func TestGatewayComesBack(t *testing.T) {
 		}
 	}
 
+	// The guest went back to a snapshot from before, with another way out. That is the one
+	// to give back now, whichever card has it.
+	for name, change := range map[string]func(kind string, g *lab.Guest){
+		"another gateway": func(kind string, g *lab.Guest) { g.Config[key[kind]] = private[kind] + ",gw=10.0.0.254" },
+		"the gateway at another card": func(kind string, g *lab.Guest) {
+			g.Config["net4"] = map[string]string{"qemu": "virtio=BC:24:11:00:01:04,bridge=back", "lxc": "name=eth4,hwaddr=BC:24:11:00:01:04,bridge=back,ip=10.1.0.4/24,gw=10.1.0.1"}[kind]
+			if kind == "qemu" {
+				g.Config["ipconfig4"] = "ip=10.1.0.4/24,gw=10.1.0.1"
+			}
+		},
+	} {
+		for kind, vmid := range map[string]int{"qemu": 100, "lxc": 101} {
+			s.guests()
+			s.on(id, vmid, "public")
+			s.guests()
+			s.lab.Change(vmid, func(g *lab.Guest) {
+				g.Config[key[kind]], g.Config["nameserver"] = private[kind], "192.0.2.53" // its own by then
+				change(kind, g)
+			})
+			was := s.config(vmid)
+			s.pass()
+			s.on(id, vmid, "public")
+			if out := strings.Count(fmt.Sprint(s.config(vmid)), "gw="); out != 1 {
+				t.Errorf("%s, %s: with the address it has %d ways out", name, kind, out)
+			}
+			if a := s.off(id); fmt.Sprint(a["problems"]) != "[]" {
+				t.Errorf("%s, %s: the address says %v", name, kind, a["problems"])
+			}
+			same(t, name+", "+kind, s.config(vmid), was)
+		}
+	}
+
 	// The next attachment starts without what the last one said. Name servers that somebody
 	// typed in since stay, and two cards get theirs back.
 	s.guests()
