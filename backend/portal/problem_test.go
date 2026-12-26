@@ -148,6 +148,8 @@ func TestProblem(t *testing.T) {
 			has: []string{formAgain, "This is more than you may have", "RAM: 60 GB/64 GB used, +8 GB requested exceeds quota.", "VMs: 20/20 used", "ask the provider for more"}},
 		"409 with seen": {status: 409, body: `{"error":"Look first","code":"LOOK_FIRST","seen":"d1","changes":["net0 may use only 10.0.0.2"],"wakes":["two rules let traffic in"],"effects":["RESTART","SOMETHING_ELSE"]}`,
 			has: []string{"Look at this first", "Net0 may use only 10.0.0.2.", `<li class="wakes">Two rules let traffic in.</li>`, "The machine restarts.", "Something else.", unchanged, `name="seen" value="d1"`}, hasNot: []string{formAgain}, sends: "Go on with it"},
+		"409 with seen inside of data": {status: 409, body: `{"error":"Look first","code":"LOOK_FIRST","data":{"seen":"d2","changes":["net0 may use only 10.0.0.2"],"wakes":["two rules let traffic in"]}}`,
+			has: []string{"Look at this first", "Net0 may use only 10.0.0.2.", `<li class="wakes">Two rules let traffic in.</li>`, unchanged, `name="seen" value="d2"`}, hasNot: []string{formAgain}, sends: "Go on with it"},
 		"409 with seen, and nothing else": {status: 409, body: `{"error":"Look first","code":"LOOK_FIRST","seen":"d1"}`, has: []string{formAgain, "changed this meanwhile", "Now it is “4”."}},
 		"409, it has moved":               {status: 409, body: `{"error":"The guest is now on node pve7","code":"vm_moved","node":"pve7"}`, has: []string{formAgain, "This machine has moved meanwhile", "Now it is “4”."}, hasNot: []string{"pve7"}},
 		"409, other rules":                {status: 409, body: `{"error":"x","code":"RULES_CHANGED"}`, has: []string{formAgain, "Somebody changed these rules meanwhile", "Now it is “4”."}},

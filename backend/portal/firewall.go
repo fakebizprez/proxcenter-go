@@ -184,7 +184,7 @@ func (r rule) whole() string {
 	return strings.Join(parts, ", ")
 }
 
-// theFirewall is for the pages behind the buttons of the part on the page of a machine.
+// onFirewall is for the pages behind the buttons of the part on the page of a machine.
 func (v *visit) onFirewall(title string, show func(machine, firewall) templ.Component) templ.Component {
 	return v.forRight(title, firewallRight, func(m machine) templ.Component {
 		f, no := v.firewall(m)

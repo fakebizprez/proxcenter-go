@@ -29,6 +29,7 @@ templ machinePage(v *visit, m machine, p machineParts) {
 		if v.seesFirewall(m) {
 			@firewallPart(v, m, p.firewall, p.wall, p.noFirewall)
 		}
+		@wallPart(m, p.wall, p.noWall)
 		@v.partsOfMachine(m.guest())
 	}
 	@ui.Live{ID: "snapshots", Busy: busy}.With() {

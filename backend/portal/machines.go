@@ -30,7 +30,7 @@ func init() {
 		pages: slices.Concat([]page{
 			{show: showMachines, asks: []string{"GET /api/v1/vms"}},
 			onMachine(page{show: showMachine, asks: machineAsks}),
-		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages, screenPages, firewallPages),
+		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages, screenPages, firewallPages, wallPages),
 	})
 }
 
@@ -49,6 +49,10 @@ var machineWords = map[string]words{
 	"vm_running":                   {say: "This machine still runs.", do: "Shut it down first.", sure: true},
 	"ZONED":                        {say: "The provider has put this machine into a zone.", do: "As long as it is there, the provider decides about its firewall.", sure: true, kind: asPage},
 	"MANAGED_RULE":                 {say: "ProxCenter needs this rule, or one that stands in the way.", do: "Look at the rules again.", sure: true, kind: asPage},
+	"NO_NAME_SERVERS":              {say: "No name server of this machine is known.", do: "Type them in, or say that there are none.", sure: true},
+	"CLUSTER_FIREWALL_OFF":         {say: "The firewall of the whole cluster is off, so nothing would be blocked.", do: "Only the provider can switch it on.", sure: true, kind: asPage},
+	"NOT_MANAGED":                  {say: "No network of this machine has addresses that are managed here.", do: "So there is nothing to hold it to.", sure: true, kind: asPage},
+	"LIST_IN_THE_WAY":              {do: "Only the provider can take it away.", sure: true, kind: asPage},
 	"VDC_PLACEMENT_UNAVAILABLE":    {say: "There is no room for another machine right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 }
 

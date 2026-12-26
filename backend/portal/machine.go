@@ -65,7 +65,7 @@ func showMachine(v *visit) templ.Component {
 			func() { p.notes, p.noNotes = v.notes(m) },
 			func() { p.backups, p.noBackups = v.backups(m) },
 			func() { p.load, p.noLoad = v.load(m) },
-			func() { p.wall, p.noWall = v.wall(m) })
+			func() { p.wall, p.noWall = v.wall(m, "") })
 		if v.seesFirewall(m) {
 			parts = append(parts, func() { p.firewall, p.noFirewall = v.firewall(m) })
 		}

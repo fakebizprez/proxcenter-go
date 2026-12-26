@@ -52,6 +52,11 @@ var everyPage = []struct {
 	{web + "/firewall/rules/0", [5]int{200, 403, 403, 200, 404}},
 	{web + "/firewall/rules/0/up", [5]int{200, 403, 403, 200, 404}}, // it leads to the rule
 	{web + "/firewall/rules/0/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/machines/walls", [5]int{200, 200, 200, 200, 200}},
+	{web + "/walls/hold", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/extra", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/outbound", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/open", [5]int{200, 403, 403, 200, 404}},
 }
 
 // web is the page of web-01.

@@ -141,12 +141,19 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
-		Details                             struct {
+		Data                                struct {
+			Seen           string
+			Changes, Wakes []string
+		}
+		Details struct {
 			FieldErrors map[string][]string
 			FormErrors  []string
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
+	if said.Seen == "" {              // some routes answer a question with all of how a thing is
+		said.Seen, said.Changes, said.Wakes = said.Data.Seen, said.Data.Changes, said.Data.Wakes
+	}
 	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
