@@ -53,16 +53,21 @@ func (d *desk) openFor(ctx context.Context, g Guest, next object) (*work, error)
 	if err := w.stored(ctx); err != nil {
 		return nil, err
 	}
-	if w.row != nil && w.row.Blocked && w.row.DNS == nil {
+	if s := w.has(); s.Blocked && s.DNS == nil {
 		return w, w.askNode(ctx)
 	}
 	return w, nil
 }
 
-// has returns what is stored of the switches.
+// has returns what is stored of the switches. Of a guest without a row its firewall may
+// say that it was blocked elsewhere.
 func (w *work) has() settings {
 	if w.row == nil {
-		return settings{}
+		s, _, is := w.isBlocked()
+		if !is {
+			return settings{}
+		}
+		return s
 	}
 	return w.row.settings
 }

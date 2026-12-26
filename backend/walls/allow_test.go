@@ -3,11 +3,13 @@ package walls
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
@@ -242,5 +244,102 @@ func TestRevokeGoesOn(t *testing.T) {
 		if a, b := fmt.Sprint(s.lab.Sets(100)), fmt.Sprint(s.lab.WallOptions(100)); a != lists || b != options || s.stored(100) != "none" {
 			t.Fatalf("after change %d failed there is %s %s, and the wall is %s", at, a, b, s.stored(100))
 		}
+	}
+}
+
+// When an address cannot be taken from everybody else, nothing is left of the attempt,
+// and the job does not finish it either.
+func TestAllowNeedsRoom(t *testing.T) {
+	pair := For{Kind: Balancer, ID: "b1"}
+	for name, before := range map[string]func(s *stage){
+		"without a wall": func(*stage) {},
+		"with a wall":    func(s *stage) { s.on(100) },
+		"with another address of the same balancer": func(s *stage) {
+			if err := Allow(s.Context(), s.k, s.guest(100), "net0", pair, ip("10.0.0.7")); err != nil {
+				s.Fatal(err)
+			}
+		},
+		"with a card that was stopped": func(s *stage) {
+			if err := Allow(s.Context(), s.k, s.guest(100), "net0", pair, ip("10.0.0.7")); err != nil {
+				s.Fatal(err)
+			}
+			if err := Revoke(s.Context(), s.k, s.guest(100), pair); err != nil {
+				s.Fatal(err)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.on(102)
+			before(s)
+			s.round()
+			how := func() string {
+				return fmt.Sprint(s.lab.Sets(100), s.lab.WallOptions(100), s.one(`SELECT string_agg(concat_ws(' ', card, address, who_kind, who_id), ', ' ORDER BY address) FROM guest_wall_addresses WHERE vmid = 100`),
+					s.one(`SELECT concat_ws(' ', state, spoofing, switched, problem) FROM guest_walls WHERE vmid = 100`), s.sends(100, "net0", "10.0.0.3"), s.sends(100, "net0", "10.0.0.7"))
+			}
+			was := how()
+			s.lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+				if method != "GET" && strings.Contains(path, "/102/") {
+					return &lab.Trouble{Status: 500, Message: "got no lock"}
+				}
+				return nil
+			}
+			var no *api.Refusal
+			if err := Allow(t.Context(), s.k, s.guest(100), "net0", pair, ip("10.0.0.6")); !errors.As(err, &no) || no.Status != http.StatusServiceUnavailable {
+				t.Fatalf("an address that another guest may still use: %v", err)
+			}
+			for range 2 {
+				if now := how(); now != was {
+					t.Errorf("it is %s, and was %s", now, was)
+				}
+				s.out("10.0.0.6", 100, map[bool]lab.Firewalls{true: lab.All, false: lab.None}[name == "without a wall"])
+				s.lab.Trouble = nil
+				s.round()
+			}
+			if err := Allow(t.Context(), s.k, s.guest(100), "net0", pair, ip("10.0.0.6")); err != nil {
+				t.Fatal(err)
+			}
+			s.out("10.0.0.6", 100, lab.All)
+			s.out("10.0.0.6", 102, lab.None)
+		})
+	}
+}
+
+// A server that stopped before it had taken an address from everybody else goes on with
+// that, and not with giving it to its new holder.
+func TestRoomComesFirst(t *testing.T) {
+	for name, claim := range map[string]string{
+		"of a balancer": `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, who_id, created_at) VALUES ('x', 'c', 100, 'net0', '10.0.0.6/32', 's', 'balancer', 'b1', now())`,
+		"of a person":   `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('x', 'c', 100, 'net0', '10.0.0.6/32', 's', 'person', now())`,
+		"of its own":    `INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('x', 'c', 100, 'net0', '10.0.0.6/32', 's', 'container', now())`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.on(100)
+			s.on(102)
+			apitest.Exec(t, s.k, claim, `UPDATE guest_walls SET state = 'waiting' WHERE vmid = 100`)
+			if strings.Contains(claim, "container") {
+				s.address(100, "10.0.0.6")
+			}
+			s.lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+				if method != "GET" && strings.Contains(path, "/102/") {
+					return &lab.Trouble{Status: 500, Message: "got no lock"}
+				}
+				return nil
+			}
+			s.round()
+			s.out("10.0.0.6", 102, lab.All)
+			s.out("10.0.0.6", 100, lab.None)
+			if a := s.get(100); a.State != waiting || !strings.Contains(fmt.Sprint(a.Problems), "10.0.0.6 cannot be given out now") {
+				t.Errorf("the page shows %+v", a)
+			}
+			s.lab.Trouble = nil
+			s.round()
+			s.out("10.0.0.6", 102, lab.None)
+			s.out("10.0.0.6", 100, lab.All)
+			if s.stored(100) != held {
+				t.Errorf("it is %s", s.stored(100))
+			}
+		})
 	}
 }

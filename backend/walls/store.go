@@ -23,6 +23,7 @@ const (
 	held    = "held"    // all of it was done once
 	listed  = "listed"  // it has no wall, and a person should look
 	paused  = "paused"  // after an import of the configuration
+	expects = "expects" // another guest or a backup is about to take its place
 )
 
 // settings is what somebody wants of a wall.
@@ -50,6 +51,9 @@ type row struct {
 	Up, Gone       *time.Time
 	Created        time.Time
 }
+
+// begun reports whether there is something to finish.
+func (r row) begun() bool { return r.State == waiting || r.State == expects }
 
 // made reports whether the guest was there once. A new one has no identity yet, and a
 // machine without an identifier never has one.
