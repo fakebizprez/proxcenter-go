@@ -16,6 +16,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
@@ -49,6 +50,7 @@ func newStage(t *testing.T) *stage {
 	k := apitest.New(t)
 	s := &stage{T: t, Kit: k, lab: lab.New(t, "pve1", nil)}
 	Register(k)
+	firewall.Register(k)
 	publicips.Register(k)
 	walls.Register(k)
 	if err := seed.Run(t.Context(), k.DB); err != nil {
