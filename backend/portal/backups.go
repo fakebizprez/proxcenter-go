@@ -499,7 +499,7 @@ func makeJob(v *visit) templ.Component {
 		return v.again(no)
 	}
 	wish["selectionMode"], wish["pool"], wish["enabled"] = "pool", v.vdc.Pool, true
-	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs").with(wish)); no != nil {
+	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs").with(wish).once()); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(v.area.address(), "The backup job is there.", "It takes every machine of "+v.vdc.Name+", also those that come later.")

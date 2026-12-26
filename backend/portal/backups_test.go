@@ -67,6 +67,15 @@ func TestBackupsPage(t *testing.T) {
 				s.Errorf("%s is %q, want %q", name, form.Get(name), want)
 			}
 		}
+		// The same form once more, as after a double click, makes no second job.
+		typed := []string{"comment", "Twice", "time", "22:00"}
+		again := s.As(portaltest.Admin).Open(list + "/production/jobs/new")
+		again.Press("Make it", typed...).Is(200).Has("The backup job is there.")
+		again.Press("Make it", typed...).Is(200).Has("The backup job is there.")
+		if len(near.jobs) != 4 || len(near.taken()) != 1 {
+			s.Errorf("%d jobs after the same form twice", len(near.jobs))
+		}
+		near.jobs = near.jobs[:3]
 		for _, who := range []string{portaltest.Operator, portaltest.Viewer, portaltest.OneVDC} {
 			b := s.As(who)
 			b.Open(list).Has("Every machine is in a backup job").Lacks("Nightly")

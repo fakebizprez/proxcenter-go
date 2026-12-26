@@ -37,6 +37,7 @@ The answer is that of then. A guest that was deleted since still shows as made, 
 | POST `connections/{id}/guests/{type}/{node}` | path, `vmid`, `name` or `hostname` | `vm.create` |
 | POST `connections/{id}/guests/{type}/{node}/{vmid}/clone` | path, `newid`, `name`, `target` | `vm.clone` |
 | POST `connections/{id}/nodes/{node}/restore` | path, `vmid`, `name` | `backup.restore` |
+| POST `connections/{id}/backup-jobs` | path, `comment` | `backup.job.create` |
 | POST `templates/deploy` | `connectionId`, `node`, `vmid`, `vmName` | `vm.create` |
 
 Every new route that makes something that could be there twice has it from the start: public addresses and their pools, balancers and their certificates, DNS servers and zones, databases and their platforms. Invitations have none: only one can be open for an address, and the answer may hold a link that must not be kept (`docs/invites.md`).

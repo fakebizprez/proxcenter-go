@@ -27,6 +27,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
@@ -39,8 +40,10 @@ func Register(k *api.Kit) {
 		return &audit.Route{Category: "backups", ResourceType: "backup_job", ResourceParam: param}
 	}
 	k.Path(base, map[string]api.Route{
-		"GET":  {Do: listJobs, Token: "backup-jobs-list"},
-		"POST": {Do: create, Token: "backup-job-create", Audit: row("id")},
+		"GET": {Do: listJobs, Token: "backup-jobs-list"},
+		"POST": {Do: create, Token: "backup-job-create", Audit: row("id"), Once: &once.Route{Right: "backup.job.create", Makes: func(r *http.Request, body loose.Object) once.Thing {
+			return once.Thing{Kind: "backup job", Name: named(body, "comment"), Connection: r.PathValue("id")}
+		}}},
 	})
 	k.Path(base+"/{jobId}", map[string]api.Route{
 		"GET":    {Do: read, Token: "backup-job-get"},

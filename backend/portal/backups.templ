@@ -411,7 +411,7 @@ templ newJobPage(v *visit, targets []jobTarget) {
 		@noTargets(v)
 	} else {
 		@ui.Part{Title: "The job", Under: "It backs up every machine of " + v.vdc.Name + ", also those that come later."}.With() {
-			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it"}, Beside: ui.Link{Word: "Make none", To: v.area.address()}}.With() {
+			@ui.Form{Post: v.makes(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it"}, Beside: ui.Link{Word: "Make none", To: v.area.address()}}.With() {
 				@jobFields(v, backupJob{Schedule: "02:30", Mode: "snapshot", Prune: "keep-last=3,keep-weekly=4"}, targets)
 			}
 		}

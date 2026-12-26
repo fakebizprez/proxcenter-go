@@ -26,6 +26,7 @@ func TestOnceRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{
+		"POST /api/v1/connections/{id}/backup-jobs",                       // TestCreateOnce in backend/backupjobs
 		"POST /api/v1/connections/{id}/guests/{type}/{node}",              // TestCreateOnce in backend/provision
 		"POST /api/v1/connections/{id}/guests/{type}/{node}/{vmid}/clone", // TestCloneOnce
 		"POST /api/v1/connections/{id}/nodes/{node}/restore",              // TestRestoreOnce
