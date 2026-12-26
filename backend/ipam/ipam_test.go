@@ -202,3 +202,18 @@ func TestLines(t *testing.T) {
 		}
 	}
 }
+
+// The name server of a network has its address already, or will get it by hand.
+func TestReserveLeavesNameServers(t *testing.T) {
+	p := newPool(t, seven)
+	if _, err := p.DB.Exec(t.Context(), `UPDATE vdc_subnets SET dns_servers = '1.1.1.1, 10.0.0.3, odd' WHERE id = 's'`); err != nil {
+		t.Fatal(err)
+	}
+	s := p.subnet(t, "net")
+	if ip, _, err := p.Reserve(t.Context(), s, Card{MAC: "BC:24:11:00:00:01"}); err != nil || ip != "10.0.0.4" {
+		t.Errorf("the first free address is %s (%v), want 10.0.0.4", ip, err)
+	}
+	if ip, _, err := p.Reserve(t.Context(), s, Card{MAC: "BC:24:11:00:00:02", Want: "10.0.0.3"}); err != nil || ip != "10.0.0.3" {
+		t.Errorf("a guest that is to be the name server gets %s (%v)", ip, err)
+	}
+}

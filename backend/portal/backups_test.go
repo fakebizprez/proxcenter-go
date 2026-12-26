@@ -70,7 +70,7 @@ func TestBackupsPage(t *testing.T) {
 			s.Fatalf("%q", sent)
 		}
 		form, _ := url.ParseQuery(strings.TrimPrefix(sent[0], "POST /cluster/backup "))
-		for name, want := range map[string]string{"pool": "production", "storage": "vault-production", "schedule": "sat 21:30", "prune-backups": "keep-last=3,keep-weekly=4", "mode": "snapshot", "enabled": "1", "comment": "Nightly <one>", "all": "", "vmid": ""} {
+		for name, want := range map[string]string{"pool": "production", "storage": "vault-production", "schedule": "sat 21:30", "prune-backups": "keep-last=3,keep-weekly=4", "mode": "snapshot", "enabled": "1", "comment": "Nightly <one>", "notes-template": "{{guestname}}", "all": "", "vmid": ""} {
 			if form.Get(name) != want {
 				s.Errorf("%s is %q, want %q", name, form.Get(name), want)
 			}
@@ -98,7 +98,7 @@ func TestBackupsPage(t *testing.T) {
 		}
 	})
 
-	const command = "vzdump 100 101 --storage vault-production --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1"
+	const command = "vzdump 100 101 --storage vault-production --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --notes-template '{{guestname}}' --quiet 1"
 	history := func() {
 		near.Ran("vzdump", 0, 8*day, 90*time.Second, "OK", command)
 		near.Ran("vzdump", 0, day, 2*time.Minute, "job errors", command)
@@ -133,7 +133,7 @@ func TestBackupsPage(t *testing.T) {
 		near.Forget()
 		b.Open(list).Has("None in 30 days").Lacks("No run is known")
 		b.Open(job).Has("It has not run in this time")
-		hidden := near.Ran("vzdump", 0, 26*time.Hour, 2*time.Minute, "OK", "vzdump 100 101 102 --storage vault-production --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --quiet 1")
+		hidden := near.Ran("vzdump", 0, 26*time.Hour, 2*time.Minute, "OK", "vzdump 100 101 102 --storage vault-production --mode snapshot --prune-backups keep-last=3,keep-weekly=4 --notes-template '{{guestname}}' --quiet 1")
 		b.Open(list).Has("No run is known").Lacks(never...)
 		b.Open(job).Has("No run is known", "a machine that is gone by now").Lacks(never...)
 		history()

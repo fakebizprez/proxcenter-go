@@ -274,7 +274,7 @@ func (w *work) lower(ctx context.Context) error {
 func (w *work) adopt(ctx context.Context, want settings, agreed []string) error {
 	identity := marked.Identity(w.Config)
 	if w.row != nil && w.row.another(w.g.Kind, identity) {
-		if err := w.forget(ctx); err != nil {
+		if err := w.replace(ctx); err != nil {
 			return err
 		}
 	}
