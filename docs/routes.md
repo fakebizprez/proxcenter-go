@@ -71,17 +71,13 @@ AI agents use `/mcp` with an API token. It is no route of the API either: each o
 
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
 - `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
-- `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
 - `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
 - `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
-- `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. See `docs/public-addresses.md`
-For the portal, three routes do more than those of Node:
 - `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST, and `admin/public-ip-pools/{id}/addresses/{ipId}/settle`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
 - `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. API tokens reach all of them with `publicips:read` and `publicips:write`. See `docs/public-addresses.md`
 
   In a cluster with a pool, some routes refuse with 409 `PUBLIC_ADDRESS` what would move, copy or change a public card: PUT `config`, `restore` with `live`, `template`, `start`, `reboot` and `resume`, a rollback, `migrate`, `move-vdc`, `remote-migrate` and `handover`. DELETE of a guest answers with `publicAddress` and `notice` when its vDC keeps an address.
 
-For the portal, three routes do more than those of Node:
 For the portal, some routes do more than those of Node:
 
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.

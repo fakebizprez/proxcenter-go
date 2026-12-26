@@ -65,3 +65,16 @@ func Assign(t testing.TB, ask func(method, path string, body any) (map[string]an
 		}
 	}
 }
+
+// Balanced writes down that a balancer of the virtual datacenter v1 has 203.0.113.11 of a
+// pool: on the machine lb-1 (120), and soon on lb-2 (121). No cluster has these machines.
+func Balanced(t testing.TB, db *pgxpool.Pool, pool, cluster string) {
+	t.Helper()
+	if _, err := db.Exec(t.Context(), `WITH i AS (INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, owner_kind, owner_id, mac, taken_at, busy)
+			SELECT 'lb', '203.0.113.11', p.id, p.name, v.id, v.name, t.id, t.name, 'balancer', 'gone', 'BC:24:11:00:02:00', now(), true FROM public_ip_pools p, vdcs v JOIN tenants t ON t.id = v.tenant_id WHERE p.id = $1 AND v.id = 'v1' RETURNING id)
+		INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, name, node, identity, card, mac, state, way, owned, problem, created_at, updated_at)
+			SELECT m.name, i.id, $2, m.vmid, 'qemu', m.name, 'pve1', m.name, 'net1', m.mac, m.state, 'shared', true, m.problem, now() + make_interval(secs => m.vmid), now()
+			FROM i, (VALUES ('lb-1', 120, 'BC:24:11:00:02:01', 'attached', ''), ('lb-2', 121, 'BC:24:11:00:02:02', 'attaching', 'The work on it stopped.')) m (name, vmid, mac, state, problem)`, pool, cluster); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -145,6 +145,14 @@ func (s *stage) pool(change object) string {
 	return id
 }
 
+// saved changes a pool as somebody who has just read it.
+func (s *stage) saved(id string, change object) reply {
+	s.Helper()
+	next := with(change)
+	next["updatedAt"] = s.want(200, "root", "GET", adminPools+"/"+id, nil).body["updatedAt"]
+	return s.ask("root", "PUT", adminPools+"/"+id, next)
+}
+
 func one[T any](s *stage, sql string, args ...any) T {
 	s.Helper()
 	var v T

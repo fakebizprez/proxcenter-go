@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"time"
@@ -28,6 +29,8 @@ type PublicPool struct {
 	MissingOn []string   `json:"missingOn"` // nodes without its network
 	Looked    *time.Time `json:"lookedAt"`  // the last look that saw everything
 	Problem   string     `json:"problem"`   // why the one after it did not
+	Paused    bool       `json:"paused"`    // nobody can take an address, because nobody knows which are free
+	Updated   time.Time  `json:"updatedAt"` // the last change by a person
 
 	// Only when one pool is read.
 	Grants []PublicGrant `json:"grants"`
@@ -72,6 +75,15 @@ type PublicTenure struct {
 	GivenBackAt *time.Time `json:"givenBackAt"`
 	GivenBackBy string     `json:"givenBackBy"`
 	Rests       *time.Time `json:"restsUntil"`
+	Cards       []struct { // where it was seen last. A balancer can have it on two machines
+		Kind     string   `json:"type"`
+		Node     string   `json:"node"`
+		VMID     int      `json:"vmid"`
+		Card     string   `json:"card"`
+		Name     string   `json:"name"`
+		State    string   `json:"state"`
+		Problems []string `json:"problems"`
+	} `json:"cards"`
 }
 
 // PublicAddress is an address as its virtual datacenter sees it.
@@ -109,7 +121,8 @@ func (c *Client) PublicPool(ctx context.Context, id string) (PublicPool, error) 
 }
 
 // SavePublicPool adds a pool, or changes the one with its id. The server looks at the
-// cluster then. o is for a new one.
+// cluster then. o is for a new one. It refuses a change when somebody else changed the pool
+// since it was read, see PublicPoolChanged.
 func (c *Client) SavePublicPool(ctx context.Context, o *Once, p PublicPool) error {
 	body := map[string]any{"name": p.Name, "connectionId": p.Cluster, "network": p.Network, "vlan": p.VLAN, "cidr": p.CIDR, "gateway": p.Gateway, "first": p.First, "last": p.Last,
 		"reserved": append([]string{}, p.Reserved...), "dns": append([]string{}, p.DNS...), "restHours": p.RestHours}
@@ -117,8 +130,15 @@ func (c *Client) SavePublicPool(ctx context.Context, o *Once, p PublicPool) erro
 		_, err := SendOnce[struct{}](ctx, c, o, "the pool “"+p.Name+"”", publicPools, body)
 		return err
 	}
+	body["updatedAt"] = p.Updated
 	_, err := sendWithin[struct{}](ctx, c, looksFor, http.MethodPut, p.path(), body)
 	return err
+}
+
+// PublicPoolChanged reports whether a pool was not saved because somebody else changed it.
+func PublicPoolChanged(err error) bool {
+	var no *Error
+	return errors.As(err, &no) && no.Code == "CHANGED"
 }
 
 // DeletePublicPool deletes a pool. The server refuses while somebody has an address of it.
@@ -144,19 +164,24 @@ func (c *Client) RevokePublic(ctx context.Context, p PublicPool, vdc string) err
 	return c.tell(ctx, http.MethodDelete, p.grant(vdc), nil)
 }
 
-// PublicHolders says who has the addresses of a pool now.
-func (c *Client) PublicHolders(ctx context.Context, p PublicPool) ([]PublicTenure, error) {
+// PublicHolders says who has the addresses of a pool now. more is as for PublicHistory.
+func (c *Client) PublicHolders(ctx context.Context, p PublicPool) (all []PublicTenure, more bool, err error) {
 	return c.PublicHistory(ctx, p, "", nil)
 }
 
 // PublicHistory says who had an address, the last one first and also in other pools. With
 // a time it says who had it then, and without an address who had those of the pool then.
-func (c *Client) PublicHistory(ctx context.Context, p PublicPool, address string, at *time.Time) ([]PublicTenure, error) {
+// The server tells a thousand at most, and more says that there are others.
+func (c *Client) PublicHistory(ctx context.Context, p PublicPool, address string, at *time.Time) (all []PublicTenure, more bool, err error) {
 	moment := ""
 	if at != nil {
 		moment = at.UTC().Format(time.RFC3339)
 	}
-	return read[[]PublicTenure](ctx, c, asking(p.path()+"/addresses", "ip", address, "at", moment))
+	a, err := Get[struct {
+		Data []PublicTenure
+		More bool
+	}](ctx, c, asking(p.path()+"/addresses", "ip", address, "at", moment))
+	return a.Data, a.More, err
 }
 
 // PublicAddress reads an address that a datacenter has, with its guest and its problems.

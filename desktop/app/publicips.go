@@ -304,7 +304,8 @@ func tenureOf(t client.PublicTenure) string { return t.VDCName + " of " + t.Tena
 // publicHolders lists who has the addresses of a pool now. before shows who had one.
 func (a *App) publicHolders(p client.PublicPool, may bool, before func(address string), again func()) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.PublicTenure, error) {
-		return c.PublicHolders(ctx, p)
+		all, _, err := c.PublicHolders(ctx, p)
+		return all, err
 	})
 	id := func(t client.PublicTenure) string { return t.ID }
 	chosen, gone := ui.NewSignal(""), losses()
@@ -388,7 +389,8 @@ func (a *App) publicHistory(p client.PublicPool, past *ui.Signal[pastQuestion]) 
 			if !v.at.IsZero() {
 				then = &v.at
 			}
-			return c.PublicHistory(ctx, p, v.address, then)
+			all, _, err := c.PublicHistory(ctx, p, v.address, then)
+			return all, err
 		})
 		what, when := cmp.Or(v.address, "the addresses of this pool"), ""
 		if !v.at.IsZero() {

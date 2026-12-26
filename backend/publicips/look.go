@@ -50,8 +50,11 @@ func (p *pool) place(ctx context.Context, k *api.Kit) error {
 	if err == nil {
 		p.Behind, p.MissingOn, err = w.network(p.Network, p.vlan())
 	}
-	if text, ok := vdcnet.Words(err); ok {
-		return unknown(strings.TrimSuffix(text, "."))
+	if errors.As(err, new(*api.Refusal)) {
+		return err
+	}
+	if text, ok := said(err); ok {
+		return unknown(strings.TrimSuffix(strings.TrimSpace(text), "."))
 	}
 	return err
 }
