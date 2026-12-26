@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"cmp"
 	"crypto/rand"
 	"fmt"
 	"maps"
@@ -81,6 +82,58 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 // taken refuses a number that a guest has already, as check_vmid_unused does.
 func taken(what string, vmid int, g *Guest) refusal {
 	return refuse(500, "unable to %s VM %d - %s %d already exists on node '%s'", what, vmid, map[string]string{"qemu": "VM", "lxc": "CT"}[g.Kind], vmid, g.Node)
+}
+
+// reaches refuses a clone onto a node or a storage where its disks cannot go, or nil.
+func (c *Cluster) reaches(node, store string, from *Guest) any {
+	if !slices.Contains(c.nodes, node) {
+		return refuse(500, "no such cluster node '%s'", node)
+	}
+	all := c.stores()
+	find := func(name string) obj {
+		if i := slices.IndexFunc(all, func(s obj) bool { return s["storage"] == name }); i >= 0 {
+			return all[i]
+		}
+		return nil
+	}
+	if store != "" && find(store) == nil {
+		return refuse(500, "storage '%s' does not exist", store)
+	}
+	if node == from.Node {
+		return nil
+	}
+	for key, v := range from.Config {
+		line, _ := v.(string)
+		name, _, _ := strings.Cut(line, ":")
+		if s := find(cmp.Or(store, name)); slices.Contains(drives, strings.TrimRight(key, "0123456789")) && (s == nil || !on(s["shared"])) {
+			return refuse(500, "can't clone to non-shared storage '%s'", cmp.Or(store, name))
+		}
+	}
+	return nil
+}
+
+// copyDisks gives the disks of a clone names of their own, on another storage when one
+// is named.
+func copyDisks(config obj, to int, store string) {
+	disks := 0
+	for _, key := range slices.Sorted(maps.Keys(config)) {
+		line, _ := config[key].(string)
+		name, volume, found := strings.Cut(line, ":")
+		if !found || !slices.Contains(drives, strings.TrimRight(key, "0123456789")) {
+			continue
+		}
+		volume, options, more := strings.Cut(volume, ",")
+		if strings.HasSuffix(volume, "-cloudinit") {
+			volume = fmt.Sprintf("vm-%d-cloudinit", to)
+		} else {
+			volume = fmt.Sprintf("vm-%d-disk-%d", to, disks)
+			disks++
+		}
+		config[key] = cmp.Or(store, name) + ":" + volume
+		if more {
+			config[key] = config[key].(string) + "," + options
+		}
+	}
 }
 
 func isCard(key string) bool {

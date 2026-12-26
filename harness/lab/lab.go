@@ -900,15 +900,22 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if no := c.noPool(form.Get("pool")); no != nil {
 			return no
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies, Inside: g.Inside.copy()}
+		onto, store := cmp.Or(form.Get("target"), g.Node), form.Get("storage")
+		if no := c.reaches(onto, store, g); no != nil {
+			return no
+		}
+		n := &Guest{Kind: g.Kind, Node: onto, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies, Inside: g.Inside.copy()}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
 			delete(n.Config, "template")
 			renew(g.Kind, n.Config)
 			c.fire.put(to, c.fire.guests[vmid].copy())
+			if store != "" || onto != g.Node {
+				copyDisks(n.Config, to, store)
+			}
 			for key := range form {
-				if key != "newid" && key != "full" && key != "pool" {
+				if !slices.Contains([]string{"newid", "full", "pool", "target", "storage"}, key) {
 					n.Config[key] = form.Get(key)
 				}
 			}

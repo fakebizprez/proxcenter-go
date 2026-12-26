@@ -395,8 +395,11 @@ func (c *Cluster) interfaces(method, node string, path []string, form url.Values
 	n := c.sdn().node(node)
 	switch {
 	case method == "GET" && len(path) == 0:
-		rows := slices.Clone(c.bridges)
-		return changed{append(rows, ordered(n.staged)...), n.changes()}
+		rows := append(slices.Clone(c.bridges), ordered(n.staged)...)
+		if form.Get("type") == "any_bridge" {
+			rows = append(slices.DeleteFunc(rows, func(row any) bool { return row.(obj)["type"] != "bridge" }), c.sdn().vnetsOn(node)...)
+		}
+		return changed{rows, n.changes()}
 	case method == "POST" && len(path) == 0:
 		name := form.Get("iface")
 		if n.staged[name] != nil {
@@ -415,6 +418,17 @@ func (c *Cluster) interfaces(method, node string, path []string, form url.Values
 		return refuse(400, "Parameter verification failed. iface: interface does not exist")
 	}
 	return nil
+}
+
+// vnetsOn are the VNets that a node has: those of the zones that it is in.
+func (s *sdn) vnetsOn(node string) (out []any) {
+	for _, name := range slices.Sorted(maps.Keys(s.running["vnets"])) {
+		zone, _ := s.running["vnets"][name]["zone"].(string)
+		if z := s.running["zones"][zone]; z != nil && at(z, node) {
+			out = append(out, obj{"iface": name, "type": "vnet", "active": 1})
+		}
+	}
+	return out
 }
 
 // changed is an answer with the changes that wait beside it.
