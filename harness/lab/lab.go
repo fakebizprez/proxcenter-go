@@ -498,6 +498,11 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 		return out
 	case call == "GET nextid":
 		n, _ := strconv.Atoi(form.Get("vmid"))
+		if form.Get("vmid") == "" {
+			for n = 100; c.guests[n] != nil; n++ {
+			}
+			return strconv.Itoa(n)
+		}
 		if c.guests[n] != nil {
 			return refuse(400, "Parameter verification failed. vmid: guest ID %d is already in use", n)
 		}
@@ -697,7 +702,8 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 				disk++
 			}
 			if bus == "net" && form.Get("unique") == "1" {
-				config[key] = "virtio=BC:24:11:FF:FF:0" + strconv.Itoa(disk) + ",bridge=vmbr0"
+				b := random(3)
+				config[key] = hardware.ReplaceAllString(line, fmt.Sprintf("BC:24:11:%02X:%02X:%02X", b[0], b[1], b[2]))
 			}
 		}
 		for key := range form {

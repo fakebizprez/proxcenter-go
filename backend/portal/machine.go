@@ -9,7 +9,7 @@ import (
 )
 
 var machineAsks = []string{
-	"GET " + guestRoute + "/status", "GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running",
+	"GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running", "GET " + snapshotRoute, backupsRoute,
 }
 
 // about is what a machine does right now.
@@ -24,11 +24,17 @@ type about struct {
 // machineParts are the parts of the page of a machine that have a route of their
 // own, each with what to say when it could not be read.
 type machineParts struct {
-	about   about
+	system, address string // as the agent inside says
+
 	notes   notes
 	noNotes *problem
 	tasks   []work
 	noTasks *problem
+
+	snapshots   []snapshot
+	noSnapshots *problem
+	backups     []backup
+	noBackups   *problem
 }
 
 func showMachine(v *visit) templ.Component {
@@ -37,24 +43,17 @@ func showMachine(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = m.Name
-	var (
-		p    machineParts
-		says data[about]
-	)
+	var p machineParts
 	atOnce(
 		func() {
-			// Without an answer, the state is that of the list.
-			now, _ := ask[data[about]](v, get(m.path("/status")...))
-			p.about = now.Data
+			says, _ := ask[data[about]](v, get(m.path("/guest")...))
+			p.system, p.address = says.Data.System.Name, says.Data.IP
 		},
-		func() { says, _ = ask[data[about]](v, get(m.path("/guest")...)) },
 		func() { p.notes, p.noNotes = v.notes(m) },
 		func() { p.tasks, p.noTasks = v.tasks(m) },
+		func() { p.snapshots, p.noSnapshots = v.snapshots(m) },
+		func() { p.backups, p.noBackups = v.backups(m) },
 	)
-	if p.about.Status != "" {
-		m.Status = p.about.Status
-	}
-	p.about.System, p.about.IP = says.Data.System, says.Data.IP
 	return machinePage(v, m, p)
 }
 
@@ -63,17 +62,17 @@ func (a about) since() templ.Component {
 }
 
 // facts are the line below the name of a machine.
-func facts(m machine, a about) []templ.Component {
-	out := []templ.Component{m.state(a.Paused)}
-	if m.Status == "running" && a.Uptime > 0 {
-		out = append(out, sinceTime(a.since()))
+func facts(m machine, p machineParts) []templ.Component {
+	out := []templ.Component{m.state()}
+	if m.Status == "running" && m.about.Uptime > 0 {
+		out = append(out, sinceTime(m.about.since()))
 	}
-	if a.System.Name != "" {
-		out = append(out, ui.Text(a.System.Name))
+	if p.system != "" {
+		out = append(out, ui.Text(p.system))
 	}
 	addresses := m.addresses()
-	if len(addresses) == 0 && a.IP != "" {
-		addresses = []string{a.IP}
+	if len(addresses) == 0 && p.address != "" {
+		addresses = []string{p.address}
 	}
 	for _, address := range addresses[:min(len(addresses), 4)] {
 		out = append(out, ui.Mono(address))

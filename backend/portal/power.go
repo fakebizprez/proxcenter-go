@@ -73,7 +73,7 @@ func (a action) button(v *visit, m machine) ui.Button {
 
 // offered are the actions that make sense now and that somebody may use: those for
 // the top of the page, and those that stand further down.
-func offered(v *visit, m machine, paused bool) (usual, seldom []ui.Button) {
+func offered(v *visit, m machine) (usual, seldom []ui.Button) {
 	add := func(to *[]ui.Button, all ...action) {
 		for _, a := range all {
 			if v.mayTo(m, a.right) {
@@ -83,7 +83,7 @@ func offered(v *visit, m machine, paused bool) (usual, seldom []ui.Button) {
 	}
 	switch {
 	case m.Template:
-	case paused:
+	case m.about.Paused:
 		add(&usual, resume)
 		add(&seldom, stop, reset)
 	case m.Status == "running":

@@ -55,11 +55,15 @@ func (d disk) size() templ.Component {
 	if d.Size == "" {
 		return ui.Unknown()
 	}
+	return ui.Text(d.words())
+}
+
+func (d disk) words() string {
 	number, unit := strings.TrimRight(d.Size, "KMGT"), strings.TrimLeft(d.Size, "0123456789.")
 	if unit == "" {
-		return ui.Text(d.Size)
+		return d.Size
 	}
-	return ui.Text(number + " " + unit + "iB")
+	return number + " " + unit + "iB"
 }
 
 // gigabytes is the size as a number, or 0 when it is not a whole one.

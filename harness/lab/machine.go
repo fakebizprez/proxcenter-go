@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,6 +58,8 @@ func (g *Guest) status(vmid int) obj {
 	}
 	return out
 }
+
+var hardware = regexp.MustCompile(`(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b`) // the address of a card
 
 // log is a list of tasks, the newest first. There a task has its end as its state,
 // and one that runs has none.
@@ -169,6 +172,18 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 		}
 		g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
 		return c.task(g.Node, "resize", vmid, Trouble{}, func() {}, nil), true
+	case "GET pending":
+		out := []any{}
+		for _, key := range slices.Sorted(maps.Keys(g.now())) {
+			row := obj{"key": key, "value": g.now()[key]}
+			if next, stays := g.Config[key]; !stays {
+				row["delete"] = 1
+			} else if fmt.Sprint(next) != fmt.Sprint(row["value"]) {
+				row["pending"] = next
+			}
+			out = append(out, row)
+		}
+		return out, true
 	case "GET rrddata":
 		out, now := []any{}, time.Now().Truncate(time.Hour)
 		for i := range 24 {

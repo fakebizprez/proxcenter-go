@@ -30,14 +30,14 @@ func init() {
 		pages: slices.Concat([]page{
 			{show: showMachines, asks: []string{"GET /api/v1/vms"}},
 			onMachine(page{show: showMachine, asks: machineAsks}),
-		}, powerPages, sizePages, diskPages, cardPages, notePages),
+		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages),
 	})
 }
 
 // onMachine is a page about one machine. at is what comes after its address.
 func onMachine(g page) page {
 	g.at = strings.TrimSuffix(oneAddress+"/"+g.at, "/")
-	g.asks = append([]string{"GET /api/v1/vms", "GET " + guestRoute + "/config"}, g.asks...)
+	g.asks = append([]string{"GET /api/v1/vms", "GET " + guestRoute + "/config", "GET " + guestRoute + "/status"}, g.asks...)
 	return g
 }
 
@@ -45,6 +45,7 @@ var machineWords = map[string]words{
 	"Guest outside your vDC scope": {say: "This machine is not in your virtual datacenter any more, or it moves right now.", do: "Open it again.", sure: true, kind: asPage},
 	"conflict":                     {say: "Somebody changed this meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
 	"too_long":                     {say: "This is too much.", do: "Notes can have about 8,000 letters.", sure: true},
+	"gpu_check_unavailable":        {say: "The server cannot look at the graphics cards right now.", sure: true, kind: asPaused},
 	"vm_running":                   {say: "This machine still runs.", do: "Shut it down first.", sure: true},
 	"VDC_PLACEMENT_UNAVAILABLE":    {say: "There is no room for another machine right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 }
@@ -69,6 +70,7 @@ type machine struct {
 	ConfigIPs  []string
 
 	config config
+	about  about
 }
 
 func (m machine) container() bool { return m.Kind == "lxc" }
@@ -132,10 +134,10 @@ func (v *visit) list(more ...string) (found []machine, partial bool, no *problem
 	return answer.Data.VMs, answer.Data.Partial, no
 }
 
-// machine finds the machine of the address, with its configuration. The address
-// does not name its host, because that changes with each move. The list keeps what
-// it read for a moment, but the route of the configuration follows a machine and
-// says where it is now. What the list does not know yet is read once more.
+// machine finds the machine of the address, with its configuration and its state.
+// The address does not name its host, because that changes with each move. The list
+// keeps what it read for a moment, but these two routes follow a machine, and say
+// where it is now. What the list does not know yet is read once more.
 func (v *visit) machine() (m machine, no *problem) {
 	kind, number := v.param("kind"), v.param("number")
 	gone := &problem{status: http.StatusNotFound, kind: asPage, say: "This is gone, or it is not yours.", link: v.back()}
@@ -152,10 +154,23 @@ func (v *visit) machine() (m machine, no *problem) {
 			continue
 		}
 		m = found[i]
-		answer, no := ask[struct {
-			Data    config
-			MovedTo string
-		}](v, get(m.path("/config")...))
+		var (
+			answer struct {
+				Data    config
+				MovedTo string
+			}
+			now data[about]
+		)
+		atOnce(
+			func() {
+				answer, no = ask[struct {
+					Data    config
+					MovedTo string
+				}](v, get(m.path("/config")...))
+			},
+			// Without an answer, the state is that of the list.
+			func() { now, _ = ask[data[about]](v, get(m.path("/status")...)) },
+		)
 		if no != nil {
 			if no.status == http.StatusNotFound || no.status == http.StatusForbidden {
 				continue // the list was old
@@ -163,7 +178,8 @@ func (v *visit) machine() (m machine, no *problem) {
 			return m, no
 		}
 		m.config, m.Node = answer.Data, cmp.Or(answer.MovedTo, m.Node)
-		m.Lock = m.config.text("lock")
+		m.Lock, m.about = m.config.text("lock"), now.Data
+		m.Status = cmp.Or(m.about.Status, m.Status)
 		return m, nil
 	}
 	return m, gone
@@ -212,7 +228,7 @@ func part[T any](v *visit, all []T, size int) ([]T, ui.Pages) {
 }
 
 // state is how a machine is, in one word.
-func (m machine) state(paused bool) templ.Component {
+func (m machine) state() templ.Component {
 	busy := map[string]string{"backup": "Being backed up", "snapshot": "Snapshot being made", "snapshot-delete": "Snapshot being deleted", "rollback": "Going back",
 		"clone": "Being copied", "migrate": "Being moved", "create": "Being made", "suspending": "Falling asleep", "suspended": "Asleep"}
 	switch {
@@ -224,7 +240,7 @@ func (m machine) state(paused bool) templ.Component {
 		return ui.State(ui.Busy, "Busy")
 	case m.Template:
 		return ui.State(ui.Off, "Template")
-	case paused, m.Status == "paused":
+	case m.about.Paused, m.Status == "paused":
 		return ui.State(ui.Care, "Paused")
 	case m.Status == "running":
 		return ui.State(ui.On, "Running")
@@ -280,7 +296,7 @@ func machineRows(v *visit, list []machine) (rows []ui.Row) {
 			megabytes = *m.MemoryMB
 		}
 		row := ui.Row{Of: m.Name, Cells: []templ.Component{
-			ui.Name(m.page(), m.Name, strings.Join(m.Tags, ", ")), m.state(false), from,
+			ui.Name(m.page(), m.Name, strings.Join(m.Tags, ", ")), m.state(), from,
 			known(m.processors() > 0, figure(m.processors())), known(megabytes > 0, memory(megabytes)), known(m.DiskGB > 0, figure(m.DiskGB)+" GiB"),
 		}}
 		if m.Status == "stopped" && m.Lock == "" && !m.Template && v.mayTo(m, "vm.start") {

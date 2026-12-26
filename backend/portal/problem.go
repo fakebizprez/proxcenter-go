@@ -116,6 +116,9 @@ var proxmox = []struct {
 	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
 	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`(VM|CT) \d+ already exists`), words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now."}},
+	{regexp.MustCompile(`protection mode enabled`), words{say: "This machine is protected against deletion.", do: "Take the protection off first."}},
+	{regexp.MustCompile(`clone of a running container`), words{say: "A container can be copied only while it is off."}},
 	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow."}},
 }
 

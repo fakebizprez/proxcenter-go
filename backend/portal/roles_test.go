@@ -42,6 +42,10 @@ var everyPage = []struct {
 	{web + "/cards/net0", [5]int{200, 200, 403, 200, 404}},
 	{web + "/cards/net0/delete", [5]int{200, 200, 403, 200, 404}},
 	{web + "/notes", [5]int{200, 200, 403, 200, 404}},
+	{web + "/snapshots/new", [5]int{200, 200, 403, 200, 404}},
+	{web + "/backups/new", [5]int{200, 403, 403, 403, 404}}, // it asks for the right on the host
+	{web + "/copy", [5]int{200, 403, 403, 403, 404}},        // and this on the cluster, for a number
+	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
 }
 
 // web is the page of web-01.

@@ -18,6 +18,9 @@ func (t Time) Render(ctx context.Context, w io.Writer) error {
 	return t.html(time.Time(t).UTC()).Render(ctx, w)
 }
 
+// String is the moment as words, for places that take no part.
+func (t Time) String() string { return time.Time(t).UTC().Format("2 January 2006, 15:04 UTC") }
+
 templ (t Time) html(at time.Time) {
-	<time datetime={ at.Format(time.RFC3339) }>{ at.Format("2 January 2006, 15:04 UTC") }</time>
+	<time datetime={ at.Format(time.RFC3339) }>{ t.String() }</time>
 }

@@ -47,15 +47,7 @@ func (v *visit) seen(m machine, to string, more ...ui.Value) ui.Post {
 
 // reaches opens a page about the hardware of a machine: only for who may change it.
 func (v *visit) reaches(title string, show func(machine) templ.Component) templ.Component {
-	m, no := v.machine()
-	switch {
-	case no != nil:
-		return v.failed(no)
-	case !v.mayTo(m, configure):
-		return v.without(configure)
-	}
-	v.title = title
-	return show(m)
+	return v.forRight(title, configure, show)
 }
 
 func (m machine) memory() float64 {

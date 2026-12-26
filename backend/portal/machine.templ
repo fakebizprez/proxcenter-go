@@ -3,8 +3,8 @@ package portal
 import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 
 templ machinePage(v *visit, m machine, p machineParts) {
-	{{ usual, seldom := offered(v, m, p.about.Paused) }}
-	@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, p.about), Acts: usual}
+	{{ usual, seldom := offered(v, m) }}
+	@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, p), Acts: usual}
 	@ui.Part{Title: "Size", Acts: only(v.mayTo(m, configure), ui.Button{Word: "Change the size", To: m.page("size")})}.With() {
 		@sizeFacts(m)
 	}
@@ -23,6 +23,8 @@ templ machinePage(v *visit, m machine, p machineParts) {
 		}
 	}
 	@v.partsOfMachine(m.guest())
+	@snapshotsPart(v, m, p.snapshots, p.noSnapshots)
+	@backupsPart(v, m, p.backups, p.noBackups)
 	@notesPart(v, m, p.notes, p.noNotes)
 	@ui.Part{Title: "Tasks", Under: "What was done with it lately, also by others."}.With() {
 		if p.noTasks != nil {
@@ -42,6 +44,7 @@ templ machinePage(v *visit, m machine, p machineParts) {
 			</div>
 		}
 	}
+	@deletePart(v, m)
 }
 
 // only is a button that not everybody gets.
