@@ -76,10 +76,10 @@ const (
 	compute  menu = "Compute"
 	network  menu = "Network"
 	services menu = "Services"
-	account  menu = "Account"
+	ofTenant menu = "Tenant" // not “Account”, which is that of the person
 )
 
-var groups = []menu{first, compute, network, services, account}
+var groups = []menu{first, compute, network, services, ofTenant}
 
 // tenants says who has an area.
 type tenants int
