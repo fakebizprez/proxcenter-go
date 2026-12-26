@@ -113,7 +113,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 | Power | POST `G/{action}` | `vm.start` `vm.stop` `vm.restart` `vm.suspend` AO |
 | Screen | `G/screenshot` POST `G/console` `/ws/console/{session}` | `vm.console` AOV |
 | Snapshots | GET `K/snapshots`; POST, PUT, DELETE | `vm.view` AOV; `vm.snapshot` AO |
-| Backups of a machine | `guests/{vmid}/backups`; POST `C/nodes/{node}/vzdump`; `C/cluster/nextid` `C/vdc-placement` POST `C/nodes/{node}/restore` | `backup.view` AOV; `vm.backup` A; with `backup.restore`, and `vm.delete` to replace, A |
+| Backups of a machine | `guests/{vmid}/backups`; POST `C/nodes/{node}/vzdump`; `C/cluster/nextid` `C/vdc-placement` POST `C/nodes/{node}/restore` | `backup.view` AOV; `vm.backup` A; with `backup.restore`, and `vm.delete` to replace, A. These routes ask on the host and the cluster, so a role for one vDC alone cannot do it, and the page offers nothing |
 | Size, disks, cards, notes | PUT `G/config`, POST `G/disk/resize`, PUT `K/notes` | `vm.config` AO, within the limits of the vDC |
 | Firewall rules | GET `firewall/vms/…`; its changes | `node.view` AOV; `vm.firewall` A, see below |
 | Walls of a machine, and under Machines the list of a vDC | `G/walls` `D/walls` | `vm.view` AOV, `vm.walls` A |
