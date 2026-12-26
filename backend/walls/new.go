@@ -373,8 +373,8 @@ func Room(k *api.Kit, conn proxmox.Connection) func(ctx context.Context, subnet,
 			return err
 		}
 		holder := Guest{Conn: conn}
-		if card.VMID != nil {
-			holder.VMID = *card.VMID
+		if vmid := card.Holder(); vmid != nil {
+			holder.VMID = *vmid
 		}
 		d := deskOf(k)
 		defer d.networks([]string{subnet})()

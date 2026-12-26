@@ -285,6 +285,18 @@ func TestNotes(t *testing.T) {
 	}
 }
 
+func TestOf(t *testing.T) {
+	want := Mark{Template, "p-1", "r 2"}
+	if got, is := Of("\n" + want.Notes("x", "y") + "\n"); !is || got != want {
+		t.Errorf("%+v, %t", got, is)
+	}
+	for _, notes := range []any{nil, 1, "", "my notes", "proxcenter-copy", "proxcenter-copy plan=1", "copy plan=1 run=2", "x\n" + want.Line(), "proxcenter-copy plan= run=2"} {
+		if got, is := Of(notes); is {
+			t.Errorf("%q has the mark %+v", notes, got)
+		}
+	}
+}
+
 func TestIdentity(t *testing.T) {
 	one := map[string]any{"net0": "name=eth0,bridge=vmbr0,hwaddr=BC:24:11:00:00:0A", "net1": "name=eth1,hwaddr=BC:24:11:00:00:0B"}
 	for _, tc := range []struct {

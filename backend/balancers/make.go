@@ -131,13 +131,11 @@ func (w *work) reserve(ctx context.Context, f *field, subnet *ipam.Subnet, mac s
 		}
 		used[g.Address] = true
 	}
-	name := label(w.Name)
-	pool := ipam.Pool{DB: w.DB, Proxmox: w.Proxmox, Conn: w.conn, Room: walls.Room(w.Kit, w.conn)}
 	for ip := f.Range.Addr().Next(); f.Range.Contains(ip); ip = ip.Next() {
 		if used[ip] || !f.forGuests(ip) {
 			continue
 		}
-		_, _, err := pool.Reserve(ctx, subnet, ipam.Card{MAC: mac, Host: &name, Want: ip.String()})
+		err := w.claim(ctx, subnet, ipam.Card{MAC: mac, Want: ip.String()})
 		if no := (*ipam.Taken)(nil); errors.As(err, &no) {
 			used[ip] = true
 			continue
@@ -145,6 +143,16 @@ func (w *work) reserve(ctx context.Context, f *field, subnet *ipam.Subnet, mac s
 		return ip, err
 	}
 	return netip.Addr{}, ipam.ErrFull
+}
+
+// claim reserves one address for a card of the balancer. It is an *ipam.Taken when somebody
+// has it.
+func (w *work) claim(ctx context.Context, subnet *ipam.Subnet, card ipam.Card) error {
+	name := label(w.Name)
+	card.Host = &name
+	pool := ipam.Pool{DB: w.DB, Proxmox: w.Proxmox, Conn: w.conn, Room: walls.Room(w.Kit, w.conn)}
+	_, _, err := pool.Reserve(ctx, subnet, card)
+	return err
 }
 
 // typedIn returns the addresses that nobody gave out, and that somebody uses all the same:

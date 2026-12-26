@@ -111,7 +111,11 @@ type machine struct {
 }
 
 func machinesOf(ctx context.Context, db authz.Querier, balancer string) ([]machine, error) {
-	rows, err := db.Query(ctx, `SELECT id, balancer_id, place, connection_id, node, vmid, name, uuid, template_id, state, has, refused, runs, ports, file, alive, size, old FROM balancer_machines WHERE balancer_id = $1 ORDER BY place`, balancer)
+	return someMachines(ctx, db, `WHERE balancer_id = $1 ORDER BY place`, balancer)
+}
+
+func someMachines(ctx context.Context, db authz.Querier, rest string, args ...any) ([]machine, error) {
+	rows, err := db.Query(ctx, `SELECT id, balancer_id, place, connection_id, node, vmid, name, uuid, template_id, state, has, refused, runs, ports, file, alive, size, old FROM balancer_machines `+rest, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the machines of a balancer: %w", err)
 	}

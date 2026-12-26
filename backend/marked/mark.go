@@ -38,6 +38,16 @@ func (m Mark) On(notes any) bool {
 	return m.Plan != "" && m.Run != "" && strings.TrimSpace(first) == m.Line()
 }
 
+// Of reads the mark that notes start with, of a machine of which nothing else is known.
+func Of(notes any) (Mark, bool) {
+	text, _ := notes.(string)
+	line, _, _ := strings.Cut(strings.TrimLeft(text, "\r\n"), "\n")
+	kind, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(line), "proxcenter-"), " plan=")
+	plan, run, _ := strings.Cut(rest, " run=")
+	m := Mark{kind, plan, run}
+	return m, m.On(notes)
+}
+
 const longestNotes = 8000 // Proxmox takes 8192 characters
 
 // Notes puts the mark and a sentence for people before the notes of a guest.

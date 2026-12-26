@@ -23,27 +23,28 @@ type plan struct {
 	mark string
 }
 
-// wanted works out what the machines are to run, and stores what stands for it.
-func (w *work) wanted(ctx context.Context) (p plan, err error) {
+// worked works out what the machines are to run, and changes nothing. stored are the
+// listeners with the addresses that guests have now, and moved says that one has changed.
+func (w *work) worked(ctx context.Context) (p plan, stored []listener, moved bool, err error) {
 	f, err := w.field(ctx)
 	if err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	site, err := publicips.SiteOf(ctx, w.DB, w.PublicIP)
 	if err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	if site.VDC != w.VDC || site.Owner != w.owner() {
-		return p, errors.New("The public address does not belong to this balancer")
+		return p, nil, false, errors.New("The public address does not belong to this balancer")
 	}
 	p.setup = setup{Public: site.IP, Network: f.Range, Certificates: map[string]string{}}
-	stored, moved := f.follow(w.Listeners)
+	stored, moved = f.follow(w.Listeners)
 	if p.Listeners, err = f.now(ctx, stored); err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	pems, err := pemsOf(ctx, w.Kit, w.VDC, certificatesIn(p.Listeners))
 	if err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	for id, c := range pems {
 		p.Certificates[id] = c.Sum
@@ -51,13 +52,22 @@ func (w *work) wanted(ctx context.Context) (p plan, err error) {
 	}
 	// What cannot be written goes to no machine. That does not depend on its size.
 	if _, _, err := p.file(&machine{Size: sizes[0].Name}); err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	raw, err := json.Marshal(p.setup)
 	if err != nil {
-		return p, err
+		return p, nil, false, err
 	}
 	p.mark = sumOf(string(raw))
+	return p, stored, moved, nil
+}
+
+// wanted is worked, and stores what stands for the plan.
+func (w *work) wanted(ctx context.Context) (p plan, err error) {
+	p, stored, moved, err := w.worked(ctx)
+	if err != nil {
+		return p, err
+	}
 	w.plan = &p
 	if p.mark == w.Wanted && !moved {
 		return p, nil

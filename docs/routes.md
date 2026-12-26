@@ -36,6 +36,7 @@ Node has nothing like these:
 - `admin/balancer-platforms/{connection}`: PUT
 - `admin/balancer-platforms/{connection}/prepare`: GET, POST, the template that the machines of load balancers are cloned from
 - `admin/balancer-platforms/{connection}/prepare/{action}`: POST, with `continue`, `undo` or `stop`
+- `admin/balancer-platforms/{connection}/compare`: GET, the rows beside the machines, after an import. `admin/balancer-platforms/{connection}/resume`: POST, `{"seen"}` ends the pause
 - `admin/balancers` and `admin/balancers/{balancer}`: GET, all load balancers with their machines, and the log of the last work, `?after=` a line
 - `admin/balancers/{balancer}/start`: POST, starts its machines that are off
 - `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have

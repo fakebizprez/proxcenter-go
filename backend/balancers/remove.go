@@ -10,6 +10,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
@@ -98,26 +99,32 @@ func (w *work) foreign(ctx context.Context, m *machine, made *marked.Machine) er
 	if err != nil {
 		return err
 	}
-	var has []string
+	has := m.shares(config, w.Corners[m.at()].MAC)
+	if len(has) > 0 {
+		return fmt.Errorf("The machine %d on %s has %s and is not all that was made, so it was left alone. If it is the one of this balancer, delete it by hand. Otherwise give it another name", m.VMID, made.Node, strings.Join(has, ", "))
+	}
+	w.warn("Another machine has the number %d by now. It has nothing of ours, and was left alone.", m.VMID)
+	return nil
+}
+
+// shares lists what a machine with the number of ours has of it. mac is the address of the
+// private card, or "".
+func (m *machine) shares(config object, mac string) (has []string) {
 	if loose.Text(config["name"]) == m.Name {
 		has = append(has, "its name")
 	}
-	if made.Mark.On(config["description"]) {
+	if m.made(proxmox.Connection{}).Mark.On(config["description"]) {
 		has = append(has, "the mark in its notes")
 	}
 	if marked.Same(strings.ToLower(m.UUID), marked.Identity(config)) {
 		has = append(has, "its identifier (smbios1)")
 	}
 	for _, card := range marked.Cards(config) {
-		if strings.Contains(strings.ToUpper(loose.Text(config[card])), strings.ToUpper(w.Corners[m.at()].MAC)) {
+		if mac != "" && strings.Contains(strings.ToUpper(loose.Text(config[card])), strings.ToUpper(mac)) {
 			has = append(has, "the address of its network card")
 		}
 	}
-	if len(has) > 0 {
-		return fmt.Errorf("The machine %d on %s has %s and is not all that was made, so it was left alone. If it is the one of this balancer, delete it by hand. Otherwise give it another name", m.VMID, made.Node, strings.Join(has, ", "))
-	}
-	w.warn("Another machine has the number %d by now. It has nothing of ours, and was left alone.", m.VMID)
-	return nil
+	return has
 }
 
 // unplug takes the public card out of a machine, or makes sure that it went with it.

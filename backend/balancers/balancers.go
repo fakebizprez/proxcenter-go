@@ -20,7 +20,8 @@
 //   - renew.go puts new machines in the place of old ones, and remove.go takes one away.
 //     delete.go lets a whole balancer go
 //   - certificates.go has the certificates of a tenant
-//   - provider.go is what the provider sees of all balancers
+//   - provider.go is what the provider sees of all balancers, and compare.go lets it look
+//     before anything goes on after an import
 package balancers
 
 import (
@@ -75,6 +76,10 @@ func forProvider(k *api.Kit) {
 		"POST": {Do: provider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
 	})
 	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: provider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
+	k.Path(settings+"/{connection}/compare", map[string]api.Route{"GET": {Do: provider(seesSettings, compareAll)}})
+	again := row("balancer_platform", "connection")
+	again.Action = "resume"
+	k.Path(settings+"/{connection}/resume", map[string]api.Route{"POST": {Do: provider(changesSettings, resume), Audit: again}})
 	k.Path(all, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
 	k.Path(all+"/{balancer}", map[string]api.Route{"GET": {Do: provider(seesSettings, showAny)}})
 	start := row("balancer", "balancer")
