@@ -25,6 +25,9 @@ type who struct {
 
 type person struct{ ID, Email, Name string }
 
+// session is what the server says about who is signed in.
+type session struct{ User *person }
+
 type tenant struct{ ID, Slug, Name string }
 
 // enter finds out who is there. It returns true when the page ends with what it
@@ -32,15 +35,15 @@ type tenant struct{ ID, Slug, Name string }
 func (v *visit) enter() (instead templ.Component, stop bool) {
 	f := &visit{v.journey, v.area, everyPage}
 	var (
-		session struct{ User *person }
-		mine    struct {
+		signed session
+		mine   struct {
 			Data            []tenant
 			CurrentTenantID string
 		}
 		noSession, noTenants *problem
 	)
 	atOnce(
-		func() { session, noSession = ask[struct{ User *person }](f, get("/api/auth/session")) },
+		func() { signed, noSession = ask[session](f, get("/api/auth/session")) },
 		func() {
 			mine, noTenants = ask[struct {
 				Data            []tenant
@@ -49,7 +52,7 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 		},
 		func() { v.lookUp() },
 	)
-	if noSession == nil && session.User == nil {
+	if noSession == nil && signed.User == nil {
 		noSession = &problem{kind: asSignIn, status: http.StatusUnauthorized, sure: true}
 		v.stop = noSession
 	}
@@ -59,7 +62,7 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 			return v.failed(no), true
 		}
 	}
-	v.person = *session.User
+	v.person = *signed.User
 	if i := slices.IndexFunc(mine.Data, func(t tenant) bool { return t.ID == mine.CurrentTenantID }); i >= 0 {
 		v.tenant = mine.Data[i]
 	}
