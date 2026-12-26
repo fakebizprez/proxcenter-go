@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
@@ -94,23 +95,20 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 	if err != nil {
 		return err
 	}
-	var mu sync.Mutex
-	var failed bool
+	var failed atomic.Bool
 	fails := func(r row, err error) {
 		d.k.Log.Error("cannot take an address from a guest that may use all free ones", "connection", r.Connection, "vmid", r.VMID, "address", ip, "error", err)
-		mu.Lock()
-		defer mu.Unlock()
-		failed = true
+		failed.Store(true)
 	}
 	type place struct {
 		conn proxmox.Connection
 		census
 	}
-	there := map[string]*place{} // nil for a cluster that does not answer
+	there := map[string]*place{}
 	var work sync.WaitGroup
 	slots := make(chan struct{}, atATime)
 	for _, r := range rows {
-		if !r.mayUse(subnet, ip) {
+		if !r.mayUse(subnet, ip) || failed.Load() {
 			continue
 		}
 		at, known := there[r.Connection]
@@ -121,12 +119,9 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 			}
 			if err != nil {
 				fails(r, err)
-				at = nil
+				continue
 			}
 			there[r.Connection] = at
-		}
-		if at == nil {
-			break
 		}
 		now, is := at.guests[r.VMID]
 		if !is || now.Kind != r.Kind || !at.online[now.Node] {
@@ -141,7 +136,7 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 		})
 	}
 	work.Wait()
-	if failed {
+	if failed.Load() {
 		// Whoever asked may be a tenant, and the guest one that it may not see.
 		return &api.Refusal{Status: http.StatusServiceUnavailable, Body: map[string]any{"error": ip.String() + " cannot be given out now, because another guest may still use it. Please retry in a moment", "code": "ADDRESS_NOT_FREE"}}
 	}

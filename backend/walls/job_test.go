@@ -567,3 +567,38 @@ func TestListsNobodyKnows(t *testing.T) {
 		})
 	}
 }
+
+// A rollback brings back an older configuration, and leaves the firewall as it is. The
+// next round of the job follows it, but not to an address that somebody else has now.
+func TestOlderConfiguration(t *testing.T) {
+	for name, tt := range map[string]struct {
+		given bool // its older address went to another guest
+		wide  bool
+	}{"its address is free": {}, "its address is somebody else's": {given: true, wide: true}} {
+		t.Run(name, func(t *testing.T) {
+			s := standing(t)
+			s.on(100)
+			older := s.lab.Guest(100).Config
+			next := s.lab.Guest(100).Config
+			next["ipconfig0"] = "ip=10.0.0.5/28"
+			c, err := Begin(t.Context(), s.k, s.guest(100), next)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s.lab.Change(100, func(g *lab.Guest) { g.Config, g.Status = next, "stopped" })
+			c.End(t.Context(), false, nil)
+			s.out("10.0.0.3", 100, lab.None)
+			if tt.given {
+				s.give("10.0.0.3")
+			}
+			s.lab.Change(100, func(g *lab.Guest) { g.Config, g.Status, g.Since = older, "running", time.Now() })
+			s.out("10.0.0.3", 100, lab.None) // until the job has looked
+			s.round()
+			s.out("10.0.0.3", 100, map[bool]lab.Firewalls{false: lab.All, true: lab.None}[tt.given])
+			s.out("10.0.0.1", 100, lab.None)
+			if a := s.get(100); (a.State == Wide) != tt.wide || strings.Contains(fmt.Sprint(a.Problems), "10.0.0.3") != tt.given {
+				t.Errorf("the page shows %+v", a)
+			}
+		})
+	}
+}

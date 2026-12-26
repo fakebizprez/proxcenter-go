@@ -103,7 +103,7 @@ func TestRoomLeavesOthersAlone(t *testing.T) {
 // give gives an address out as ipam does.
 func (s *stage) give(ip string) {
 	s.Helper()
-	card := ipam.Card{MAC: "BC:24:11:00:09:" + ip[len(ip)-2:]}
+	card := ipam.Card{MAC: "BC:24:11:00:09:" + strings.ReplaceAll(ip[len(ip)-2:], ".", "0")}
 	apitest.Exec(s.T, s.k, gives("s", "c", ip, card.MAC, "NULL"))
 	if err := Room(s.k, s.guest(100).Conn)(s.Context(), "s", ip, card); err != nil {
 		s.Fatal(err)

@@ -148,7 +148,7 @@ func (d *desk) update(c *api.Call) error {
 	}
 	w, free, done, err := d.enter(ctx, g, nil, func(w *work) (subnets []string) {
 		for _, n := range w.nets {
-			if want.Spoofing && n.subnet() != "" {
+			if (want.Spoofing || w.has().Spoofing) && n.subnet() != "" {
 				subnets = append(subnets, n.Subnet)
 			}
 		}
