@@ -968,6 +968,7 @@ func (c *Client) SetMeasuring(ctx context.Context, m Measuring) error {
 type Past struct {
 	ID         string    `json:"vdcId"`
 	Name       string    `json:"vdcName"`
+	Tenant     string    `json:"tenantId"`
 	TenantName string    `json:"tenantName"`
 	First      time.Time `json:"firstSampledAt"`
 	Last       time.Time `json:"lastSampledAt"`
