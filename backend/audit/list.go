@@ -20,7 +20,7 @@ type Filter struct {
 	Start, End               string // dates as JavaScript reads them, both included
 	Search                   string // part of the email, the resource name or the action
 	// Loose is for people: Search takes small letters for capital ones, and also finds
-	// a resource by its whole id.
+	// a resource by its whole id or by the number of a machine.
 	Loose bool
 }
 
@@ -71,7 +71,9 @@ func (l *Log) List(ctx context.Context, f Filter) (Page, error) {
 		like, id := "LIKE", ""
 		if f.Loose {
 			args = append(args, f.Search)
-			like, id = "ILIKE", fmt.Sprintf(" OR resource_id = $%d", len(args))
+			// The number of a machine is a part of some ids. No other part counts, because it
+			// can be the name of a host.
+			like, id = "ILIKE", fmt.Sprintf(" OR resource_id = $%[1]d OR $%[1]d ~ '^[0-9]+$' AND resource_id ~ ('[:/]' || $%[1]d || '(/|$)')", len(args))
 		}
 		add("(user_email "+like+" $%[1]d OR resource_name "+like+" $%[1]d OR action "+like+" $%[1]d"+id+")", "%"+f.Search+"%")
 	}

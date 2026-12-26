@@ -184,6 +184,10 @@ func TestActivityPage(t *testing.T) {
 		if rows := auditRows(page); !slices.Equal(rows, []string{"Delete a network: prod", "Change a network: prod", "Make a network: prod"}) {
 			s.Errorf("the rows are %q", rows)
 		}
+		// Some routes only log the name in the body, whether they use it or not.
+		s.Exec(`DELETE FROM audit_logs`, `INSERT INTO audit_logs (id, timestamp, user_email, action, category, resource_type, resource_id, resource_name, status, tenant_id, details) VALUES
+			('ct', now() AT TIME ZONE 'UTC', 'admin@example.test', 'create', 'vms', 'guest', '105', 'innocent', 'success', 'acme', '{"route":"/api/v1/connections/lab/guests/lxc/pve1","method":"POST","httpStatus":200,"request":{"vmid":105,"name":"innocent","hostname":"evil"}}')`)
+		b.Open(log).Has("Make a machine 105 The request says “innocent”.")
 		// Of a request that a route refused, only the id is sure.
 		s.Exec(`DELETE FROM audit_logs`)
 		if got := apitest.Ask(s.T, s.Kit, portaltest.Operator, "DELETE", "/api/v1/vdcs/production/vnets/front?name=forged-one", "").Code; got != 403 {

@@ -121,6 +121,9 @@ func (l *Log) writeRow(c call, status int, message string) {
 		"route": c.r.URL.EscapedPath(), "method": c.method, "httpStatus": status,
 		"params": params, "query": query(c.r.URL.RawQuery),
 	}
+	if about.name != "" {
+		e.Details["nameFromServer"] = true // and not what somebody wrote into the body
+	}
 	if c.hasBody {
 		if text := stringify(c.body, true); jsLen(text) > maxRequest {
 			e.Details["requestTruncated"] = true

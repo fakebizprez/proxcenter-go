@@ -21,27 +21,38 @@ const (
 	oursAdded = "Go has permissions and scopes for what Node cannot do, see docs/self-service.md."
 	oursEmpty = "Without our permissions the category has nothing in it."
 	oursNamed = "Go also writes down what the thing is called, as the route has read it. Node has only its id, which says nothing once the thing is gone."
-	oursMade  = "The row is about what was made. That of Node is about what it was made in."
+	oursMade  = "The row is about what was made. That of Node is about what it was made in, or has no id."
 )
 
 // oursNames explains the rows of the audit log with a name that Node does not write.
 // changed are the steps about something that was there, made those that made something
 // where Node only says in what.
 func oursNames(steps []Step, changed []string, made ...string) []Step {
-	const row = "database.audit_logs.added.0.resource_"
-	for _, name := range slices.Concat(changed, made) {
-		i := slices.IndexFunc(steps, func(s Step) bool { return s.Name == name })
-		if i < 0 {
-			panic("no step is called " + name)
-		}
-		why := map[string]string{row + "name": oursNamed}
-		if slices.Contains(made, name) {
-			why[row+"id"], why[row+"type"] = oursMade, oursMade
-		}
-		maps.Copy(why, steps[i].Intended)
-		steps[i].Intended = why
+	for _, name := range changed {
+		oursRow(steps, name, "resource_name")
+	}
+	for _, name := range made {
+		oursRow(steps, name, "resource_name", "resource_id", "resource_type")
 	}
 	return steps
+}
+
+// oursRow explains the fields of the row that a step leaves, besides the one in its
+// details which says that the name is from the server.
+func oursRow(steps []Step, name string, fields ...string) {
+	const row = "database.audit_logs.added.0."
+	i := slices.IndexFunc(steps, func(s Step) bool { return s.Name == name })
+	if i < 0 {
+		panic("no step is called " + name)
+	}
+	why := map[string]string{row + "details.nameFromServer": oursNamed}
+	for _, field := range fields {
+		if why[row+field] = oursMade; field == "resource_name" {
+			why[row+field] = oursNamed
+		}
+	}
+	maps.Copy(why, steps[i].Intended)
+	steps[i].Intended = why
 }
 
 // oursWithout takes our names out of the lists at these places, in every step of

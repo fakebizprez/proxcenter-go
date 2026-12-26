@@ -106,11 +106,12 @@ func TestWrap(t *testing.T) {
 			l.Wrap(named, h).ServeHTTP(httptest.NewRecorder(), post(`{"name":"what somebody wrote"}`))
 			return one(t, l, "default")
 		}
-		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "web-01") }); str(got.ResourceName) != "web-01" {
-			t.Errorf("got %s", str(got.ResourceName))
+		fromServer := func(r Row) bool { return strings.Contains(str(r.Details), `"nameFromServer":true`) }
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "web-01") }); str(got.ResourceName) != "web-01" || !fromServer(got) {
+			t.Errorf("got %s, %s", str(got.ResourceName), str(got.Details))
 		}
-		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "") }); str(got.ResourceName) != "what somebody wrote" {
-			t.Errorf("without a name the field of the body counts, got %s", str(got.ResourceName))
+		if got := row(func(_ http.ResponseWriter, r *http.Request) { Called(r.Context(), "") }); str(got.ResourceName) != "what somebody wrote" || fromServer(got) {
+			t.Errorf("without a name the field of the body counts, got %s, %s", str(got.ResourceName), str(got.Details))
 		}
 		got := row(func(_ http.ResponseWriter, r *http.Request) { Made(r.Context(), "disk", "d7", "data") })
 		if str(got.ResourceType) != "disk" || str(got.ResourceID) != "d7" || str(got.ResourceName) != "data" {
@@ -509,6 +510,8 @@ func TestFind(t *testing.T) {
 		{Action: "delete", Category: "containers", ResourceID: "104"},
 		{Action: "delete", Category: "vms", ResourceID: "100", ResourceName: "Web-01"},
 		{Action: "create", Category: "sdn", ResourceID: "prodnet", Email: "Anna@x.io"},
+		{Action: "update", Category: "notes", ResourceID: "c1:qemu:pve7:512"},
+		{Action: "update", Category: "notes", ResourceID: "main/acme/vm/512/1765670400"},
 	} {
 		if _, err := l.Record(t.Context(), e); err != nil {
 			t.Fatal(err)
@@ -518,6 +521,7 @@ func TestFind(t *testing.T) {
 		{Category: "vms"}: 1, {Category: "vms,containers"}: 2, {Category: ","}: 0,
 		{Search: "web-0"}: 0, {Search: "Web-0"}: 1, {Search: "104"}: 0,
 		{Search: "web-0", Loose: true}: 1, {Search: "Delete", Loose: true}: 2, {Search: "ANNA", Loose: true, Category: "vms,sdn"}: 1,
+		{Search: "512"}: 0, {Search: "512", Loose: true}: 2, {Search: "51", Loose: true}: 0, {Search: "pve7:512", Loose: true}: 0, {Search: "vm/512", Loose: true}: 0,
 		{Search: "prodnet", Loose: true}: 1, {Search: "104", Loose: true}: 1, {Search: "prod", Loose: true}: 0, {Search: "nobody", Loose: true}: 0,
 	} {
 		f.Tenant = "default"

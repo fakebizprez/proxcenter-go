@@ -177,7 +177,8 @@ type logged struct {
 // own.
 type call struct {
 	Method, Route string
-	Status        int `json:"httpStatus"`
+	Status        int  `json:"httpStatus"`
+	Named         bool `json:"nameFromServer"`
 	Request       struct{ Name, DisplayName, Comment string }
 	Role          string `json:"role_name"`
 }
@@ -297,6 +298,8 @@ func (l logged) subject(v *visit) (s subject) {
 	}
 	if s.name == "" {
 		s.claimed = cmp.Or(c.Request.DisplayName, c.Request.Name, c.Request.Comment)
+	} else if s.name == l.Name && c.Route != "" && !c.Named {
+		s.name, s.claimed = "", l.Name // some rows take it out of the body
 	}
 	return s
 }

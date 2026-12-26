@@ -290,6 +290,7 @@ func add(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	audit.Made(c.Context(), "service_account", added.ID, added.Name)
 	return c.JSON(http.StatusCreated, map[string]any{"data": added})
 }
 

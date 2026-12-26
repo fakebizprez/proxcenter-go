@@ -15,7 +15,8 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 - **Networks.** A network has at most one subnet, and that is chosen when it is made: the routes of tenants cannot change it later, only its name servers. Its page lists who has which address, and the next free one. A network can be in several virtual datacenters when it is made so. Deleting it in one of them then only takes it out of that one, and the page says so.
 - **Backups** begin with the machines that no job backs up. A job of a tenant always takes the whole vDC, because the route allows nothing else, so the form does not ask for machines. A schedule that the form cannot show, such as every two hours, stays unless somebody chooses another one. The backups on the Backup Servers are listed by machine, with what the last check found. A role in one vDC does not reach those servers, so it sees them only on the page of a machine. Backups on other storages are not in this list.
 - **Activity** has what runs, what ran, and for administrators the audit log in words. What ran comes from `events/archive`: `events` has only the last few tasks of each host, which on a shared cluster are mostly those of others. The work on a machine that is deleted is not in it, because its number may belong to somebody else by now. The audit log has it. Many rows of the audit log only have the id of a thing, or that of the vDC it was made in. The page reads the name from the request behind the row, and requests of the portal that have only an id carry the name as a value that the route ignores (`called`).
-- **Access keys.** The secret of a token is in the answer to the form that made it, and in no other page. A service account needs a role before a token of it can do anything. So its page gives and takes away roles, always for the whole tenant, because a token takes nothing less. It offers only roles that allow no more than the person may do.
+- **Access keys.** The secret of a token is in the answer to the form that made it, and in no other page. A service account needs a role before a token of it can do anything. So its page gives and takes away roles, always for the whole tenant, because a token takes nothing less. It offers only roles that allow no more than the person may do. A token that was revoked or has ended, or whose account is switched off, says so, and gets no new secret, because the server would refuse that too.
+- **Activity** has what runs, what ran, and the audit log. The audit log shows the name that the server knows and always the id. A name that only the request says stands below as “The request says …”, because whoever sends one can write anything there.
 
 **A tenant with clusters of its own.** Account, People, Access keys and Activity, and a line that the app is for the rest.
 
@@ -25,7 +26,7 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 
 1. The pages are ordinary paths of `Kit.Path`, marked as public and without keys. So the refusal of other sites, the limit of a body and the judging of a path are those of every route. `Kit.Tree` has none of them, and answers JSON while the stored keys cannot be read.
 2. The portal finds out who is there: `/api/auth/session`, `auth/me/tenants`, `rbac/effective` and `vdcs`, all at once. The rights only shape the menu and the buttons. A role can hold for one vDC only, as its pool. The routes of one machine and all that ask `vdc.May`, such as costs and public addresses, count that. Older ones, such as those for networks, new machines and a backup, ask for the connection or a node. Their entries and buttons show only when a scope in `permission_details` covers that (`v.mayWide`, beside `v.may`). Rights that begin with `admin.` count only over the whole tenant.
-3. It asks the routes of the page, at once where it can. A part that fails says so in its place, and the rest of the page stays. A figure that nobody could read is never shown as 0.
+3. It asks the routes of the page, at once where it can. A part that fails says so in its place, and the rest of the page stays. A figure that nobody could read is never shown as 0, and an empty list never means that nobody could look. Routes that answer 200 without a part say so: `meta.unavailable` of `events`, `events/archive` and `tasks/running`, `unread` and `runsHidden` of the runs of backup jobs, and `guestsUnread` of the addresses of a network. A tenant does not hear which host it was.
 4. After a change it answers 303 to a page, with a line about what was started.
 
 The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never with `Authorization`. It passes on the host, the address of the visitor, `User-Agent`, `Accept-Language`, `X-Forwarded-For` and `X-Forwarded-Proto`. So the lock after wrong passwords, the audit log and the list of sessions see the real client. Each request starts from an empty context, so a second change made from one page does not lose its audit row. A crash in a route is caught there. Otherwise it would end the server. Reading ends when the visitor leaves, and after 30 seconds. A change goes on, and the page waits for it for 3 minutes at most, because an apply of networks takes up to two. Cookies that a sign-in route sets are passed on. Nothing is kept between requests, so a server that takes over goes on with the next click.
@@ -67,14 +68,16 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 
 - “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. A form with a key may have been sent before, so there it is “Nothing was changed this time.” Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
 - Some routes have only a sentence, without a code and without the name of a field. An area lists how a person reads such a sentence and at which field it stands (`reading` in `wording.go`). `lost` says where to look when nobody knows what became of a change.
-- Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
+- Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text. The same goes for what failed in the past, on the pages of tasks, runs of a job and the audit log (`whyFailed`). There the same failure always has the same number, and the log has it once.
+- A super admin sees more of some routes than the tenant they are a guest in. `settings/api-tokens` answers with the tokens of every tenant, so the page keeps those of the open one. `TestGuestOfTheProvider` opens each area that way.
 
 ## Forms
 
 - Each form carries the tenant it was made for. If the person works in another one now, for instance in a second tab, nothing is sent, and the page offers to go back.
-- A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the key. So the same form sent twice makes one machine. A number that was taken meanwhile gives that page again with a new number.
+- A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. Networks and service accounts need none, because each name is there only once, and the second form is refused. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the key. So the same form sent twice makes one machine. A number that was taken meanwhile gives that page again with a new number.
 - **The same form once more**, after a question or a pause, has no field. What was typed can hold a password, so all of it is in one value that is sealed like a cookie, for 30 minutes. It belongs to the address of the form and to the person.
 - Configuration, firewall rules and records go back with the digest that was shown. A secret field never comes back filled. Forms have at most 1 MiB, and there are no uploads.
+- A shared network can also be in a vDC that is switched off, which is in no list. The form for its places says so and sends that place along, so nothing leaves it unseen.
 - What deletes has a page of its own, `…/delete`, which says what goes and what stays. For machines, networks and everything with data the name is typed. When a balancer or a database still uses a network or an address, the route refuses (`vdc.Uses`), and the page shows the names.
 - A deleted database keeps its backups. Removing them is a page and a route of its own, which also sends the day until which they are kept, as it was shown. So a deletion that is sent twice never takes them (`docs/databases.md`).
 
@@ -202,6 +205,8 @@ noVNC against a real Proxmox and on a bad line. The way back from a real identit
 
 Backup jobs, networks and Backup Servers were only tried on stand-ins, as the pages show them.
 
+**Runs of a backup job that a tenant does not see.** The route gives a tenant no run in which a machine was that is not in its pool, or not any more, because that number may belong to somebody else by now. So the history of a job gets shorter when a machine is deleted. The page says that a run is missing, and not which.
+
 **An address that is not free.** The route that names the next free address of a network counts the gateway and the machines, but not the name servers. So a new network with the name server 10.42.0.2 shows exactly that as free. Changing it belongs to `backend/vdcnet`.
 
 **A figure that is wrong.** `GET vdcs` counts nothing for a vDC whose pool cannot be read, as Node did. So while a cluster does not answer, the usage on the first page is 0, although nobody could read it. The page cannot see the difference. Changing it belongs to `backend/vdc`.
@@ -209,7 +214,7 @@ Backup jobs, networks and Backup Servers were only tried on stand-ins, as the pa
 ## Left out on purpose
 
 - Pages for the provider, Kubernetes, graphics cards, moves between vDCs, restoring single files, the settings of single sign-on, and the switch for AI agents. The app has them, and an area can follow. Also SPICE, uploads of images, other languages, and encrypted notes, because their key would be in a page that the server makes.
-- A key for new API tokens. A form for one that is sent twice makes two, and the second is in the list to delete.
+- A key for new API tokens. The answer to a request with a key is stored for a day, and it would hold the secret. A form for one that is sent twice makes two, and the second is in the list to delete.
 
 ## Build order
 
