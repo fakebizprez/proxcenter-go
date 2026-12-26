@@ -19,6 +19,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/mcp"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 	"github.com/fakebizprez/proxcenter-go/harness/pgtest"
 )
@@ -96,6 +97,18 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('net', 'v', 'net', 'Net', 1)`,
 		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'net', '10.0.0.0/28', '10.0.0.1')`,
 		`INSERT INTO deployments (id, tenant_id, connection_id, node, vmid, config, status, created_at, updated_at) VALUES ('d', 'default', 'c1', 'a', 100, '{}', 'completed', now(), now())`)
+	dns := dnstest.New(t)
+	made := func(method, path, body string) string {
+		t.Helper()
+		var out struct{ ID string }
+		if w := apitest.Ask(t, k, "root", method, "/api/v1"+path, body); w.Code >= 300 || json.Unmarshal(w.Body.Bytes(), &out) != nil {
+			t.Fatalf("%s %s: %d %s", method, path, w.Code, w.Body)
+		}
+		return out.ID
+	}
+	names := made("POST", "/admin/dns-servers", `{"name":"Main","apiUrl":"`+dns.URL+`","apiKey":"`+dns.Key+`","nameServers":["ns1.provider.com"],"soa":{"contact":"hostmaster@provider.com"},"parents":["cust.net"]}`)
+	made("PUT", "/admin/dns-servers/"+names+"/grants/v", `{"most":1,"parents":["cust.net"]}`)
+	zone := made("POST", "/vdcs/v/dns/zones", `{"name":"shop.cust.net"}`)
 	token, secret, err := k.Tokens.Create(t.Context(), "default", apitoken.Request{Name: "agent", Scopes: slices.Sorted(maps.Keys(scopes)),
 		Connections: principal.Connections{All: true}, RateLimit: 1000, WriteRateLimit: 1000}, "root", "")
 	if err != nil {
@@ -143,10 +156,11 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		"get_guest": guest, "get_guest_status": guest, "get_guest_notes": guest, "list_snapshots": guest, "list_guest_tasks": guest, "get_guest_firewall": guest, "get_guest_walls": guest,
 		"get_deployment": {"deployment": "d"}, "get_free_guest_number": {"connection": "c1"},
 		"get_costs": {"vdc": "v"}, "list_vdc_networks": {"vdc": "v"}, "list_network_addresses": {"vdc": "v", "network": "net"},
+		"list_dns_zones": {"vdc": "v"}, "list_dns_records": {"vdc": "v", "zone": zone},
 		"list_backups": {"server": "pbs"}, "list_backup_jobs": {"connection": "c1"}, "get_task": {"connection": "c1", "node": "a", "task": upid},
 		"get_kubernetes_cluster": {"cluster": "k1"}, "list_kubernetes_objects": {"cluster": "k1", "kind": "pod"}, "list_kubernetes_events": {"cluster": "k1"},
 	}
-	filled := []string{"list_guests", "list_guest_tasks", "list_vdcs", "list_vdc_networks", "get_inventory", "list_storage", "list_backups", "list_kubernetes_clusters", "list_kubernetes_objects", "list_kubernetes_events", "list_tenants", "list_images"}
+	filled := []string{"list_guests", "list_guest_tasks", "list_vdcs", "list_vdc_networks", "get_inventory", "list_storage", "list_backups", "list_kubernetes_clusters", "list_kubernetes_objects", "list_kubernetes_events", "list_tenants", "list_images", "list_dns_zones", "list_dns_records"}
 	for name, e := range mcp.Routes() {
 		if e.Method != http.MethodGet {
 			continue

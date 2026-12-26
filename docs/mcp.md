@@ -89,6 +89,7 @@ These never get a tool, and a list in the code says why, also for those that are
 - Everything whose answer is a secret: a new token, a pull secret, a kubeconfig, the password of a database.
 - What fetches from or sends to an address that the caller chooses: downloads to a storage, container images, charts, manifests. A text inside a guest could use an agent to carry data out.
 - Networks, storages and firewalls of nodes and clusters, and restores over a guest.
+- New DNS zones. A person shows that the domain is theirs, and enters its name servers at the registrar.
 - Removing the backups that a deleted database leaves. `delete_database` keeps them, also when it is called again.
 
 `TestEveryEntry` goes through the allowlist: each entry has a tool or a line on that list. So nobody forgets one. The lines are beside the tools of their area, as `without("why", "entry-id", …)`.
@@ -274,4 +275,4 @@ Each step starts with the test that fails. The first two belong to the groundwor
 13. `TestTheSameRequestMakesOneGuest`: the answer to a clone is lost, and the same call with the same `request_id` gets the first answer, also with "Every change". Then `TestMakersTakeTheKey` for every tool that makes something.
 14. `TestEveryToolHasItsRoute` in `backend/server`: every row reaches a route that is registered, and is offered to a token with every scope. Each tool that reads is used once on stand-ins, so that its list is where the row says. `TestChangesReachProxmox` in `backend/mcp` does it for those that change something.
 15. The part "AI agents" in the app, with a test on `desktop/servertest`. Then `docs/routes.md`.
-16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` and `TestWallsSayWhatWakes`.
+16. For each new feature, once its routes are there: its two files. `TestOwnEntries` checks its entries by itself, and its rows get their tests in `TestRows`. `TestQuestionsAboutAChange` for a target that is read together with the change. `TestWallTools` with `TestWallsSayWhatWakes`, and `TestDNSTools`.
