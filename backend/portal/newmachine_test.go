@@ -164,6 +164,11 @@ func TestNewMachine(t *testing.T) {
 		if s.Count(`SELECT count(*) FROM deployments WHERE config::text LIKE '%correct horse%'`) != 0 {
 			s.Error("the password is stored")
 		}
+		// By now a machine of another tenant may have the number. Its address is none of
+		// the business of whoever has the old page.
+		s.Lab.Change(102, func(g *lab.Guest) { g.Pool = portaltest.Beta })
+		admin.Open(page.Address).Has("web-02 is ready").Lacks("10.20.0.2", "ssh ")
+		s.Lab.Change(102, func(g *lab.Guest) { g.Pool = portaltest.Production })
 	})
 
 	s.Run("another size", func(s *portaltest.Stage) {
@@ -230,6 +235,26 @@ func TestNewMachine(t *testing.T) {
 		}
 	})
 
+	// The provider can allow only some processors. Then the server chooses one of them,
+	// and the usual one that the app names would be refused.
+	s.Run("only some processors", func(s *portaltest.Stage) {
+		admin := s.As(portaltest.Admin)
+		s.Exec(`UPDATE vdcs SET cpu_model_mode = 'selected', cpu_allowed_models = '{kvm64}' WHERE id = 'production'`)
+		for _, start := range []struct{ at, name string }{{fromBlank, "old-blank"}, {newMachine, "old-image"}} {
+			next, typed := s.Lab.Next(), []string{"name", start.name}
+			if start.at == newMachine {
+				typed = append(typed, "image", "custom-shop", "keys", annsKey)
+			}
+			page := admin.Open(start.at).Press("Review it", typed...).Is(200).Press("Make " + start.name)
+			if start.at == newMachine {
+				ready(s, page).Has("is ready")
+			}
+			config(s, next, map[string]string{"name": start.name, "cpu": "kvm64"})
+			s.Lab.Drop(next)
+		}
+		s.Exec(`UPDATE vdcs SET cpu_model_mode = 'unrestricted', cpu_allowed_models = '{}' WHERE id = 'production'`)
+	})
+
 	// What a provider can offer besides: a disc as an image, a system that starts only
 	// with the settings of its template, storages with limits, and shared networks.
 	s.Run("other images, storages and networks", func(s *portaltest.Stage) {
@@ -238,12 +263,14 @@ func TestNewMachine(t *testing.T) {
 		s.Exec(`INSERT INTO custom_images (id, tenant_id, slug, name, format, source_type, volume_id, source_connection_id, source_node, ostype, is_shared, updated_at) VALUES
 				('setup', 'default', 'custom-setup', 'Setup disc', 'iso', 'volume', 'files:iso/setup.iso', 'lab', 'pve1', 'win11', true, now()),
 				('isourl', 'default', 'custom-isourl', 'Disc from an address', 'iso', 'url', 'files:iso/setup.iso', NULL, NULL, 'l26', true, now()),
+				('ownurl', 'acme', 'custom-ownurl', 'Own from an address', 'qcow2', 'url', NULL, NULL, NULL, 'l26', false, now()),
+				('own', 'acme', 'custom-own', 'Own from a storage', 'qcow2', 'volume', 'files:import/shop.qcow2', 'lab', 'pve1', 'l26', false, now()),
 				('golden', 'default', 'custom-golden', 'Golden', 'qcow2', 'volume', 'files:9000/vm-9000-disk-0.qcow2', 'lab', 'pve1', 'l26', true, now())`,
 			`INSERT INTO storage_policies (id, connection_id, name, storage_id, updated_at) VALUES ('fast', 'lab', 'Fast', 'quick', now())`,
 			`INSERT INTO vdc_storage_policies (id, vdc_id, policy_id, quota_mb) VALUES ('fast', 'production', 'fast', 20480)`,
 			`INSERT INTO vdc_shared_bridges (id, vdc_id, bridge, label) VALUES ('office', 'production', 'vmbr9', 'Office')`)
 		admin := s.As(portaltest.Admin)
-		page := admin.Open(newMachine).Has("Setup disc", "You install the system yourself", "Golden", "Where its disk goes", "Fast", "20 GiB left", "Office", "asks there for an address").Lacks("Disc from an address")
+		page := admin.Open(newMachine).Has("Setup disc", "You install the system yourself", "Golden", "Where its disk goes", "Fast", "20 GiB left", "Office", "asks there for an address", "Own from a storage", "Your own image.").Lacks("Disc from an address", "Own from an address")
 		if f := page.Form("Review it"); f.Get("image") == "custom-setup" || f.Get("storage") != "disks" || strings.Contains(page.Text, "vmbr9") {
 			s.Errorf("chosen before anybody chose: %v", f)
 		}
