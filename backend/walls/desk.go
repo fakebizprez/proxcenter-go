@@ -93,10 +93,36 @@ type question struct {
 // is what stops at a guest that runs, see stops.
 func (w *work) ask(want settings, stops []string) question {
 	q := question{plan: w.plan(w.Config, w.Runs, want)}
-	q.Changes = w.changes(q.plan, true)
+	q.Changes = append(w.changes(q.plan, true), w.forgets(want)...)
 	q.Wakes = append(append([]string{}, w.wakes(q.plan)...), stops...)
 	q.Seen = w.seen(q.plan, q.Changes, q.Wakes)
 	return q
+}
+
+// forgets says what people typed in for a protection that is switched off. That goes
+// with it, and does not come back when it is switched on again.
+func (w *work) forgets(want settings) (out []string) {
+	noted := func(text, note string) string {
+		if note == "" {
+			return text
+		}
+		return text + " (" + note + ")"
+	}
+	if !want.Spoofing {
+		for _, e := range shown(w.g, w.claims) {
+			out = append(out, "The extra address "+noted(e.Address+" of "+e.Card, e.Note)+" is forgotten. Somebody else can get it.")
+		}
+	}
+	if !want.Blocked {
+		had := w.has()
+		for _, a := range had.Allowed {
+			out = append(out, "It is forgotten that the guest may "+noted(rule{Dest: a.To, Proto: a.Proto, Ports: a.Ports}.words(), a.Note)+".")
+		}
+		for _, ip := range had.DNS {
+			out = append(out, "It is forgotten that the guest may ask the name server "+ip+".")
+		}
+	}
+	return out
 }
 
 // problem words an error for the page. A tenant reads it, so it names no address of

@@ -163,6 +163,7 @@ type WalledGuest struct {
 	Blocked  bool     `json:"blocked"`
 	Problems []string `json:"problems"`
 	Changes  []string `json:"changes"` // that wait while walls rest
+	Unseen   bool     `json:"unseen"`  // nobody knows yet what waits, so it rests on
 }
 
 // VDCWalls are the walls of the guests of a virtual datacenter, as the server saw
@@ -177,6 +178,16 @@ type VDCWalls struct {
 func (v VDCWalls) Resting() (n int) {
 	for _, g := range v.Guests {
 		if g.State == WallPaused {
+			n++
+		}
+	}
+	return n
+}
+
+// Unseen counts those of them that the server has not looked at yet.
+func (v VDCWalls) Unseen() (n int) {
+	for _, g := range v.Guests {
+		if g.Unseen {
 			n++
 		}
 	}

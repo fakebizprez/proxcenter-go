@@ -51,8 +51,10 @@ type guestView struct {
 	Spoofing bool     `json:"spoofing"`
 	Blocked  bool     `json:"blocked"`
 	Problems []string `json:"problems"`
-	// Changes is what the server would change if walls did not rest.
+	// Changes is what the server would change if walls did not rest. Unseen says that
+	// nobody knows it yet. Such a wall rests on when the others go on.
 	Changes   []string `json:"changes"`
+	Unseen    bool     `json:"unseen"`
 	MayChange bool     `json:"mayChange"`
 }
 
@@ -137,7 +139,7 @@ func (r *row) fill(v *guestView, online, featured bool) {
 	case r.State == paused:
 		add("The server has not looked at this guest since the import. It does so within a few minutes.")
 		if !idle {
-			v.State = paused
+			v.State, v.Unseen = paused, true
 		}
 	case r.begun():
 		v.State = waiting
