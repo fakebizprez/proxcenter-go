@@ -256,7 +256,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 ## Build order
 
-**State:** all steps are built, against the stand-in only. The pages of the portal are built too, see `docs/portal.md`. Those of the app are not.
+**State:** all steps are built, against the stand-in only. The pages of the portal are built too, see `docs/portal.md`, and those of the app, see step 12.
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
