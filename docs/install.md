@@ -49,6 +49,7 @@ Often useful:
 | `PROXCENTER_SETUP_TOKEN` | Needed to make the first user | the server makes one and writes it to its log |
 | `PROXCENTER_REPORTING_URL` | Where the PDF program is | reports are HTML files |
 | `PROXCENTER_SERVER_NAME`, `PROXCENTER_SERVER_ADDRESS` | Name and address of this server, see `standby.md` | the host name |
+| `PROXCENTER_AT_REST` | `true` when the server starts on a copy of the files of a database, see “Copies” below. Take it out again before the next start | off |
 | `PROXCENTER_INSTANCE_ID` | Stays the same when a container is replaced, so that the new one ends what the old one left at once | the host name |
 | `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT` | Seconds until a session ends | 12 hours and 7 days |
 | `PG_POOL_MAX` | Most connections to the database | the default of the library |
@@ -66,14 +67,39 @@ AI agents use the address `/mcp` with an API token, see `mcp.md`. For them the p
 
 Tenants can have DNS zones on a PowerDNS server of the provider, see `tenant-dns.md`. To check who has a domain, the server asks name servers on the internet itself. So it needs TCP port 53 to the outside, without a proxy, and a resolver that nobody else controls: whoever can change its answers could claim a domain.
 
+## The account in Proxmox
+
+A connection uses an API token. With the role `Administrator` on `/` it may do everything. `PVEAdmin` lacks `Sys.Modify`, `Sys.PowerMgmt`, `Sys.Incoming` and `Sys.AccessNetwork`. The check of a connection names what is missing, with the command that gives it. A token with privilege separation needs each right twice: the user has to have it, and the token too.
+
+These parts of ProxCenter need rights that are easily forgotten. A right on `/vms` can also be given on the resource pools that ProxCenter works with, such as `/pool/vdc-acme-shop`.
+
+| For | Rights | On |
+|---|---|---|
+| Walls of guests, and public addresses | `VM.Audit`, `VM.Config.Network`, and for public addresses of machines `VM.Config.Cloudinit` | `/vms` |
+| | `SDN.Use`, because Proxmox asks for it at each card that is made, changed or taken out | `/sdn/zones`, or each network: `/sdn/zones/localnetwork/vmbr1` for a bridge, `/sdn/zones/<zone>/<network>` for a network of a zone |
+| | `Sys.Audit`, for the firewall, the nodes and whether the cluster is whole | `/` |
+| Networks of tenants | `SDN.Allocate`, `SDN.Audit` | `/sdn` |
+| Load balancers | `VM.Allocate`, `VM.Audit`, `VM.Clone`, `VM.PowerMgmt`, `VM.GuestAgent.Unrestricted`, and `VM.Config.` with `CDROM`, `CPU`, `Cloudinit`, `Disk`, `HWType`, `Memory`, `Network` and `Options` | `/vms` |
+| | `SDN.Use` | the network that templates are made on, those of the tenants, and that of the public addresses |
+| | `Pool.Allocate`, unless the pool is there | `/pool/pxc-balancers` |
+| | `Datastore.AllocateSpace` | the storages for disks and for snippets |
+| | `Datastore.AllocateTemplate` | the storage for images |
+| | `Sys.AccessNetwork`, so that a node downloads the image. `Sys.Audit` and `Sys.Modify` on `/` do as well | `/nodes/<node>` |
+
+The last two are not needed when the image is on the storage already. The step “Check” of preparing load balancers looks at all of these but the networks of tenants and of public addresses. Before Proxmox VE 9, `VM.Monitor` stands for `VM.GuestAgent.Unrestricted`.
+
 ## Copies
 
 - **The database** has everything. Copy it with `docker compose exec -T postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
 - **The configuration alone** can be exported and restored in the app. A file of an older version, or of the original ProxCenter, works too. The built-in roles then have the rights of the version that runs. A role that people made has those of the file, so read "New rights" below.
 
+**When a copy of the database comes back**, it is older than the clusters. The server notices one from `pg_dump` at its first start, and then changes nothing by itself: the walls of guests, load balancers and DNS servers rest, and plans for replication and restore drills are off. Go through them in the app: “Its walls” of each virtual datacenter shows what would change, the cluster of the load balancers has a comparison, and plans are switched on again. A guest that got a public address after the copy was made keeps it as long as its wall rests, and the list names the address it would lose. Leave the walls of its virtual datacenter at rest until you have settled with the tenant what becomes of it.
+
+The server cannot notice a copy of the files, such as a snapshot of the machine or a restore to a point in time. Start it with `PROXCENTER_AT_REST=true` then, and take that out before the next start. Never let two servers with two copies of one database reach the same clusters.
+
 ## A new version
 
-Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy, see “Going back” below. Note which version runs now, such as with `git rev-parse HEAD`.
+Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy, see “Going back” below and “When a copy of the database comes back” above. Note which version runs now, such as with `git rev-parse HEAD`.
 
 With several servers, stop those that stand by, update the one in charge, then start the others with the new version.
 

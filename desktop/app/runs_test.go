@@ -49,6 +49,7 @@ func TestUpdatesPage(t *testing.T) {
 	if err != nil || len(runs) != 1 || runs[0].Status != "failed" || runs[0].Nodes[0].Name != "pve1" {
 		t.Fatalf("the runs %+v %v", runs, err)
 	}
+	w.exactly("stopped") // the log says it a moment before
 	w.click("Close as it is")
 	w.until("The run left nothing behind.", true)
 	w.click("Go on")

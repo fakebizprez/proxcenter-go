@@ -47,7 +47,7 @@ func TestAhead(t *testing.T) {
 		t.Errorf("without an order: %s", r.Body)
 	}
 	r := s.want(200, "ann", "GET", order(object{"listeners": []object{secure, door(object{"redirect": true, "targets": nil}), door(object{"port": 25, "protocol": "tcp", "targets": nil, "sources": []string{"192.0.2.7/32", "198.51.100.0/24"}, "check": object{"every": 9}})}}), nil)
-	if got, want := words(r, "order"), `{"network":"The front (10.0.0.0/24)","opens":["port 443 (https) for everybody, to web-105 105 at port 80, 10.0.0.12 at port 81 with the weight 2; with the certificate “shop” for www.example.test, example.test","port 80 (http) for everybody, which sends them to HTTPS","port 25 (tcp) for 192.0.2.7/32, 198.51.100.0/24, which answers nobody; with a check by a connection every 9 seconds, down after 3 and up after 2"],"publicAddress":"a new one of the pool “Main”"}`; got != want {
+	if got, want := words(r, "order"), `{"network":"The front (10.0.0.0/24)","opens":["port 443 (https) for everybody, to web-105 (105) at port 80, 10.0.0.12 at port 81 with the weight 2; with the certificate “shop” for www.example.test, example.test","port 80 (http) for everybody, which sends them to HTTPS","port 25 (tcp) for 192.0.2.7/32, 198.51.100.0/24, which answers nobody; with a check by a connection every 9 seconds, down after 3 and up after 2"],"publicAddress":"a new one of the pool “Main”"}`; got != want {
 		t.Errorf("the order is\n%s\nwant\n%s", got, want)
 	}
 
@@ -59,8 +59,14 @@ func TestAhead(t *testing.T) {
 		o, _ := s.want(200, "ann", "GET", order(changes), nil).body["order"].(object)
 		return fmt.Sprint(o["publicAddress"], ": ", o["costs"])
 	}
+	price := func(user string) any { return s.want(200, user, "GET", mine, nil).body["price"] }
+	s.equal("the price before that", price("ann"), nil)
 	s.equal("before the tenant sees costs", costs(nil), "a new one of the pool “Main”: <nil>")
 	s.want(200, "root", "PUT", "/admin/showback/tenants/acme", object{"shown": true, "since": "2020-01"})
+	s.equal("the price of a month", price("vic"), object{"unit": 7.3, "address": 1.46, "currency": "EUR"})
+	s.role("balances", "balancer.view", "vm.view")
+	s.user("mute", "acme", "balances", "global", "")
+	s.equal("the price for who sees no costs", price("mute"), nil)
 	s.equal("a pair", costs(object{"size": "medium"}), "a new one of the pool “Main”: 29.20 EUR for a month of 730 hours, and 1.46 EUR for its public address")
 	s.equal("with an address of its own", costs(object{"publicPool": nil, "publicAddressId": held, "machines": 1}), "203.0.113.10, which the virtual datacenter has already: 7.30 EUR for a month of 730 hours")
 
@@ -106,7 +112,7 @@ func TestAhead(t *testing.T) {
 	}
 	one := mine + "/" + b.text("id")
 	change := func(listeners ...object) string { return one + query(t, object{"listeners": listeners}) }
-	if r := s.want(200, "ann", "GET", change(), nil); words(r, "change") != `{"after":["nothing"],"before":["port 80 (http) for everybody, to web-105 105 at port 8080"]}` {
+	if r := s.want(200, "ann", "GET", change(), nil); words(r, "change") != `{"after":["nothing"],"before":["port 80 (http) for everybody, to web-105 (105) at port 8080"]}` {
 		t.Errorf("a change to nothing is %s", words(r, "change"))
 	}
 	if r := s.want(200, "ann", "GET", one, nil); r.body["change"] != nil {
@@ -126,7 +132,7 @@ func TestAhead(t *testing.T) {
 	// Whoever does not see a guest reads its number and not its name.
 	s.role("balancing", "balancer.view", "balancer.manage")
 	s.user("pooled", "acme", "balancing", "pool", "vdc-acme-shop")
-	if r := s.want(200, "pooled", "GET", change(), nil); !strings.Contains(words(r, "change"), "to 105 at port 8080") || strings.Contains(r.Body.String(), "web-105") {
+	if r := s.want(200, "pooled", "GET", change(), nil); !strings.Contains(words(r, "change"), "to machine 105 at port 8080") || strings.Contains(r.Body.String(), "web-105") {
 		t.Errorf("somebody who does not see the guest reads %s", words(r, "change"))
 	}
 	if got := s.names(`SELECT name FROM balancers`); !slices.Equal(got, []string{"web"}) || len(s.names(`SELECT id FROM k8s_runs`)) != 1 {

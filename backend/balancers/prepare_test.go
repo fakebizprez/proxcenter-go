@@ -232,9 +232,13 @@ func TestPrepareChecks(t *testing.T) {
 		spoil, heal func()
 		says        string
 	}{
-		"a firewall that is off": {func() { s.lab.Firewall(false) }, func() { s.lab.Firewall(true) }, "firewall of the cluster is off"},
-		"a node that is off":     {func() { s.lab.Power("pve2", false) }, func() { s.lab.Power("pve2", true) }, "pve2 is off"},
-		"a missing right":        {func() { s.lab.Denied("VM.GuestAgent.Unrestricted", "VM.Clone") }, func() { s.lab.Denied() }, "VM.Clone, VM.GuestAgent.Unrestricted"},
+		"a firewall that is off":   {func() { s.lab.Firewall(false) }, func() { s.lab.Firewall(true) }, "firewall of the cluster is off"},
+		"a node that is off":       {func() { s.lab.Power("pve2", false) }, func() { s.lab.Power("pve2", true) }, "pve2 is off"},
+		"a missing right":          {func() { s.lab.Denied("VM.GuestAgent.Unrestricted", "VM.Clone") }, func() { s.lab.Denied() }, "VM.Clone, VM.GuestAgent.Unrestricted"},
+		"the network":              {func() { s.lab.Denied("SDN.Use /sdn/zones/localnetwork/vmbr0") }, func() { s.lab.Denied() }, "SDN.Use on /sdn/zones/localnetwork/vmbr0"},
+		"the image":                {func() { s.lab.Denied("Sys.AccessNetwork /nodes/pve2", "Sys.Modify") }, func() { s.lab.Denied() }, "Sys.AccessNetwork on /nodes/pve2"},
+		"the storage for images":   {func() { s.lab.Denied("Datastore.AllocateTemplate") }, func() { s.lab.Denied() }, "Datastore.AllocateTemplate on /storage/local"},
+		"the storage for snippets": {func() { s.lab.Denied("Datastore.AllocateSpace /storage/local", "Datastore.Allocate") }, func() { s.lab.Denied() }, "Datastore.AllocateSpace on /storage/local"},
 		"a bridge": {func() {
 			s.exec(`UPDATE balancer_platforms SET network = network || '{"bridge": "vmbr7"}'`)
 		}, func() { s.exec(`UPDATE balancer_platforms SET network = network || '{"bridge": "vmbr0"}'`) }, "“vmbr7”"},

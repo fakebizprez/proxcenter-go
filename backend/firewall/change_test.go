@@ -152,3 +152,16 @@ func TestChangeStops(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestSameComment(t *testing.T) {
+	for a, b := range map[string]string{"[pc-wall] déjà": "[pc-wall] déj\uFFFD", "Š": "\uFFFD", "†": "\uFFFD", "end ": "end", "x\u00A0": "x\uFFFD", "x\u3000": "x", "à la carte": "à la carte"} {
+		if !SameComment(a, b) {
+			t.Errorf("%q and %q are not the same", a, b)
+		}
+	}
+	for a, b := range map[string]string{"à la carte": "\uFFFD la carte", "déjà": "déj", "café": "caf\uFFFD", "one": "two"} {
+		if SameComment(a, b) {
+			t.Errorf("%q and %q are the same", a, b)
+		}
+	}
+}

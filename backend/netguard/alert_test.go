@@ -65,3 +65,30 @@ func TestPausedAlert(t *testing.T) {
 		t.Error("a connection that is gone is still paused")
 	}
 }
+
+// Another server does not know what the last one refused. The open alert says so, and it
+// goes on until nothing foreign waits.
+func TestPausedAlertOutlivesTheServer(t *testing.T) {
+	g, c, _ := stage(t)
+	c.Stage("zones", "lab", row{"mtu": 1400})
+	open := func(status string) {
+		apitest.Exec(t, g.kit, `INSERT INTO frontend_alerts (id, tenant_id, fingerprint, severity, message, source, source_type, entity_id, status, first_seen_at, last_seen_at, created_at, updated_at)
+			VALUES ('`+status+`', 'default', 'network-guard:`+status+`', 'warn', 'x', 'c', 'network-guard', 'c', '`+status+`', now(), now(), now(), now())`)
+	}
+	find := func(g *Guard, want int) {
+		t.Helper()
+		if all, err := g.findings(t.Context()); err != nil || len(all["default"]) != want {
+			t.Errorf("%+v, %v, want %d", all, err, want)
+		}
+	}
+	open("resolved")
+	find(Of(apitest.Restart(t, g.kit)), 0)
+	open("acknowledged")
+	next := Of(apitest.Restart(t, g.kit))
+	find(next, 1)
+	find(next, 1)
+	c.Stage("zones", "lab", row{"mtu": nil})
+	find(next, 0)
+	c.Stage("zones", "lab", row{"mtu": 1400})
+	find(next, 0) // nothing was refused since
+}

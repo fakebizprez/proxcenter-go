@@ -25,7 +25,8 @@ var (
 	quiet = 80 * time.Second
 )
 
-// Name returns a new name for this process, to write into the rows it works on.
+// Name returns a new name for this process, to write into the rows it works on. Package
+// standby knows the leases of processes by its form.
 func Name(getenv func(string) string) string {
 	host := getenv("PROXCENTER_INSTANCE_ID")
 	if host == "" {

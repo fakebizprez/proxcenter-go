@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"sync"
 	"time"
@@ -112,12 +111,8 @@ func (d *desk) visit(ctx context.Context, conn proxmox.Connection, c census, r r
 // number must be free, and still be free when the job looks the next time, unless
 // it was deleted from here.
 func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) error {
-	_, err := proxmox.Get[any](ctx, d.k.Proxmox, conn, fmt.Sprintf("/cluster/nextid?vmid=%d", r.VMID))
-	var no *proxmox.StatusError
-	if errors.As(err, &no) && no.Status == http.StatusBadRequest {
-		return nil // somebody has it
-	}
-	if err != nil {
+	number, err := marked.Ask(ctx, d.k.Proxmox, conn, r.VMID)
+	if err != nil || !number.Free() {
 		return err
 	}
 	defer d.lock(Guest{Conn: conn, VMID: r.VMID})()

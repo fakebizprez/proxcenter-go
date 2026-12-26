@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -116,11 +115,15 @@ func (w *work) judge(ctx context.Context) (v verdict, err error) {
 			v.Problem = problem
 		}
 	}
-	row, err := w.listed(ctx, w.conn, w.Kind, w.VMID)
+	around := w.around
+	if around == nil {
+		around = func() ([]object, error) { return w.residents(ctx, w.conn) }
+	}
+	rows, err := around()
 	if err != nil {
 		return v, err
 	}
-	if !w.Owned && row != nil && word(row["pool"]) != w.Home {
+	if row := in(rows, w.Kind, w.VMID); !w.Owned && row != nil && word(row["pool"]) != w.Home {
 		add(guestLeft, "") // the page says it by itself
 	}
 	const again = " Put the address on the guest again, or take it off."
@@ -272,10 +275,9 @@ func (w *work) numberIsFree(ctx context.Context) (bool, error) {
 	if nodes == 0 {
 		return false, nil
 	}
-	_, err = proxmox.Get[any](ctx, w.Proxmox, w.conn, fmt.Sprintf("/cluster/nextid?vmid=%d", w.VMID))
-	var no *proxmox.StatusError
-	if errors.As(err, &no) {
-		return false, nil // it has a guest, or nobody can tell
+	number, err := marked.Ask(ctx, w.Proxmox, w.conn, w.VMID)
+	if no := (*proxmox.StatusError)(nil); errors.As(err, &no) {
+		return false, nil // nobody can tell
 	}
-	return err == nil, err
+	return number.Free(), err
 }

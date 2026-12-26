@@ -1,6 +1,7 @@
 package portal_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -138,6 +139,22 @@ var everyPage = []struct {
 	{"/portal/networks/production/front/delete", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/networks/production/hidden", [5]int{404, 404, 404, 403, 404}},
 	{"/portal/networks/beta/hidden", [5]int{404, 404, 404, 404, 200}},
+	{balancers, [5]int{200, 200, 200, 200, 200}},
+	{newOne, [5]int{200, 403, 403, 200, 404}},
+	{aBalancer, [5]int{200, 200, 200, 200, 404}},
+	{balancers + "/production/balancers/theirs", [5]int{404, 404, 404, 404, 404}},
+	{aBalancer + "/name", [5]int{200, 403, 403, 200, 404}},
+	{aBalancer + "/ports/new", [5]int{200, 403, 403, 200, 404}},
+	{aBalancer + "/ports/door", [5]int{200, 403, 403, 200, 404}},
+	{aBalancer + "/ports/door/delete", [5]int{200, 403, 403, 200, 404}},
+	{aBalancer + "/ports/nothing", [5]int{404, 403, 403, 404, 404}},
+	{aBalancer + "/renew", [5]int{200, 403, 403, 200, 404}},
+	{aBalancer + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{papers, [5]int{200, 200, 200, 200, 404}},
+	{papers + "/new", [5]int{200, 403, 403, 200, 404}},
+	{papers + "/paper", [5]int{200, 403, 403, 200, 404}},
+	{papers + "/paper/delete", [5]int{200, 403, 403, 200, 404}},
+	{papers + "/theirs", [5]int{404, 403, 403, 404, 404}},
 	{"/portal/dns", [5]int{200, 200, 200, 200, 200}},
 	{"/portal/dns/production/new", [5]int{200, 403, 403, 200, 404}},
 	{shop, [5]int{200, 200, 200, 200, 404}},
@@ -203,8 +220,10 @@ const (
 	picture = web + "/screen/picture"
 )
 
-// aViewer is the page about the Tenant Viewer, and anAddress that of a public address.
+// aBalancer is the page of a load balancer, aViewer that about the
+// Tenant Viewer, and anAddress that of a public address.
 const (
+	aBalancer = balancers + "/production/balancers/shop"
 	aViewer   = people + "/members/viewer"
 	anAddress = ours + "/mine"
 )
@@ -258,10 +277,15 @@ func TestEveryPageEveryRole(t *testing.T) {
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
 	ruled(s)
-	s.Exec(`INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, looked_at, created_at, updated_at) VALUES ('main', 'Main', 'lab', 'vmbr1', 'vmbr1', 0, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.20', 24, now() AT TIME ZONE 'UTC', now(), now())`,
-		`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'production', 4, now(), now()), ('main', 'beta', 4, now(), now())`,
+	offersBalancers(s)
+	s.Exec(`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'beta', 4, now(), now())`,
 		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy, note) VALUES ('mine', '203.0.113.10', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', now(), true, ''),
 			('theirs', '203.0.113.11', 'main', 'Main', 'beta', 'Secret plans', 'beta', 'Beta AG', 'BC:24:11:00:0A:02', now(), true, 'for secret-01')`)
+	for _, one := range [][3]string{{"shop", "production", "front"}, {"theirs", "beta", "hidden"}} {
+		s.Exec(fmt.Sprintf(`INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, size, machines, listeners, state, served_at, created_at, updated_at) VALUES ('%s', '%s', '%s', 'ip-%[1]s', '%[1]s', 'small', 1,
+				'[{"id": "door", "port": 443, "protocol": "https", "certificates": ["paper"], "sources": ["0.0.0.0/0"], "idleSeconds": 60, "method": "roundrobin", "check": {"type": "tcp", "every": 5, "fall": 3, "rise": 2}, "targets": [], "next": 1}]', 'serving', now(), now(), now())`, one[0], one[1], one[2]),
+			fmt.Sprintf(`INSERT INTO balancer_certificates (id, vdc_id, name, chain, key_enc, names, ends_at, created_at, updated_at) VALUES ('%s', '%s', 'secret-01', '', '', '{x.test}', now(), now(), now())`, map[string]string{"shop": "paper", "theirs": "theirs"}[one[0]], one[1]))
+	}
 	showsCosts(s, "acme", thisMonth(), "")
 	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
@@ -286,7 +310,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 			for _, page := range everyPage {
 				got := b.Open(page.path).Lacks("web-01", "secret-01", "secret-02", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "reverse-names", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "reverse-names", "balancers", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}

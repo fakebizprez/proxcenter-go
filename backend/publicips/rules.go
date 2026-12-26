@@ -116,13 +116,18 @@ func isOn(v any) bool { n, ok := loose.Numeric(v); return ok && n == 1 }
 
 // is reports whether a rule of Proxmox is exactly this one.
 func (r rule) is(o object) bool {
+	return r.does(o) && firewall.SameComment(r.Note, field(o, "comment"))
+}
+
+// does is the same, whatever the comment is.
+func (r rule) does(o object) bool {
 	for _, key := range []string{"dest", "sport", "macro", "icmp-type"} {
 		if field(o, key) != "" {
 			return false
 		}
 	}
 	return isOn(o["enable"]) && field(o, "type") == "in" &&
-		r == rule{field(o, "iface"), field(o, "action"), Opening{field(o, "proto"), field(o, "dport"), field(o, "source"), field(o, "comment")}}
+		r == rule{field(o, "iface"), field(o, "action"), Opening{field(o, "proto"), field(o, "dport"), field(o, "source"), r.Note}}
 }
 
 func isOurs(r object) bool { return strings.HasPrefix(field(r, "comment"), held.Mark) }
@@ -157,18 +162,29 @@ func (w *work) nextRule(rules []object, open []Opening, first bool) *firewall.Wr
 	if at < 0 || first && len(w.alsoOpen(rules)) > 0 {
 		return firewall.Post(w.wall("/rules"), w.closing().form(), "")
 	}
-	for _, o := range slices.Backward(open) {
-		if !slices.ContainsFunc(rules[:at], w.opens(o).is) {
-			return firewall.Post(w.wall("/rules"), w.opens(o).form(), "")
-		}
-	}
+	var spare []int // places of ours that nobody wants, or that are there twice
 	for i, r := range rules {
 		wanted := i == at || i < at && slices.ContainsFunc(open, func(o Opening) bool {
 			return w.opens(o).is(r) && !slices.ContainsFunc(rules[:i], w.opens(o).is)
 		})
 		if isOurs(r) && !wanted {
-			return w.dropRule(i, r)
+			spare = append(spare, i)
 		}
+	}
+	for _, o := range slices.Backward(open) {
+		if slices.ContainsFunc(rules[:at], w.opens(o).is) {
+			continue
+		}
+		// Of rules that do the same, one that is spare may stay until this one is there.
+		// More are what Proxmox made of it before, and must not pile up.
+		twins := slices.DeleteFunc(slices.Clone(spare), func(i int) bool { return i > at || !w.opens(o).does(rules[i]) })
+		if len(twins) > 1 {
+			return w.dropRule(twins[0], rules[twins[0]])
+		}
+		return firewall.Post(w.wall("/rules"), w.opens(o).form(), "")
+	}
+	if len(spare) > 0 {
+		return w.dropRule(spare[0], rules[spare[0]])
 	}
 	return nil
 }

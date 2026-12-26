@@ -65,11 +65,12 @@ Go packages:
 - `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
 - `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
 - `backend/quota`: limits of a virtual datacenter and the room held for work in progress. That lives in memory, as other state does, so only one Go server may be in charge
-- `backend/standby`: which of several servers on one database is in charge, see `docs/standby.md`. The others start nothing. Only `backend/cmd` uses it to wait, so tests with `server.New` are always in charge
+- `backend/standby`: which of several servers on one database is in charge, see `docs/standby.md`. The others start nothing. Only `backend/cmd` uses it to wait, so tests with `server.New` are always in charge. It also ends the leases of the jobs of a server that crashed
+- `backend/atrest`: notices at the start that the database is a copy that was played back, and lets walls, balancers, public addresses, DNS servers, replication and drills rest, see `docs/standby.md`. An import of a configuration uses the same. Whoever adds a job that changes guests makes it rest there too
 - `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards with their billing and load (see `docs/cards.md`), addresses of guests, and the lease of background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it
-- `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser. `tenant.go` is what somebody may do with `vm.firewall` alone. A rule whose note starts with `[pc-` is ours, and nobody else changes it
+- `backend/firewall`, `backend/hostkeys`, `backend/securenotes`: firewall of clusters, nodes and guests, trusted SSH host keys, and notes encrypted in the browser. `tenant.go` is what somebody may do with `vm.firewall` alone. A rule whose note starts with `[pc-` is ours, and nobody else changes it. Compare notes of rules with `firewall.SameComment`, because Proxmox changes some
 - `backend/vdcadmin`, `backend/providerconns`, `backend/storagepolicy`: the provider's side of virtual datacenters, their Backup Server bindings, and limits on disks
 - `backend/configbackup`: export and restore of the configuration. A new table with configuration must be added to `tables.go`
 - `backend/compliance`: hardening checks of clusters and nodes, risks, frameworks, reports, policies, profiles and lockouts. `backend/printer`: a page as PDF, and `Sheet` to write a report part by part
@@ -105,7 +106,7 @@ Go packages:
 - `backend/recovery`: rehearsals, planned moves and emergency starts of replicated guests, as steps a person can continue, see `docs/site-recovery.md`. `public.go` keeps public addresses on the first cluster, and says what a wall cuts off
 - `backend/zones`: which guests of a cluster may talk to each other, with sets, groups and guest rules of Proxmox's firewall. A run makes exactly the changes a person saw, see `docs/zones.md`
 - `backend/drills`: restores a backup into a temporary machine without network to prove it, see `docs/restore-drills.md`
-- `backend/marked`: machines that a program made: their mark, their check before a deletion, and what must be taken out of a clone. `marked/known` tells a guest from a new one that got its number, without asking a cluster. `backend/when`: schedules of plans
+- `backend/marked`: machines that a program made: their mark, their check before a deletion, and what must be taken out of a clone. `marked.Ask` says whether a number has a guest, also when the option `next-id` of the cluster retired it. `marked/known` tells a guest from a new one that got its number, without asking a cluster. `backend/when`: schedules of plans
 - `backend/upkeep`: deletes dead sessions, old audit rows and old requests with a key, and moves secrets to the active key. Add a job with `Kit.Background` and `lease.Every`. `lease.Hold` marks a row as worked on, and stops the work when the row is taken away
 - `backend/blank`: the settings of a guest that is made without an image, for the app and the portal
 - `backend/pveform`: form values as Proxmox takes them

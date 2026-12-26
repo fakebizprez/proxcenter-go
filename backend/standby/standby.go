@@ -119,6 +119,9 @@ func (m *Member) Wait(ctx context.Context) error {
 			return ctx.Err()
 		}
 		if mine {
+			err = m.freeJobs(ctx)
+		}
+		if mine && err == nil {
 			m.log.Info("this server is in charge", "server", m.name)
 			return nil
 		}
@@ -136,6 +139,19 @@ func (m *Member) Wait(ctx context.Context) error {
 		case <-t.C:
 		}
 	}
+}
+
+// freeJobs takes the background jobs from a server that ended without a word. Nobody else
+// can be at work once this one is in charge, and some leases last long. The other rows are
+// not of a process: they say for good that something was used, such as a confirmation.
+func (m *Member) freeJobs(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, max(m.every, time.Second))
+	defer cancel()
+	_, err := m.db.Exec(ctx, `DELETE FROM scheduler_leases WHERE name <> $1 AND holder LIKE '%#%#%'`, charge)
+	if err != nil {
+		return fmt.Errorf("free the jobs of the server before: %w", err)
+	}
+	return nil
 }
 
 // Lead keeps this server in charge until Leave. over gets ErrLost or ErrWanted

@@ -395,7 +395,7 @@ func TestDetachGone(t *testing.T) {
 		"without an answer": {func() {
 			s.lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Away: true} }
 		}, func() { s.lab.Trouble = nil }},
-		"with a number that nobody may have": {func() {
+		"with an answer that nobody knows": {func() {
 			s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
 				if path == "/cluster/nextid" {
 					return &lab.Trouble{Status: 400, Message: "vmid 100 is outside the allowed range"}

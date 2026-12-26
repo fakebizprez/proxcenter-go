@@ -173,11 +173,12 @@ func TestPlatformCheck(t *testing.T) {
 			f.kube.Put(f.T, definitions+"ipaddresspools.metallb.io", "")
 		}, problems: []string{"NO_METALLB"}, warnings: plain},
 		"a MetalLB of others, and no pool": {before: func(f *fixture) { apitest.Exec(f.T, f.k, `DELETE FROM k8s_infra_bricks`) }, problems: []string{"POOL_REQUIRED"}, warnings: plain},
-		"a pool of others": {before: func(f *fixture) {
-			apitest.Exec(f.T, f.k, `DELETE FROM k8s_infra_bricks`)
-			f.kube.Put(f.T, "/apis/metallb.io/v1beta1/namespaces/metallb-system/ipaddresspools/public", `{"kind":"IPAddressPool"}`)
-		}, wish: []func(obj){set("addresses", obj{"pool": "public"})}, warnings: plain},
-		"addresses of MetalLB": {wish: []func(obj){set("addresses", obj{"range": "10.0.0.55-10.0.0.70", "cidr": "10.0.0.0/24"})}, problems: []string{"RANGE_CONFLICT"}, warnings: plain},
+		"a pool of others":                 {before: others("quay.io/metallb/controller:v0.14.9"), wish: []func(obj){set("addresses", obj{"pool": "public"})}, warnings: plain},
+		"a MetalLB of others, too old":     {before: others("quay.io/metallb/controller:v0.14.8"), wish: []func(obj){set("addresses", obj{"pool": "public"})}, problems: []string{"METALLB_TOO_OLD"}, warnings: plain},
+		"an old one from somebody else":    {before: others("registry.example.test:5000/bitnami/metallb-controller:0.13.12-debian-11-r0"), wish: []func(obj){set("addresses", obj{"pool": "public"})}, problems: []string{"METALLB_TOO_OLD"}, warnings: plain},
+		"one that does not say its age":    {before: others("quay.io/metallb/controller@sha256:0123"), wish: []func(obj){set("addresses", obj{"pool": "public"})}, warnings: []string{"BUCKET_PLAIN", "METALLB_UNKNOWN"}},
+		"no controller in sight":           {before: others("example.test/web:v0.1.0"), wish: []func(obj){set("addresses", obj{"pool": "public"})}, warnings: []string{"BUCKET_PLAIN", "METALLB_UNKNOWN"}},
+		"addresses of MetalLB":             {wish: []func(obj){set("addresses", obj{"range": "10.0.0.55-10.0.0.70", "cidr": "10.0.0.0/24"})}, problems: []string{"RANGE_CONFLICT"}, warnings: plain},
 		"addresses of another cluster": {before: func(f *fixture) {
 			apitest.Exec(f.T, f.k, `INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('two', 'default', 'Second', 'https://x', 'x', 'token', now()), ('far', 'acme', 'Far', 'https://x', 'x', 'token', now())`,
 				`INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) VALUES ('d2', 'default', 'two', 'databases', 'installed', '{"range": "10.0.0.72-10.0.0.90"}', 'root', now()), ('m2', 'acme', 'far', 'metallb', 'installed', '{"range": "10.0.0.64/28"}', 'root', now())`)
@@ -252,6 +253,15 @@ func TestPlatformCheck(t *testing.T) {
 				t.Errorf("making it: %d %v", status, out)
 			}
 		})
+	}
+}
+
+// others makes a MetalLB with an image that somebody else installed, with the pool “public”.
+func others(image string) func(*fixture) {
+	return func(f *fixture) {
+		apitest.Exec(f.T, f.k, `DELETE FROM k8s_infra_bricks WHERE brick = 'metallb'`)
+		f.kube.Put(f.T, "/apis/metallb.io/v1beta1/namespaces/metallb-system/ipaddresspools/public", `{"kind":"IPAddressPool","apiVersion":"metallb.io/v1beta1","spec":{"addresses":["fd00::/64","10.0.0.66/31","10.0.0.80 - 10.0.0.90"]}}`,
+			"/apis/apps/v1/namespaces/metallb-system/deployments/controller", `{"kind":"Deployment","apiVersion":"apps/v1","spec":{"template":{"spec":{"containers":[{"name":"controller","image":"`+image+`"}]}}}}`)
 	}
 }
 

@@ -87,7 +87,7 @@ func TestBalancerTools(t *testing.T) {
 	}
 
 	first := listener(map[string]any{"check": check, "method": "leastconn", "limit": 100, "idleSeconds": 90})
-	const opensFirst = `"port 80 (http) for 198.51.100.0/24, to web 100 at port 8080 with the weight 3; with 100 connections at most, 90 idle seconds, the method leastconn, a check of www.example.test /health every 10 seconds, down after 2 and up after 4"`
+	const opensFirst = `"port 80 (http) for 198.51.100.0/24, to web (100) at port 8080 with the weight 3; with 100 connections at most, 90 idle seconds, the method leastconn, a check of www.example.test /health every 10 seconds, down after 2 and up after 4"`
 	made := try("create_balancer", map[string]any{"vdc": "v", "name": "web", "note": "the shop", "network": "front", "pool": pool, "machines": 1, "size": "small", "listeners": []any{first}, "request_id": "r"},
 		`Make the load balancer "web" in the network Front (10.0.0.0/24), machines: 1, size: small. Its public address: a new one of the pool “Main”. What it opens there: [`+opensFirst+`]. Note: the shop. What it costs, from the moment it serves until it is deleted: no price is shown here.`)
 	b := show(made["id"])
@@ -131,7 +131,7 @@ func TestBalancerTools(t *testing.T) {
 		t.Errorf("a certificate that is not there: %s", textOf(r))
 	}
 	try("change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "listeners": []any{second, third}},
-		`Change the load balancer "web" at 203.0.113.10. Its name: as it is. Its note: as it is. What is open there now: [`+opensFirst+`]. What is open from then on: ["port 443 (tcp) for 198.51.100.0/24, to web 100 at port 8443, 10.0.0.20 at port 443; with a PROXY header for the targets","port 80 (http) for everybody, which sends them to HTTPS"].`)
+		`Change the load balancer "web" at 203.0.113.10. Its name: as it is. Its note: as it is. What is open there now: [`+opensFirst+`]. What is open from then on: ["port 443 (tcp) for 198.51.100.0/24, to web (100) at port 8443, 10.0.0.20 at port 443; with a PROXY header for the targets","port 80 (http) for everybody, which sends them to HTTPS"].`)
 	b = show(made["id"])
 	if text := fmt.Sprint(b["listeners"]); b["name"] != "web" || b["note"] != "the shop" || b["state"] != "serving" || !strings.Contains(text, "proxyProtocol:true") || !strings.Contains(text, "redirect:true") || !strings.Contains(text, "address:10.0.0.20") {
 		t.Errorf("then it is %v", b)

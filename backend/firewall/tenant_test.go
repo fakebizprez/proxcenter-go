@@ -581,7 +581,7 @@ func TestTenantRulesBesideOurs(t *testing.T) {
 		"one of those below moves to last": {attempt{"PUT", "/rules/2", `{"moveto":4,"digest":"DIGEST"}`}, []string{ssh, ours, rest, web}},
 		"one from below goes on top":       {attempt{"PUT", "/rules/3", `{"moveto":0,"digest":"DIGEST"}`}, []string{rest, ssh, ours, web}},
 		"one above stays above":            {attempt{"PUT", "/rules/0", `{"moveto":1,"digest":"DIGEST"}`}, []string{ssh, ours, web, rest}},
-		"a new one":                        {rule(`{"type":"in","action":"REJECT","source":"192.0.2.0/28,198.51.100.7","proto":"udp","sport":"53","dport":"1000:2000,ntp","iface":"net0","log":"info","comment":" a note "}`), []string{"in REJECT 192.0.2.0/28,198.51.100.7 udp 1000:2000,ntp info  a note ", ssh, ours, web, rest}},
+		"a new one":                        {rule(`{"type":"in","action":"REJECT","source":"192.0.2.0/28,198.51.100.7","proto":"udp","sport":"53","dport":"1000:2000,ntp","iface":"net0","log":"info","comment":" a note "}`), []string{"in REJECT 192.0.2.0/28,198.51.100.7 udp 1000:2000,ntp info a note", ssh, ours, web, rest}},
 		"a new one that is off":            {rule(`{"type":"out","action":"DROP","enable":0,"dest":"dc/office"}`), []string{"off out DROP dc/office", ssh, ours, web, rest}},
 		"a range":                          {rule(`{"type":"in","action":"DROP","source":"2001:db8::1-2001:db8::9"}`), []string{"in DROP 2001:db8::1-2001:db8::9", ssh, ours, web, rest}},
 		"lists with spaces":                {rule(`{"type":"in","action":"DROP","source":" 192.0.2.0/28, 198.51.100.7","dest":"192.0.2.99 ,192.0.2.98","proto":"tcp","dport":"80, 443 ","sport":"53, 54"}`), []string{"in DROP 192.0.2.0/28,198.51.100.7 192.0.2.99,192.0.2.98 tcp 80,443", ssh, ours, web, rest}},

@@ -422,3 +422,32 @@ func TestDatabaseOnce(t *testing.T) {
 		t.Errorf("%d %s, then %d %s", first.Code, first.Body, again.Code, again.Body)
 	}
 }
+
+// A MetalLB of others may not know how a database asks for its pool. What it gives instead
+// may be an address on the internet, so it is not taken.
+func TestAddressOfAnotherPool(t *testing.T) {
+	s := serving(t)
+	others("quay.io/metallb/controller:v0.14.9")(s.fixture)
+	apitest.Exec(t, s.k, `UPDATE database_platforms SET pool = 'public'`)
+	s.kube.Postgres(s.bucket, "192.0.2.77")
+	status, out := s.ask("ann", "POST", mine, order())
+	if status != http.StatusAccepted {
+		t.Fatalf("%d %v", status, out)
+	}
+	id := out["data"].(obj)["id"].(string)
+	d := s.done(id)
+	if problem := fmt.Sprint(d["problem"]); d["state"] == "ready" || !strings.Contains(problem, "wrong pool") || !strings.Contains(problem, "provider") || s.row(id).Address != "" {
+		t.Errorf("with an address of another pool: %v", d)
+	}
+	if _, story := k8stest.Story(t, s.k, ""); !strings.Contains(story, "192.0.2.77") || !strings.Contains(story, "public") {
+		t.Errorf("the provider reads\n%s", story)
+	}
+
+	good := serving(t)
+	others("quay.io/metallb/controller:v0.14.9")(good.fixture)
+	apitest.Exec(t, good.k, `UPDATE database_platforms SET pool = 'public'`)
+	good.kube.Postgres(good.bucket, "10.0.0.67")
+	if got := good.row(good.created()).Address; got != "10.0.0.67" {
+		t.Errorf("it has the address %q", got)
+	}
+}

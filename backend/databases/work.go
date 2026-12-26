@@ -20,6 +20,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sbricks"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/k8stargets"
 )
@@ -413,6 +414,11 @@ func (j *job) address() error {
 		if had != "" && given != had {
 			return false, j.elsewhere(had)
 		}
+		if had == "" && given != "" {
+			if err := j.fromPool(given); err != nil {
+				return false, err
+			}
+		}
 		j.d.Address = given
 		return given != "", nil
 	}); err != nil {
@@ -441,6 +447,20 @@ func addressOf(service any) string {
 		return k8s.Text(in[0], "ip")
 	}
 	return ""
+}
+
+// fromPool makes sure that a new address is from the pool that the provider named. A
+// MetalLB of others can be too old to know how a Service asks for one. Its other pools may
+// be for something else, such as the internet.
+func (j *job) fromPool(address string) error {
+	if j.p.Addresses.Pool == "" {
+		return nil // that is the MetalLB of ProxCenter
+	}
+	is, err := k8sbricks.InPool(j.Context(), j.client, j.p.Addresses.Pool, address)
+	if err != nil || is {
+		return err
+	}
+	return &told{"It got an address from the wrong pool. The provider has to look at it first", fmt.Errorf("MetalLB gave it %s, which is not in the pool %s. MetalLB has to be 0.14.9 or newer", address, j.p.Addresses.Pool)}
 }
 
 // elsewhere returns errTaken when another Service has an address.

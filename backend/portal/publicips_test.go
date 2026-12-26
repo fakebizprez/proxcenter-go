@@ -33,10 +33,10 @@ func opening(t *testing.T) (s *portaltest.Stage, pool string) {
 func opensIPs(s *portaltest.Stage, name, first, last string, most map[string]int) (pool string) {
 	s.Helper()
 	s.Lab.Wire("pve1", entry{"iface": "vmbr1", "type": "bridge", "bridge_ports": "eno2", "bridge_vlan_aware": 1}, entry{"iface": "eno2", "type": "eth"})
-	pool = asked[struct{ ID string }](s, portaltest.Root, "POST", "/api/v1/admin/public-ip-pools", entry{"name": name, "connectionId": "lab", "network": "vmbr1", "vlan": 200,
+	pool = viaRoute[struct{ ID string }](s, portaltest.Root, "POST", "/api/v1/admin/public-ip-pools", entry{"name": name, "connectionId": "lab", "network": "vmbr1", "vlan": 200,
 		"cidr": "203.0.113.0/24", "gateway": "203.0.113.1", "first": first, "last": last, "dns": []string{"9.9.9.9"}}).ID
 	for vdc, n := range most {
-		asked[any](s, portaltest.Root, "PUT", "/api/v1/admin/public-ip-pools/"+pool+"/grants/"+vdc, entry{"most": n})
+		viaRoute[any](s, portaltest.Root, "PUT", "/api/v1/admin/public-ip-pools/"+pool+"/grants/"+vdc, entry{"most": n})
 	}
 	s.Lab.Change(100, func(g *lab.Guest) {
 		g.Config["ide2"], g.Config["ipconfig0"] = "disks:vm-100-cloudinit,media=cdrom", "ip=10.20.0.10/24,gw=10.20.0.1"
@@ -45,8 +45,8 @@ func opensIPs(s *portaltest.Stage, name, first, last string, most map[string]int
 	return pool
 }
 
-// asked asks a route directly, for what a page does not do.
-func asked[T any](s *portaltest.Stage, who, method, path string, body any) (out T) {
+// viaRoute asks a route directly, for what a page does not do.
+func viaRoute[T any](s *portaltest.Stage, who, method, path string, body any) (out T) {
 	s.Helper()
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -68,13 +68,13 @@ type anIP struct {
 
 func ipsOf(s *portaltest.Stage) []anIP {
 	s.Helper()
-	return asked[struct{ Addresses []anIP }](s, portaltest.Admin, "GET", allIPs, nil).Addresses
+	return viaRoute[struct{ Addresses []anIP }](s, portaltest.Admin, "GET", allIPs, nil).Addresses
 }
 
 // taken gives Production an address, and returns its page.
 func taken(s *portaltest.Stage, pool, ip string) string {
 	s.Helper()
-	return ours + "/" + asked[anIP](s, portaltest.Admin, "POST", allIPs, entry{"pool": pool, "address": ip}).ID
+	return ours + "/" + viaRoute[anIP](s, portaltest.Admin, "POST", allIPs, entry{"pool": pool, "address": ip}).ID
 }
 
 // settled waits until nobody works on an address any more, and opens its page.
@@ -220,7 +220,7 @@ func TestWhoHasPublicAddresses(t *testing.T) {
 			b.Post(path, "tenant", "beta", "in", "beta", "name", "203.0.113.10").Lacks("web-01").Is(404)
 		}
 	}
-	mine := asked[anIP](s, portaltest.Neighbor, "POST", "/api/v1/vdcs/beta/public-ips", entry{"pool": pool})
+	mine := viaRoute[anIP](s, portaltest.Neighbor, "POST", "/api/v1/vdcs/beta/public-ips", entry{"pool": pool})
 	b.Open(publicIPs + "/beta/" + mine.ID + "/machine/qemu/100?way=public").Is(404).Lacks("web-01")
 
 	// Who may change addresses and no cards does not get a form that is refused in the end.
@@ -269,7 +269,7 @@ func TestPublicAddressLimit(t *testing.T) {
 
 	// Nobody hears how many the provider has left, only that there is none.
 	s.Exec(`UPDATE public_ip_grants SET most = 5`)
-	asked[anIP](s, portaltest.Neighbor, "POST", "/api/v1/vdcs/beta/public-ips", entry{"pool": pool})
+	viaRoute[anIP](s, portaltest.Neighbor, "POST", "/api/v1/vdcs/beta/public-ips", entry{"pool": pool})
 	taken(s, pool, "203.0.113.10")
 	b.Open(publicIPs).Has("2 of 5 in use", "There is no address to take right now. Ask the provider.").Withholds("Take an address")
 	form.Press("Take it", "address", "203.0.113.12").Is(409).Has("This address is not available.")
@@ -288,7 +288,7 @@ func TestPublicAddressByHand(t *testing.T) {
 	s, pool := opening(t)
 	b := s.As(portaltest.Admin)
 	at := taken(s, pool, "203.0.113.10")
-	asked[any](s, portaltest.Admin, "PUT", allIPs+"/"+at[len(ours)+1:], entry{"open": []entry{{"proto": "tcp", "ports": "443"}, {"proto": "icmp", "from": "198.51.100.7"}}})
+	viaRoute[any](s, portaltest.Admin, "PUT", allIPs+"/"+at[len(ours)+1:], entry{"open": []entry{{"proto": "tcp", "ports": "443"}, {"proto": "icmp", "from": "198.51.100.7"}}})
 	s.Lab.Wall(101, entry{}, entry{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "5432", "comment": "sleeps"})
 
 	// A machine without cloud-init takes nothing from its settings.
@@ -335,7 +335,7 @@ func TestPublicAddressInTrouble(t *testing.T) {
 	plan = plan.Press("Put it on this machine").Is(409).Has("Something has changed since you looked. This is what happens now.", "in ACCEPT", "takes effect.")
 	quiet(s)
 	// Somebody opened more meanwhile. That is another plan too.
-	asked[any](s, portaltest.Admin, "PUT", allIPs+"/"+id, entry{"open": []entry{{"proto": "tcp", "ports": "22"}}})
+	viaRoute[any](s, portaltest.Admin, "PUT", allIPs+"/"+id, entry{"open": []entry{{"proto": "tcp", "ports": "22"}}})
 	plan = plan.Press("Put it on this machine").Is(409).Has("This is what happens now.", "The whole internet reaches TCP 22 (SSH) of web-01.")
 	quiet(s)
 
