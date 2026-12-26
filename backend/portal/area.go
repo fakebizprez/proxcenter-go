@@ -16,7 +16,10 @@ const home = "/portal"
 
 // area is a part of the portal, see the comment of the package.
 type area struct {
-	path  string // the first part of its address, such as "public-ips"
+	// path is the first part of its address, such as "public-ips". An area can lie
+	// below another one, as "machines/new" does. It belongs to its entry in the menu
+	// then.
+	path  string
 	title string // in the menu, in the tab, and for the way back
 	menu  menu   // the group it stands in. Without one it is not in the menu.
 	order int    // smaller ones come first in their group

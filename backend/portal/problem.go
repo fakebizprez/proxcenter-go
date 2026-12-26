@@ -158,7 +158,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		no.say, no.do = "You may not do this.", sentence(said.Error)
 	case a.Status == http.StatusNotFound:
 		no.kind = asPage
-		no.say, no.link = "This is gone, or it is not yours.", ui.Link{Word: v.area.title, To: v.area.address()}
+		no.say, no.link = "This is gone, or it is not yours.", v.back()
 	case len(said.Violations) > 0:
 		no.say, no.do = "This is more than you may have.", strings.Join(sentences(said.Violations), " ")+" Take less, or ask the provider for more."
 	case said.Seen != "" && a.Status == http.StatusConflict:

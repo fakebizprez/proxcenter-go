@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"net/http"
 	"testing"
 
 	"github.com/a-h/templ"
@@ -43,6 +44,9 @@ func init() {
 			return ui.Text("Stars of " + g.Name + ".")
 		},
 	})
+	add(area{path: "test-stars/new", title: "New star", pages: []page{{show: says("New star"), send: func(v *visit) templ.Component {
+		return v.again(&problem{status: http.StatusConflict, kind: asUnknown, say: "Nobody knows.", instead: "Make it"})
+	}}}})
 	add(area{path: "test-wide", title: "Wide", menu: network, order: 992, needs: "sdn.vnet.view", wide: true, pages: []page{{show: says("Wide")}},
 		overview: func(*visit) templ.Component {
 			if BreakAPart {
