@@ -543,6 +543,40 @@ func TestFirewallLater(t *testing.T) {
 	}
 }
 
+// The deletion of an EVPN zone waits, and it is declared again. Then it is made
+// anew, and not taken for one that runs: the next apply would delete it.
+func TestDeclareAgain(t *testing.T) {
+	g := ground(t)
+	declare := func() (string, error) {
+		return g.ask(createZone, `{"name": "Two", "zoneName": "ev2", "vrfVxlan": 8000, "vniStart": 8001, "vniEnd": 8009, "members": [{"connectionId": "c1", "controller": {"mode": "existing", "name": "ec1"}}]}`, "")
+	}
+	if _, err := declare(); err != nil {
+		t.Fatal(err)
+	}
+	g.near.Changed = func(string) { g.near.Stage(foreign, theirs, row{"type": "simple"}) }
+	if text, err := g.ask(deleteZone, "", "", "id", g.one(`SELECT id FROM sdn_evpn_zones WHERE name = 'Two'`)); err != nil || !strings.Contains(text, "Network changes are paused") {
+		t.Fatalf("%s, %v", text, err)
+	}
+	g.near.Changed = nil
+	if _, err := declare(); !isPaused(err) {
+		t.Errorf("while the cluster is paused: %v", err)
+	}
+	g.near.Stage(foreign, theirs, nil)
+	g.changes()
+	if text, err := declare(); err != nil || !strings.Contains(text, `"adopted":false`) || !strings.Contains(text, `"applyErrors":[]`) {
+		t.Errorf("%s, %v", text, err)
+	}
+	if got := g.changes(); len(got) != 2 || !strings.HasPrefix(got[0], "POST /cluster/sdn/zones ") || got[1] != "PUT /cluster/sdn" {
+		t.Errorf("%q", got)
+	}
+	if running, _ := g.near.Net("zones"); running["ev2"] == nil {
+		t.Error("the zone does not run")
+	}
+	if got := g.waits(); len(got) != 0 {
+		t.Errorf("left: %q", got)
+	}
+}
+
 // A firewall that Proxmox did not turn on is not forgotten, unless the cluster is
 // too old to have one for networks.
 func TestFirewallRefused(t *testing.T) {

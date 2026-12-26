@@ -268,7 +268,8 @@ func (w networks) plan(z evpnRow, m memberWish) (evpnPlan, error) {
 	if m.controller.create && known {
 		return plan, evpnf(`cluster "%s" already has a controller "%s": select it instead of creating it.`, pve.name, m.controller.name)
 	}
-	at := slices.IndexFunc(running, func(l liveEVPN) bool { return l.Zone == z.Zone })
+	// One that waits to be deleted is gone with the next apply, so it is made anew.
+	at := slices.IndexFunc(running, func(l liveEVPN) bool { return l.Zone == z.Zone && orNull(l.State) != "deleted" })
 	if at < 0 {
 		for _, other := range all {
 			if kind := loose.Text(other.Type); loose.Text(other.Zone) == z.Zone && kind != "" {
