@@ -42,6 +42,17 @@ func number(t *testing.T, k *api.Kit, sql string) (n int) {
 	return n
 }
 
+// newAnn is a stand with its routes and with ann, who may do everything in its
+// tenant.
+func newAnn(t *testing.T) *stand {
+	s := newStand(t)
+	Register(s.kit)
+	apitest.Exec(t, s.kit, `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('ann', 'ann@example.test', 'user', now(), now())`,
+		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('ann', 't', true, now())`,
+		`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('ann', 'ann', 'role_super_admin', 'global', 't', now())`)
+	return s
+}
+
 // Whatever becomes of the answer, a creation that is sent again makes no second
 // guest, and one that was surely refused can be corrected with the same key.
 func TestCreateOnce(t *testing.T) {
@@ -60,11 +71,7 @@ func TestCreateOnce(t *testing.T) {
 		"a proxy without a connection": {proxy: 595, free: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s := newStand(t)
-			Register(s.kit)
-			apitest.Exec(t, s.kit, `INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('ann', 'ann@example.test', 'user', now(), now())`,
-				`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('ann', 't', true, now())`,
-				`INSERT INTO rbac_user_roles (id, user_id, role_id, scope_type, tenant_id, granted_at) VALUES ('ann', 'ann', 'role_super_admin', 'global', 't', now())`)
+			s := newAnn(t)
 			create := func(vmid int) again {
 				t.Helper()
 				return askOnce(t, s.kit, "ann", path, `{"vmid":`+strconv.Itoa(vmid)+`,"name":"web-1","net0":"virtio,bridge=net"}`, "one")
@@ -230,6 +237,46 @@ func TestCloneOnce(t *testing.T) {
 
 func TestRestoreOnce(t *testing.T) {
 	testSameGuest(t, restorePath, `{"vmid":"%s","name":"web-2",`+fromBackup+`}`)
+}
+
+// With force, Proxmox does not refuse a number that is in use: it would replace the
+// guest again, with all that was written into it since. So only the key stands in
+// the way.
+func TestForcedRestoreOnce(t *testing.T) {
+	const body = `{"vmid":7,"archive":"fast:backup/x","force":true}`
+	for name, tt := range map[string]struct {
+		drop  bool
+		proxy int
+	}{"done": {}, "no answer": {drop: true}, "a proxy without an answer": {proxy: 596}} {
+		t.Run(name, func(t *testing.T) {
+			s := newAnn(t)
+			restore := func(key string) again {
+				t.Helper()
+				return askOnce(t, s.kit, "ann", restorePath, body, key)
+			}
+			s.drop, s.proxy = tt.drop, tt.proxy
+			first := restore("one")
+			s.mu.Lock()
+			s.drop, s.proxy = false, 0
+			s.mu.Unlock()
+			done := !tt.drop && tt.proxy == 0
+			if (first.status == http.StatusOK) != done || (first.Code == "ONCE_UNKNOWN") == done {
+				t.Errorf("the first answer is %+v", first)
+			}
+			for range 2 {
+				next := restore("one")
+				if done && (next.status != http.StatusOK || next.replayed != "true" || next.text != first.text) || !done && (next.status != http.StatusConflict || next.Code != "ONCE_UNKNOWN" || next.Look.ID != "7") {
+					t.Errorf("the first answer is %+v and the next %+v", first, next)
+				}
+			}
+			if s.created() != 1 || !strings.Contains(s.changes[0], "force=1") {
+				t.Errorf("Proxmox was asked for %q", s.changes)
+			}
+			if next := restore("two"); next.status != http.StatusOK || s.created() != 2 {
+				t.Errorf("Proxmox refuses a second one itself, so this proves nothing: %+v", next)
+			}
+		})
+	}
 }
 
 // The rest of a copy is done after the answer, with the context of its request.
