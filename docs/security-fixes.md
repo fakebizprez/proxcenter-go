@@ -231,6 +231,7 @@ The original has none. These are the ways in which one tenant could get at the a
 | The address is taken off between the check of a rollback or a restore and the end of its task, and the card comes back for an address that somebody else gets. | The card is claimed for that time (`backend/publicips/held/claim.go`), and the guest is read again afterwards. |
 | Who gets the number of a deleted guest reads the address of the tenant before, or is held back by it. | The kind and the identity count beside the number, and an address is named only to its own tenant (`backend/publicips/held/cards.go`). |
 | A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
+| Two providers have the same pool open. Who saves last undoes a reservation of the other one, and a tenant gets the address of a router. | A change names the state it was made from, and anything else is refused with `CHANGED` (`backend/publicips/pools.go`). |
 | The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
 
 ## Load balancers
