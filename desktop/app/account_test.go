@@ -91,6 +91,7 @@ func TestOwnAccount(t *testing.T) {
 	w.click("Ada L.")
 	w.until("Sign out", true)
 	w.until("Recovery codes left: 9", true)
+	w.until(", last seen ", true) // the button works once the list is there, which comes by itself
 	w.click("Sign out everywhere else")
 	w.click("Go on")
 	w.until("You are signed out everywhere else", true)
