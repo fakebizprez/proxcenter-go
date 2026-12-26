@@ -25,7 +25,10 @@ const (
 	Dark  Look = "dark"
 )
 
-var stylesheet = static.Address("portal.css")
+var (
+	stylesheet = static.Address("portal.css")
+	script     = static.Address("portal.js")
+)
 
 // document is what every page is inside of.
 templ document(title string, brand Brand, look Look) {
@@ -48,6 +51,7 @@ templ document(title string, brand Brand, look Look) {
 			if brand.Icon != "" {
 				<link rel="icon" href={ brand.Icon }/>
 			}
+			<script type="module" src={ script }></script>
 		</head>
 		<body>
 			{ children... }

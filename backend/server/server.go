@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -59,6 +60,9 @@ func New(c Config, db *pgxpool.Pool, log *slog.Logger) (*Server, error) {
 	}
 	for _, register := range routes {
 		register(kit)
+	}
+	if left := kit.Tokens.Unserved(); left != nil {
+		panic(fmt.Sprintf("server: no route takes the token entries %q", left))
 	}
 	e := listeners(kit)
 	return &Server{Handler: e.Plain(), Edge: e, kit: kit}, nil

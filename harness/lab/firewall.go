@@ -428,5 +428,5 @@ func (c *Cluster) Copy(from, to int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.guests[to] = c.guests[from].copy()
-	c.fire.copy(from, to)
+	c.fire.put(to, c.fire.guests[from].copy())
 }

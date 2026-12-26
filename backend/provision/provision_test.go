@@ -71,6 +71,7 @@ func newStand(t *testing.T) *stand {
 		"/pools/" + pool:                `{"members":[{"type":"qemu","vmid":7,"node":"a","maxcpu":2,"maxmem":1073741824}]}`,
 		"/cluster/resources":            `[{"type":"qemu","vmid":7,"node":"a","pool":"` + pool + `","status":"running"}]`,
 		"/nodes/a/qemu/7/config":        `{"cores":2,"memory":"1024","scsi0":"fast:vm-7-disk-0,size=10G","net0":"virtio=BC:24:11:00:00:07,bridge=net"}`,
+		"/nodes/a/qemu/7/pending":       `[]`,
 		"/nodes/a/storage/fast/content": `[{"content":"images","vmid":7,"size":10737418240}]`,
 		"/nodes/a/vzdump/extractconfig": `"cores: 2\nsockets: 2\nmemory: 2048\nscsi0: fast:vm-7-disk-0,size=10G\nide2: iso:iso/x.iso,media=cdrom\n\n[old]\ncores: 90\n"`,
 		"POST":                          `"UPID:a:00000001:00000001:00000001:qmcreate:1:root@pam:"`,
@@ -387,5 +388,25 @@ func TestCardRights(t *testing.T) {
 	}
 	if got := Filtered("virtio,firewall=0,bridge=a,firewall=1", true); got != "virtio,firewall=1,bridge=a" {
 		t.Error(got)
+	}
+}
+
+// A caller that sends the digest it saw changes nothing once the configuration is
+// another one. Proxmox gets the digest too, for what happens in between.
+func TestChangeOfWhatWasSeen(t *testing.T) {
+	s := newStand(t)
+	s.answers["/nodes/a/qemu/7/config"], s.answers["POST"] = `{"cores":1,"memory":"1024","digest":"d2"}`, "null"
+	send := func(body string) error {
+		return change(s.call(t, body, "vmid", "7"))
+	}
+	var refused *api.Refusal
+	if err := send(`{"cores":2,"seen":"d1"}`); !errors.As(err, &refused) || refused.Status != http.StatusConflict || s.created() != 0 {
+		t.Errorf("an old digest: %v, %q", err, s.changes)
+	}
+	if err := send(`{"cores":2,"seen":"d2"}`); err != nil || !strings.Contains(s.changes[0], "digest=d2") {
+		t.Errorf("the digest of now: %v, %q", err, s.changes)
+	}
+	if err := send(`{"cores":2}`); err != nil || strings.Contains(s.changes[1], "digest") {
+		t.Errorf("no digest: %v, %q", err, s.changes)
 	}
 }

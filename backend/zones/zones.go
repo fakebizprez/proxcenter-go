@@ -390,7 +390,7 @@ func (a *allowed) check() error {
 	a.Ports = strings.ReplaceAll(strings.ReplaceAll(a.Ports, " ", ""), "-", ":")
 	switch a.Proto {
 	case "tcp", "udp":
-		if err := checkPorts(a.Ports); err != nil {
+		if err := firewall.CheckPorts(a.Ports); err != nil {
 			return err
 		}
 	case "icmp", "":
@@ -402,36 +402,6 @@ func (a *allowed) check() error {
 	}
 	if utf8.RuneCountInString(a.Note) > 200 || !plain(a.Note) {
 		return bad("The note of a line is longer than 200 characters")
-	}
-	return nil
-}
-
-var portForm = regexp.MustCompile(`^([0-9]{1,5})(?::([0-9]{1,5}))?$`)
-
-// checkPorts takes a list such as "80,443,8000:8100". Proxmox counts a range as
-// two, and takes 15.
-func checkPorts(list string) error {
-	if list == "" {
-		return nil
-	}
-	n := 0
-	for part := range strings.SplitSeq(list, ",") {
-		m := portForm.FindStringSubmatch(part)
-		if m == nil {
-			return bad(fmt.Sprintf("“%s” is no port. Write them as 80,443,8000:8100", part))
-		}
-		from, _ := strconv.Atoi(m[1])
-		to := from
-		if n++; m[2] != "" {
-			n++
-			to, _ = strconv.Atoi(m[2])
-		}
-		if from < 1 || to > 65535 || from > to {
-			return bad(fmt.Sprintf("“%s” is no port", part))
-		}
-	}
-	if n > 15 {
-		return bad("Proxmox takes 15 ports in one line, and a range counts as two. Make another line")
 	}
 	return nil
 }

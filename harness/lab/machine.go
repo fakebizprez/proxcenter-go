@@ -1,0 +1,266 @@
+package lab
+
+import (
+	"crypto/sha1"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Snapshot is a state that a guest can go back to.
+type Snapshot struct {
+	Name, Description string
+	Time              int64
+	Memory            bool // it has the memory too
+	Config            obj
+}
+
+// digest is what a change can name, so that it is refused when the configuration
+// is another one by then.
+func (g *Guest) digest() string {
+	raw, _ := json.Marshal(g.Config) // it came as JSON or is text
+	sum := sha1.Sum(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+func figure(v any) int {
+	n, _ := strconv.ParseFloat(fmt.Sprint(v), 64)
+	return int(n)
+}
+
+// weight is what a guest counts for: its processors and its memory in bytes.
+func (g *Guest) weight() (cpus, memory int) {
+	cpus, memory = max(1, figure(g.Config["cores"]))*max(1, figure(g.Config["sockets"])), figure(g.Config["memory"])
+	if memory == 0 {
+		memory = 512
+	}
+	return cpus, memory << 20
+}
+
+func (g *Guest) status(vmid int) obj {
+	cpus, memory := g.weight()
+	out := obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime(), "cpus": cpus, "maxmem": memory}
+	if lock := g.Config["lock"]; lock != nil {
+		out["lock"] = lock
+	}
+	if g.Status == "running" {
+		out["cpu"], out["mem"] = 0.12, memory/2
+	}
+	if g.Status == "running" && g.Paused {
+		out["qmpstatus"] = "paused"
+	}
+	return out
+}
+
+var hardware = regexp.MustCompile(`(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b`) // the address of a card
+
+// log is a list of tasks, the newest first. There a task has its end as its state,
+// and one that runs has none.
+func (c *Cluster) log(fits func(obj) bool) []any {
+	out := []any{}
+	for _, id := range slices.Backward(slices.SortedFunc(maps.Keys(c.tasks), func(a, b string) int {
+		return strings.Compare(a[strings.Index(a[5:], ":"):], b[strings.Index(b[5:], ":"):])
+	})) {
+		t := c.tasks[id]
+		if !fits(t) {
+			continue
+		}
+		row := maps.Clone(t)
+		if delete(row, "status"); t["endtime"] != nil {
+			row["status"] = t["exitstatus"]
+		}
+		delete(row, "exitstatus")
+		out = append(out, row)
+	}
+	return out
+}
+
+// Backups sets the backup jobs of the cluster.
+func (c *Cluster) Backups(jobs ...map[string]any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.jobs = nil
+	for _, j := range jobs {
+		c.jobs = append(c.jobs, j)
+	}
+}
+
+// plug does what a change of the configuration does to disks: a new one gets a
+// volume, one that is taken off stays as an unused one, and one that comes back is
+// not unused any more.
+func (g *Guest) plug(vmid int, form url.Values) {
+	disk := func(key string) bool { return slices.Contains(drives, strings.TrimRight(key, "0123456789")) }
+	for key := range form {
+		if m := newDisk.FindStringSubmatch(form.Get(key)); disk(key) && m != nil && m[2] != "cloudinit" {
+			form.Set(key, fmt.Sprintf("%s:vm-%d-disk-%d%s,size=%sG", m[1], vmid, len(g.Config), m[3], m[2]))
+			continue
+		}
+		volume, _, _ := strings.Cut(form.Get(key), ",")
+		for old, line := range g.Config {
+			if disk(key) && strings.HasPrefix(old, "unused") && line == volume {
+				delete(g.Config, old)
+			}
+		}
+	}
+	for key := range strings.SplitSeq(form.Get("delete"), ",") {
+		line, _ := g.Config[key].(string)
+		volume, _, _ := strings.Cut(line, ",")
+		if !disk(key) || !strings.Contains(volume, ":") || strings.Contains(line, "media=cdrom") {
+			continue
+		}
+		for n := range 16 {
+			if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
+				g.Config[free] = volume
+				break
+			}
+		}
+	}
+}
+
+// machine answers what people do with one guest: power, snapshots, larger disks,
+// its screen and its load. known is false for everything else.
+func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Values, still func(string, func()) any) (answer any, known bool) {
+	kind := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
+	parts := strings.Split(path, "/")
+	if parts[0] == "snapshot" {
+		return c.snapshot(method, parts[1:], vmid, g, form, still), true
+	}
+	runs := func(do func()) any {
+		if g.Status != "running" {
+			return refuse(500, "VM %d not running", vmid)
+		}
+		return still(kind+parts[1], do)
+	}
+	switch method + " " + path {
+	case "POST status/start":
+		if g.Status == "running" {
+			return refuse(500, "VM %d already running", vmid), true
+		}
+		return nil, false
+	case "POST status/reboot", "POST status/reset":
+		return runs(g.boot), true
+	case "POST status/suspend":
+		return runs(func() { g.Paused = true }), true
+	case "POST status/resume":
+		return runs(func() { g.Paused = false }), true
+	case "PUT resize":
+		line, _ := g.Config[form.Get("disk")].(string)
+		old, rest := "", []string{}
+		for part := range strings.SplitSeq(line, ",") {
+			if size, is := strings.CutPrefix(part, "size="); is {
+				old = size
+			} else if !strings.HasPrefix(part, "import-from=") {
+				rest = append(rest, part)
+			}
+		}
+		if line == "" {
+			return refuse(500, "disk '%s' does not exist", form.Get("disk")), true
+		}
+		was, size := gigabytes(old), gigabytes(form.Get("size"))
+		if strings.HasPrefix(form.Get("size"), "+") {
+			size += was
+		}
+		if size < was {
+			return refuse(500, "shrinking disks is not supported"), true
+		}
+		g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+		return c.task(g.Node, "resize", vmid, Trouble{}, func() {}, nil), true
+	case "GET pending":
+		out := []any{}
+		for _, key := range slices.Sorted(maps.Keys(g.now())) {
+			row := obj{"key": key, "value": g.now()[key]}
+			if next, stays := g.Config[key]; !stays {
+				row["delete"] = 1
+			} else if fmt.Sprint(next) != fmt.Sprint(row["value"]) {
+				row["pending"] = next
+			}
+			out = append(out, row)
+		}
+		return out, true
+	case "GET rrddata":
+		out, now := []any{}, time.Now().Truncate(time.Hour)
+		for i := range 24 {
+			_, memory := g.weight()
+			row := obj{"time": now.Add(time.Duration(i-23) * time.Hour).Unix(), "maxcpu": 2, "maxmem": memory}
+			if g.Status == "running" && i > 3 { // it was made four hours after the first one
+				row["cpu"], row["mem"] = float64(i%7)/10, memory/4*(1+i%3)
+			}
+			out = append(out, row)
+		}
+		return out, true
+	case "POST vncproxy":
+		upid := c.task(g.Node, "vncproxy", vmid, Trouble{}, func() {}, nil)
+		return obj{"port": "5900", "ticket": Ticket, "user": "root@pam!lab", "upid": upid}, true
+	}
+	return nil, false
+}
+
+// gigabytes reads a size such as "20G", "+5G" or "1T".
+func gigabytes(size string) int {
+	size = strings.TrimPrefix(size, "+")
+	n, _ := strconv.ParseFloat(strings.TrimRight(size, "KMGT"), 64)
+	switch {
+	case strings.HasSuffix(size, "T"):
+		n *= 1024
+	case strings.HasSuffix(size, "M"):
+		n /= 1024
+	}
+	return int(n)
+}
+
+func (c *Cluster) snapshot(method string, path []string, vmid int, g *Guest, form url.Values, still func(string, func()) any) any {
+	kind := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
+	if len(path) == 0 && method == "GET" {
+		out := []any{obj{"name": "current", "description": "You are here!", "digest": g.digest(), "running": g.Status == "running"}}
+		for i, s := range g.Snapshots {
+			row := obj{"name": s.Name, "description": s.Description, "snaptime": s.Time, "vmstate": map[bool]int{true: 1}[s.Memory]}
+			if i > 0 {
+				row["parent"] = g.Snapshots[i-1].Name
+			}
+			out = append(out, row)
+		}
+		return out
+	}
+	name := form.Get("snapname")
+	if len(path) > 0 {
+		name = path[0]
+	}
+	at := slices.IndexFunc(g.Snapshots, func(s Snapshot) bool { return s.Name == name })
+	if len(path) == 0 && method == "POST" {
+		if at >= 0 {
+			return refuse(500, "snapshot name '%s' already used", name)
+		}
+		return still(kind+"snapshot", func() {
+			g.Snapshots = append(g.Snapshots, Snapshot{Name: name, Description: form.Get("description"), Time: time.Now().Unix(), Memory: on(form.Get("vmstate")), Config: maps.Clone(g.Config)})
+		})
+	}
+	if at < 0 {
+		return refuse(500, "snapshot '%s' does not exist", name)
+	}
+	switch method + " " + strings.Join(path[1:], "/") {
+	case "GET config":
+		return maps.Clone(g.Snapshots[at].Config)
+	case "PUT config":
+		g.Snapshots[at].Description = form.Get("description")
+		return nil
+	case "POST rollback":
+		return still(kind+"rollback", func() {
+			g.Config, g.Status = maps.Clone(g.Snapshots[at].Config), "stopped"
+			if g.Snapshots[at].Memory {
+				g.boot()
+			}
+		})
+	case "DELETE ":
+		return still(kind+"delsnapshot", func() {
+			g.Snapshots = slices.DeleteFunc(slices.Clone(g.Snapshots), func(s Snapshot) bool { return s.Name == name })
+		})
+	}
+	return refuse(501, "Method '%s snapshot/%s' not implemented", method, strings.Join(path, "/"))
+}

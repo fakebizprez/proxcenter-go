@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -224,4 +225,45 @@ func TestAskEnds(t *testing.T) {
 	if a := m.Ask(t.Context(), m.from(t), Question{Method: "POST", Path: "http://[", As: TheCookie}); a.Status != 500 {
 		t.Errorf("a path that is none: %d", a.Status)
 	}
+}
+
+// Who counts what is at work must know when a route has returned, which can be
+// long after the answer.
+func TestAskTellsWhenTheRouteHasReturned(t *testing.T) {
+	m := newMaker(t)
+	inside, goOn := make(chan struct{}), make(chan struct{})
+	m.Path("/api/v1/quick", map[string]Route{"POST": {Do: func(c *Call) error { return c.JSON(200, "ok") }, NoAudit: "a test"}})
+	m.Path("/api/v1/crash", map[string]Route{"POST": {Do: func(*Call) error { panic("boom") }, NoAudit: "a test"}})
+	m.Path("/api/v1/slow", map[string]Route{"POST": {Do: func(c *Call) error { close(inside); <-goOn; return c.JSON(200, "ok") }, NoAudit: "a test"}})
+	var told atomic.Int32
+	ask := func(ctx context.Context, path string) int {
+		return m.Ask(ctx, m.from(t), Question{Method: "POST", Path: path, As: TheCookie, Returned: func() { told.Add(1) }}).Status
+	}
+	left, leave := context.WithCancel(t.Context())
+	leave()
+	for i, tt := range []struct {
+		ctx    context.Context
+		path   string
+		status int
+	}{{t.Context(), "/api/v1/quick", 200}, {t.Context(), "/api/v1/crash", 500}, {t.Context(), "/api/v1/nothing", 404}, {t.Context(), "http://[", 500}, {left, "/api/v1/quick", 504}} {
+		// It is told before the answer, so that the next question finds it counted.
+		if status := ask(tt.ctx, tt.path); status != tt.status || told.Load() != int32(i+1) {
+			t.Errorf("%s: %d, and told %d times, want %d", tt.path, status, told.Load(), i+1)
+		}
+	}
+
+	told.Store(0)
+	ctx, stop := context.WithCancel(t.Context())
+	go func() { <-inside; stop() }()
+	if status := ask(ctx, "/api/v1/slow"); status != 504 || told.Load() != 0 {
+		t.Errorf("a route that goes on: %d, and told %d times", status, told.Load())
+	}
+	close(goOn)
+	for range 500 {
+		if told.Load() == 1 {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Error("nobody was told that it has returned")
 }

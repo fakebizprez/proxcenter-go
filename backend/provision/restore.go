@@ -23,6 +23,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 var (
@@ -91,15 +92,20 @@ func restore(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	if r.wall, err = walls.Expect(c.Context(), c.Kit, r.walled(), nil, nil); err != nil {
+		unlock()
+		return err
+	}
 	raw, err := post(c, r.conn, nodePath(node, "/"+r.kind), r.form())
 	task := taskOf(raw)
 	hold.Settle(c.Kit, r.conn, node, task, err)
 	unlock()
 	if err != nil {
+		r.wall.Failed(c.Context(), err)
 		return err
 	}
 	if task != "" {
-		go r.finish(context.WithoutCancel(c.Context()), c.Kit, task)
+		go r.finish(audit.Later(c.R).Context(), c.Kit, task)
 	}
 
 	details := object{"node": node, "connectionId": id, "archive": r.archive, "type": or(body["type"], "qemu")}
@@ -137,6 +143,7 @@ type restoration struct {
 	storage  string // where the disks go, "" for where they were
 	differs  bool   // the backup is of another guest than the one it replaces
 	saved    object // the configuration in the backup, once read
+	wall     *walls.New
 }
 
 func (r *restoration) dropsTags() bool { return r.body["restoreTags"] == false }
@@ -462,12 +469,18 @@ func (r *restoration) finish(ctx context.Context, k *api.Kit, task string) {
 	if r.dropsTags() {
 		failed("tags", r.clearTags(ctx, k)) // the guest may be there in spite of a warning
 	}
+	var ended *proxmox.TaskError
+	if errors.As(err, &ended) && !strings.HasPrefix(ended.Exit, "WARNINGS") {
+		r.wall.Failed(ctx, err)
+	}
 	if err != nil {
-		return
+		return // the job looks after the wall of a guest that is there all the same
 	}
 	if r.vdc != nil {
 		failed("firewall", r.filterCards(ctx, k))
 	}
+	// It goes by the addresses of the guest, so it comes after them.
+	defer func() { failed("walls", r.wall.Protect(ctx)) }()
 	if r.kind == "lxc" {
 		return
 	}

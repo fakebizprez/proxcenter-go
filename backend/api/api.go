@@ -72,6 +72,10 @@ func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 // itself. It gets no request while the stored secrets cannot be read.
 func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
 
+// Door takes over one path for what is no route of the API, such as /mcp. As
+// with Tree, the handler makes every check itself.
+func (k *Kit) Door(path string, h http.Handler) { k.front.HandlePath(path, k.Keys.Require(h)) }
+
 // Answer answers a request as if it had come in from outside: with every check,
 // audit row and OnChange of its route. A route that does what another one does
 // uses Ask.
@@ -337,6 +341,13 @@ func (r *Refusal) Error() string {
 // Refuse returns an answer with an error message.
 func Refuse(status int, message string) error { return &Refusal{status, web.Error{Error: message}} }
 
+// Worded is an error that words itself, because who may read what differs from
+// caller to caller. It goes through every function that only wraps errors.
+type Worded interface {
+	error
+	Answer(*Call) (status int, body any)
+}
+
 // Decode reads a JSON body into v, for a route that answers 500 to a body it
 // cannot read, as most of Node's do.
 func (c *Call) Decode(v any) error {
@@ -354,6 +365,7 @@ func (c *Call) Decode(v any) error {
 // fail answers with an error. The text of an unknown one goes only to the log.
 func (c *Call) fail(err error) {
 	var (
+		worded  Worded
 		own     *Refusal
 		scope   *tenant.Refusal
 		token   *apitoken.Refusal
@@ -361,6 +373,9 @@ func (c *Call) fail(err error) {
 		connect *proxmox.ConnError
 	)
 	switch {
+	case errors.As(err, &worded):
+		status, body := worded.Answer(c)
+		web.JSON(c.W, status, body)
 	case errors.As(err, &own):
 		web.JSON(c.W, own.Status, own.Body)
 	case errors.As(err, &scope):

@@ -40,8 +40,10 @@ var sections = []section{
 		plain("ManagedHost", "provider_connections", "sdn_vlan_zones", "sdn_evpn_zones", "sdn_evpn_zone_members", "storage_policies", "datacenters", "connection_green_config", "node_green_config")...),
 		table{name: "license_mappings", imported: "license_id IN (SELECT id FROM licenses)"})},
 	{"tenants", append(append([]table{{name: "tenants", kept: "id = 'default'"}}, // a trigger forbids to delete the provider
-		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations")...),
+		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vnet_firewall_waits", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations",
+			"tenant_cost_settings", "vdc_budgets", "meter_prices")...),
 		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"},
+		table{name: "vdc_walls"}, table{name: "guest_walls"}, table{name: "guest_wall_addresses"},
 		// Neither the clusters nor the buckets are in a file, and a platform that has
 		// databases stays whatever the file says.
 		table{name: "database_platforms", kept: "id IN (SELECT platform_id FROM databases)", imported: `cluster_id IN (SELECT id FROM kubernetes_clusters) AND target_id IN (SELECT id FROM backup_targets)
@@ -50,7 +52,7 @@ var sections = []section{
 		table{name: "database_grants", imported: "platform_id IN (SELECT id FROM database_platforms)"})},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
 		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
-		plain("api_tokens", "ldap_config", "oidc_config", "security_policies"))},
+		plain("api_tokens", "api_token_mcp", "ldap_config", "oidc_config", "security_policies"))},
 	{"catalog", plain("custom_images", "blueprints", "catalog_grants")},
 	{"monitoring", plain("alert_rules", "alert_rule_owners", "alert_silences", "event_rules", "notification_channels", "report_schedules", "report_mailings", "compliance_profiles", "compliance_profile_checks", "compliance_risk_acceptances", "broadcast_messages", "sla_policies", "sla_maintenance_windows")},
 	{"automation", plain("setting_records", "affinity_rule_records", "replication_jobs", "recovery_plans", "recovery_plan_guests", "restore_drill_schedules", "restore_drill_settings", "sflow_expected_agents",

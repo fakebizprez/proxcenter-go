@@ -29,8 +29,13 @@ var holders []holder
 // Call it from an init function in a file of its own in this package, such as
 // uses_balancers.go. Then whoever deletes a vDC knows every kind, also in a test,
 // and this package imports no feature. Store such a thing in a transaction that
-// locks the vDC, as a foreign key does or SELECT … FOR KEY SHARE. Then a deletion
-// waits for it and finds it.
+// locks the vDC, the network or the address it needs, as a foreign key does or
+// SELECT … FOR KEY SHARE. Then a deletion waits for it and finds it.
+//
+// Whoever needs vdcnet.Alone as well takes that first, then begins the transaction,
+// and locks the vDC before its networks and addresses, as the deletions do. Never call
+// Alone inside a transaction. A deletion in Alone would wait for that transaction, and
+// the transaction for Alone, for ever: PostgreSQL does not see the mutex in Alone.
 func Holds(of, kind, sql string) {
 	if holdable[of] == "" || kind == "" || slices.ContainsFunc(holders, func(h holder) bool { return h.of == of && h.kind == kind }) {
 		panic(fmt.Sprintf("vdc: bad kind %q of what holds a %q", kind, of))
@@ -39,27 +44,39 @@ func Holds(of, kind, sql string) {
 }
 
 // Uses returns the names of what still needs a “vdc”, a “network” or an “address”,
-// by kind. A lookup that fails is an error, so that something in use is never taken
-// for free.
+// by kind. Who needs a network needs its vDC too, because the network goes with it. A
+// lookup that fails is an error, so that something in use is never taken for free.
 func Uses(ctx context.Context, db authz.Querier, of, id string) (map[string][]string, error) {
 	if holdable[of] == "" {
 		return nil, fmt.Errorf("vdc: nobody knows what uses a %q", of)
 	}
+	list := func(sql, id string) ([]string, error) {
+		rows, err := db.Query(ctx, sql, id)
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	things := map[string][]string{of: {id}}
+	if of == "vdc" {
+		networks, err := list(`SELECT id FROM vdc_vnets WHERE vdc_id = $1 ORDER BY id`, id)
+		if err != nil {
+			return nil, fmt.Errorf("look up the networks of a vDC: %w", err)
+		}
+		things["network"] = networks
+	}
 	out := map[string][]string{}
 	for _, h := range holders {
-		if h.of != of {
-			continue
-		}
-		rows, err := db.Query(ctx, h.sql, id)
-		if err != nil {
-			return nil, fmt.Errorf("look up the %s of a %s: %w", h.kind, of, err)
-		}
-		names, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return nil, fmt.Errorf("look up the %s of a %s: %w", h.kind, of, err)
-		}
-		if len(names) > 0 {
-			out[h.kind] = names
+		for _, thing := range things[h.of] {
+			names, err := list(h.sql, thing)
+			if err != nil {
+				return nil, fmt.Errorf("look up the %s of a %s: %w", h.kind, h.of, err)
+			}
+			for _, name := range names {
+				if !slices.Contains(out[h.kind], name) {
+					out[h.kind] = append(out[h.kind], name)
+				}
+			}
 		}
 	}
 	return out, nil

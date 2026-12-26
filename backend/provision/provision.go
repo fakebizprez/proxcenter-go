@@ -27,6 +27,9 @@
 //     the pools where they hold that right. Node also accepts pools they may only
 //     look at.
 //   - Lookups that fail refuse the request, such as the pool of a restored guest.
+//   - A change of a configuration may name in "seen" the digest its caller saw. It
+//     is refused once the configuration is another one. Node looks at "digest", and
+//     only for a disc.
 package provision
 
 import (
@@ -48,6 +51,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 const (
@@ -104,6 +108,12 @@ func nodePath(node, rest string) string { return "/nodes/" + proxmox.Escape(node
 // path is where Proxmox keeps the guest. rest starts with a slash.
 func (g guest) path(rest string) string {
 	return nodePath(g.node, "/"+g.kind+"/"+proxmox.Escape(g.vmid)+rest)
+}
+
+// walled is the guest as walls know it.
+func (g guest) walled() walls.Guest {
+	vmid, _ := strconv.Atoi(g.vmid) // CheckGuestPath has seen it
+	return walls.Guest{Conn: g.conn, Kind: g.kind, Node: g.node, VMID: vmid}
 }
 
 func (g guest) config(c *api.Call) (object, error) {

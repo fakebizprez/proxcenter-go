@@ -12,7 +12,7 @@ import (
 )
 
 func TestUses(t *testing.T) {
-	k := apitest.New(t)
+	k := places(t)
 	// Also runs the query of every feature once.
 	for _, of := range []string{"vdc", "network", "address"} {
 		if got, err := Uses(t.Context(), k.DB, of, "x"); err != nil || len(got) != 0 {
@@ -49,6 +49,16 @@ func TestUses(t *testing.T) {
 	apitest.Exec(t, k, `INSERT INTO things SELECT 'network', 'x', 'big', 'n' || n FROM generate_series(1, 9) n`)
 	if err := Free(t.Context(), k.DB, "network", "x"); !errors.As(err, &r) || r.Body.(map[string]any)["error"] != "This network is still in use by n1, n2, n3, n4, n5 and 5 more. Remove that first." {
 		t.Errorf("a network with many uses: %v", err)
+	}
+
+	// Who needs a network of a vDC needs the vDC, and is named once.
+	apitest.Exec(t, k, `INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('n1', 'v1', 'a', 'front', 1), ('n2', 'v1', 'b', 'back', 2), ('n3', 'v2', 'c', 'other', 3)`,
+		`INSERT INTO things VALUES ('vdc', 'v1', 'big', 'web'), ('network', 'n1', 'big', 'web'), ('network', 'n1', 'small', 'db'), ('network', 'n2', 'big', 'app'), ('network', 'n3', 'big', 'of beta'), ('network', 'v1', 'big', 'no')`)
+	if got, err := Uses(t.Context(), k.DB, "vdc", "v1"); err != nil || !reflect.DeepEqual(got, map[string][]string{"big": {"web", "app"}, "small": {"db"}}) {
+		t.Errorf("a vDC with networks: %v, %v", got, err)
+	}
+	if got, err := Uses(t.Context(), k.DB, "network", "n1"); err != nil || !reflect.DeepEqual(got, map[string][]string{"big": {"web"}, "small": {"db"}}) {
+		t.Errorf("one of its networks: %v, %v", got, err)
 	}
 
 	// Nobody takes silence for a no.

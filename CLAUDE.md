@@ -38,8 +38,9 @@ Go packages:
 - `backend/session`: the session cookie, in the form of Node, and the row behind it
 - `backend/database`: opens `DATABASE_URL` the way Node does
 - `backend/favorites`: the first ported route, and the shortest example
-- `backend/signin`: sign-in, single sign-on, the LDAP directory (see `docs/ldap.md`), second factor, first-run setup and own sessions. `signin/ldaptest` is a directory for tests
-- `backend/rbac`: roles and assignments. Call `rbac.Check`, `rbac.Reachable` or `rbac.Untouchable` when a route gives a role or acts on a user
+- `backend/signin`: sign-in, single sign-on, the LDAP directory (see `docs/ldap.md`), second factor, first-run setup and own sessions. `signin/ldaptest` is a directory for tests. `own.go` knows which passwords people set themselves, see `docs/invites.md`: whoever stores a password that its owner chose calls `KeepOwnPassword` in the same transaction
+- `backend/invites`: invitations into a tenant, and links for a forgotten password, see `docs/invites.md`. A refusal on a public route tells nothing, and its reason goes into the log of the tenant or of the provider
+- `backend/rbac`: roles and assignments. Call `rbac.Check`, `rbac.Reachable` or `rbac.Untouchable` when a route gives a role or acts on a user. `give.go` is for a role that is promised now and given later
 - `backend/users`, `backend/serviceaccounts`, `backend/encryption`, `backend/auditlog`, `backend/kubectl`: identity routes
 - `backend/settings` (with `schema`), `backend/branding`, `backend/broadcast`, `backend/syslog`, `backend/platform`: settings routes
 - `backend/tenants`, `backend/vdc`, `backend/vdcnet`, `backend/vdcgpu`, `backend/datacenter`, `backend/showback`, `backend/idp`: tenant routes
@@ -104,7 +105,7 @@ Go packages:
 - `desktop/vnc`: the screen of a guest, drawn natively. `TestRealServer` compares it with a running QEMU
 - `desktop/prototype`: the MyGo prototype, see `docs/desktop-prototype.md`. Use `ui.NewTester` for views, which opens no window
 - `backend/ids`, `backend/password`, `backend/loose`, `backend/issues`: small helpers. `loose` reads values as JavaScript does and `issues` words problems as zod does
-- `backend/api/apitest`: unit tests of handlers on a real database
+- `backend/api/apitest`: unit tests of handlers on a real database. `SignIn` gives a cookie for whole requests with `Kit.Answer`
 - `backend/authz`: permissions. `Can` needs a resource, `CanGlobally` needs a global grant, and `ScopesFor` is for lists that filter their results
 - `backend/secret`: stored credentials, in the formats Node uses
 - `harness`: runs steps and compares the answer, database rows, Proxmox calls and SSH commands with a recording of Node. `scenario_test.go` holds the steps, `Step.Intended` explains a wanted difference, and `planted_test.go` proves that mistakes are caught

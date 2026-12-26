@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 )
 
 // entry is one route a token can call.
@@ -56,6 +58,11 @@ type guestSource struct {
 }
 
 func (e *entry) writes() bool { return e.method != http.MethodGet }
+
+// opensTo reports whether a token has one of the scopes.
+func (e *entry) opensTo(p principal.Principal) bool {
+	return len(e.scopes) == 0 || slices.ContainsFunc(e.scopes, func(id string) bool { return slices.Contains(p.Scopes, id) })
+}
 
 // match returns the raw values of the named segments.
 func (e *entry) match(path string) (map[string]string, bool) {

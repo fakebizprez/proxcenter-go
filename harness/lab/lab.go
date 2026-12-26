@@ -8,6 +8,7 @@
 package lab
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -33,6 +34,8 @@ type Vault struct {
 	mu       sync.Mutex
 	archives []*Archive
 	made     int
+
+	datastore, namespace string // of a BackupServer
 }
 
 // Archive is one backup.
@@ -43,6 +46,8 @@ type Archive struct {
 	Notes  string
 	Time   int64
 	Config obj
+
+	wall *wall // the firewall of the guest, if it has one
 }
 
 // Archives returns the backups, the oldest first.
@@ -62,8 +67,7 @@ func (v *Vault) Add(a Archive) {
 	defer v.mu.Unlock()
 	v.made++
 	if a.Name == "" {
-		ext := map[string]string{"qemu": "vma.zst", "lxc": "tar.zst"}[a.Kind]
-		a.Name = fmt.Sprintf("backup/vzdump-%s-%d-%s-%d.%s", a.Kind, a.VMID, time.Unix(a.Time, 0).UTC().Format("2006_01_02-15_04_05"), v.made, ext)
+		a.Name = v.name(a)
 	}
 	v.archives = append(v.archives, &a)
 }
@@ -72,23 +76,40 @@ func (v *Vault) Add(a Archive) {
 type Guest struct {
 	Kind, Node, Status string
 	Config             obj
+	Pool               string
 	// Silent says that its guest agent does not answer. Dies says that it stops
-	// right after its start. Stubborn says that it does not shut down.
-	Silent, Dies, Stubborn bool
+	// right after its start. Stubborn says that it does not shut down. Fixed says
+	// that its hardware changes only at its next start.
+	Silent, Dies, Stubborn, Fixed bool
 	// Since is when it was started. One that runs without it has been up for ten
 	// minutes, whenever somebody asks.
 	Since time.Time
+	// Paused is one that was suspended. Proxmox still says that it runs.
+	Paused bool
+	// Snapshots are its snapshots, the oldest first.
+	Snapshots []Snapshot
+
+	runs obj // the configuration it runs with, when that is another one
 }
 
 func (g *Guest) copy() *Guest {
 	own := *g
-	own.Config = maps.Clone(g.Config)
+	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
+	own.Snapshots = slices.Clone(g.Snapshots)
 	return &own
+}
+
+// now is the configuration a guest runs with.
+func (g *Guest) now() obj {
+	if g.runs != nil && g.Status == "running" {
+		return g.runs
+	}
+	return g.Config
 }
 
 // boot starts a guest.
 func (g *Guest) boot() {
-	g.Status, g.Since = "running", time.Now()
+	g.Status, g.Since, g.Paused, g.runs = "running", time.Now(), false, nil
 	if g.Dies {
 		g.Status = "stopped"
 	}
@@ -122,17 +143,27 @@ type Cluster struct {
 	Trouble func(method, path string, form url.Values) *Trouble
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
+	// Replaces lets a restore take the place of a guest. Otherwise asking for that
+	// fails the test.
+	Replaces bool
 
 	mu      sync.Mutex
 	nodes   []string
 	guests  map[int]*Guest
 	vaults  map[string]*Vault
 	bridges []any
+	images  []string
+	servers []string // name servers of the nodes
+	shared  bool     // the storage "disks"
+	jobs    []any
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
 	made    int
 	fire    fire
+	net     *sdn
+	pools   map[string][]int
+	typed   map[int][]uint32
 	down    map[string]bool
 	tb      testing.TB
 }
@@ -193,6 +224,56 @@ func (c *Cluster) Change(vmid int, f func(*Guest)) {
 	f(c.guests[vmid])
 }
 
+// Images puts images that disks can be made from on the storage "disks", such as
+// "disks:import/debian.qcow2".
+func (c *Cluster) Images(volumes ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.images = append(c.images, volumes...)
+}
+
+// NameServers sets the name servers of all nodes, three at most. Proxmox gives them to
+// a guest that sets none.
+func (c *Cluster) NameServers(ips ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.servers = ips
+}
+
+// Shared lets all nodes reach the storage "disks".
+func (c *Cluster) Shared() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.shared = true
+}
+
+// BackUp makes a backup of a guest at once, and returns its volume.
+func (c *Cluster) BackUp(vmid int, storage string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.archived(vmid, storage, "")
+	all := c.vaults[storage].Archives()
+	return storage + ":" + all[len(all)-1].Name
+}
+
+// archived puts a backup of a guest, with its firewall, into a vault.
+func (c *Cluster) archived(vmid int, storage, notes string) {
+	g := c.guests[vmid]
+	if g == nil {
+		return
+	}
+	config := maps.Clone(g.Config)
+	delete(config, "lock")
+	c.vaults[storage].Add(Archive{Kind: g.Kind, VMID: vmid, Notes: notes, Time: time.Now().Unix(), Config: config, wall: c.fire.guests[vmid].copy()})
+}
+
+// Restart switches a guest off and on again.
+func (c *Cluster) Restart(vmid int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.guests[vmid].boot()
+}
+
 // Numbers returns the numbers of all guests.
 func (c *Cluster) Numbers() []int {
 	c.mu.Lock()
@@ -242,7 +323,14 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := io.ReadAll(r.Body)
 	form, _ := url.ParseQuery(string(body))
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		form = asForm(body)
+	}
 	path := strings.TrimPrefix(r.URL.Path, "/api2/json")
+	if strings.HasSuffix(path, "/vncwebsocket") {
+		c.screen(w, r)
+		return
+	}
 	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
 		form = r.URL.Query()
 	}
@@ -286,7 +374,35 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(obj{"data": t.rows, "total": t.n})
 		return
 	}
+	if n, ok := answer.(changed); ok {
+		out := obj{"data": n.rows}
+		if n.text != "" {
+			out["changes"] = n.text
+		}
+		_ = json.NewEncoder(w).Encode(out)
+		return
+	}
 	_ = json.NewEncoder(w).Encode(obj{"data": answer})
+}
+
+// asForm reads the fields of a JSON object, which Proxmox takes as well.
+func asForm(body []byte) url.Values {
+	form, in := url.Values{}, map[string]any{}
+	d := json.NewDecoder(strings.NewReader(string(body)))
+	d.UseNumber()
+	_ = d.Decode(&in)
+	for key, v := range in {
+		switch v {
+		case nil:
+			continue
+		case true:
+			v = 1
+		case false:
+			v = 0
+		}
+		form.Set(key, fmt.Sprint(v))
+	}
+	return form
 }
 
 // task starts a task that does something. It ends at once unless there is
@@ -297,7 +413,7 @@ func (c *Cluster) task(node, kind string, vmid int, trouble Trouble, do func(), 
 	t := obj{"upid": id, "node": node, "type": kind, "id": strconv.Itoa(vmid), "user": "root@pam!lab", "starttime": time.Now().Unix(), "status": "running"}
 	c.tasks[id] = t
 	end := func() {
-		t["status"], t["exitstatus"] = "stopped", "OK"
+		t["status"], t["exitstatus"], t["endtime"] = "stopped", "OK", time.Now().Unix()
 		if trouble.Exit != "" {
 			t["exitstatus"] = trouble.Exit
 		}
@@ -325,6 +441,9 @@ func (c *Cluster) resources(kind string) []any {
 	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
 		g := c.guests[id]
 		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": 1 << 30, "maxcpu": 1, "maxdisk": 4 << 30, "uptime": g.uptime(), "template": 0}
+		if held := g.Config["lock"]; held != nil {
+			row["lock"] = held
+		}
 		if g.Status == "running" {
 			row["mem"] = 1 << 29
 		}
@@ -336,6 +455,10 @@ func (c *Cluster) resources(kind string) []any {
 		}
 		if tags := g.Config["tags"]; tags != nil {
 			row["tags"] = tags
+		}
+		if in := c.poolOf(id, g); in != "" {
+			row["pool"] = in
+			row["maxcpu"], row["maxmem"] = g.weight()
 		}
 		out = append(out, row)
 	}
@@ -362,9 +485,18 @@ func (g *Guest) name() string {
 }
 
 func (c *Cluster) stores() []obj {
-	out := []obj{{"storage": "disks", "type": "lvmthin", "content": "images,rootdir", "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}}
+	shared := 0
+	if c.shared {
+		shared = 1
+	}
+	out := []obj{{"storage": "disks", "type": "lvmthin", "content": "images,rootdir", "shared": shared, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}}
 	for _, name := range slices.Sorted(maps.Keys(c.vaults)) {
-		out = append(out, obj{"storage": name, "type": "nfs", "content": "backup", "shared": 1, "server": "10.0.0.9", "export": "/vault", "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30})
+		s := obj{"storage": name, "type": "nfs", "content": "backup", "shared": 1, "server": "10.0.0.9", "export": "/vault", "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}
+		if v := c.vaults[name]; v != nil && v.datastore != "" {
+			s["type"], s["server"], s["datastore"], s["namespace"] = "pbs", "127.0.0.1", v.datastore, v.namespace
+			delete(s, "export")
+		}
+		out = append(out, s)
 	}
 	return out
 }
@@ -378,7 +510,7 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	}
 	switch at(0) {
 	case "pools":
-		return []any{}
+		return c.pool(method, path[1:], form)
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":
@@ -392,6 +524,9 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 		}
 		return refuse(500, "storage '%s' does not exist", at(1))
 	case "cluster":
+		if at(1) == "sdn" {
+			return c.network(method, path[2:], form, trouble)
+		}
 		return c.cluster(method, path, form)
 	case "nodes":
 		if at(1) == "" {
@@ -431,11 +566,20 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 		return out
 	case call == "GET nextid":
 		n, _ := strconv.Atoi(form.Get("vmid"))
+		if form.Get("vmid") == "" {
+			for n = 100; c.guests[n] != nil; n++ {
+			}
+			return strconv.Itoa(n)
+		}
 		if c.guests[n] != nil {
 			return refuse(400, "Parameter verification failed. vmid: guest ID %d is already in use", n)
 		}
 		return form.Get("vmid")
-	case call == "GET tasks", call == "GET backup", call == "GET replication":
+	case call == "GET tasks":
+		return c.log(func(obj) bool { return true })
+	case call == "GET backup":
+		return append([]any{}, c.jobs...)
+	case call == "GET replication":
 		return []any{}
 	case call == "GET ha/resources":
 		out := []any{}
@@ -443,6 +587,14 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 			out = append(out, obj{"sid": sid, "state": c.ha[sid], "type": strings.Split(sid, ":")[0]})
 		}
 		return out
+	case call == "POST ha/resources":
+		sid := form.Get("sid")
+		c.ha[sid] = form.Get("state")
+		vmid, _ := strconv.Atoi(sid[strings.Index(sid, ":")+1:])
+		if g := c.guests[vmid]; g != nil && c.ha[sid] == "started" && g.Status != "running" {
+			g.boot()
+		}
+		return nil
 	case len(path) == 4 && path[1] == "ha" && path[2] == "resources":
 		state, there := c.ha[path[3]]
 		switch {
@@ -469,8 +621,14 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		return c.guestWall(method, vmid, path[3:], form)
 	case call == "GET status":
 		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
-	case call == "GET network":
-		return c.bridges
+	case len(path) > 0 && path[0] == "network":
+		return c.interfaces(method, node, path[1:], form, trouble)
+	case call == "GET dns":
+		out := obj{"search": "lab.test"}
+		for i, ip := range c.servers {
+			out["dns"+strconv.Itoa(i+1)] = ip
+		}
+		return out
 	case call == "GET storage":
 		out := []any{}
 		for _, s := range c.stores() {
@@ -480,14 +638,12 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		}
 		return out
 	case call == "GET tasks":
-		out := []any{}
 		since, _ := strconv.ParseInt(form.Get("since"), 10, 64)
-		for _, t := range c.tasks {
-			if (form.Get("typefilter") == "" || t["type"] == form.Get("typefilter")) && (form.Get("vmid") == "" || t["id"] == form.Get("vmid")) && t["starttime"].(int64) >= since {
-				out = append(out, t)
-			}
-		}
-		return out
+		return c.log(func(t obj) bool {
+			// Without a source, Proxmox lists only what has ended.
+			return (t["endtime"] != nil || form.Get("source") == "all" || form.Get("source") == "active") && t["node"] == node &&
+				(form.Get("typefilter") == "" || t["type"] == form.Get("typefilter")) && (form.Get("vmid") == "" || t["id"] == form.Get("vmid")) && t["starttime"].(int64) >= since
+		})
 	case len(path) == 3 && path[0] == "tasks" && path[2] == "status":
 		if t := c.tasks[path[1]]; t != nil {
 			return maps.Clone(t)
@@ -541,7 +697,11 @@ func (c *Cluster) archive(volume string) (*Archive, *Vault) {
 func (c *Cluster) content(method, store, name string, form url.Values) any {
 	v := c.vaults[store]
 	if v == nil {
-		return []any{}
+		out := []any{}
+		for _, image := range c.images {
+			out = append(out, obj{"volid": image, "content": "import", "format": "qcow2", "size": 1 << 30})
+		}
+		return out
 	}
 	if method == "DELETE" {
 		a, _ := c.archive(store + ":" + strings.TrimPrefix(name, store+":"))
@@ -567,17 +727,11 @@ func (c *Cluster) content(method, store, name string, form url.Values) any {
 
 func (c *Cluster) backUp(node string, form url.Values, trouble Trouble) any {
 	vmid, _ := strconv.Atoi(form.Get("vmid"))
-	g, v := c.guests[vmid], c.vaults[form.Get("storage")]
-	if v == nil {
-		return refuse(500, "could not get storage information for '%s'", form.Get("storage"))
+	storage := form.Get("storage")
+	if c.vaults[storage] == nil {
+		return refuse(500, "could not get storage information for '%s'", storage)
 	}
-	return c.task(node, "vzdump", vmid, trouble, func() {
-		if g != nil {
-			config := maps.Clone(g.Config)
-			delete(config, "lock")
-			v.Add(Archive{Kind: g.Kind, VMID: vmid, Notes: form.Get("notes-template"), Time: time.Now().Unix(), Config: config})
-		}
-	}, nil)
+	return c.task(node, "vzdump", vmid, trouble, func() { c.archived(vmid, storage, form.Get("notes-template")) }, nil)
 }
 
 var drives = []string{"scsi", "sata", "virtio", "ide", "rootfs", "mp"}
@@ -589,62 +743,99 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		name = form.Get("ostemplate")
 	}
 	switch {
-	case name == "" && kind == "qemu":
-		return c.create(node, vmid, form, trouble)
-	case name == "" || kind == "lxc" && form.Get("restore") != "1":
-		return refuse(501, "this stand-in makes no containers, and only restores them")
+	case kind == "qemu" && name == "", kind == "lxc" && form.Get("restore") != "1":
+		return c.create(node, kind, vmid, form, trouble)
+	case name == "":
+		return refuse(400, "ostemplate: property is missing and it is not optional")
 	}
-	if form.Get("force") != "" {
+	replaces := on(form.Get("force"))
+	if replaces && !c.Replaces {
 		c.tb.Errorf("a restore over an existing guest was asked for")
 	}
-	if g := c.guests[vmid]; g != nil {
+	old := c.guests[vmid]
+	if g := old; g != nil && (!replaces || g.Status == "running" || g.Config["lock"] != nil) {
+		if replaces {
+			return refuse(500, "unable to restore VM %d - vm is running", vmid)
+		}
 		return refuse(500, "unable to restore VM %d - VM %d already exists on node '%s'", vmid, vmid, g.Node)
 	}
 	a, _ := c.archive(name)
 	if a == nil || a.Kind != kind {
 		return refuse(500, "volume '%s' does not exist", name)
 	}
-	g := &Guest{Kind: kind, Node: node, Status: "stopped", Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
+	if no := c.noPool(form.Get("pool")); no != nil {
+		return no
+	}
+	g := &Guest{Kind: kind, Node: node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "create", "memory": 128, "digest": "x"}}
 	c.guests[vmid] = g
 	config := maps.Clone(a.Config)
 	return c.task(node, map[string]string{"qemu": "qmrestore", "lxc": "vzrestore"}[kind], vmid, trouble, func() {
-		g.Config = config
+		if g.Config = config; a.wall != nil {
+			c.fire.put(vmid, a.wall.copy())
+		}
+		if on(form.Get("unique")) {
+			renew(kind, config)
+		}
 		disk := 0
 		for _, key := range slices.Sorted(maps.Keys(config)) {
 			line, _ := config[key].(string)
 			bus := strings.TrimRight(key, "0123456789")
 			if slices.Contains(drives, bus) && !strings.Contains(line, "media=cdrom") && !strings.HasPrefix(line, "/") {
 				_, rest, _ := strings.Cut(line, ",")
-				config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", form.Get("storage"), vmid, disk, rest)
+				was, _, _ := strings.Cut(line, ":")
+				config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", cmp.Or(form.Get("storage"), was), vmid, disk, rest)
 				disk++
-			}
-			if bus == "net" && form.Get("unique") == "1" {
-				config[key] = "virtio=BC:24:11:FF:FF:0" + strconv.Itoa(disk) + ",bridge=vmbr0"
 			}
 		}
 		for key := range form {
-			if !slices.Contains([]string{"vmid", "archive", "ostemplate", "restore", "storage", "unique"}, key) {
+			if !slices.Contains(notConfig, key) {
 				config[key] = form.Get(key)
 			}
 		}
-	}, func() { delete(c.guests, vmid) })
+		if on(form.Get("start")) {
+			g.boot()
+		}
+	}, func() {
+		if delete(c.guests, vmid); old != nil {
+			c.guests[vmid] = old
+		}
+	})
 }
 
 func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values, trouble Trouble) any {
 	still := func(kind string, do func()) any { return c.task(g.Node, kind, vmid, trouble, do, nil) }
 	prefix := map[string]string{"qemu": "qm", "lxc": "vz"}[g.Kind]
+	if answer, known := c.machine(method, path, vmid, g, form, still); known {
+		return answer
+	}
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
+		if on(form.Get("current")) {
+			config = maps.Clone(g.now())
+		}
 		delete(config, addressKey)
 		if text, ok := config["description"].(string); ok {
 			config["description"] = strings.TrimRight(text, "\n") + "\n"
 		}
+		if config["digest"] == nil {
+			config["digest"] = g.digest()
+		}
 		return config
 	case "PUT config", "POST config":
+		if seen := form.Get("digest"); seen != "" && g.Config["digest"] == nil && seen != g.digest() {
+			return refuse(500, "detected modified configuration - file changed by other user? Try again.")
+		}
+		form.Del("digest")
+		if g.Fixed && g.Status == "running" && g.runs == nil {
+			g.runs = maps.Clone(g.Config)
+		}
+		g.plug(vmid, form)
 		for key := range form {
 			if key != "delete" && key != "background_delay" {
-				g.Config[key] = form.Get(key)
+				if g.Config[key] = form.Get(key); isCard(key) {
+					g.Config[key] = withMAC(g.Kind, form.Get(key))
+				}
 			}
 		}
 		for key := range strings.SplitSeq(form.Get("delete"), ",") {
@@ -652,9 +843,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		}
 		return nil
 	case "GET status/current":
-		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime()}
-	case "GET snapshot":
-		return []any{obj{"name": "current"}}
+		return g.status(vmid)
 	case "POST status/start":
 		if g.Config["lock"] != nil {
 			return refuse(500, "VM is locked (%v)", g.Config["lock"])
@@ -689,13 +878,17 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if g.Status == "running" && g.Kind == "lxc" {
 			return refuse(500, "Full clone of a running container is only possible from a snapshot")
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
+		if no := c.noPool(form.Get("pool")); no != nil {
+			return no
+		}
+		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
-			c.fire.copy(vmid, to)
+			renew(g.Kind, n.Config)
+			c.fire.put(to, c.fire.guests[vmid].copy())
 			for key := range form {
-				if key != "newid" && key != "full" {
+				if key != "newid" && key != "full" && key != "pool" {
 					n.Config[key] = form.Get(key)
 				}
 			}

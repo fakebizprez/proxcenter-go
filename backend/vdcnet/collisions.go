@@ -231,6 +231,9 @@ func renumber(c *api.Call) error {
 		if name == nil {
 			name = &pveName
 		}
+		if err := p.clear(); err != nil {
+			return err
+		}
 		if _, err := p.send("PUT", vnetPath(pveName), proxmox.Form{{"tag", strconv.Itoa(vni)}}); err != nil {
 			return failed(`Failed to update SDN VNet "`+*name+`"`, err)
 		}

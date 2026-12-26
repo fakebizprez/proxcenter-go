@@ -176,6 +176,9 @@ type Store struct {
 	Keys   *keyring.Keys
 	Log    *slog.Logger
 	Getenv func(string) string
+	// Beat is how often a request at work says that it goes on. 0 is as often as
+	// for every other work, and tests shorten it.
+	Beat time.Duration
 }
 
 // now is the time as the columns hold it.
@@ -207,7 +210,7 @@ func (s *Store) Begin(ctx context.Context, q Request) (*Work, *Earlier, error) {
 			return nil, nil, fmt.Errorf("store a request: %w", err)
 		}
 		if tag.RowsAffected() == 1 {
-			_, w.rest = lease.Hold(ctx, s.DB, table, w.id, w.holder)
+			_, w.rest = lease.HoldEvery(ctx, s.Beat, s.DB, table, w.id, w.holder)
 			return w, nil, nil
 		}
 		earlier, err := s.find(at, w.id, mac)

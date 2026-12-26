@@ -15,6 +15,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 )
 
 const pass = "correct horse battery"
@@ -86,10 +87,16 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	apitest.Connect(t, k, "c1", "https://192.0.2.1:8006", "x")
 	apitest.Exec(t, k,
 		`INSERT INTO settings (key, tenant_id, value) VALUES ('a', 'default', '{"big": 12345678901234567, "token": "`+token+`", "looks": "AAAAAAAAAAAAAAAA.AAAAAAAAAAAAAAAAAAAAAA==.AAAA"}')`,
 		`CREATE TABLE replication_jobs (n bigserial PRIMARY KEY, status text)`, `INSERT INTO replication_jobs VALUES (41, 'active')`,
-		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('here', 'root', now(), now())`)
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('here', 'root', now(), now())`,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v1', 'acme', 'c1', 'Shop', 'shop', 'shop')`,
+		`INSERT INTO tenant_cost_settings (tenant_id, shown, since, note, updated_at, updated_by) VALUES ('acme', true, '2026-10', 'Without VAT', now(), 'root')`,
+		`INSERT INTO vdc_budgets (vdc_id, amount, currency, warned_month, warned_level, updated_at) VALUES ('v1', 150, 'EUR', '2026-12', 80, now())`,
+		`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('public-ip', '', 0.5, false, now()), ('public-ip', 'gone', 0.25, false, now())`)
 	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
 	if err := export(c); err != nil {
 		t.Fatal(err)
@@ -109,7 +116,8 @@ func TestRoundTrip(t *testing.T) {
 	}
 	apitest.Exec(t, k, `DELETE FROM settings`, `INSERT INTO settings (key, tenant_id, value) VALUES ('later', 'default', '1'), ('syslog_orchestrator_cursor', 'default', '5')`,
 		`INSERT INTO users (id, email, role, created_at, updated_at) VALUES ('later', 'later@example.test', 'user', now(), now())`,
-		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('gone', 'later', now(), now())`, `DELETE FROM replication_jobs`)
+		`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('gone', 'later', now(), now())`, `DELETE FROM replication_jobs`,
+		`DELETE FROM tenant_cost_settings`, `DELETE FROM vdc_budgets`, `UPDATE meter_prices SET price = 9`)
 	if err := restore(send(t, k, file)); err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +136,57 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if got := one[string](t, k, `SELECT status || nextval('replication_jobs_n_seq') FROM replication_jobs`); got != "paused42" {
 		t.Errorf("replication: %s", got)
+	}
+	for sql, want := range map[string]string{
+		`SELECT concat_ws(' ', shown, since, note) FROM tenant_cost_settings WHERE tenant_id = 'acme'`:             "t 2026-10 Without VAT",
+		`SELECT concat_ws(' ', amount, currency, warned_month, warned_level) FROM vdc_budgets WHERE vdc_id = 'v1'`: "150 EUR 2026-12 80",
+		`SELECT string_agg(concat_ws(' ', meter, vdc_id, price), ', ' ORDER BY vdc_id) FROM meter_prices`:          "public-ip  0.5, public-ip gone 0.25",
+	} {
+		if got := one[string](t, k, `SELECT coalesce((`+sql+`), 'nothing')`); got != want {
+			t.Errorf("%s: %q, not %q", sql, got, want)
+		}
+	}
+	t.Run("walls", testWalls)
+}
+
+// Walls come along, and rest until somebody has looked: the addresses in a file
+// may be old, also when the file brings only those that were given out.
+func testWalls(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Connect(t, k, "a", "https://a.example.test:8006", "x")
+	apitest.Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 't', 'a', 'v', 'v', 'p')`,
+		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, vxlan_tag) VALUES ('n', 'v', 'front', 1)`,
+		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'n', '10.0.0.0/28', '10.0.0.1')`,
+		`INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('v', false)`,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, lists, switched, up_at, created_at, updated_at) VALUES ('a', 100, 'qemu', 'web', 'aa', true, 'held', '{"net0": {"how": "held"}}', '{"cards": ["net0"]}', now(), now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, note, created_at) VALUES ('x', 'a', 100, 'net0', '10.0.0.9/32', 's', 'person', 'shared', now())`)
+	const all = `SELECT concat_ws(' ', w.vmid, w.name, w.state, w.lists->'net0'->>'how', w.switched->'cards'->>0, w.up_at IS NOT NULL, a.address, a.note, (SELECT automatic FROM vdc_walls)) FROM guest_walls w JOIN guest_wall_addresses a USING (connection_id, vmid)`
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `DELETE FROM guest_walls`, `DELETE FROM vdc_walls`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	const want = "100 web paused held net0 t 10.0.0.9/32 shared f"
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("the wall is %q, not %q", got, want)
+	}
+	apitest.Exec(t, k, `UPDATE guest_walls SET state = 'held'`)
+	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, `SELECT state FROM guest_walls`); got != "held" {
+		t.Errorf("a file without addresses made it %s", got)
+	}
+	if err := restore(send(t, k, sealed(t, map[string]any{"vdc_ipam_allocations": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("after a file with only addresses the wall is %q, not %q", got, want)
 	}
 }
 
@@ -205,6 +264,60 @@ func TestPlansRest(t *testing.T) {
 		if got := one[string](t, k, sql); got != want {
 			t.Errorf("%s: %q, not %q", sql, got, want)
 		}
+	}
+}
+
+// A file from before a permission, or from Node, does not have it. The roles of
+// the program get it back at once, and not only at the next start. Roles that
+// people made are as they are in the file.
+func TestOlderFile(t *testing.T) {
+	k := apitest.New(t)
+	start := func() {
+		t.Helper()
+		if err := seed.Run(t.Context(), k.DB); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const (
+		// The role that the file lacks is made anew. The others keep their time.
+		roles = `SELECT string_agg(concat_ws(' ', id, name, description, is_system, CASE WHEN id <> 'role_tenant_operator' THEN updated_at END), ', ' ORDER BY id) FROM rbac_roles`
+		all   = `SELECT string_agg(role_id || ' ' || permission_id, ', ' ORDER BY role_id, permission_id) FROM rbac_role_permissions`
+	)
+	start()
+	apitest.Exec(t, k,
+		`INSERT INTO rbac_roles (id, name, tenant_id, created_at, updated_at) VALUES ('copy', 'Our administrators', 'default', now(), now())`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'copy', permission_id FROM rbac_role_permissions WHERE role_id = 'role_tenant_admin' AND permission_id NOT LIKE 'costs.%'`)
+	want, wantRoles := one[string](t, k, all), one[string](t, k, roles)
+
+	// The viewer once had a right that was taken off since.
+	apitest.Exec(t, k,
+		`DELETE FROM rbac_role_permissions WHERE role_id <> 'copy' AND (permission_id LIKE 'costs.%' OR permission_id = 'vm.walls')`,
+		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('role_tenant_viewer', 'vm.delete')`,
+		`DELETE FROM rbac_roles WHERE id = 'role_tenant_operator'`)
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	start()
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("the roles have\n%s\nwant\n%s", got, want)
+	}
+	if got := one[string](t, k, roles); got != wantRoles {
+		t.Errorf("the roles are\n%s\nwant\n%s", got, wantRoles)
+	}
+}
+
+// Without roles in the file, nothing happens to those that are there.
+func TestFileWithoutRoles(t *testing.T) {
+	k := apitest.New(t)
+	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if n := one[int](t, k, `SELECT count(*) FROM rbac_roles`); n != 1 {
+		t.Errorf("%d roles, want the one that was there", n)
 	}
 }
 

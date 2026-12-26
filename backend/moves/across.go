@@ -391,6 +391,13 @@ func (mv *mover) accompany(c *api.Call, j *journey, move string) {
 	case err != nil:
 		c.Log.Error("cannot follow a copy to another cluster", "connection", j.from.ID, "vmid", j.vmid, "task", j.task, "error", err)
 	case move == "":
+		if end == copied {
+			if err := guests.MoveWall(c.Context(), c.DB, j.from.ID, j.vmid, j.to.ID, j.landing.vmid, "", !j.remove || left); err != nil {
+				c.Log.Error("cannot take the wall of a guest along", "connection", j.from.ID, "vmid", j.vmid, "error", err)
+				return
+			}
+			wallArrives(c, j.to, j.kind, j.landing)
+		}
 	case end == copied:
 		var r *row
 		if r, err = mv.read(c, move); err == nil {

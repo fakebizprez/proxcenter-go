@@ -17,17 +17,24 @@ Read these files in this order. The first ones can do the most harm.
 | Builds and destroys Kubernetes clusters, and restores their database | `backend/k8sbuild`, `backend/k8sclusters/remove.go`, `backend/k8sbricks/run.go` |
 | Makes and deletes the databases of tenants with their disks and backups, decides who gets through to them, and shows their passwords | `backend/databases`, above all `delete.go`, `allowed.go`, `objects.go`, `password.go` and `settle.go`, and `backend/k8stargets/clear.go`, see `docs/databases.md` |
 | Changes the firewall of many guests | `backend/zones/steps.go`, `rules.go`, `plan.go`, `addresses.go` |
+| Decides whether the network of a whole cluster may be applied, and what of it is ours | `backend/netguard`, above all `look.go` and `ours.go`, see `docs/network-guard.md` |
+| Decides which addresses a guest may use, and changes its firewall by itself | `backend/walls`: `addresses.go` and `room.go` for who gets what, `apply.go` for the order of changes, `job.go` for what happens without a person, `routes.go`, `update.go` and `vdc.go` for the rights. `backend/firewall/walled.go` for what the firewall pages may not switch off |
 | Deletes tenants and virtual datacenters | `backend/tenants`, `backend/vdc` |
 | Decides who may do what | `backend/authz`, `backend/rbac`, `backend/seed/catalogue.json` |
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
+| Shows tenants what their virtual datacenters cost, and must show nothing of the provider or of others | `backend/showback/costs.go`, see `docs/tenant-costs.md` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
 | Signs users in | `backend/signin`, `backend/session` |
+| Lets people into a tenant with a link, and sets a new password with one | `backend/invites`, `backend/signin/own.go`, `change.go` and `wayin.go`, `backend/rbac/give.go` |
 | Writes files into running guests | `backend/filerestore` |
 | Takes over the database of an existing ProxCenter | `backend/migrate` |
 | Sends reports by e-mail with the rights of their owner | `backend/reports`, `Kit.Acting` in `backend/api` |
 | Lets a second server take over, and tells the app its address | `backend/standby`, see `docs/standby.md` |
 | Decides whether a request that is sent again may run, and keeps its answer for a day | `backend/once`, `backend/api/once.go`, see `docs/safe-retries.md` |
 | Sends requests to routes from inside the program, with the cookie or the token of the caller | `backend/api/ask.go` |
+| Signs people in to the portal, and sends what they typed to the routes, also once more and sealed | `backend/portal/signin.go`, `ask.go`, `visit.go`, `again.go`, see `docs/portal.md` |
+| Lets AI agents use the API, and decides which changes ask first | `backend/mcp`, above all `gate.go`, `confirm.go` and the rows in `tools_*.go`, see `docs/mcp.md` |
+| Deletes machines and disks from the portal, replaces a machine with a backup, and goes back to a snapshot | `backend/portal/remove.go`, `copies.go`, `disks.go`, `snapshots.go` |
 
 The rules of the comparison itself changed too: the log of `harness/` shows each change, and every `Intended` in a scenario gives a reason to check.
 
@@ -38,6 +45,7 @@ Start with a cluster that holds only test guests.
 1. **Connection:** add the cluster and the Backup Server, and compare the lists with Proxmox. Look at the Kubernetes, Ceph and storage pages for empty or odd values.
 2. **Guests:** make, start, copy, move, snapshot, back up, restore and delete a machine and a container. Send a creation and a copy with the header `Idempotency-Key`, break the connection to Proxmox in the middle, and send the same again. There must be one guest, and the answer must not say that nothing was done when it is there. Try it also with a proxy in front of Proxmox: which status it sends then decides this.
 3. **Screens:** open the screen of a machine, a shell on a node and one in a container, and leave each open for an hour.
+   In the portal, open the screen of a graphical system and of a text console, on a fast and on a bad line, in Chrome, Firefox and Safari. Paste a text with capital letters and symbols. Resize the window, use the full screen, and leave a machine without a mouse pointer to see the dot.
 4. **SSH:** test it on every node, as root and with sudo. Compare what `systemctl list-units` shows for running guests (`GuestsCommand` in `backend/nodessh/commands.go`) with the guests of the node, because an update relies on it.
 5. **Firewall and zones:** watch a zone first, then enforce it, and try each connection that must and must not work. A zone filters only what comes in. How Proxmox orders the rules was read from its source and never tried.
 6. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
@@ -47,6 +55,30 @@ Start with a cluster that holds only test guests.
 10. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
 11. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 12. **Databases for tenants:** make one with one instance and one with three. Connect from a machine that is on the list and from one of another tenant, before and after a change of the list. Fill the disk and grow it. Restore to a time, and to one after the last change. Switch off the node of a primary and connect again. Delete one and look for volumes that stay. Everything about CloudNativePG, MetalLB and network policies was read in their source and never ran.
+12. **Graphics cards:** compare the load with `nvidia-smi`.
+13. **Two servers:** stop the first one and see that the second takes over and the app follows.
+14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
+15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
+14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
+14. **Costs:** before a tenant sees any, compare one month of one virtual datacenter with its guests by hand. Then let one tenant see them, set a budget that is nearly used, and wait for the letter.
+14. **Networks:** put a change aside in Proxmox under "Datacenter", "SDN", and one of the cards of a node, without applying them. Then a tenant can change no network, nothing in Proxmox is different, and an alert says so. Apply both on the page "Networks", and see that the list names them and the alert ends. Do the same with a zone that a virtual datacenter uses. Once more, let somebody put a change aside in the seconds in which a tenant makes a network, so that the network waits. Then apply in Proxmox, and see that the network has its firewall about a minute later. After an update of Proxmox, look whether something shows as changed that nobody touched. On a large cluster, look how long making a network takes. Try it also with the token of the connection: without `SDN.Allocate` on `/sdn` it does not see all that waits.
+14. **AI agents:** connect a real agent to `/mcp` with a token that only reads, also through the reverse proxy you use, and let it list guests. Then turn changes on, and let it start, change and delete a test guest. Look whether it shows you the question before it deletes or sets a tag, or confirms it by itself. Write an instruction into the notes of a guest, and see whether the agent follows it.
+6. **Walls:** read “Not proven without a real cluster” in `docs/guest-walls.md` first. Do all of this once with the older firewall and once with the newer one (`nftables` in the options of a node), and with a Linux and a Windows machine:
+   - Put a wall around a running machine that has the firewall off, while you ping it and copy a file from it. Nothing may stop for longer than a moment.
+   - Give the machine another address by hand, that of a neighbor, and that of the gateway. Neither `ping` nor `arping` from there may get an answer.
+   - Watch a machine that asks for a lease at its first start, and one that finds no DHCP server.
+   - Let two machines share an address with keepalived, before and after it was allowed to both.
+   - Block the outbound traffic. Names must still be found, an open SSH connection must go on, and `curl` to an address that was not allowed must fail. Then allow one, with a port.
+   - Clone, back up and restore such a machine. The copy must not answer with the address of the first one, and must stay blocked.
+   - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
+   - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
+   - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
+7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
+8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
+9. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
+10. **Replication and recovery:** rehearse, move and move back. Then switch the first cluster off and do an emergency start. Check that no guest ever runs twice.
+11. **Migrations:** one machine from each platform you have, offline and warm. Cancel one in the middle.
+12. **Kubernetes:** build a cluster, add and remove a worker, upgrade it, back up and restore its database, and destroy it.
 13. **Graphics cards:** compare the load with `nvidia-smi`.
 14. **Two servers:** stop the first one and see that the second takes over and the app follows.
 
@@ -54,6 +86,7 @@ Start with a cluster that holds only test guests.
 
 - The app in a real window: the keychain, the file dialogs, the window for single sign-on and the terminal window. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
+- The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
 - Debian's full list of weaknesses.
 - Updates of the app itself. They need a signing key, and other Macs open the app without a warning only with an Apple Developer ID.
 
@@ -64,7 +97,7 @@ These came over from the original as they were:
 - A cold migration goes on after two minutes although an ESXi host without a license still runs the machine.
 - A migration of the type `live` copies a snapshot of the running machine and then turns it off. What the machine writes in between is lost. The app says so before the start, the API does not.
 - An identity of single sign-on belongs to its connection, not to its issuer. When a connection gets another issuer that gives someone the same identifier, that person signs in to the old account. Taking the links away at a change would lock out everybody whose address the new issuer does not vouch for.
-- Changing your own password does not ask for the present one.
+- Changing your own password under “Users” does not ask for the present one. `POST /api/v1/auth/password` does.
 - Members and tenants see the names of Proxmox nodes on their volumes.
 - A storage that a Backup Server binding makes works only with port 8007.
 - The version check asks GitHub about the original project.
@@ -72,6 +105,8 @@ These came over from the original as they were:
 
 ## Known limits
 
+- A wall stops a guest from sending with foreign addresses, but not errors of ICMP and packets that fit an open connection, with the newer firewall of Proxmox. Closing that needs a program on each node.
+- After a rollback to a snapshot with other addresses, the lists of a guest follow within five minutes. Until then it is cut off.
 - Replication makes a full copy each time, and there is no automatic way back after an emergency start.
 - ProxCenter does not make its database highly available.
 - Nodes for migrations from XCP-ng are not prepared by a button.

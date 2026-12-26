@@ -94,6 +94,7 @@ type Tokens struct {
 	limits  limiter
 	creator verdicts
 	now     func() time.Time
+	served  map[string]bool // the entries that have a route, see Unserved
 }
 
 // New returns a Tokens. Every part of the config is needed but Version.
@@ -101,7 +102,7 @@ func New(c Config) (*Tokens, error) {
 	if c.DB == nil || c.Log == nil || c.Pepper == nil || c.Tenants == nil || c.Journal == nil || c.ClientIP == nil {
 		return nil, errors.New("API tokens: the configuration is incomplete")
 	}
-	return &Tokens{Config: c, now: time.Now}, nil
+	return &Tokens{Config: c, now: time.Now, served: map[string]bool{}}, nil
 }
 
 // Refusal is an answer that ends the request.
@@ -142,9 +143,9 @@ const (
 	prefixLen = len(mark) + 8
 )
 
-// secretOf returns the token a request carries. Anything else in the header is
+// SecretOf returns the token a request carries. Anything else in the header is
 // not for this package.
-func secretOf(r *http.Request) (string, bool) {
+func SecretOf(r *http.Request) (string, bool) {
 	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), bearer)
 	return secret, ok && strings.HasPrefix(secret, mark)
 }
@@ -189,81 +190,103 @@ LEFT JOIN users a ON a.id = t.service_account_id
 LEFT JOIN tenants n ON n.id = t.tenant_id
 WHERE t.token_prefix = $1`
 
+// limits are how many requests a token may make in a minute.
+type limits struct{ read, write int }
+
+// identify finds who a token stands for. The error is a *Refusal unless
+// something broke.
+func (t *Tokens) identify(ctx context.Context, secret string) (principal.Principal, limits, error) {
+	var none principal.Principal
+	prefix := prefixOf(secret)
+	if prefix == "" {
+		return none, limits{}, invalid()
+	}
+	var (
+		row                               Token
+		stored, account, creator          string
+		dead, accountEnabled, tenantAlive bool
+		connections                       []byte
+		most                              limits
+	)
+	err := t.DB.QueryRow(ctx, lookupSQL, prefix, t.now().UTC()).Scan(&row.ID, &stored, &dead, &account, &accountEnabled, &creator,
+		&row.TenantID, &tenantAlive, (*[]byte)(&row.Scopes), &connections, &most.read, &most.write)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return none, limits{}, invalid()
+	}
+	if err != nil {
+		return none, limits{}, fmt.Errorf("look up an API token: %w", err)
+	}
+	hash, err := t.hash(secret)
+	if err != nil {
+		return none, limits{}, err
+	}
+	if !hmac.Equal([]byte(hash), []byte(stored)) || dead || account != "" && !accountEnabled {
+		return none, limits{}, invalid()
+	}
+	row.Connections, row.ServiceAccountID, row.CreatedByUserID = readConnections(connections), &account, &creator
+	p := row.Principal()
+	if !tenantAlive {
+		return none, limits{}, about(p, &Refusal{Status: http.StatusForbidden, Message: "API token tenant is disabled or missing"})
+	}
+	return p, most, nil
+}
+
+// about names the token of a refusal for the audit log.
+func about(p principal.Principal, refusal *Refusal) *Refusal {
+	refusal.tokenID, refusal.tenant = p.TokenID, p.Tenant
+	return refusal
+}
+
+// count counts one request of a token, or refuses it.
+func (t *Tokens) count(p principal.Principal, bucket string, limit int) (usage, error) {
+	used, ok := t.limits.use(bucket, limit, t.now().UTC())
+	if ok {
+		return used, nil
+	}
+	seconds := strconv.Itoa(used.reset)
+	return usage{}, about(p, &Refusal{Status: http.StatusTooManyRequests, Message: "Rate limit exceeded",
+		body: struct {
+			Error      string `json:"error"`
+			RetryAfter int    `json:"retryAfter"`
+		}{"Rate limit exceeded", used.reset},
+		header: map[string]string{"Retry-After": seconds, "RateLimit-Limit": strconv.Itoa(used.limit), "RateLimit-Remaining": "0", "RateLimit-Reset": seconds}})
+}
+
 // authenticate finds who a token stands for, and counts the request. The
 // error is a *Refusal unless something broke.
 func (t *Tokens) authenticate(r *http.Request, secret string, e *entry) (principal.Principal, usage, error) {
 	var none principal.Principal
-	prefix := prefixOf(secret)
-	if prefix == "" {
-		return none, usage{}, invalid()
-	}
-	ctx, now := r.Context(), t.now().UTC()
-	var (
-		p                                 = principal.Principal{Kind: principal.Token}
-		stored                            string
-		dead, accountEnabled, tenantAlive bool
-		scopes, connections               []byte
-		readLimit, writeLimit             int
-	)
-	err := t.DB.QueryRow(ctx, lookupSQL, prefix, now).Scan(&p.TokenID, &stored, &dead, &p.ServiceAccountID, &accountEnabled, &p.CreatorID,
-		&p.Tenant, &tenantAlive, &scopes, &connections, &readLimit, &writeLimit)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return none, usage{}, invalid()
-	}
-	if err != nil {
-		return none, usage{}, fmt.Errorf("look up an API token: %w", err)
-	}
-	hash, err := t.hash(secret)
+	p, most, err := t.identify(r.Context(), secret)
 	if err != nil {
 		return none, usage{}, err
 	}
-	if !hmac.Equal([]byte(hash), []byte(stored)) || dead || p.ServiceAccountID != "" && !accountEnabled {
-		return none, usage{}, invalid()
-	}
-
-	// From here the token is known, so the audit log names it.
-	refuse := func(refusal *Refusal) (principal.Principal, usage, error) {
-		refusal.tokenID, refusal.tenant = p.TokenID, p.Tenant
-		return none, usage{}, refusal
-	}
-	if !tenantAlive {
-		return refuse(&Refusal{Status: http.StatusForbidden, Message: "API token tenant is disabled or missing"})
-	}
 	// Counted before the scopes are checked, so a refused call counts too.
-	bucket, limit := p.TokenID, readLimit
+	bucket, limit := p.TokenID, most.read
 	if e.writes() {
-		bucket, limit = p.TokenID+":write", writeLimit
+		bucket, limit = p.TokenID+":write", most.write
 	}
-	used, ok := t.limits.use(bucket, limit, now)
-	if !ok {
-		seconds := strconv.Itoa(used.reset)
-		return refuse(&Refusal{Status: http.StatusTooManyRequests, Message: "Rate limit exceeded",
-			body: struct {
-				Error      string `json:"error"`
-				RetryAfter int    `json:"retryAfter"`
-			}{"Rate limit exceeded", used.reset},
-			header: map[string]string{"Retry-After": seconds, "RateLimit-Limit": strconv.Itoa(used.limit), "RateLimit-Remaining": "0", "RateLimit-Reset": seconds}})
+	used, err := t.count(p, bucket, limit)
+	if err != nil {
+		return none, usage{}, err
 	}
-	p.Scopes, _ = texts(scopes)
-	if len(e.scopes) > 0 && !slices.ContainsFunc(e.scopes, func(s string) bool { return slices.Contains(p.Scopes, s) }) {
+	if !e.opensTo(p) {
 		const message = "Token holds none of the required scopes"
-		return refuse(&Refusal{Status: http.StatusForbidden, Message: message, body: struct {
+		return none, usage{}, about(p, &Refusal{Status: http.StatusForbidden, Message: message, body: struct {
 			Error    string   `json:"error"`
 			Required []string `json:"requiredScopes"`
 			Route    string   `json:"route"`
 		}{message, e.scopes, r.URL.EscapedPath()}})
 	}
-	p.Permissions = expand(p.Scopes)
-	p.Connections = readConnections(connections)
-	if p.ServiceAccountID != "" {
-		p.CreatorID = p.ServiceAccountID
-	}
-	// Node fails the request when this write fails. The answer does not depend
-	// on it, so here it is only logged.
-	if err := t.touch(ctx, p.TokenID, t.ClientIP(r), now); err != nil {
+	t.saveUse(r, p)
+	return p, used, nil
+}
+
+// saveUse remembers when a token was used. Node fails the request when this
+// write fails. The answer does not depend on it, so here it is only logged.
+func (t *Tokens) saveUse(r *http.Request, p principal.Principal) {
+	if err := t.touch(r.Context(), p.TokenID, t.ClientIP(r), t.now().UTC()); err != nil {
 		t.Log.Warn("cannot save the last use of an API token", "error", err)
 	}
-	return p, used, nil
 }
 
 // touch saves the last use at most once a minute, in one statement, so many

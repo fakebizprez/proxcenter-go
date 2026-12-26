@@ -60,6 +60,10 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/auth/sessions/{sid}", map[string]api.Route{
 		"DELETE": {Do: endSession, Own: unauthorized, Audit: &audit.Route{Category: "auth", ResourceType: "session", ResourceParam: "sid"}},
 	})
+	k.Path("/api/v1/auth/password", map[string]api.Route{"POST": {
+		// The new password is under a key that names no secret, so no body in the row.
+		Do: changePassword, Own: unauthorized, Audit: &audit.Route{Category: "auth", Action: "password_changed", ResourceType: "user", OmitRequestBody: true},
+	}})
 	k.Path("/api/v1/auth/me/tenants", map[string]api.Route{"GET": {Do: myTenants, Own: notSignedIn, Enrolling: true}})
 	k.Path("/api/v1/auth/switch-tenant", map[string]api.Route{"POST": {Do: switchTenant, Own: notSignedIn, Audit: own("auth", "switch_tenant")}})
 
@@ -198,6 +202,17 @@ func publicOrigin(c *api.Call) string {
 	return requestOrigin(c.R)
 }
 
+// PublicAddress is where people find the server, such as https://host, or ""
+// when NEXTAUTH_URL does not say it. It never comes from a request, so it is
+// right for a letter: a request can name any host.
+func PublicAddress(k *api.Kit) string {
+	u, ok := parseHTTP(k.Getenv("NEXTAUTH_URL"))
+	if !ok {
+		return ""
+	}
+	return shownAddress(u)
+}
+
 func requestOrigin(r *http.Request) string {
 	scheme := "http"
 	if first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ","); strings.EqualFold(strings.TrimSpace(first), "https") || r.TLS != nil {
@@ -230,6 +245,17 @@ func closeClusters(ctx context.Context, tx pgx.Tx, user, reason string) error {
 	}
 	_, err := tx.Exec(ctx, `UPDATE k8s_user_accesses SET state = 'revoke_pending', updated_at = $2 WHERE user_id = $1 AND state <> 'revoke_pending'`, user, at)
 	return err
+}
+
+// EndSessions signs a user out everywhere but in the session keep, if there is
+// one, and takes back their access to clusters. It returns how many sessions
+// that ended.
+func EndSessions(ctx context.Context, tx pgx.Tx, user, keep, reason string) (int64, error) {
+	tag, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at = $3 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL`, user, keep, now())
+	if err != nil {
+		return 0, fmt.Errorf("end the sessions of a user: %w", err)
+	}
+	return tag.RowsAffected(), closeClusters(ctx, tx, user, reason)
 }
 
 func healthy(c *api.Call) error {

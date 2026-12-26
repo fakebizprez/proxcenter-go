@@ -135,6 +135,7 @@ type cluster struct {
 	sets   map[string]*named // those with our prefix, by name
 	groups map[string]*named
 	guests map[int]*guest
+	walled map[string]bool // the guests with a wall, such as "qemu/100"
 }
 
 // unread lists the guests whose rules nobody knows.

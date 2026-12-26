@@ -24,6 +24,7 @@ func TestCheck(t *testing.T) {
 		`<script>go()</script>`:                                                            `<script> is a script inside of the page`,
 		`<script src="https://a.example/a.js"></script>`:                                   `<script src="https://a.example/a.js"> loads from another host`,
 		`<img src="//a.example/a.png" alt="">`:                                             `<img src="//a.example/a.png"> loads from another host`,
+		`<img src="about:invalid#TemplFailedSanitizationURL" alt="">`:                      `<img src="about:invalid#TemplFailedSanitizationURL"> shows nothing`,
 		`<img src="/a.png">`:                                                               `<img src="/a.png"> has no alt`,
 		`<p onclick="go()">a</p>`:                                                          `<p onclick="go()"> has a script of its own`,
 		`<a href="javascript:go()">a</a>`:                                                  `<a href="javascript:go()"> leads nowhere`,

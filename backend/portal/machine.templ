@@ -1,0 +1,219 @@
+package portal
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+// machinePage has the parts that change while something is done in parts that stay
+// fresh. The others take longer to read, so they come only with the whole page.
+templ machinePage(v *visit, m machine, p machineParts) {
+	{{
+		usual, seldom := offered(v, m)
+		busy := m.held() || slices.ContainsFunc(p.tasks, work.runs)
+	}}
+	@ui.Live{ID: "now", Busy: busy}.With() {
+		@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, p), Acts: usual}
+	}
+	if !v.live() {
+		@loadPart(m, p.load, p.noLoad)
+	}
+	@ui.Live{ID: "made-of", Busy: busy}.With() {
+		@sizePart(v, m)
+		@disksPart(v, m)
+		@cardsPart(v, m)
+	}
+	if !v.live() {
+		@v.partsOfMachine(m.guest())
+	}
+	@ui.Live{ID: "snapshots", Busy: busy}.With() {
+		@snapshotsPart(v, m, p.snapshots, p.noSnapshots)
+	}
+	if !v.live() {
+		@backupsPart(v, m, p.backups, p.noBackups)
+		@notesPart(v, m, p.notes, p.noNotes)
+	}
+	@ui.Live{ID: "tasks", Busy: busy}.With() {
+		@tasksPart(p.tasks, p.noTasks)
+	}
+	@ui.Live{ID: "power", Busy: busy}.With() {
+		if len(seldom) > 0 {
+			@ui.Part{Title: "Power", Under: "When it does not react any more."}.With() {
+				<div class="acts">
+					for _, b := range seldom {
+						@b
+					}
+				</div>
+			}
+		}
+		@deletePart(v, m)
+	}
+}
+
+templ sizePart(v *visit, m machine) {
+	@ui.Part{Title: "Size", Acts: only(v.mayTo(m, configure), ui.Button{Word: "Change the size", To: m.page("size")})}.With() {
+		@sizeFacts(m)
+	}
+}
+
+templ disksPart(v *visit, m machine) {
+	@ui.Part{Title: "Disks", Acts: only(v.mayTo(m, configure) && !m.container(), ui.Button{Word: "Add a disk", To: m.page("disks", "new")})}.With() {
+		if len(m.disks()) == 0 {
+			<p class="quiet">This machine has no disk.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Disk", Mono: true}, {Name: "Size"}, {Name: "Storage"}, {Name: "State"}}, Rows: diskRows(v, m)}
+		}
+	}
+}
+
+templ cardsPart(v *visit, m machine) {
+	@ui.Part{Title: "Networks", Acts: only(v.mayTo(m, configure), ui.Button{Word: "Add a card", To: m.page("cards", "new")})}.With() {
+		if len(m.cards()) == 0 {
+			<p class="quiet">This machine is in no network.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Card", Mono: true}, {Name: "Network"}, {Name: "Address", Mono: true}, {Name: "State"}}, Rows: cardRows(v, m)}
+		}
+	}
+}
+
+templ tasksPart(list []work, no *problem) {
+	@ui.Part{Title: "Tasks", Under: "What was done with it lately, also by others."}.With() {
+		if no != nil {
+			@no
+		} else if len(list) == 0 {
+			<p class="quiet">Nothing has been done with it lately.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "What"}, {Name: "State"}, {Name: "Started"}, {Name: "Took"}}, Rows: workRows(list)}
+		}
+	}
+}
+
+templ loadPart(m machine, l load, no *problem) {
+	if no != nil || known(l.Processors) || known(l.Memory) {
+		@ui.Part{Title: "Load", Under: "The last 24 hours, an average for each."}.With() {
+			if no != nil {
+				@no
+			} else {
+				<div class="pair">
+					<div>
+						<p><b>Processors</b> { percentage(highest(l.Processors)) + " at most" }</p>
+						@ui.Graph{Label: "How busy the processors were in each of the last 24 hours", Days: l.Processors, Top: 1}
+					</div>
+					<div>
+						<p>
+							<b>Memory</b>
+							{ memory(highest(l.Memory)/(1<<20)) + " at most" }
+							if l.Most > 0 {
+								<span class="quiet">of { memory(l.Most/(1<<20)) }</span>
+							}
+						</p>
+						@ui.Graph{Label: "How much memory was in use in each of the last 24 hours", Days: l.Memory, Top: l.Most}
+					</div>
+				</div>
+			}
+		}
+	}
+}
+
+// only is a button that not everybody gets.
+func only(may bool, b ui.Button) []ui.Button {
+	if !may {
+		return nil
+	}
+	return []ui.Button{b}
+}
+
+templ sinceTime(at templ.Component) {
+	<span>
+		{ "since " }
+		@at
+	</span>
+}
+
+func diskRows(v *visit, m machine) (rows []ui.Row) {
+	may := v.mayTo(m, configure)
+	for _, d := range m.disks() {
+		state := ui.State(ui.On, "In use")
+		if d.Off {
+			state = ui.State(ui.Off, "Taken off")
+		} else if m.config.waits(d.Key) {
+			state = ui.State(ui.Busy, "From the next start")
+		}
+		name := d.Key
+		if d.At != "" {
+			name += " at " + d.At
+		}
+		row := ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", name, ""), d.size(), ui.Text(d.Storage), state}}
+		switch {
+		case !may:
+		case d.Off:
+			row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}, {Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true}}
+		default:
+			row.Acts = []ui.Button{{Word: "Make larger", To: m.page("disks", d.Key, "grow")}}
+			if !m.container() {
+				row.Acts = append(row.Acts, ui.Button{Word: "Take off", To: m.page("disks", d.Key, "off"), Asks: true})
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func cardRows(v *visit, m machine) (rows []ui.Row) {
+	for _, c := range m.cards() {
+		state, act := ui.State(ui.On, "Plugged in"), ui.Button{Word: "Unplug", Post: v.seen(m, m.page("cards", c.Key, "off"))}
+		if c.Unplugged {
+			state, act = ui.State(ui.Off, "Unplugged"), ui.Button{Word: "Plug in", Post: v.seen(m, m.page("cards", c.Key, "on"))}
+		} else if m.config.waits(c.Key) {
+			state = ui.State(ui.Busy, "From the next start")
+		}
+		var address templ.Component
+		if c.Address != "" {
+			address = ui.Text(c.Address)
+		}
+		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), address, state}}
+		if v.mayTo(m, configure) {
+			row.Acts = []ui.Button{{Word: "Change", To: m.page("cards", c.Key)}, act, {Word: "Remove", To: m.page("cards", c.Key, "delete"), Asks: true}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ notesPart(v *visit, m machine, n notes, no *problem) {
+	{{
+		word := "Change the notes"
+		if n.Content == "" {
+			word = "Write"
+		}
+	}}
+	@ui.Part{Title: "Notes", Acts: only(v.mayTo(m, configure) && no == nil, ui.Button{Word: word, To: m.page("notes")})}.With() {
+		if no != nil {
+			@no
+		} else {
+			if n.Content == "" {
+				<p class="quiet">Nobody has written anything about it.</p>
+			} else {
+				<p class="notes">{ n.Content }</p>
+			}
+			if n.HasSecret {
+				<p class="quiet">There is an encrypted note too. Only the ProxCenter app can open it.</p>
+			}
+		}
+	}
+}
+
+// powerPage asks before a machine loses what it has not written down.
+templ powerPage(v *visit, m machine, a action) {
+	@ui.Question{
+		Title:   fmt.Sprintf(a.asks, m.Name),
+		Back:    m.link(m.Name),
+		Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
+		Post:    v.sends(""),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: a.word, Look: ui.Danger},
+		Leave:   m.link("Leave it as it is"),
+	}.With()
+}

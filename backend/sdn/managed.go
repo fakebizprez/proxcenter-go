@@ -5,51 +5,24 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/netguard"
 )
 
 // ProxCenter manages some zones and networks from other pages. Here they are
 // only shown, because a change would part them from what the database says.
 
-// owner is what a zone or a network belongs to: a vDC, a pool of VLANs, a shared
-// EVPN zone, or a vDC that uses a network as its uplink.
-type owner struct {
-	Kind string `json:"kind"`
-	Name string `json:"name"` // of the vDC or the zone, or the bridge of a pool
+func (r *request) managedZones() (map[string]netguard.Owner, error) {
+	return netguard.Zones(r.Context(), r.DB, r.id)
 }
 
-func (r *request) owners(sql string) (map[string]owner, error) {
-	rows, err := r.DB.Query(r.Context(), sql, r.id)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]owner{}
-	var (
-		id string
-		by owner
-	)
-	_, err = pgx.ForEachRow(rows, []any{&id, &by.Kind, &by.Name}, func() error { out[id] = by; return nil })
-	return out, err
+func (r *request) managedVNets() (map[string]netguard.Owner, error) {
+	return netguard.VNets(r.Context(), r.DB, r.id)
 }
 
-func (r *request) managedZones() (map[string]owner, error) {
-	return r.owners(`SELECT id, kind, name FROM (
-		SELECT 1 AS part, sdn_zone_name AS id, 'vdc' AS kind, name FROM vdcs WHERE connection_id = $1 AND sdn_zone_name <> ''
-		UNION ALL SELECT 2, zone_name, 'vlanPool', bridge FROM sdn_vlan_zones WHERE connection_id = $1
-		UNION ALL SELECT 3, z.zone_name, 'evpn', z.name FROM sdn_evpn_zone_members m JOIN sdn_evpn_zones z ON z.id = m.zone_id WHERE m.connection_id = $1) o ORDER BY part`)
-}
-
-func (r *request) managedVNets() (map[string]owner, error) {
-	return r.owners(`SELECT id, kind, name FROM (
-		SELECT 1 AS part, b.bridge AS id, 'sharedUplink' AS kind, v.name FROM vdc_shared_bridges b JOIN vdcs v ON v.id = b.vdc_id WHERE v.connection_id = $1
-		UNION ALL SELECT 2, n.pve_name, 'vdc', v.name FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id WHERE v.connection_id = $1) o ORDER BY part`)
-}
-
-// text says where to change what is refused here.
-func (o owner) text(what, id string) string {
+// elsewhere says where to change what is refused here.
+func elsewhere(o netguard.Owner, what, id string) string {
 	switch o.Kind {
 	case "vdc":
 		return fmt.Sprintf(`The %s "%s" belongs to the vDC "%s": change it from the vDC.`, what, id, o.Name)
@@ -70,7 +43,7 @@ func (r *request) freeZone(zone string) error {
 		return err
 	}
 	if by, ok := owners[zone]; ok {
-		return managed(by.text("zone", zone))
+		return managed(elsewhere(by, "zone", zone))
 	}
 	return nil
 }
@@ -82,7 +55,7 @@ func (r *request) openZone(zone string) error {
 		return err
 	}
 	if by, ok := owners[zone]; ok {
-		return managed(fmt.Sprintf(`The VNets of zone "%s" are managed by ProxCenter. %s`, zone, by.text("zone", zone)))
+		return managed(fmt.Sprintf(`The VNets of zone "%s" are managed by ProxCenter. %s`, zone, elsewhere(by, "zone", zone)))
 	}
 	return nil
 }
@@ -127,7 +100,7 @@ func (r *request) writable(vnet string, remove bool) (zoneType string, err error
 		return "", err
 	}
 	if by, ok := owners[vnet]; ok && (by.Kind != "sharedUplink" || remove) {
-		return "", managed(by.text("VNet", vnet))
+		return "", managed(elsewhere(by, "VNet", vnet))
 	}
 	row, err := get[Row](r, vnetPath(vnet)+"?pending=1")
 	if err != nil {

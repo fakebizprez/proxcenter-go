@@ -250,12 +250,25 @@ func TestOnce(t *testing.T) {
 		m.runs(t, 0)
 	})
 
+	// The server knows only that it did nothing this time. The guest may be there
+	// since the request was sent the first time.
 	t.Run("not stored", func(t *testing.T) {
 		m.do = made
+		m.post(t, body, "sent-before").is(t, "the first", 201, "", "false")
+		m.runs(t, 1)
 		m.sql(t, `ALTER TABLE once_requests RENAME TO gone`)
-		defer m.sql(t, `ALTER TABLE gone RENAME TO once_requests`)
-		m.post(t, body, "lost").is(t, "without its table", 503, "ONCE_NOT_STORED", "")
+		for _, key := range []string{"sent-before", "never-sent"} {
+			a := m.post(t, body, key)
+			a.is(t, key, 503, "ONCE_NOT_STORED", "")
+			if text, _ := a.body["error"].(string); !strings.Contains(text, "this time") || !strings.Contains(text, "may have been done") {
+				t.Errorf("%s: it says more than the server knows: %q", key, text)
+			}
+		}
+		m.sql(t, `ALTER TABLE gone RENAME TO once_requests`)
 		m.runs(t, 0)
+		m.post(t, body, "sent-before").is(t, "once the database is back", 201, "", "true")
+		m.post(t, body, "never-sent").is(t, "once the database is back", 201, "", "false")
+		m.runs(t, 1)
 	})
 }
 
@@ -407,6 +420,30 @@ func TestOnceEnds(t *testing.T) {
 		}
 		send(m.Kit, r.WithContext(ctx)).is(t, "the first", 201, "", "false")
 		m.post(t, body, "leaves").is(t, "again", 201, "", "true")
+		m.runs(t, 1)
+	})
+
+	// However long a route takes, nobody calls its end unknown while it works.
+	t.Run("takes long", func(t *testing.T) {
+		m.requests.Beat = 20 * time.Millisecond
+		defer func() { m.requests.Beat = 0 }()
+		r := m.request(t, things, body, "long")
+		ctx, leave := context.WithCancel(t.Context())
+		m.do = func(c *Call) error {
+			leave()
+			for range 3 {
+				m.sql(t, `UPDATE once_requests SET beat = now() AT TIME ZONE 'UTC' - interval '3 minutes' WHERE state = 'running'`)
+				for wait := time.Now(); m.count(t, `SELECT count(*) FROM once_requests WHERE state = 'running' AND beat > now() AT TIME ZONE 'UTC' - interval '1 minute'`) != 1; time.Sleep(5 * time.Millisecond) {
+					if time.Since(wait) > 10*time.Second {
+						t.Error("nobody says that the route still works")
+						return made(c)
+					}
+				}
+				m.post(t, body, "long").is(t, "while it works", 409, "ONCE_RUNNING", "false")
+			}
+			return made(c)
+		}
+		send(m.Kit, r.WithContext(ctx)).is(t, "the first", 201, "", "false")
 		m.runs(t, 1)
 	})
 }

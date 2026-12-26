@@ -62,7 +62,7 @@ func (r Route) onlyOnce(c *Call) error {
 	if err != nil {
 		c.Log.Error("cannot store the key of a request", "path", c.R.URL.Path, "error", err)
 		return &Refusal{http.StatusServiceUnavailable, trouble{
-			Error: "The key of this request cannot be checked at the moment, so the request did nothing. Send it again with the same key.", Code: "ONCE_NOT_STORED"}}
+			Error: "The key of this request cannot be checked at the moment, so nothing was done this time. If you sent the request before, that one may have been done. Send it again with the same key.", Code: "ONCE_NOT_STORED"}}
 	}
 	c.W.Header().Set(once.Replayed, "false")
 	if earlier != nil {

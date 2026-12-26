@@ -38,6 +38,9 @@ const tnNoSampler = `INSERT INTO settings (key, tenant_id, value) VALUES ('vdc.u
 const tnHoldSampler = `INSERT INTO scheduler_leases (name, holder, expires_at) VALUES ('vdc-usage-sampler', 'harness', '2100-01-01')
 	ON CONFLICT (name) DO UPDATE SET holder = excluded.holder, expires_at = excluded.expires_at`
 
+// tnAway explains the usage of a vDC whose pool could not be read.
+const tnAway = "Node writes that such a vDC uses nothing. Go keeps the figures of before with their time, or none, so nobody reads a zero that was never counted."
+
 // tnStale makes every kept usage figure old, so that it is read again.
 var tnStale = tnSQL(`UPDATE vdc_usage_cache SET last_synced_at = now() - interval '1 day'`)
 
@@ -72,8 +75,8 @@ func vdcList() []Step {
 		tnGet("list as another tenant", "other", path, 200),
 		tnGet("list with a token", "", path, 200).tnWith("reader").tnBefore(tnTokens("reader: vdcs:read", "narrow: vdcs:read", "stranger: tenants:read")),
 		tnGet("list with a token of the provider for one connection", "", path, 200).tnWith("narrow").tnBefore(tnSQL(tnSecondConnection,
-			`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, enabled) VALUES ('v-own', 'default', '{{conn}}', 'Own', 'own', 'own', false), ('v-own2', 'default', 'c-two', 'Own 2', 'own-2', 'own', true)`)),
-		tnGet("list with a token of the provider", "", path, 200).tnWith("reader"),
+			`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, enabled) VALUES ('v-own', 'default', '{{conn}}', 'Own', 'own', 'own', false), ('v-own2', 'default', 'c-two', 'Own 2', 'own-2', 'own', true)`)).tnBut("body.data.0.usage", tnAway, "database.vdc_usage_cache", tnAway),
+		tnGet("list with a token of the provider", "", path, 200).tnWith("reader").tnBut("body.data.0.usage", tnAway, "body.data.1.usage", tnAway, "database.vdc_usage_cache", tnAway),
 		tnGet("list with a token for something else", "", path, 403).tnWith("stranger"),
 		tnGet("a vDC of a tenant", "admin", path+"?targetVdcId=v-acme", 200).tnBefore(tnStale),
 		tnGet("an unknown vDC of a tenant", "admin", path+"?targetVdcId=nope", 404),
@@ -84,7 +87,7 @@ func vdcList() []Step {
 		tnGet("a guest that is gone stays in the pool", "acme", path, 200).tnBefore(tnBoth(tnStale, guests(member("qemu", 999, "pve1", 8, 1, 1)))).
 			tnBut("proxmox", "Node takes the guest out of the pool. A GET changes nothing in Proxmox, see docs/security-fixes.md."),
 		tnGet("the cluster has no guests", "acme", path, 200).tnBefore(tnBoth(tnStale, func(_ testing.TB, s *Side) { s.PVE.Answer("GET /pools/apps", obj{"poolid": "apps"}) })),
-		tnGet("Proxmox is down", "acme", path, 200).tnBefore(tnBoth(tnStale, breakPVE(Down))).tnBut("proxmox", tnRepeated),
+		tnGet("Proxmox is down", "acme", path, 200).tnBefore(tnBoth(tnStale, breakPVE(Down))).tnBut("proxmox", tnRepeated, "database.vdc_usage_cache", tnAway),
 		tnGet("a disabled vDC", "acme", path, 200).tnBefore(tnBoth(breakPVE(Healthy), tnSQL(`UPDATE vdcs SET enabled = false, cpu_model_mode = 'other', vxlan_transport_mode = 'other' WHERE id = 'v-acme'`))),
 		tnGet("a disabled vDC of a tenant", "admin", path+"?targetVdcId=v-acme", 404),
 		tnLost("the database is lost", "acme", path).tnBut("body.error", tnHidden),

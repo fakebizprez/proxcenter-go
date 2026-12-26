@@ -1,0 +1,97 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ snapshotsPart(v *visit, m machine, list []snapshot, no *problem) {
+	@ui.Part{Title: "Snapshots", Acts: only(v.mayTo(m, snapshotRight), ui.Button{Word: "Make one", To: m.page("snapshots", "new")})}.With() {
+		if no != nil {
+			@no
+		} else if len(list) == 0 {
+			@ui.Empty{Title: "No snapshots yet", Text: "A snapshot keeps the machine as it is now, so that you can go back after an update. It is no backup."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Snapshot"}, {Name: "Made"}, {Name: "Memory"}}, Rows: snapshotRows(v, m, list)}
+		}
+	}
+}
+
+func snapshotRows(v *visit, m machine, list []snapshot) (rows []ui.Row) {
+	for _, s := range list {
+		memory := "without"
+		if s.hasMemory() {
+			memory = "with"
+		}
+		row := ui.Row{Of: s.Name, Cells: []templ.Component{ui.Name("", s.Name, s.Description), s.at(), ui.Text(memory)}}
+		if v.mayTo(m, snapshotRight) {
+			row.Acts = []ui.Button{
+				{Word: "Go back to it", To: m.page("snapshots", s.Name, "back"), Asks: true},
+				{Word: "Describe", To: m.page("snapshots", s.Name)},
+				{Word: "Delete", To: m.page("snapshots", s.Name, "delete"), Asks: true},
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ newSnapshotPage(v *visit, m machine) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: "Snapshot of " + m.Name, Under: "It keeps the disks as they are now. It is no backup, because it lies beside them."}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make the snapshot"}, Beside: m.link("Leave it as it is")}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Required: true, Longest: 40, Hint: "Letters, numbers, dashes and underscores, such as before-update."})
+			@v.field(ui.Field{Name: "description", Label: "What it is for", Lines: 3})
+			if m.Status == "running" && !m.container() {
+				@v.pick(ui.Pick{Name: "vmstate", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Keep the memory too", Under: m.Name + " goes on from this very moment then, when you go back. It stops for a moment while its memory is written down."}}})
+			}
+		}
+	}
+}
+
+// made is what each form about a snapshot carries.
+func (s snapshot) post(v *visit) ui.Post { return v.sends("", ui.Value{Name: "made", Value: s.made()}) }
+
+templ snapshotWordsPage(v *visit, m machine, s snapshot) {
+	@ui.Head{Title: v.title, Back: m.link(m.Name)}
+	@ui.Part{Title: s.Name}.With() {
+		@ui.Form{Post: s.post(v), Wrong: v.wrong(), Do: ui.Button{Word: "Keep it"}, Beside: m.link("Leave it as it is")}.With() {
+			@v.field(ui.Field{Name: "description", Label: "What it is for", Value: s.Description, Lines: 3})
+		}
+	}
+}
+
+templ backPage(v *visit, m machine, s snapshot) {
+	@ui.Question{
+		Title:    "Go back to “" + s.Name + "”?",
+		Back:     m.link(m.Name),
+		Changes:  backChanges(m, s),
+		Post:     s.post(v),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Go back", Look: ui.Danger},
+		Leave:    m.link("Leave it as it is"),
+		Name:     m.Name,
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+func backChanges(m machine, s snapshot) ui.Changes {
+	after := m.Name + " is off afterwards. Start it then."
+	if s.hasMemory() {
+		after = m.Name + " runs afterwards as it did then."
+	}
+	return ui.Changes{
+		{Is: templ.Join(ui.Text("The disks and the settings of "+m.Name+" are as they were on "), s.at(), ui.Text("."))},
+		{Is: ui.Text("Everything that was written since is lost, also the changes of its settings."), Sign: ui.Goes},
+		{Is: ui.Text(after)},
+	}
+}
+
+templ snapshotGonePage(v *visit, m machine, s snapshot) {
+	@ui.Question{
+		Title:   "Delete the snapshot “" + s.Name + "”?",
+		Back:    m.link(m.Name),
+		Changes: ui.Changes{{Is: ui.Text("Nobody can go back to it any more."), Sign: ui.Goes}, {Is: ui.Text(m.Name + " stays as it is now, with all its data.")}},
+		Post:    s.post(v),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: "Delete the snapshot", Look: ui.Danger},
+		Leave:   m.link("Keep it"),
+	}.With()
+}

@@ -20,6 +20,19 @@ These paths belong to designs of our own. The routes of Node beside them only fo
 - `servers`: `ha/*`, with a server that stands by instead of a cluster of three, see `docs/standby.md`
 - `cluster-runs` with the kind `backup-server`, and `cluster-runs/backup-server`: `pbs/{id}/update` and `pbs/{id}/update/preflight`, see `docs/updates.md`
 - `zones` and what is below it: `firewall/microseg/{connectionId}/*` and `connections/{id}/log-collection` with all below it, see `docs/zones.md`
+- `connections/{id}/sdn/waiting`: new. It lists what an apply would take. `connections/{id}/sdn/apply` refuses with 409 until it gets the digest of that list, when somebody else put something aside. Routes that change a network answer 409 while the cluster is paused, 503 while it does not say what waits, or `notApplied` beside their data, see `docs/network-guard.md`
+
+These have no route of Node beside them:
+
+- `invites`: GET (`admin.users.view`) and POST (`admin.users` and `admin.rbac`), `invites/{id}/resend`: POST (the same), `invites/{id}`: DELETE (`admin.users`), and `invites/accept`: GET and POST (public, with the token of a link), see `docs/invites.md`
+- `auth/password/forgot` and `auth/password/reset`: POST (public), see `docs/invites.md`
+- `auth/password`: POST (signed-in user, own account only, with the old password and a code of the second factor), see `docs/portal.md`
+
+Node has nothing like these:
+
+- `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
+- `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 
 Node has nothing like these:
 
@@ -36,6 +49,17 @@ Node has nothing like these:
 - `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
+
+AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
+Node has nothing like these:
+
+- `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
+- `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
+For the portal, three routes do more than those of Node:
+
+- PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
+- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
 
 ## Requests that can be sent again
 
@@ -305,6 +329,7 @@ Node's version of these is deleted, and what it did is recorded in `harness/test
 - `connections/{id}/sdn/vnets/{vnet}/firewall/rules`: GET
 - `connections/{id}/sdn/vnets/{vnet}/subnets`: GET, POST
 - `connections/{id}/sdn/vnets/{vnet}/subnets/{subnet}`: PUT, DELETE
+- `connections/{id}/sdn/waiting`: GET, our own
 - `connections/{id}/sdn/zone-options`: GET
 - `connections/{id}/sdn/zones`: GET, POST
 - `connections/{id}/sdn/zones/{zone}`: PUT, DELETE

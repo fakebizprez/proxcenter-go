@@ -120,6 +120,18 @@ func ForeignSocket(r *http.Request, ownURLs ...string) bool {
 	})
 }
 
+// ForeignOrigin reports whether a request says that it comes from a page that is
+// not on one of ownURLs. It does not compare with the Host header: a page whose
+// name was turned to our address has that name in both.
+func ForeignOrigin(r *http.Request, ownURLs ...string) bool {
+	sent := r.Header.Values("Origin")
+	if len(sent) == 0 {
+		return false // not a browser
+	}
+	o, ok := parseOrigin(strings.Join(sent, ", "))
+	return !ok || !slices.Contains(origins(ownURLs), o.String())
+}
+
 func origins(urls []string) []string {
 	var out []string
 	for _, u := range urls {

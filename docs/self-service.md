@@ -6,11 +6,11 @@ A review of ProxCloud, another portal for Proxmox VE, showed what ProxCenter lac
 
 | Feature | Design | Package | State |
 |---|---|---|---|
-| A guard before network changes | `network-guard.md` | `backend/netguard` | planned |
+| A guard before network changes | `network-guard.md` | `backend/netguard` | built |
 | Only its own addresses, and the switch "block outbound traffic" | `guest-walls.md` | `backend/walls` | planned |
-| Safe retries | `safe-retries.md` | `backend/once` | planned |
+| Safe retries | `safe-retries.md` | `backend/once` | the server is built, the app is not |
 | AI agents over MCP | `mcp.md` | `backend/mcp` | planned |
-| Invitations and forgotten passwords | `invites.md` | `backend/invites` | planned |
+| Invitations and forgotten passwords | `invites.md` | `backend/invites` | the routes are built, the pages of the portal and of the app are not |
 | Costs that tenants see | `tenant-costs.md` | `backend/showback` | planned |
 | Public addresses | `public-addresses.md` | `backend/publicips` | planned |
 | Load balancers | `load-balancers.md` | `backend/balancers` | planned |
@@ -26,6 +26,8 @@ Settings of the provider for these features are pages of the macOS app.
 - **Routes first.** Each feature is complete as routes of `backend/api`. The portal, MCP and the app only call them. So a rule is written once, and it holds for all three.
 - **Our own code.** ProxCloud was read for what went wrong there. Its code is not copied. What is taken over unchanged is noVNC and two Helm charts, each with its license and its SHA-256.
 - **Everything new is off or changes nothing until somebody uses it.** The exceptions are the guard, and walls for new guests of virtual datacenters, which a provider can switch off.
+- **A role that people made gets no new right by itself**, also when it is a copy of a built-in one. That would give people something nobody decided. The price: an administrator with a copied role lacks the new rights, and so can no longer give the built-in roles, because nobody gives a right they do not hold. `docs/install.md` says what a super admin does about it after the update, and `TestCopiedAdministrator` in `backend/rbac` proves both. The app will show such roles, see stage 5.
+- **A restored configuration has the built-in roles of the version that runs.** A file from before the new rights, or from Node, lacks them. `seed.Roles` writes the system roles again in the same transaction.
 
 ## Order
 
@@ -39,7 +41,7 @@ Each stage is merged and tested before the next one starts. What stands in one s
 2. **On top of what exists:** walls, MCP, invitations, costs with the meters, and the base of the portal: frame, sign-in, own account, machines.
 3. **New resources:** public addresses, DNS zones, databases, and the rest of the portal for what exists.
 4. **What needs those:** load balancers, names that follow an address, reverse names, the portal's pages for all new features, and their MCP tools.
-5. **The app:** the provider's pages.
+5. **The app:** the provider's pages. The list of roles also shows which role that people made lacks rights of the built-in role it is closest to.
 6. **Check:** a review by others than those who built it, the whole test suite with the race detector, the portal in a real browser, and the documents.
 
 ## How the work is done

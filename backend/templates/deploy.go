@@ -22,6 +22,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	s "github.com/fakebizprez/proxcenter-go/backend/settings/schema"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 const smallDisk = 4 // MiB of the disk of a firmware or a TPM
@@ -145,6 +146,7 @@ type job struct {
 	filtered   bool            // the network card has its firewall on
 	hold       quota.Hold
 	address    *lease //  that this deployment took
+	wall       *walls.New
 
 	id     string
 	config map[string]any // of the record

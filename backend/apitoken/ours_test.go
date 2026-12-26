@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -41,14 +42,29 @@ func catalogue(t *testing.T) (known []string, tenantAdmin authz.Grants) {
 	return known, tenantAdmin
 }
 
+// What each scope stands for is fixed in docs/mcp.md. One that has more would
+// give a token rights that its name does not say, so this is the whole list
+// once more.
 func TestOwnScopes(t *testing.T) {
-	var ids []string
-	for _, s := range ownScopes {
-		ids = append(ids, s.id)
+	want := []scope{
+		{"costs:read", "", adminData, "costs.view"},
+		{"publicips:read", "", adminData, "publicip.view"},
+		{"publicips:write", "", write | adminData, "publicip.view publicip.manage"},
+		{"balancers:read", "", adminData, "balancer.view"},
+		{"balancers:write", "", write | adminData, "balancer.view balancer.manage vm.view"},
+		{"dns:read", "", adminData, "dns.view"},
+		{"dns:write", "", write | adminData, "dns.view dns.manage"},
+		{"databases:read", "", adminData, "database.view"},
+		{"databases:write", "", write | adminData, "database.view database.manage"},
+		{"walls:write", "", write | adminData, "vm.view vm.walls"},
 	}
-	if want := []string{"costs:read", "publicips:read", "publicips:write", "balancers:read", "balancers:write", "dns:read", "dns:write",
-		"databases:read", "databases:write", "walls:write"}; !slices.Equal(ids, want) {
-		t.Errorf("got %v, want %v", ids, want)
+	if len(ownScopes) != len(want) {
+		t.Fatalf("there are %d scopes, want %d", len(ownScopes), len(want))
+	}
+	for i, w := range want {
+		if ownScopes[i] != w {
+			t.Errorf("scope %d is %+v, want %+v", i, ownScopes[i], w)
+		}
 	}
 	known, tenantAdmin := catalogue(t)
 	limited := Offered("t1", principal.Connections{IDs: []string{"c1"}})
@@ -82,16 +98,34 @@ func TestOwnScopes(t *testing.T) {
 	}
 }
 
-// sample is a path that an entry takes, on the connection c1.
+// guestIn returns the names of the segments after "/guests/": those of the kind,
+// the node and the number, or that of one key for all of it.
+func guestIn(pattern string) (names []string) {
+	_, after, _ := strings.Cut(pattern, "/guests/")
+	for part := range strings.SplitSeq(after, "/") {
+		if !strings.HasPrefix(part, "{") {
+			break
+		}
+		names = append(names, strings.Trim(part, "{}"))
+	}
+	return names[:min(len(names), 3)]
+}
+
+// sample is a path that an entry takes, on the connection c1 and for its guest
+// 100.
 func sample(e entry) string {
-	parts := strings.Split(e.pattern, "/")
+	parts, guest := strings.Split(e.pattern, "/"), guestIn(e.pattern)
 	for i, part := range parts {
-		switch name := strings.Trim(part, "{}"); {
+		name := strings.Trim(part, "{}")
+		at := slices.Index(guest, name)
+		switch {
 		case name == part:
 		case name == e.connection:
 			parts[i] = "c1"
 		case name == e.vmKey:
 			parts[i] = "c1:qemu:n1:100"
+		case len(guest) == 3 && at >= 0:
+			parts[i] = []string{"qemu", "n1", "100"}[at]
 		default:
 			parts[i] = append(slices.Clone(e.only[name]), "x1")[0]
 		}
@@ -101,6 +135,24 @@ func sample(e entry) string {
 
 func own(id string) bool {
 	return slices.ContainsFunc(ownScopes, func(s scope) bool { return s.id == id })
+}
+
+// checksGuest reports whether an entry checks the guest that its path names, and
+// not one from somewhere else in the request.
+func checksGuest(e entry) bool {
+	names := guestIn(e.pattern)
+	if len(names) == 0 {
+		return !strings.Contains(e.pattern, "{vmid}")
+	}
+	if e.guest == nil {
+		return false
+	}
+	checked := *e.guest
+	checked.mayMove = false
+	if len(names) == 3 {
+		return checked == guestSource{connection: e.connection, kind: names[0], node: names[1], vmid: names[2]}
+	}
+	return names[0] == e.vmKey && checked == guestSource{key: names[0]}
 }
 
 // wrong returns what is wrong with an entry of ours.
@@ -122,7 +174,7 @@ func wrong(e entry, known []string) (found []string) {
 	say(slices.ContainsFunc(e.otherPermissions, func(p string) bool { return carrier(p) == "" }), "no scope has its other permission")
 	say(e.connection == "" && e.vmKey == "" && e.connectionField.name == "" && e.perimeter == 0, "it does not say who looks at the connections of the token")
 	say(strings.HasPrefix(e.pattern, "/api/v1/connections/{") && e.connection == "", "it does not check the connection in its path")
-	say(strings.Contains(e.pattern, "/guests/") && e.guest == nil, "it does not check the guest in its path")
+	say(!checksGuest(e), "it does not check the guest in its path")
 
 	// A request must find this entry, and not an earlier one that has the same
 	// path or a name in the place of a fixed part.
@@ -150,7 +202,9 @@ func carrier(permission string) string {
 }
 
 // opens tries an entry with each of our scopes: with the scope and without it,
-// and with a maker who holds everything, a part of it and nothing.
+// and with a maker who holds everything, a part of it and nothing. When its path
+// names a guest, it must be asked whether a tenant with virtual datacenters has
+// exactly this one.
 func (f *fixture) opens(e entry) {
 	f.Helper()
 	call := func(secret string) answer {
@@ -181,6 +235,21 @@ func (f *fixture) opens(e entry) {
 		if a := call(elsewhere); e.perimeter != byHandler && a.caller != nil {
 			f.Errorf("%s: a token for another connection got %d", e.id, a.Code)
 		}
+
+		if len(guestIn(e.pattern)) == 0 {
+			continue
+		}
+		_, limited := f.token("vdc", "ann", nil, carried...)
+		f.grant("ann", "vdc", "global", "", carried...)
+		f.guests = nil
+		f.want(call(limited), 200, "{}")
+		want := []Guests{{Tenant: "vdc", Connection: "c1", Type: "qemu", Node: "n1", VMIDs: []string{"100"}, MayMove: e.guest.mayMove}}
+		if !reflect.DeepEqual(f.guests, want) {
+			f.Errorf("%s: asked about the guests %+v, want %+v", e.id, f.guests, want)
+		}
+		f.guestsErr = &Refusal{Status: http.StatusForbidden, Message: guestOutside}
+		f.want(call(limited), 403, `{"error":"Guest outside your vDC scope"}`)
+		f.guestsErr = nil
 	}
 	if f.Failed() {
 		f.Fatal("the entry was " + e.id)
@@ -205,6 +274,9 @@ func TestOwnEntries(t *testing.T) {
 	costs := entry{id: "own-costs", method: "GET", pattern: "/api/v1/own/{id}/costs", scopes: []string{"costs:read"}, perimeter: byHandler}
 	walls := entry{id: "own-walls", method: "GET", pattern: "/api/v1/connections/{id}/guests/{type}/{node}/{vmid}/own",
 		scopes: append([]string{"walls:write"}, vmReaders...), connection: "id", guest: &movedGuest}
+	change := walls
+	change.id, change.method, change.scopes, change.guest = "own-walls-change", "PUT", []string{"walls:write"}, &pathGuest
+	key := entry{id: "own-key", method: "GET", pattern: "/api/v1/guests/{vmid}/own", scopes: []string{"walls:write"}, vmKey: "vmid", guest: &keyGuest}
 
 	for want, change := range map[string]func(*entry){
 		"it has no id":                                              func(e *entry) { e.id = "" },
@@ -231,6 +303,22 @@ func TestOwnEntries(t *testing.T) {
 			}
 		})
 	}
+	by := func(e entry, guest *guestSource) entry { e.guest = guest; return e }
+	swapped, elsewhere := pathGuest, pathGuest
+	swapped.node, swapped.kind, elsewhere.connection = pathGuest.kind, pathGuest.node, "node"
+	number := entry{id: "own-number", method: "GET", pattern: "/api/v1/vdcs/{id}/own/{vmid}", scopes: []string{"costs:read"}, perimeter: byHandler}
+	for name, e := range map[string]entry{
+		"no guest": by(change, nil), "the guest in the body": by(change, &bodyGuest), "a key that is not there": by(change, &keyGuest),
+		"node and kind swapped": by(change, &swapped), "another segment as connection": by(change, &elsewhere),
+		"the body instead of the key": by(key, &bodyGuest), "a number at another place": number,
+	} {
+		t.Run(name, func(t *testing.T) {
+			with(t, e)
+			if got := wrong(e, known); !slices.Equal(got, []string{"it does not check the guest in its path"}) {
+				t.Errorf("found %q", got)
+			}
+		})
+	}
 	t.Run("a name in the place of a fixed part", func(t *testing.T) {
 		with(t, entry{id: "own-item", method: "GET", pattern: "/api/v1/own/{id}/{item}", scopes: []string{"costs:read"}, perimeter: byHandler}, costs)
 		if got := wrong(costs, known); !slices.Equal(got, []string{"another entry takes its requests"}) {
@@ -238,7 +326,7 @@ func TestOwnEntries(t *testing.T) {
 		}
 	})
 
-	with(t, example(), costs, walls)
+	with(t, example(), costs, walls, change, key)
 	f := setup(t)
 	for _, e := range slices.Clone(ownEntries) {
 		if got := wrong(e, known); got != nil {
@@ -266,5 +354,23 @@ func TestOwnEntries(t *testing.T) {
 	}
 	if len(f.events) != 1 || f.events[0].Details["entry"] != "own-detach" {
 		t.Errorf("recorded %+v", f.events)
+	}
+}
+
+// An entry without its route promises something that is not there.
+func TestUnserved(t *testing.T) {
+	with(t, entry{id: "own-first", method: "GET", pattern: "/api/v1/own/first"}, entry{id: "own-second", method: "GET", pattern: "/api/v1/own/second"})
+	tokens := &Tokens{served: map[string]bool{}}
+	for _, e := range ownEntries {
+		if e.id != "own-second" {
+			tokens.Guard(e.id, http.NotFoundHandler(), http.NotFoundHandler())
+		}
+	}
+	if left := tokens.Unserved(); !slices.Equal(left, []string{"own-second"}) {
+		t.Errorf("without a route: %q", left)
+	}
+	tokens.Guard("own-second", http.NotFoundHandler(), http.NotFoundHandler())
+	if left := tokens.Unserved(); left != nil {
+		t.Errorf("without a route: %q", left)
 	}
 }

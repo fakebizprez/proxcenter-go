@@ -133,7 +133,7 @@ func addVNet(r *request) error {
 		return err
 	}
 	if by, ok := owners[id]; ok {
-		return managed(by.text("VNet", id))
+		return managed(elsewhere(by, "VNet", id))
 	}
 	zone := strings.TrimSpace(o.String("zone"))
 	if err := r.openZone(zone); err != nil {

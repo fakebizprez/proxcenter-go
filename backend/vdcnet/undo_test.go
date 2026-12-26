@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/keyring"
 	"github.com/fakebizprez/proxcenter-go/backend/session"
@@ -86,7 +87,7 @@ func stage(t *testing.T) (networks, *[]string, map[string]bool) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	return networks{k, t.Context()}, &calls, fails
+	return working(t.Context(), k), &calls, fails
 }
 
 func (w networks) rows(t *testing.T) (n int) {
@@ -259,5 +260,46 @@ func TestNetworkInUse(t *testing.T) {
 		if err := w.remove(at, name); err != nil {
 			t.Errorf("%s is free again: %v", name, err)
 		}
+	}
+}
+
+// Something is stored for a network after the first look, while the guests of the cluster
+// are read. The network stays, whichever way it would go.
+func TestNetworkInUseMeanwhile(t *testing.T) {
+	w, calls, _ := stage(t)
+	at := place{vdc: "v1", tenant: "acme"}
+	add := func(in wishes) {
+		t.Helper()
+		in.subnet = &subnetWish{cidr: "10.0.0.0/24", gateway: "10.0.0.1"}
+		if _, err := w.add(at, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(wishes{name: "web", kind: "vxlan"})
+	add(wishes{name: "wide", kind: "evpn", vdcs: []string{"v1", "v2"}})
+	zone, err := w.shared(at)
+	if err != nil || len(zone.Networks) != 1 {
+		t.Fatalf("%+v, %v", zone, err)
+	}
+	rows := w.rows(t)
+	for name, tt := range map[string]struct {
+		vdc, network string
+		do           func() error
+	}{
+		"its own":                   {"v1", "web", func() error { return w.remove(at, "web") }},
+		"a shared one":              {"v1", "wide", func() error { return w.remove(at, "wide") }},
+		"a shared one, spread anew": {"v2", "wide", func() error { _, err := w.spread(zone, zone.Networks[0], []string{"v1"}); return err }},
+	} {
+		*calls = nil
+		at := `FROM vdc_vnets WHERE vdc_id = '` + tt.vdc + `' AND display_name = '` + tt.network + `'`
+		err := apitest.Behind(t, w.Kit, []string{`SELECT ` + at + ` FOR KEY SHARE`, `INSERT INTO settings (key, tenant_id, value) SELECT 'test.holds.' || id, 'default', '"shop"' ` + at}, tt.do)
+		var r *api.Refusal
+		if !errors.As(err, &r) || r.Status != http.StatusConflict {
+			t.Errorf("%s: %v", name, err)
+		}
+		if n := w.rows(t); len(*calls) != 0 || n != rows {
+			t.Errorf("%s: %d rows of %d, and sent %q", name, n, rows, *calls)
+		}
+		apitest.Exec(t, w.Kit, `DELETE FROM settings`)
 	}
 }

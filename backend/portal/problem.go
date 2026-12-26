@@ -1,0 +1,427 @@
+package portal
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"io"
+	"maps"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/a-h/templ"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
+)
+
+// problem is what a person reads when a route did not do what a page asked, see
+// "From a refusal to something a person can do" in docs/portal.md. As a component
+// it stands in the place of what could not be read. For a change, give it to
+// v.again.
+type problem struct {
+	kind   kind
+	status int
+	say    string // what stands in the way
+	do     string // what a person can do
+	sure   bool   // nothing was changed
+	link   ui.Link
+	fields map[string]string // what is wrong with a field, by its name in the route
+	used   bool              // the key of the form is of no use any more
+
+	keyed   bool // the question had a key, so it can be sent again
+	wait    time.Duration
+	seen    string
+	changes ui.Changes
+	look    string // what to look for, such as “guest 105”
+	instead string // what the button says that takes a new key
+	retry   string // the address that reads again
+}
+
+// kind is how a problem shows after a change.
+type kind int
+
+const (
+	asForm     kind = iota // the form again, with a sentence on top or at its fields
+	asPage                 // a page of its own, because the form would not help
+	asSignIn               // nobody is signed in any more
+	asFactor               // a second factor is due
+	asChanged              // the form again, with the values of now beside what was typed
+	asQuestion             // what else changes, and whether to go on
+	asRunning              // it is still being done
+	asUnknown              // whether the thing is there, a person has to see
+	asPaused               // not at the moment. Later, the same form will do.
+	asLost                 // nobody knows whether it was done
+)
+
+// words are how a person reads a code. An area has its own, and those come before
+// the common ones. Without say, the sentence of the route stands.
+type words struct {
+	say  string
+	do   string
+	sure bool    // nothing was changed, whatever the status
+	link ui.Link // where to do it
+	kind kind
+}
+
+// common are the words for codes that any area can meet. A few routes have no
+// code but always the same sentence, which then stands for it.
+var common = map[string]words{
+	"ENROLLMENT_REQUIRED": {kind: asFactor},
+	"PASSWORD_NOT_OWN": {say: "Somebody else set the password of your account.", do: "Whoever knows it could sign in as you. Set one of your own first, with a link that we send you. Your invitation stays open.",
+		link: ui.Link{Word: "Send me the link", To: home + "/password"}, sure: true, kind: asPage},
+	"NO_MAIL": {say: "This server sends no letters.", do: "Change your password under “Account”, with the one you have.", link: ui.Link{Word: "Account", To: home + "/account"}, sure: true, kind: asPage},
+
+	"vm_moved": {say: "This machine has moved meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+	unlikeSeen: {say: "Somebody changed this meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+
+	"RULES_CHANGED": {say: "Somebody changed these rules meanwhile.", do: "Look at them again, and send the form once more.", sure: true, kind: asChanged},
+
+	"ONCE_RUNNING":       {say: "This is still being done.", do: "Wait a moment, then look again. It is not done twice.", kind: asRunning},
+	"ONCE_UNKNOWN":       {say: "Nobody knows whether this was done.", kind: asUnknown},
+	"ONCE_NO_ANSWER":     {say: "This was done already, but nobody can say how it ended.", kind: asUnknown},
+	"ONCE_OTHER_REQUEST": {say: "This form was sent before, with other values.", kind: asUnknown},
+	"ONCE_BAD_KEY":       {say: "This form has lost its key.", do: "Send it once more.", sure: true},
+	"ONCE_NOT_STORED":    {say: "The server cannot write down that you asked for this.", sure: true, kind: asPaused},
+
+	"NETWORK_PAUSED":   {sure: true, kind: asPaused},
+	"BALANCERS_PAUSED": {sure: true, kind: asPaused},
+	"key_unavailable":  {say: "The server cannot read its stored secrets.", do: "Only the provider can change that.", sure: true, kind: asPaused},
+
+	"Re-authentication failed": {say: "The password or the code is wrong.", do: "Type both again.", sure: true},
+	"invalid_code":             {say: "This code is wrong.", do: "Type the one that your app shows now.", sure: true},
+}
+
+// unlikeSeen is what the route says about a configuration that is not the one its
+// caller saw.
+const unlikeSeen = "VM configuration changed; reload before saving"
+
+// effects are words for what a change does besides, which routes name in
+// capitals.
+var effects = map[string]string{"RESTART": "The machine restarts."}
+
+// proxmox are sentences of Proxmox that people meet often. All others can name
+// hosts, so they only go to the log.
+var proxmox = []struct {
+	like *regexp.Regexp
+	words
+}{
+	{regexp.MustCompile(`is locked \((backup|snapshot|migrate|clone|rollback)\)`), words{say: "This machine is busy with something else: $1.", do: "Wait until that has ended, then try again."}},
+	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
+	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
+	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`(VM|CT) \d+ already exists`), words{say: "Somebody took the number of the new machine meanwhile.", do: "Send the form once more. It has another number now."}},
+	{regexp.MustCompile(`protection mode enabled`), words{say: "This machine is protected against deletion.", do: "Take the protection off first."}},
+	{regexp.MustCompile(`clone of a running container`), words{say: "A container can be copied only while it is off."}},
+	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow."}},
+}
+
+// thing is what a request with a key was about.
+type thing struct{ Kind, ID, Name string }
+
+func (t thing) String() string {
+	out := strings.TrimSpace(t.Kind + " " + t.ID)
+	if t.Name != "" {
+		out = strings.TrimSpace(out + " “" + t.Name + "”")
+	}
+	return out
+}
+
+// refused puts the answer of a route into words.
+func (v *visit) refused(q question, a *api.Answered) *problem {
+	var said struct {
+		Error                               string
+		Code                                string
+		Look                                thing
+		Seen                                string
+		Changes, Wakes, Effects, Violations []string
+		Details                             struct {
+			FieldErrors map[string][]string
+			FormErrors  []string
+		}
+	}
+	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
+	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
+	known, found := v.wordsFor(said.Code, said.Error)
+	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
+
+	switch {
+	case found:
+		no.kind, no.say, no.do, no.sure, no.link = known.kind, known.say, known.do, known.sure, known.link
+		if no.say == "" {
+			no.say = sentence(said.Error)
+		}
+	case a.Status == http.StatusUnauthorized:
+		no.kind, no.sure = asSignIn, true
+	case a.Status == http.StatusForbidden && isRight:
+		no.kind, no.sure = asPage, true
+		no.say, no.do = "Your role does not allow this.", v.whoGives(denied)
+	case a.Status == http.StatusForbidden:
+		no.kind, no.sure = asPage, true
+		no.say, no.do = "You may not do this.", sentence(said.Error)
+	case a.Status == http.StatusNotFound:
+		no.kind = asPage
+		no.say, no.link = "This is gone, or it is not yours.", ui.Link{Word: v.area.title, To: v.area.address()}
+	case len(said.Violations) > 0:
+		no.say, no.do = "This is more than you may have.", strings.Join(sentences(said.Violations), " ")+" Take less, or ask the provider for more."
+	case said.Seen != "" && a.Status == http.StatusConflict:
+		no.kind, no.sure, no.seen = asQuestion, true, said.Seen
+		for _, line := range said.Changes {
+			no.changes = append(no.changes, ui.Change{Is: ui.Text(sentence(line))})
+		}
+		for _, code := range said.Effects {
+			no.changes = append(no.changes, ui.Change{Is: ui.Text(v.effect(code))})
+		}
+		for _, line := range said.Wakes {
+			no.changes = append(no.changes, ui.Change{Is: ui.Text(sentence(line)), Sign: ui.Wakes})
+		}
+		if no.changes == nil {
+			no.kind, no.say, no.do = asChanged, "Somebody changed this meanwhile.", "Look at it again, and send the form once more."
+		}
+	case a.Status == http.StatusTooManyRequests:
+		no.sure = true
+		no.say, no.do = "This was too often.", "Try again later."
+		if n, err := strconv.Atoi(a.Header.Get("Retry-After")); err == nil && n > 0 {
+			no.do = "Wait " + span(time.Duration(n)*time.Second) + ", then try again."
+		}
+	case a.Status == http.StatusServiceUnavailable && said.Code != "":
+		no.kind, no.sure, no.say = asPaused, true, sentence(said.Error)
+	case a.Status >= 400 && a.Status < 500:
+		no.sure = a.Status == http.StatusUnprocessableEntity
+		no.say = sentence(said.Error)
+		no.fields = map[string]string{}
+		for name, all := range said.Details.FieldErrors {
+			if len(all) > 0 {
+				no.fields[name] = strings.Join(sentences(all), " ")
+			}
+		}
+		if len(no.fields) > 0 || len(said.Details.FormErrors) > 0 {
+			no.say = strings.Join(sentences(said.Details.FormErrors), " ")
+		}
+	default:
+		v.failure(no, q, a.Status, said.Error)
+	}
+	if after, err := strconv.Atoi(a.Header.Get("Retry-After")); err == nil {
+		no.wait = time.Duration(after) * time.Second
+	}
+	no.used = said.Code == "ONCE_BAD_KEY"
+	if no.kind == asUnknown || no.kind == asLost {
+		no.used, no.instead = true, "It is not there, make it"
+		if about := said.Look.String(); about != "" {
+			no.look = "Look whether " + about + " is there. Only if it is not, make it again."
+		}
+		if said.Code == "ONCE_OTHER_REQUEST" {
+			no.instead, no.look = "Make another one", "That was about "+said.Look.String()+". Look at it first."
+		}
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if no.kind == asSignIn || no.kind == asFactor {
+		v.stop = no
+	}
+	v.changed = v.changed || !q.reads() && no.used
+	return no
+}
+
+// failure is for an answer that says nothing about what was asked: the route or
+// Proxmox failed.
+func (v *visit) failure(no *problem, q question, status int, text string) {
+	for _, p := range proxmox {
+		if m := p.like.FindStringSubmatch(text); m != nil {
+			no.say, no.do = p.say, p.do
+			for i, part := range m {
+				no.say = strings.ReplaceAll(no.say, "$"+strconv.Itoa(i), part)
+			}
+			return
+		}
+	}
+	number := rand.Text()[:8]
+	v.p.log.Warn("a route failed for a page of the portal", "number", number, "route", q.method+" "+q.path, "status", status, "text", text)
+	if q.reads() {
+		no.kind = asPage
+		no.say, no.do = "This could not be read.", "If it stays so, name the number "+number+" to the provider."
+		no.link = ui.Link{Word: "Try again", To: no.retry}
+		return
+	}
+	no.kind, no.say = asLost, "Nobody knows whether this was done."
+	no.do = "Look at the tasks before you try again. If you ask the provider, name the number " + number + "."
+	if no.keyed {
+		no.do = "Look what became of it. It is not made twice. If you ask the provider, name the number " + number + "."
+	}
+}
+
+// wordsFor looks for a code in the words of the area and then in the common ones.
+// Some routes write the code where others have the sentence.
+func (v *visit) wordsFor(code, text string) (words, bool) {
+	for _, list := range []map[string]words{v.area.words, common} {
+		for _, key := range []string{code, text} {
+			if w, ok := list[key]; ok && key != "" {
+				return w, true
+			}
+		}
+	}
+	return words{}, false
+}
+
+func (v *visit) effect(code string) string {
+	if w, ok := v.area.words[code]; ok {
+		return w.say
+	}
+	if say := effects[code]; say != "" {
+		return say
+	}
+	return sentence(strings.ToLower(strings.ReplaceAll(code, "_", " ")))
+}
+
+// whoGives says which right is missing, and who can give it.
+func (v *visit) whoGives(right string) string {
+	what := right
+	if says := seed.Says(right); says != "" {
+		what = "“" + says + "” (" + right + ")"
+	}
+	where := "your tenant"
+	if v.tenant.Name != "" {
+		where = v.tenant.Name
+	}
+	return "It takes the right " + what + ". An administrator of " + where + " can give it to you under “People”."
+}
+
+// sentence makes a text of a route one that can stand alone.
+func sentence(text string) string {
+	runes := []rune(strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(text, ""))))
+	if len(runes) == 0 {
+		return "The server refused this and did not say why."
+	}
+	if !slices.Contains(runes, ' ') {
+		return "The server refused this (" + string(runes[:min(len(runes), 60)]) + ")."
+	}
+	if len(runes) > 500 {
+		runes = append(runes[:500], '…')
+	}
+	if len(runes) < 2 || !unicode.IsUpper(runes[1]) { // vCPUs and vDC stay as they are
+		runes[0] = unicode.ToUpper(runes[0])
+	}
+	if last := runes[len(runes)-1]; !strings.ContainsRune(".!?…:", last) {
+		runes = append(runes, '.')
+	}
+	return string(runes)
+}
+
+func sentences(all []string) (out []string) {
+	for _, text := range all {
+		out = append(out, sentence(text))
+	}
+	return out
+}
+
+// span is a time to wait in words.
+func span(d time.Duration) string {
+	if d < 2*time.Minute {
+		return count(int(d.Round(time.Second).Seconds()), "second")
+	}
+	return count(int((d + time.Minute - 1).Minutes()), "minute")
+}
+
+// Render implements templ.Component: a line in the place of what is missing.
+func (no *problem) Render(ctx context.Context, w io.Writer) error { return no.here().Render(ctx, w) }
+
+func (no *problem) note(isNew bool) ui.Note {
+	n := ui.Note{Kind: ui.Care, Title: no.say, Text: no.do, New: isNew}
+	if isNew {
+		n.Kind = ui.Wrong
+	}
+	return n
+}
+
+// whole is what stands on top of a form.
+func (no *problem) whole() string { return strings.TrimSpace(no.say + " " + no.do) }
+
+// saysAll reports whether the page showed everything that was wrong.
+func (v *visit) saysAll() bool { return len(v.unsaid()) == 0 }
+
+// unsaid are the lines for what the form did not show, because it has no such
+// field or did not ask.
+func (v *visit) unsaid() (out []ui.Note) {
+	if !v.told && v.no.whole() != "" {
+		out = append(out, v.no.note(true))
+	}
+	for _, name := range slices.Sorted(maps.Keys(v.no.fields)) {
+		if !slices.Contains(v.fields, name) {
+			out = append(out, ui.Note{Kind: ui.Wrong, Title: name + ": " + v.no.fields[name], New: true})
+		}
+	}
+	return out
+}
+
+// failed is a page that only says why there is nothing else, with the status of
+// the route.
+func (v *visit) failed(no *problem) templ.Component {
+	v.status, v.title, v.no = no.status, no.heading(), nil
+	return failedPage(v, no)
+}
+
+// again is what a person sees after a refused change: the form as it was typed,
+// with the reason, or what the reason asks for in its place. The page is made by
+// show once more, so that it has the values of now.
+func (v *visit) again(no *problem) templ.Component {
+	v.status = no.status
+	switch {
+	case no.kind == asSignIn, no.kind == asFactor:
+		return nil // answer leads there
+	case no.kind == asQuestion, no.kind == asRunning, no.kind == asUnknown, no.kind == asPaused, no.kind == asLost && no.keyed:
+		v.title = no.heading()
+		return onceMorePage(v, no)
+	case no.kind == asPage, no.kind == asLost, v.page.show == nil:
+		return v.failed(no)
+	}
+	v.no = no
+	return v.page.show(v)
+}
+
+func (no *problem) heading() string {
+	switch no.kind {
+	case asQuestion:
+		return "Look at this first"
+	case asPaused:
+		return "Not possible at the moment"
+	}
+	return strings.TrimSuffix(no.say, ".")
+}
+
+// unchanged says that nothing was changed, where that is sure.
+func (v *visit) unchanged(no *problem) string {
+	switch {
+	case v.r.Method != http.MethodPost || !no.sure:
+		return ""
+	case v.changed:
+		return "A part was done before that. Look what it was before you go on."
+	}
+	return "Nothing was changed."
+}
+
+// lines are what a page of its own says below its heading.
+func (no *problem) lines(v *visit) (out []string) {
+	if !strings.HasPrefix(no.say, no.heading()) {
+		out = append(out, no.say)
+	}
+	if no.look != "" {
+		out = append(out, no.look)
+	}
+	for _, line := range []string{no.do, v.unchanged(no)} {
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}

@@ -10,15 +10,21 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/ipam"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
 )
 
 // network is one that a card is on, and that has rules of its own.
 type network struct {
-	Subnet  string // whose addresses are managed here
-	Range   netip.Prefix
-	Gateway netip.Addr
-	Given   []given
-	Public  bool // it belongs to a pool of public addresses, and has no Subnet
+	Subnet    string // whose addresses are managed here
+	Tenant    string // of its vDC
+	Automatic bool   // new guests of the vDC are held by themselves
+	Range     netip.Prefix
+	Gateway   netip.Addr
+	Given     []given
+	Servers   []netip.Addr // for names
+	Public    bool         // it belongs to a pool of public addresses, and has no Subnet
 }
 
 // given is an address that ProxCenter gave out. No guest number means that it is
@@ -29,6 +35,26 @@ type given struct {
 	IP              netip.Addr
 }
 
+// networksOf finds the networks behind the cards of some configurations, by the
+// name of the bridge.
+func networksOf(ctx context.Context, db authz.Querier, connection string, configs ...object) (map[string]*network, error) {
+	out := map[string]*network{}
+	for _, config := range configs {
+		for _, name := range marked.Cards(config) {
+			bridge, _ := ipam.Line(loose.Text(config[name]))
+			if _, known := out[bridge]; known {
+				continue
+			}
+			n, err := networkOf(ctx, db, connection, bridge)
+			if err != nil {
+				return nil, err
+			}
+			out[bridge] = n
+		}
+	}
+	return out, nil
+}
+
 // networkOf finds the network behind the bridge of a card, or nil when its
 // addresses are not managed here. ipam.ByBridge gives out addresses and so leaves
 // out disabled vDCs, but their guests still run and are held.
@@ -37,13 +63,13 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 		return nil, nil
 	}
 	var n network
-	var cidr, gateway string
+	var cidr, gateway, servers string
 	// A network stretched over clusters keeps its addresses in one place.
-	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway
-		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id
+	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, coalesce(s.dns_servers, ''), v.tenant_id, coalesce(a.automatic, true)
+		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id LEFT JOIN vdc_walls a ON a.vdc_id = v.id
 		LEFT JOIN tenant_network_members m ON m.vnet_id = n.id LEFT JOIN vdc_subnets shared ON shared.tenant_network_id = m.tenant_network_id
 		WHERE n.pve_name = $2 AND v.connection_id = $1 AND s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL
-		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway)
+		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &servers, &n.Tenant, &n.Automatic)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -53,7 +79,7 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 	if n.Range, err = netip.ParsePrefix(cidr); err != nil || !n.Range.Addr().Is4() {
 		return nil, fmt.Errorf("subnet %s has an invalid range: %s", n.Subnet, cidr)
 	}
-	n.Range = n.Range.Masked()
+	n.Range, n.Servers = n.Range.Masked(), serversIn(servers)
 	if n.Gateway, err = netip.ParseAddr(gateway); err != nil {
 		return nil, fmt.Errorf("subnet %s has an invalid gateway: %s", n.Subnet, gateway)
 	}
@@ -89,11 +115,23 @@ func (g Guest) others(n *network, claims []claim, shared For) (out []netip.Prefi
 		}
 	}
 	for _, c := range claims {
-		if c.Subnet == n.Subnet && !c.of(g) && c.Net.IsValid() && c.Who != shared {
+		if c.Subnet == n.Subnet && !c.of(g) && c.Net.IsValid() && !c.Who.is(shared) {
 			out = append(out, c.Net)
 		}
 	}
 	return out
+}
+
+// minus is without for both kinds of addresses. A list has only single ones of
+// IPv6.
+func minus(net netip.Prefix, holes []netip.Prefix) []netip.Prefix {
+	switch {
+	case net.Addr().Is4():
+		return without(net, holes)
+	case covers(holes, net.Addr()):
+		return nil
+	}
+	return []netip.Prefix{net}
 }
 
 // without returns the smaller networks that are left of one when some addresses

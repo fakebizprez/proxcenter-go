@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // show answers GET config. The configuration has what the guest will use after
@@ -114,6 +115,7 @@ var (
 	discSlot       = regexp.MustCompile(`^(?:ide|sata|scsi)[0-9]+$`)
 	listBreaks     = regexp.MustCompile(`[\x00,;\s]+`)
 	checksum       = regexp.MustCompile(`(?i)checksum mismatch`)
+	otherByNow     = regexp.MustCompile(`(?i)detected modified configuration`)
 )
 
 func passes(key, kind string) bool {
@@ -147,10 +149,14 @@ func change(c *api.Call) error {
 		return err
 	}
 	e := &edit{guest: g, body: body, now: now, digest: body["digest"], base: body["baseTags"]}
+	e.seen, _ = body["seen"].(string)
 	if err := e.read(c); err != nil {
 		return err
 	}
 	if err := e.allowed(c); err != nil {
+		return err
+	}
+	if err := e.keepWall(c); err != nil {
 		return err
 	}
 	if e.tags != nil && e.onlyTags() && slices.Equal(e.tags, clusters.SplitTags(now["tags"])) {
@@ -159,6 +165,12 @@ func change(c *api.Call) error {
 	pinned, err := e.checkDiscs()
 	if err != nil {
 		return err
+	}
+	if e.seen != "" {
+		if e.seen != text(now["digest"]) {
+			return errChanged
+		}
+		pinned = e.seen
 	}
 	var hold quota.Hold
 	defer hold.Release()
@@ -186,17 +198,27 @@ func change(c *api.Call) error {
 			return err
 		}
 	}
+	var wall *walls.Change
+	if e.changesNetwork() {
+		wall, err = walls.Begin(c.Context(), c.Kit, g.walled(), e.after(form))
+	}
+	if err != nil {
+		undo()
+		wall.End(c.Context(), false, err)
+		return err
+	}
 	task, running, err := c.Proxmox.WriteGuestConfig(c.Context(), g.conn, g.kind, g.node, g.vmid, form)
 	if running {
 		hold.Settle(c.Kit, g.conn, g.node, task, nil)
 	} else {
 		hold.Settle(c.Kit, g.conn, g.node, "", err)
 	}
+	if err != nil && !running && !proxmox.MaybeDone(err) {
+		undo()
+	}
+	wall.End(c.Context(), running, err)
 	if err != nil {
-		if !running && !proxmox.MaybeDone(err) {
-			undo()
-		}
-		if e.tags != nil && checksum.MatchString(err.Error()) {
+		if e.tags != nil && checksum.MatchString(err.Error()) || e.seen != "" && otherByNow.MatchString(err.Error()) {
 			return errChanged
 		}
 		return err
@@ -222,13 +244,60 @@ func change(c *api.Call) error {
 	return c.JSON(http.StatusAccepted, out)
 }
 
+// keepWall sees to it that nobody sheds the wall of a guest with a change. The
+// identifier of a machine is how its wall is known again.
+func (e *edit) keepWall(c *api.Call) (err error) {
+	if e.hasWall, err = walls.Has(c.Context(), c.Kit, e.walled()); err != nil {
+		return err
+	}
+	if gone := slices.Concat(listed(e.body["delete"]), listed(e.body["revert"])); e.hasWall && e.kind == "qemu" && has(gone, "smbios1") {
+		return api.Refuse(http.StatusConflict, "This machine is held to its own addresses, and is known by its identifier (smbios1), so that cannot go")
+	}
+	if e.kind != "lxc" {
+		return nil
+	}
+	return walls.CheckBox(c.Context(), c.Kit, e.walled(), e.now, e.after(e.form()))
+}
+
+// changesNetwork reports whether the change is about what a wall goes by: a card, its
+// address or the name servers.
+func (e *edit) changesNetwork() bool {
+	return slices.ContainsFunc(slices.Concat(pveform.Keys(e.body), listed(e.body["delete"]), listed(e.body["revert"])), func(key string) bool {
+		return isCard(key) || strings.HasPrefix(key, "ipconfig") || key == "nameserver"
+	})
+}
+
+// after is the configuration of the guest once a form is written.
+func (e *edit) after(form proxmox.Form) object {
+	out := object{}
+	for key, v := range e.now {
+		out[key] = v
+	}
+	for _, f := range form {
+		if f[0] != "delete" && f[0] != "revert" && f[0] != "digest" {
+			out[f[0]] = f[1]
+		}
+	}
+	for _, key := range listed(e.body["delete"]) {
+		delete(out, key)
+	}
+	for _, key := range listed(e.body["revert"]) {
+		if v, known := e.runs[key]; known {
+			out[key] = v
+		}
+	}
+	return out
+}
+
 // edit is a change of a configuration.
 type edit struct {
 	guest
+	hasWall      bool
 	body         loose.Object
 	now          object // the configuration to change
 	runs         object // the one the guest runs with, read only for a revert
 	digest, base any
+	seen         string   // the digest of the configuration that the caller saw
 	tags         []string // the tags after the change, when it came with its base
 }
 
@@ -462,7 +531,7 @@ func (e *edit) checkDatacenter(c *api.Call, hold *quota.Hold) error {
 			return err
 		}
 	}
-	if d != nil {
+	if d != nil || e.hasWall {
 		if err := keepFirewall(e.body, e.now, e.runs); err != nil {
 			return err
 		}

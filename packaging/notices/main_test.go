@@ -18,6 +18,10 @@ func TestNotices(t *testing.T) {
 		"the one for code":    "The Atkinson Hyperlegible Mono Project Authors",
 		"the license of them": "SIL OPEN FONT LICENSE Version 1.1",
 		"templ":               "github.com/a-h/templ v",
+		"noVNC":               "noVNC is Copyright (C) 2022 The noVNC authors",
+		"the license of it":   "Mozilla Public License Version 2.0",
+		"of parts of it":      "Redistribution and use in source and binary forms",
+		"pako":                "Vitaly Puzrin",
 		"Go":                  "Go, LICENSE",
 	} {
 		if !strings.Contains(b.String(), text) {

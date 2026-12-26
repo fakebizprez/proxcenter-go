@@ -95,6 +95,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | An ordinary administrator can prolong a grant with network identity permissions, which only a super admin may give. | Closed in `backend/rbac`. |
 | The target of a scope is stored in any form, so a grant on a connection can hide a node, and lists show more than the giver may give. | Closed in `backend/rbac` and `backend/authz`: each kind of scope has one form, and a stored one of another form gives nothing. |
 | A sign-in with the old password that is still running undoes a reset of the password. | Closed in `backend/signin`: the sign-in fails. |
+| When the provider's single sign-on or directory takes over a local account, its password goes, but whoever signed in with it stays signed in. | Closed in `backend/signin`: their sessions end, with their access to clusters. |
 | Requiring a group for sign-in through the directory lets everybody in when the list of groups is empty. | Closed in `backend/signin`: the setting needs a group, and without one nobody gets in. |
 | Disabling or deleting a tenant ends the sessions of its users and leaves their kubectl access in place. | Closed in `backend/tenant`. |
 | A new proxy address for single sign-on, or a new address for the AI assistant, keeps the stored password or key, which is then sent there. | Closed in `backend/signin` and `backend/settings`. |
@@ -144,6 +145,7 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | A Backup Server binding with an empty namespace gave a tenant the whole datastore. A second binding broke the first, and removing one revoked a token both used. | Closed in `backend/vdcadmin`. |
 | A storage policy was taken off a cluster although its storage could not be read. | Closed in `backend/storagepolicy`. |
 | Restoring a configuration without a super admin opened first-run setup. | Closed in `backend/configbackup`: such a file is refused. |
+| A restored configuration gave the built-in roles the permissions of the file until the next start, also one that was taken off them since. | Closed in `backend/configbackup`: they get those of the running version in the same transaction. |
 | The task center shows every migration to anyone with a grant on one object. | Closed in `backend/tasks`. |
 | Alert rules store the id of any connection. | Closed in `backend/alerts`. |
 | A stored model key can be sent to another address, also through a redirect. | Closed in `backend/settings` and `backend/modelhost`. |
@@ -172,6 +174,35 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | The list of custom resources did not check the namespace in its address. | Closed in `backend/k8sviews`. |
 | The addresses of Git repositories could show a password. | Closed in `backend/k8sviews`. |
 | The test of a login to a guest sent the password or used the key before the user had seen the host key. | Closed in `backend/filerestore`: with `onlyHostKey` a test shows the key and signs in nowhere. The app asks for that first. |
+| A tenant that made, changed or deleted a network applied everything that waited on the whole cluster: the half-done work of an administrator, and the unloaded cards of every node. | Closed in `backend/netguard`: ProxCenter looks first, and changes nothing while something of somebody else waits. |
+| Whoever applied the network of a cluster did not see what else that would take. | Closed in `backend/sdn`: it answers with the list, and applies once the digest of that list comes back. |
+| When its apply failed, a network over several virtual datacenters went live later without its firewall, which keeps tenants apart. | Closed in `backend/netguard`: the database remembers which networks need it, and it is turned on right after the apply that takes them, or a minute after somebody applied in Proxmox. |
+| The sync of a zone finished its deletion when it waited to be deleted, and the sync of an EVPN zone applied a change that parted it from the database. | Closed in `backend/vdcadmin` and `backend/vdcnet`. |
+
+## Invitations and passwords
+
+These routes are our own, so no recording shows a difference. `docs/invites.md` has the design.
+
+| Danger | What stands in its way |
+|---|---|
+| Whoever has `admin.users` in a tenant can make an account for any address with a password they know, and would get into the next tenant of that person too. | `backend/signin/own.go` knows which passwords people set themselves. An account with another one joins no tenant with a link until its owner sets a new password, with the link of a letter if there is a mail server. Joining also ends every other session of the account, and an identity provider or a directory that takes an account over with its password ends all of them, so nobody comes along who signed in with a password that is gone. Adding a member as the provider does not ask, as before. |
+| A link gives more than its sender may give, or goes on doing so after they lost the right. | The sender is checked when the link is made, and again with the rights of that moment when somebody uses it. A role that changed since makes the link useless. No link gives a protected role. |
+| An administrator of a tenant sends a text or a link of their own from the provider's mail server. | The letter has nothing the inviter could write. It names their address only when it is a plain one, because an account can be made with nearly any text for an address. |
+| Anybody with one working link fills the audit log of the provider, or guesses at the present password with it. | A form with mistakes leaves no row, and refusals about one link have a limit. Only 5 passwords in 10 minutes are compared with the present one. |
+| An administrator finds out who has an account elsewhere. | The answer to an invitation is the same for every address. A reason about an account is only in the log of the provider. |
+| Whoever runs a mail server gets an account that reaches many tenants. | Super admins, provider admins, the service desk, and whoever may change something at the provider get no link for a new password. The second factor stays for everybody else. |
+| Changing the own password with `PATCH users/{id}` does not ask for the old one. | That route is recorded and stays. `POST auth/password` asks for it, and only that one makes the password the person's own. |
+
+## Guest walls
+
+The original let every guest of a virtual datacenter send with any address of its network: that of a neighbor, of a load balancer or of the gateway. `docs/guest-walls.md` closes that for new guests, and for others as soon as somebody puts a wall up. These gaps were found while it was built, and none of them shipped:
+
+| Gap | Closed |
+|---|---|
+| An address that could not be taken out of the list of a guest was given out at the second try, although the guest could still use it. | In `backend/walls`: the row says what may still be in Proxmox. |
+| A tenant could get rid of the wall by replacing the identifier of a machine or the cards of a container, or by restoring a backup from before. | In `backend/provision` and `backend/walls`. |
+| Zones and the firewall pages could switch off what a wall needs. | In `backend/zones` and `backend/firewall`. |
+| A copy or a restored backup of a machine whose outbound traffic was blocked would have been open. | In `backend/walls`: it is read from the firewall that came with it. |
 
 ## Phase 3
 
