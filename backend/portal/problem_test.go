@@ -273,6 +273,15 @@ func TestProblem(t *testing.T) {
 		t.Errorf("number %q, log %s", number, log)
 	}
 
+	// A form that only needs to be corrected keeps its key, and one whose key is of
+	// no use gets another.
+	for answer, keeps := range map[string]bool{`{"error":"it is too small"}`: true, `{"error":"x","code":"ONCE_BAD_KEY"}`: false} {
+		status, body = 400, answer
+		if key := hidden(t, s.visits("/portal/size", url.Values{"key": {"k1"}}).Body.String()).Get("key"); (key == "k1") != keeps || key == "" {
+			t.Errorf("after %s the form has the key %q", answer, key)
+		}
+	}
+
 	// A sealed form belongs to its page and to its visitor, and nobody can change it.
 	status, body = 503, `{"error":"x","code":"SOMETHING"}`
 	carried := hidden(t, s.visits("/portal/size", url.Values{"cores": {"8"}, "key": {"k1"}}).Body.String())

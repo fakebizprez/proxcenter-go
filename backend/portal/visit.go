@@ -128,6 +128,9 @@ func (v *visit) answer(contents templ.Component) error {
 		// above it now.
 		html, err = v.render(contents, append(said, v.unsaid()...))
 	}
+	if v.r.Context().Err() != nil {
+		return nil // nobody waits for it any more
+	}
 	if err != nil {
 		return fmt.Errorf("make a page: %w", err)
 	}
@@ -431,4 +434,15 @@ func (v *visit) noted() []ui.Note {
 	}
 	text := func(name string) string { s, _ := claims[name].(string); return s }
 	return []ui.Note{{Kind: ui.Kind(text("kind")), Title: text("title"), Text: text("text"), New: true}}
+}
+
+// origin is the address of the server, as somebody types it into the app.
+func (v *visit) origin() string {
+	if all := v.publicly(""); all != "" {
+		return all
+	}
+	if v.secure() {
+		return "https://" + v.r.Host
+	}
+	return "http://" + v.r.Host
 }

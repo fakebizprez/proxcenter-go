@@ -9,6 +9,14 @@ import (
 // inside puts the frame with the menu around a page.
 templ (v *visit) inside(contents templ.Component, said []ui.Note) {
 	@v.frame().With() {
+		if v.guest {
+			@ui.Note{Kind: ui.Care, Title: "You are a guest in " + v.tenant.Name + "."}.With() {
+				<p>What you change here is changed for them. <a href={ address("tenants") }>Leave it</a></p>
+			}
+		}
+		for _, text := range v.banner {
+			@ui.Note{Kind: ui.Busy, Title: text}
+		}
 		for _, note := range said {
 			@note
 		}
@@ -53,14 +61,11 @@ templ (v *visit) part(title string) {
 
 templ failedPage(v *visit, no *problem) {
 	if !v.alone {
-		@ui.Head{Title: no.say, Back: v.back()}
+		@ui.Head{Title: no.heading(), Back: v.back()}
 	}
 	@v.part("What now") {
-		if no.do != "" {
-			<p>{ no.do }</p>
-		}
-		if v.unchanged(no) != "" {
-			<p>{ v.unchanged(no) }</p>
+		for _, line := range no.lines(v) {
+			<p>{ line }</p>
 		}
 		if no.link.To != "" {
 			<p><a href={ no.link.To }>{ no.link.Word }</a></p>
@@ -100,6 +105,40 @@ templ onceMorePage(v *visit, no *problem) {
 				default:
 					@ui.Form{Post: v.same(), Do: ui.Button{Word: "Look again"}, Beside: ui.Link{Word: "Leave this page", To: v.here()}}.With()
 			}
+		</div>
+	}
+}
+
+templ noTenantPage(v *visit) {
+	<p>{ v.person.Email } is signed in, but may work nowhere. An administrator has to add this account to a tenant.</p>
+	@ui.Button{Word: "Sign out", Post: ui.Post{To: address("sign-out")}}
+}
+
+templ noVDCPage(v *visit) {
+	@ui.Head{Title: v.area.title}
+	@noVDCs(v)
+}
+
+templ noVDCs(v *visit) {
+	@ui.Empty{Title: "There is no virtual datacenter for you yet", Text: "The provider makes one for your tenant, and an administrator of " + v.tenant.Name + " gives you a role in it."}
+}
+
+// otherTenantPage answers a form that was made while its reader worked in another
+// tenant. from is empty when it is none of theirs.
+templ otherTenantPage(v *visit, from tenant) {
+	@ui.Head{Title: v.title}
+	@ui.Part{Title: "What now"}.With() {
+		<p>
+			if from.ID != "" {
+				This form was made for { from.Name }.
+			}
+			You work in { v.tenant.Name } now, for instance because of another tab. Nothing was sent.
+		</p>
+		<div class="send">
+			if from.ID != "" {
+				@ui.Button{Word: "Go back to " + from.Name, Post: v.sends(address("tenants"), ui.Value{Name: "enter", Value: from.ID}, ui.Value{Name: "to", Value: v.here()})}
+			}
+			@ui.Button{Word: "Stay in " + v.tenant.Name, To: home}
 		</div>
 	}
 }

@@ -14,12 +14,12 @@ The portal has no rights, no rules and no data of its own. Each page asks routes
 
 **A tenant with clusters of its own.** Account, People, Access keys and Activity, and a line that the app is for the rest.
 
-**The provider.** A page that says so: the app with its address, and the tenants the person may enter. A super admin can enter any, and then a bar says on every page that they are a guest there. Entering changes the tenant everywhere the person is signed in, also in the app, because `switch-tenant` works that way. The page says that before.
+**The provider.** A page that says so: the app with its address, and the tenants the person may enter. A super admin can enter any, and then a bar says on every page that they are a guest there. Entering changes the tenant everywhere the person is signed in, also in the app, because `switch-tenant` works that way. The page says that before. The bar is for super admins only: everybody else who may enter a tenant is a member of it.
 
 ## How a page is answered
 
 1. The pages are ordinary paths of `Kit.Path`, marked as public and without keys. So the refusal of other sites, the limit of a body and the judging of a path are those of every route. `Kit.Tree` has none of them, and answers JSON while the stored keys cannot be read.
-2. The portal finds out who is there: `/api/auth/session`, `auth/me/tenants` and `rbac/effective`, all at once. The rights only shape the menu and the buttons. A role can hold for one vDC only, as its pool. The routes of one machine and all that ask `vdc.May`, such as costs and public addresses, count that. Older ones, such as those for networks, new machines and a backup, ask for the connection or a node. Their entries and buttons show only when a scope in `permission_details` covers that.
+2. The portal finds out who is there: `/api/auth/session`, `auth/me/tenants`, `rbac/effective` and `vdcs`, all at once. The rights only shape the menu and the buttons. A role can hold for one vDC only, as its pool. The routes of one machine and all that ask `vdc.May`, such as costs and public addresses, count that. Older ones, such as those for networks, new machines and a backup, ask for the connection or a node. Their entries and buttons show only when a scope in `permission_details` covers that (`v.mayWide`, beside `v.may`). Rights that begin with `admin.` count only over the whole tenant.
 3. It asks the routes of the page, at once where it can. A part that fails says so in its place, and the rest of the page stays. A figure that nobody could read is never shown as 0.
 4. After a change it answers 303 to a page, with a line about what was started.
 
@@ -86,7 +86,7 @@ Everything works as links and plain forms. `portal.js` is one file of our own an
 
 `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
 
-- No inline script or style, no `eval`, no exception and no nonce. `data:` is for the QR code and for noVNC. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
+- No inline script or style, no `eval`, no exception and no nonce. `data:` is for noVNC. The QR code of a second factor is drawn as SVG, because templ writes no `data:` address into a page. The page with the screen adds `wss://` and the own name to `connect-src`, because not every browser counts it as `'self'`.
 - Pages have `Cache-Control: no-store`. Files are in `backend/portal/static` and have a hash of all of them as a folder in their path, `/portal/static/{hash}/portal.css`, and may be kept for a year. So files that name each other, as the stylesheet does with the typefaces and noVNC with its modules, stay as they are. Another hash is 404. templ escapes all text. `templ.Raw`, its `css` and `script` blocks and `style=` are not used, and `TestNothingUnescaped` looks for them, and for every other way around the escaping, such as `templ.SafeURL` or attributes whose names are only known when the page is made. Bars and graphs are SVG made by the server, whose lengths are attributes and no style.
 
 ## Looks
@@ -102,7 +102,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 
 | Page | Routes | Right, and who has it |
 |---|---|---|
-| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `broadcasts/active` `settings/branding/public` | signed in |
+| every page | `/api/auth/session` `auth/me/tenants` `rbac/effective` `vdcs` `broadcasts/active` `settings/branding/public` | signed in. Who may see no vDC has none |
 | Sign-in, sign-out | `auth/providers` `/api/auth/csrf` `/api/auth/callback/…` `/api/auth/signin/…` `auth/oidc/logout-url` `/api/auth/signout` | anyone |
 | Invite, new password | `invites/accept` `auth/password/forgot` `auth/password/reset` | anyone with a link |
 | Tenants | `auth/switch-tenant` | own |
@@ -168,7 +168,8 @@ func publicIPs(v *visit) templ.Component {
 - After a refused change, `v.again(no)` runs `show` once more, so the form has the values of now. `v.field` and `v.pick` put in what was typed and what is wrong with it, and `v.wrong` is for the top of the form. What a form does not show, for instance because it has no such field, stands above it, so nothing gets lost. When the answer asks for another page, such as a question, `again` returns that one. After a success, `v.done` leads to a page with a line about what was started.
 - `v.sends` makes the hidden values of a form, and `v.makes` those with a key. `address` builds the address of a page and escapes each part.
 - A page with `send` and without `show` is for a button. Whoever opens it gets to the page above it.
-- `needs` counts a role that holds only for the vDC that is open. An area whose routes ask for the connection or a node sets `wide: true` beside it.
+- `needs` counts a role that holds only for the vDC that is open. An area whose routes ask for the connection or a node sets `wide: true` beside it. `in` says that a tenant with clusters of its own (`customers`) or also the provider (`everywhere`) has the area, and `when` is for anything else, such as `apiSelfService` of the tenant. An `open` area is for people who are not signed in.
+- `{vdc}` in a path opens that vDC, so `v.vdc` is always the one that the page is about. One that is not theirs is 404.
 - In a path, a parameter is a whole part. Two pages may fit the same address only when one of them is the more exact one. Otherwise Go's `ServeMux` ends the server at its start.
 - `Register` keeps three functions of the server: `Kit.Ask`, not `Kit.Answer`, and `Seal` and `Unseal` of the sessions for short notes in cookies. An area gets a `visit`, which has no way to a database or a cluster.
 - `backend/portal/ui` has the shared parts, one templ file each: `Frame` and `Alone` around a page, `Head`, `Part`, `Table`, `Facts`, `Limits`, `Graph`, `Steps`, `State`, `Note`, `Empty`, `Button`, `Form`, `Search`, `Field`, `Pick`, `Question`, `Changes`, `Dialog`, `Pages` and `Copy`. Its package comment has the rules, and each part says when to use it. The drawings are not exported, because a shape needs its word. `ui/sample` builds whole pages from them, as examples and to look at: `go test ./backend/portal/ui/sample -write <folder>`.
@@ -205,9 +206,9 @@ First comes the groundwork of `docs/self-service.md`: `Kit.Ask`, all permissions
 2. **Asking.** `Kit.Ask` has its own test. `TestAsk` is about what the portal adds: cookies there and back, the address of the client in the audit log, two changes from one page with two audit rows, a route that takes too long, a visitor who leaves during a change, a route that crashed, a path that is not listed. Then `TestProblem` with every line of the table. *Done.*
 3. **The frame.** `TestHeaders`, `TestFormOfAnotherSite`, `TestUnknownPage`. `TestBrandContrast` with 4,096 colors, and 404 for a file whose name is no color. *Done.* An unknown address answers 404 without a sign-in.
 4. **Signing in.** `TestSignIn`: wrong, locked after the usual number, with a code, with the directory, back to the page, and a target on another site. `TestSignOn` with a stand-in identity provider, also with an error, for a tenant and after a sign-out. Then `TestWhatNoRouteAnswers`. *Done.*
-5. **Who is there.** `TestVisitor`: vDCs, own clusters, the provider, a super admin in a tenant, two tenants, a second factor that is due, and a role for one vDC only, whose menu has the new features and no Networks. `TestFormOfAnotherTenant`.
+5. **Who is there.** `TestVisitor`: vDCs, own clusters, the provider, a super admin in a tenant, two tenants, a second factor that is due, and a role for one vDC only, whose menu has the new features and no Networks. `TestFormOfAnotherTenant`. *Done, with the first page (the usage of the open vDC, and the parts that areas add), the choice of a tenant, a vDC and a look, and a page Account that has only these and the sign-out.* `TestPortalAsks` of step 7 is there too: it finds each route in `asks` on the whole server.
 6. **Own account.** `TestChangeOwnPassword` in `backend/signin`: wrong, locked, a code, a short one, another session that ends, and a row in `own_passwords` that fits the new password. If `docs/invites.md` is merged later, the row comes with it. Then the pages.
-7. **Machines.** `TestEveryPageEveryRole` starts here and lists each page with its status for A, O, V, somebody whose role holds for one vDC only, and another tenant. Every later step adds lines. Then `TestMachineMoved`, and `TestPortalAsks` in `backend/server`: each route in `asks` exists with that method.
+7. **Machines.** `TestEveryPageEveryRole` starts here and lists each page with its status for A, O, V, somebody whose role holds for one vDC only, and another tenant. Every later step adds lines. Then `TestMachineMoved`.
 8. **One machine.** `TestPower`, `TestSnapshots`, `TestBackupAndRestore`, `TestResizeChangedMeanwhile`, `TestDeleteNeedsTheName`.
 9. **Firewall rules.** `TestTenantRules` in `backend/firewall`: each role, one for one vDC only, a guest of another tenant, somebody of the provider with only this right, a guest in a zone, an option that is not allowed. A marked rule, an old digest, and a list that changes between the look and the write: our rule stays. A forged mark, also after a space and after a line break, and a rule that would go below our last one. Then the harness, and the page.
 10. **New machine.** `TestNewMachine`: image, blueprint, blank where it is allowed and where it is not, over the limit, no host free, a number that is gone. `TestNewMachineOnce` loses the answer and sends again: one guest. The values of a blank machine come from `Plan.settings` in `desktop/client/create.go`, which moves to a small package `backend/blank` for both.

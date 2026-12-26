@@ -146,6 +146,9 @@ func (c *check) element(n *html.Node) {
 		if !has(n, "alt") {
 			c.say("%s has no alt", name(n, "src"))
 		}
+		if strings.HasPrefix(attr(n, "src"), "about:") { // what templ makes of an address it does not trust
+			c.say("%s shows nothing", name(n, "src"))
+		}
 	case "a":
 		c.link(n)
 	case "button":

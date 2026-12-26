@@ -1,0 +1,38 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ overviewPage(v *visit, more templ.Component) {
+	@ui.Head{Title: v.vdc.Name}
+	@ui.Part{Title: "Usage", Under: "What your machines hold, running or not."}.With() {
+		@v.vdc.limits()
+	}
+	@more
+}
+
+templ providerPage(v *visit) {
+	@ui.Head{Title: "You work for the provider"}
+	@ui.Part{Title: "Where to go"}.With() {
+		<p>This portal is for the people of tenants. For the provider there is the ProxCenter app.</p>
+		@appAddress(v)
+	}
+	if len(v.tenants) > 1 {
+		@tenantList(v)
+	}
+}
+
+templ ownClustersPage(v *visit) {
+	@ui.Head{Title: v.tenant.Name}
+	@ui.Part{Title: "Your clusters"}.With() {
+		<p>This tenant has clusters of its own. You work with them in the ProxCenter app. Here you find your account and what the menu shows.</p>
+		@appAddress(v)
+	}
+}
+
+// appAddress is what somebody types into the app.
+templ appAddress(v *visit) {
+	<p>
+		The address for the app is 
+		@ui.Mono(v.origin())
+	</p>
+}

@@ -34,7 +34,7 @@ type problem struct {
 	sure   bool   // nothing was changed
 	link   ui.Link
 	fields map[string]string // what is wrong with a field, by its name in the route
-	used   bool              // the key of the form belongs to another request, or may do so
+	used   bool              // the key of the form is of no use any more
 
 	keyed   bool // the question had a key, so it can be sent again
 	wait    time.Duration
@@ -201,6 +201,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	if after, err := strconv.Atoi(a.Header.Get("Retry-After")); err == nil {
 		no.wait = time.Duration(after) * time.Second
 	}
+	no.used = said.Code == "ONCE_BAD_KEY"
 	if no.kind == asUnknown || no.kind == asLost {
 		no.used, no.instead = true, "It is not there, make it"
 		if about := said.Look.String(); about != "" {
@@ -210,11 +211,12 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 			no.instead, no.look = "Make another one", "That was about "+said.Look.String()+". Look at it first."
 		}
 	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
 	if no.kind == asSignIn || no.kind == asFactor {
-		v.mu.Lock()
 		v.stop = no
-		v.mu.Unlock()
 	}
+	v.changed = v.changed || !q.reads() && no.used
 	return no
 }
 
@@ -360,7 +362,7 @@ func (v *visit) unsaid() (out []ui.Note) {
 // failed is a page that only says why there is nothing else, with the status of
 // the route.
 func (v *visit) failed(no *problem) templ.Component {
-	v.status, v.title, v.no = no.status, no.say, nil
+	v.status, v.title, v.no = no.status, no.heading(), nil
 	return failedPage(v, no)
 }
 
@@ -389,7 +391,7 @@ func (no *problem) heading() string {
 	case asPaused:
 		return "Not possible at the moment"
 	}
-	return no.say
+	return strings.TrimSuffix(no.say, ".")
 }
 
 // unchanged says that nothing was changed, where that is sure.
@@ -403,9 +405,9 @@ func (v *visit) unchanged(no *problem) string {
 	return "Nothing was changed."
 }
 
-// lines are what the page says that offers to send the form again.
+// lines are what a page of its own says below its heading.
 func (no *problem) lines(v *visit) (out []string) {
-	if no.kind == asPaused {
+	if !strings.HasPrefix(no.say, no.heading()) {
 		out = append(out, no.say)
 	}
 	if no.look != "" {
