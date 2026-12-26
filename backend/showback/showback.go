@@ -43,6 +43,7 @@ func Register(k *api.Kit) {
 		"PUT": {Do: saveMeters, Audit: &audit.Route{Category: "settings", ResourceType: "meter_prices"}},
 	})
 	k.Path("/api/v1/vdcs/{id}/costs", map[string]api.Route{"GET": {Do: readCosts}})
+	k.Path("/api/v1/vdcs/{id}/costs/export", map[string]api.Route{"GET": {Do: exportCosts}})
 	k.Background(func(ctx context.Context) { work(ctx, k) })
 }
 

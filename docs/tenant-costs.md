@@ -56,7 +56,7 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
 - `items` are left out for a caller who may not see the guests of the whole vDC, which is `vm.view`. For a meter it is the right that the meter names. `incomplete` is true when the history of that month is not whole any more.
 - A deleted vDC still answers, for the tenant it had last.
 
-`GET /api/v1/vdcs/{id}/costs/export?month=` is the same as a CSV file: day, vDC, kind, name, quantity, unit, price, cost. It has a line for each kind and day. It is not the FOCUS file of the provider, because that one has the list price beside the agreed one, and names the connection and the pool. Texts that a spreadsheet would run as a formula get a quote in front.
+`GET /api/v1/vdcs/{id}/costs/export?month=` is the same as a CSV file: day, vDC, kind, name, quantity, unit, price, cost. It has a line for each day and line of the answer, so the sum of its lines is the total. It is not the FOCUS file of the provider, because that one has the list price beside the agreed one, and names the connection and the pool. Texts that a spreadsheet would run as a formula get a quote in front.
 
 ## Forecast
 

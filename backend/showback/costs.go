@@ -401,15 +401,7 @@ func (s statement) lines(items func(kind string) bool) []costLine {
 			l.Items[i].Cost = plus(l.Items[i].Cost, one.Cost)
 		}
 	}
-	slices.SortFunc(keys, func(a, b row) int {
-		unnamed := func(k row) int { // the storage without a name comes last
-			if k.kind == "storage" && k.storage == "" {
-				return 1
-			}
-			return 0
-		}
-		return cmp.Or(place(a.kind)-place(b.kind), unnamed(a)-unnamed(b), loose.Compare(a.storage, b.storage), loose.Compare(a.name, b.name), cmp.Compare(a.kind, b.kind), cmp.Compare(a.state, b.state), cmp.Compare(a.price, b.price))
-	})
+	slices.SortFunc(keys, row.compare)
 	out := []costLine{}
 	for _, k := range keys {
 		l := of[k]

@@ -67,6 +67,7 @@ func TestNothingLeaks(t *testing.T) {
 			t.Errorf("%q is not in the answer: %s", there, answer)
 		}
 	}
+	leaks(t, "the file", ask(t, k, "ann", "GET", "vdcs/v1/costs/export", "", 200))
 	// The provider sees no more on this page.
 	if got := ask(t, k, "root", "GET", "vdcs/v1/costs", "", 200); got != answer {
 		t.Errorf("the provider sees something else: %s", got)
