@@ -24,9 +24,11 @@ import (
 const (
 	largestBudget = 1e12
 	mostReaders   = 50 // of one letter
-	sendTime      = 20 * time.Second
 	manage        = "costs.manage"
 )
+
+// sendTime is how long a letter may take. Tests make it shorter.
+var sendTime = 20 * time.Second
 
 // The levels at which a letter goes out, in percent.
 const (
@@ -132,11 +134,12 @@ func warn(ctx context.Context, k *api.Kit, take func(context.Context) (bool, err
 	if err != nil {
 		return fmt.Errorf("list the budgets: %w", err)
 	}
+	p := &post{kit: k}
 	for _, w := range all {
 		if mine, err := take(ctx); err != nil || !mine {
 			return err
 		}
-		if err := w.check(ctx, k, month, now); err != nil {
+		if err := w.check(ctx, p, month, now); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -149,7 +152,8 @@ func warn(ctx context.Context, k *api.Kit, take func(context.Context) (bool, err
 // check sends a letter when a level is reached that none was about this month. That
 // it went out is stored afterwards, so after a crash it can come twice, and is never
 // missing.
-func (w watched) check(ctx context.Context, k *api.Kit, month string, now time.Time) error {
+func (w watched) check(ctx context.Context, p *post, month string, now time.Time) error {
+	k := p.kit
 	if w.Month != month {
 		w.Level = 0
 	}
@@ -173,7 +177,7 @@ func (w watched) check(ctx context.Context, k *api.Kit, month string, now time.T
 		}
 		return w.store(ctx, k, w.Month, w.Level, "") // it was about another month
 	}
-	if problem := w.send(ctx, k, level, *s.total, now); problem != "" {
+	if problem := p.send(ctx, w, level, *s.total, now); problem != "" {
 		return w.store(ctx, k, w.Month, w.Level, problem)
 	}
 	return w.store(ctx, k, month, level, "")
@@ -188,14 +192,27 @@ func (w watched) store(ctx context.Context, k *api.Kit, month string, level int,
 	return nil
 }
 
+// post sends the letters of one pass. When the mail server lets nobody in, the others
+// are not tried before the next one: each would wait for it again.
+type post struct {
+	kit    *api.Kit
+	closed bool
+}
+
+const notSent = "The letter did not go out. It is tried again every hour."
+
 // send returns what the tenant may know when it fails. The server and its answer go
 // only to the log.
-func (w watched) send(ctx context.Context, k *api.Kit, level int, total float64, now time.Time) (problem string) {
+func (p *post) send(ctx context.Context, w watched, level int, total float64, now time.Time) (problem string) {
+	k := p.kit
 	ctx, stop := context.WithTimeout(ctx, sendTime)
 	defer stop()
 	to, err := readers(ctx, k, w.Tenant)
 	if err == nil && len(to) == 0 {
 		return "No letter can go out, because nobody with an e-mail address may manage the costs of the whole tenant."
+	}
+	if p.closed {
+		return notSent
 	}
 	if err == nil {
 		name := strings.Join(strings.Fields(w.Name), " ")
@@ -203,15 +220,16 @@ func (w watched) send(ctx context.Context, k *api.Kit, level int, total float64,
 		if level == used {
 			title = fmt.Sprintf("The budget for %s is used up", name)
 		}
-		err = alerts.Mail(ctx, k, to, title, fmt.Sprintf("The virtual datacenter %s cost %.2f %s so far in %s. Its budget for the month is %.2f %s.\n\nA budget only warns. Nothing was stopped because of it.\n\nProxCenter sent this by itself on %s.",
+		err = alerts.MailAny(ctx, k, to, title, fmt.Sprintf("The virtual datacenter %s cost %.2f %s so far in %s. Its budget for the month is %.2f %s.\n\nA budget only warns. Nothing was stopped because of it.\n\nProxCenter sent this by itself on %s.",
 			name, total, w.Currency, now.UTC().Format("January 2006"), w.Amount, w.Currency, now.UTC().Format("2006-01-02 at 15:04 UTC")))
 	}
 	if errors.Is(err, alerts.ErrNoMail) {
 		return "No letter can go out, because no mail server is set up."
 	}
 	if err != nil {
+		p.closed = errors.As(err, new(alerts.Closed))
 		k.Log.Warn("a letter about a budget was not sent", "vdc", w.VDC, "error", err)
-		return "The letter did not go out. It is tried again every hour."
+		return notSent
 	}
 	return ""
 }

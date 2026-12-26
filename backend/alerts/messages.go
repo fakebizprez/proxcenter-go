@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"net/url"
 	"slices"
 	"strconv"
@@ -381,25 +382,53 @@ func Mail(ctx context.Context, k *api.Kit, to []string, title, text string, file
 	return m.Mail.send(ctx, k, message{Title: title, Text: text, at: now(), files: files})
 }
 
-// send mails a message to everyone.
+// MailAny is Mail for people of whom one is enough. An address that the mail server
+// does not take goes to the log, and keeps the letter from no other. It fails when
+// nobody gets the letter.
+func MailAny(ctx context.Context, k *api.Kit, to []string, title, text string) error {
+	m, err := loadMessages(ctx, k.DB)
+	if err != nil {
+		return err
+	}
+	if m.Mail.Host == "" || m.Mail.From == "" {
+		return ErrNoMail
+	}
+	m.Mail.To = to
+	return m.Mail.mail(ctx, k, message{Title: title, Text: text, at: now()}, func(address string, err error) error {
+		var answer *textproto.Error
+		if !errors.As(err, &answer) {
+			return err // the connection is gone
+		}
+		k.Log.Warn("the mail server does not take an address", "to", address, "error", err)
+		return nil
+	})
+}
+
+// Closed is an error of a mail server that lets nobody in: it is away, silent, or
+// does not take the password. No other letter can go out then either.
+type Closed struct{ error }
+
+func (c Closed) Unwrap() error { return c.error }
+
+// send mails a message to everyone, or to nobody.
 func (p mailer) send(ctx context.Context, k *api.Kit, m message) error {
+	return p.mail(ctx, k, m, func(_ string, err error) error { return err })
+}
+
+// connect opens a connection that is ready for a letter.
+func (p mailer) connect(ctx context.Context, k *api.Kit) (*smtp.Client, error) {
 	password := ""
 	if p.Password != "" {
 		var err error
 		if password, err = k.Keys.Decrypt(p.Password); err != nil {
-			return errors.New("its password cannot be read")
+			return nil, errors.New("its password cannot be read")
 		}
-	}
-	from, err := mail.ParseAddress(p.From)
-	if err != nil {
-		return errors.New("the sender is not an e-mail address")
 	}
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(p.Host, strconv.Itoa(p.Port)))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer conn.Close()
 	if end, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(end)
 	}
@@ -409,9 +438,17 @@ func (p mailer) send(ctx context.Context, k *api.Kit, m message) error {
 	}
 	c, err := smtp.NewClient(conn, p.Host)
 	if err != nil {
-		return err
+		conn.Close()
+		return nil, err
 	}
-	defer c.Close()
+	if err := p.enter(c, secure, password); err != nil {
+		c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func (p mailer) enter(c *smtp.Client, secure *tls.Config, password string) error {
 	if p.Security == "starttls" {
 		if ok, _ := c.Extension("STARTTLS"); !ok {
 			return errors.New("the mail server has no STARTTLS")
@@ -420,20 +457,40 @@ func (p mailer) send(ctx context.Context, k *api.Kit, m message) error {
 			return err
 		}
 	}
-	if p.User != "" {
-		// It refuses to send a password over a connection that is not encrypted.
-		if err := c.Auth(smtp.PlainAuth("", p.User, password, p.Host)); err != nil {
-			return err
-		}
+	if p.User == "" {
+		return nil
 	}
+	// It refuses to send a password over a connection that is not encrypted.
+	return c.Auth(smtp.PlainAuth("", p.User, password, p.Host))
+}
+
+// mail sends a letter. refused decides about an address that the server does not take:
+// with an error, nobody gets it.
+func (p mailer) mail(ctx context.Context, k *api.Kit, m message, refused func(address string, err error) error) error {
+	from, err := mail.ParseAddress(p.From)
+	if err != nil {
+		return errors.New("the sender is not an e-mail address")
+	}
+	c, err := p.connect(ctx, k)
+	if err != nil {
+		return Closed{err}
+	}
+	defer c.Close()
 	if err := c.Mail(from.Address); err != nil {
 		return err
 	}
+	var taken []string
 	for _, to := range p.To {
-		if err := c.Rcpt(to); err != nil {
+		if err := c.Rcpt(to); err == nil {
+			taken = append(taken, to)
+		} else if err := refused(to, err); err != nil {
 			return err
 		}
 	}
+	if len(taken) == 0 {
+		return errors.New("the mail server takes none of the addresses")
+	}
+	p.To = taken
 	w, err := c.Data()
 	if err != nil {
 		return err

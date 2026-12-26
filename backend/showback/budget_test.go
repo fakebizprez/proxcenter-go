@@ -213,6 +213,43 @@ func TestBudgetLetters(t *testing.T) {
 	}
 }
 
+// Somebody who left keeps the letter from nobody else.
+func TestLetterPastAMailboxThatIsGone(t *testing.T) {
+	k := stage(t)
+	overBudget(t, k)
+	member(t, k, "aaron", "acme", "costs.manage", "global", "") // before and after ann
+	member(t, k, "zoe", "acme", "costs.manage", "global", "")
+	letters, port := apitest.MailServer(t, "aaron@example.test", "zoe@example.test", "bob@example.test", "left@example.test")
+	mailAt(t, k, port)
+	state := func(vdc string) string {
+		t.Helper()
+		return one[string](t, k, `SELECT warned_level || problem FROM vdc_budgets WHERE vdc_id = $1`, vdc)
+	}
+	hourlyPass(t, k, today)
+	for range 2 { // v1 and v2
+		if to, _ := letterIn(t, letters); !slices.Equal(to, []string{"ann"}) {
+			t.Errorf("the letter went to %v", to)
+		}
+	}
+	if state("v1") != "100" || state("v2") != "100" {
+		t.Errorf("after it went out: %q and %q", state("v1"), state("v2"))
+	}
+	// Nobody took the one about v3, so it is tried again.
+	if got := state("v3"); !strings.HasPrefix(got, "0The letter did not go out") || strings.Contains(got, "@") {
+		t.Errorf("when all are refused: %q", got)
+	}
+	hourlyPass(t, k, today.Add(time.Hour))
+	if len(letters) != 0 {
+		t.Error("ann gets the same letter again")
+	}
+	// A letter that the mail server refuses holds up no other: v1 comes first.
+	apitest.Exec(t, k, `UPDATE vdc_budgets SET warned_level = 0, warned_month = ''`, `UPDATE users SET email = 'left@example.test' WHERE id = 'ann'`, `UPDATE users SET email = 'robert@example.test' WHERE id = 'bob'`)
+	hourlyPass(t, k, today.Add(2*time.Hour))
+	if to, _ := letterIn(t, letters); !slices.Equal(to, []string{"robert"}) || state("v3") != "100" || state("v1") == "100" {
+		t.Errorf("after one that was refused: %v, %q, %q", to, state("v1"), state("v3"))
+	}
+}
+
 func TestBudget(t *testing.T) {
 	k := stage(t)
 	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1}}`, 200)

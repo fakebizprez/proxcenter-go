@@ -3,6 +3,7 @@ package showback
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -20,7 +21,7 @@ func hourlyPass(t *testing.T, k *api.Kit, now time.Time) {
 	t.Helper()
 	at(t, now)
 	j := &job{kit: k, take: func(context.Context) (bool, error) { return true, nil }}
-	if err := j.pass(t.Context(), now); err != nil {
+	if err := errors.Join(j.meters(t.Context(), now), j.others(t.Context(), now)); err != nil {
 		t.Fatal(err)
 	}
 }

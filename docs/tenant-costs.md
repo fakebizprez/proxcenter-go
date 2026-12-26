@@ -134,7 +134,8 @@ A tenant sets one amount for each vDC and month. When 80 percent are used, and a
 - A budget only warns. It stops and refuses nothing. The page also shows when the forecast is above it, but no letter goes out for that, because a forecast moves.
 - It uses the mail server that alerts use. The letter has the vDC, the month, the amount and the budget.
 - Whoever goes over both levels at once gets one letter, about the higher one. Another amount warns again, and the same amount does not.
-- What was sent is written down after the mail server took it. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. After a crash a letter can come twice. That is better than none.
+- One reader is enough. An address that the mail server does not take, because its mailbox is gone, goes to the log and keeps the letter from nobody else. Whoever was refused gets no second try, also when the server only wanted it later: the others would get the letter again.
+- What was sent is written down after the mail server took it for somebody. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. A server that lets nobody in is asked once in a pass, and not once for each letter. After a crash a letter can come twice. That is better than none.
 - The budget keeps the currency it was set in. When the provider changes the currency, the budget rests until somebody sets it again. Its `problem` says so, and `usedPercent` is left out.
 - Only the running month of a vDC that is there has a budget. The provider sees it and cannot set it, and it cannot be set while costs are not shown.
 
@@ -172,7 +173,7 @@ Migrations `20261226050000_tenant_costs.sql` and `20261226150000_tenant_costs_wh
 | `cost_months` | vDC, month, tenant, name, currency, total, and the lines of each day as JSON | no, it is history |
 | `history_deleted` | until when rows of `vdc_usage_history`, `gpu_usage_hours` and `meter_hours` were deleted | no, it is about the history |
 
-Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. It takes the lease again before each vDC.
+Costs never keep a vDC from being deleted, so they have no line in `vdc.Uses`. Its budget goes with it. `cost_months` goes with its tenant. `meter_hours` is kept as long as the usage history. One Go server works, under the lease `tenant-costs`: meters every five minutes, months and budgets every hour. These are two loops, so that a meter never waits for a mail server or for the months of many vDCs. The second one takes the lease again before each vDC.
 
 ## When something goes wrong
 
@@ -223,6 +224,6 @@ Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other fe
 7. **Meters.** `TestMeasure`: two passes, an hour in between, a server that was off, a reading that fails, something newer than the last pass, a vDC that is gone, a name that is taken. Then `TestMetersInTheReport`: both routes and the FOCUS file. `TestPrices`: a general price, one for this vDC, a monthly one, one of 0, none, costs that are off, and costs that are shown only from next month on. Public addresses, balancers and databases need this step.
 8. **Closed months.** `TestMonthCloses`: not on the second day, once on the fourth, and unchanged after a new price. `TestMonthWithoutItsBeginningStaysOpen`: a history that is kept for a shorter time and then for longer. Then `TestRework`: both totals in the answer, and a history that is not whole.
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
-10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter.
+10. **Budget.** `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter. `TestLetterPastAMailboxThatIsGone`. `TestMetersDoNotWaitForLetters` and `TestSilentMailServer`: one that takes the connection and says nothing. `TestLeaseIsTakenAgain`: another process gets the lease between two vDCs.
 11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
 12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.
