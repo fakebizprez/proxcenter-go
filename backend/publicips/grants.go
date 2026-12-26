@@ -98,7 +98,7 @@ func (p *pool) show(ctx context.Context, db authz.Querier) (object, error) {
 		free++
 	}
 	out := p.details()
-	maps.Copy(out, object{"id": p.ID, "name": p.Name, "used": len(taken), "free": free, "missingOn": p.MissingOn, "problem": p.Problem, "lookedAt": shown(p.LookedAt)})
+	maps.Copy(out, object{"id": p.ID, "name": p.Name, "used": len(taken), "free": free, "missingOn": p.MissingOn, "problem": p.Problem, "lookedAt": shown(p.LookedAt), "paused": !p.fresh(), "updatedAt": shown(&p.Updated)})
 	return out, nil
 }
 
