@@ -15,8 +15,9 @@ import (
 var (
 	braces   = regexp.MustCompile(`\{([^{}]*)\}`)
 	toolName = regexp.MustCompile(`^[a-z]+(_[a-z]+)+$`)
-	// opening are fields that let somebody in, or put something in the open.
-	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId"}
+	// opening are fields that let somebody in, or put something in the open. Roles
+	// can be given for a tag.
+	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId", "tags"}
 )
 
 func find(name string) *tool {
@@ -66,6 +67,9 @@ func (t *tool) wrong(others []*tool) (found []string) {
 		fill(a.place(), a.optional)
 		say(a.hides() && (inPath(e.Path, a.place()) || reads || e.Method == http.MethodDelete), "%s would be in an address", a.name)
 	}
+	for _, a := range t.args {
+		say(a.onlyOn != "" && (names[aGuest.name].is != guest || kindNames[a.onlyOn] == ""), "%s is for a kind of guest that it does not know", a.name)
+	}
 	for place := range t.fixed {
 		say(strings.Contains(place, "{"), "it has no fixed place %s", strings.Trim(place, "{}"))
 		fill(place, false)
@@ -77,6 +81,8 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	// What it does.
 	say(reads && (t.asks != nil || t.harmless != "" || t.new), "it only reads, and asks or makes something")
 	say(!reads && t.list != "", "it changes something and shows a list")
+	say(t.pages != "" && t.list == "", "it has pages and no list")
+	say(t.fixed["page"] != nil || t.fixed["pageSize"] != nil, "it always asks for the same part of a list")
 	say(!reads && t.asks == nil && t.harmless == "", "it says neither how it asks nor why it need not")
 	say(t.asks != nil && t.harmless != "", "it says both how it asks and why it need not")
 	say(e.Method == http.MethodDelete && t.asks == nil, "it deletes and does not ask")
@@ -202,6 +208,11 @@ func TestRows(t *testing.T) {
 			r.args = append(r.args, arg{name: "note", about: "X.", of: []arg{{name: "a", about: "X."}}})
 			return r
 		},
+		"note is for a kind of guest that it does not know": func() tool {
+			r := start()
+			r.args = append(r.args, arg{name: "note", about: "X.", onlyOn: "vm"})
+			return r
+		},
 		"list has no fields": func() tool {
 			r := start()
 			r.args = append(r.args, arg{name: "list", about: "X.", is: objects})
@@ -219,6 +230,8 @@ func TestRows(t *testing.T) {
 		"it opens something and does not ask":             func() tool { r := add(); r.asks, r.harmless = nil, "x"; return r },
 		"it only reads, and asks or makes something":      func() tool { r := start(); r.entry, r.fixed, r.new = "vm-status", nil, true; return r },
 		"it changes something and shows a list":           func() tool { r := start(); r.list = "data"; return r },
+		"it has pages and no list":                        func() tool { r := start(); r.pages = "data.total"; return r },
+		"it always asks for the same part of a list":      func() tool { r := start(); r.fixed["pageSize"] = "100000"; return r },
 		"it makes something and does not add":             func() tool { r := remove(); r.new = true; return r },
 		"there is no entry to look with":                  func() tool { r := remove(); r.asks.look = "nothing"; return r },
 		"it looks with a change":                          func() tool { r := remove(); r.asks.look = "vm-delete"; return r },

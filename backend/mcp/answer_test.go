@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -105,7 +106,29 @@ func TestAnswers(t *testing.T) {
 	if seen != 40 {
 		t.Errorf("%d entries in all", seen)
 	}
-	for name, body := range map[string]string{"one large entry": items(1, 70_000), "no list": `{"data":"` + strings.Repeat("a", 70_000) + `"}`} {
+	// Nor does an entry that never fits end the list: it is left out, and said so.
+	gives(200, `{"data":{"kept":2,"items":[{"n":0},{"n":1},{"n":2,"text":"`+strings.Repeat("a", 70_000)+`"},{"n":3},{"n":4,"text":"`+strings.Repeat("a", 70_000)+`"}]}}`)
+	seenNumbers, left := []float64{}, []any{}
+	for start, calls := any(0.0), 0; start != nil; calls++ {
+		if calls > 5 {
+			t.Fatalf("the list does not go on: %v", start)
+		}
+		answer := jsonOf(t, s.use(a, "test_answer", map[string]any{"start": start}))
+		for _, v := range answer["data"].(map[string]any)["items"].([]any) {
+			seenNumbers = append(seenNumbers, v.(map[string]any)["n"].(float64))
+		}
+		if answer["left_out"] != nil {
+			left = append(left, answer["left_out"])
+		}
+		if answer["total"] != 5.0 {
+			t.Errorf("%v entries in all", answer["total"])
+		}
+		start = answer["next"]
+	}
+	if !slices.Equal(seenNumbers, []float64{0, 1, 3}) || !slices.Equal(left, []any{"Entry 2 does not fit into 64 KB and is not shown.", "Entry 4 does not fit into 64 KB and is not shown."}) {
+		t.Errorf("shows %v, and says %v", seenNumbers, left)
+	}
+	for name, body := range map[string]string{"much beside a list": `{"data":{"items":[1],"more":"` + strings.Repeat("a", 70_000) + `"}}`, "no list": `{"data":"` + strings.Repeat("a", 70_000) + `"}`} {
 		gives(200, body)
 		if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), "Ask for less") || len(textOf(r)) > 200 {
 			t.Errorf("%s: %.300s", name, textOf(r))
@@ -168,6 +191,69 @@ func TestAnswers(t *testing.T) {
 	}
 	if log := s.log.String(); strings.Contains(log, "hunter2") {
 		t.Errorf("the log has an argument: %s", log)
+	}
+}
+
+// TestPagesOfTheRoute has a route that cuts its list itself. It must never be
+// asked for all entries to show a few of them.
+func TestPagesOfTheRoute(t *testing.T) {
+	s, a, route := tester(t, tool{list: "data.items", pages: "data.pagination.totalItems", drop: []string{"data.pagination"}, foreign: true})
+	total, width, most := 1234, 1, 0
+	route(func(c *api.Call) error {
+		page, err1 := strconv.Atoi(c.R.URL.Query().Get("page"))
+		size, err2 := strconv.Atoi(c.R.URL.Query().Get("pageSize"))
+		if err1 != nil || err2 != nil || page < 1 || size < 1 {
+			t.Errorf("asked with %s", c.R.URL.RawQuery)
+		}
+		most = max(most, size)
+		items := []any{}
+		for n := (page - 1) * size; n < min(page*size, total); n++ {
+			items = append(items, map[string]any{"n": n, "text": strings.Repeat("a", width)})
+		}
+		return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"items": items, "pagination": map[string]any{"page": page, "totalItems": total}}})
+	})
+	// walk reads the whole list from a place on, and returns how many calls it took.
+	walk := func(start, limit int) (calls int) {
+		t.Helper()
+		for next := any(float64(start)); next != nil; calls++ {
+			answer := jsonOf(t, s.use(a, "test_answer", map[string]any{"start": next, "limit": limit}))
+			data := answer["data"].(map[string]any)
+			if answer["total"] != float64(total) || data["pagination"] != nil {
+				t.Fatalf("total %v, and beside the list %v", answer["total"], data["pagination"])
+			}
+			for _, item := range data["items"].([]any) {
+				if n := item.(map[string]any)["n"]; n != float64(start) {
+					t.Fatalf("entry %v, want %d", n, start)
+				}
+				start++
+			}
+			next = answer["next"]
+		}
+		if start != total {
+			t.Errorf("the list ends at %d", start)
+		}
+		return calls
+	}
+	if calls := walk(0, 200); calls != 7 || most != 200 {
+		t.Errorf("%d calls, and at most %d entries at once", calls, most)
+	}
+	walk(777, 50)
+	walk(1233, 7)
+	// Entries that do not fit move the start of the next part to any number.
+	width = 700
+	walk(0, 199)
+	if most > 2*mostLimit {
+		t.Errorf("asked for %d entries at once", most)
+	}
+	for _, start := range []int{total, total + 1, 1 << 62} {
+		answer := jsonOf(t, s.use(a, "test_answer", map[string]any{"start": start}))
+		if items := answer["data"].(map[string]any)["items"].([]any); len(items) != 0 || answer["next"] != nil || answer["total"] != float64(total) {
+			t.Errorf("from %d: %d entries, next %v", start, len(items), answer["next"])
+		}
+	}
+	total = 0
+	if answer := jsonOf(t, s.use(a, "test_answer", nil)); answer["total"] != 0.0 || answer["next"] != nil {
+		t.Errorf("an empty list: %v", answer)
 	}
 }
 
@@ -263,7 +349,7 @@ func TestAtOnce(t *testing.T) {
 		}()
 		<-inside
 	}
-	if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), "Try again in a moment") {
+	if r := s.use(a, "test_answer", nil); !r.IsError || !strings.Contains(textOf(r), noRoom) {
 		t.Errorf("one more: %s", textOf(r))
 	}
 	// Another token has room of its own.
@@ -287,22 +373,5 @@ func TestAtOnce(t *testing.T) {
 	}
 	if r := s.use(a, "test_answer", nil); r.IsError {
 		t.Errorf("after them: %s", textOf(r))
-	}
-
-	var r room
-	var leaves []func()
-	for i := range forAll {
-		leave, ok := r.enter(fmt.Sprint(i))
-		if !ok {
-			t.Fatalf("no room for tool %d", i)
-		}
-		leaves = append(leaves, leave)
-	}
-	if _, ok := r.enter("more"); ok {
-		t.Error("room for more than the server has")
-	}
-	leaves[0]()
-	if _, ok := r.enter("more"); !ok || len(r.of) != forAll {
-		t.Errorf("no room after one has left, or it keeps those that left: %d", len(r.of))
 	}
 }

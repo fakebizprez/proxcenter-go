@@ -41,9 +41,6 @@ func (t *tool) answer(g given, a *api.Answered) *sdk.CallToolResult {
 	if err := d.Decode(&body); err != nil {
 		return failed("HTTP %d: the answer cannot be read.%s", a.Status, t.doubt(a.Status))
 	}
-	for _, path := range t.drop {
-		drop(body, strings.Split(path, "."))
-	}
 	text, fits := t.fit(body, g, hide)
 	switch {
 	case !fits && t.reads():
@@ -64,31 +61,56 @@ func (t *tool) doubt(status int) string {
 	return unsure
 }
 
-// fit writes an answer. Of a list it takes the entries that were asked for, and
-// fewer when they do not fit, and says where to go on.
+// fit writes an answer without what the row drops. Of a list it takes the entries
+// that were asked for, and fewer when they do not fit, and says where to go on.
 func (t *tool) fit(body any, g given, hide []string) (text string, ok bool) {
 	top, _ := body.(map[string]any)
 	holder, name := at(body, t.list)
 	list, isList := holder[name].([]any)
+	first, total := 0, len(list) // the number of the first entry in list, and how many there are
+	if t.pages != "" {
+		page, size := window(g.start, g.limit)
+		first = (page - 1) * size
+		n, _ := valueAt(body, t.pages).(json.Number)
+		all, _ := n.Int64()
+		total = int(all)
+	}
+	for _, path := range t.drop {
+		drop(body, strings.Split(path, "."))
+	}
 	if t.list == "" || !isList {
 		text = show(body, hide)
 		return text, len(text) <= largestAnswer
 	}
-	from := min(g.start, len(list))
+	from := min(g.start-first, len(list))
 	for count := min(g.limit, len(list)-from); ; count /= 2 {
+		next := first + from + count
+		if count == 0 && from < len(list) {
+			// Or an entry that is too large would hide all that come after it.
+			top["left_out"] = fmt.Sprintf("Entry %d does not fit into %d KB and is not shown.", next, largestAnswer>>10)
+			next++
+		}
 		holder[name] = list[from : from+count]
-		top["total"] = len(list)
+		top["total"] = total
 		delete(top, "next")
-		if from+count < len(list) {
-			top["next"] = from + count
+		if next < total {
+			top["next"] = next
 		}
 		if text = show(body, hide); len(text) <= largestAnswer {
 			return text, true
 		}
-		if count <= 1 {
+		if count == 0 {
 			return "", false
 		}
 	}
+}
+
+// window returns the page of a route that has the entries from start on. A page
+// begins at a multiple of its size, so it can have a few more than limit.
+func window(start, limit int) (page, size int) {
+	for size = limit; start/size != (start+limit-1)/size; size++ {
+	}
+	return start/size + 1, size
 }
 
 // at returns the object that has the last name of a path such as "data.vms".

@@ -26,7 +26,7 @@ func init() {
 				{name: "snapshot", at: "snapname", optional: true, about: "Copy the state of this snapshot."},
 				{name: "description", optional: true, about: "The notes of the copy."}}},
 		tool{name: "deploy_blueprint", entry: "template-deploy", new: true, harmless: "it makes a guest and touches no other",
-			about: "Make a virtual machine from a blueprint, or from an image alone. The answer has a \"deploymentId\" for get_deployment.",
+			about: "Make a virtual machine from a blueprint, or from an image alone, but not from an ISO, which a person has to install. The answer has a \"deploymentId\" for get_deployment.",
 			args: []arg{
 				{name: "connection", at: "connectionId", about: "The id of the connection."},
 				{name: "node", about: "The node that will have the virtual machine."},
@@ -57,13 +57,12 @@ func init() {
 					{name: "ciuser", optional: true, about: "The user to make."},
 					{name: "cipassword", optional: true, secret: true, about: "The password of that user. A key is better."},
 					{name: "sshKeys", optional: true, about: "The SSH keys that may sign in, one in each line."},
-					{name: "ipconfig0", optional: true, about: "The address of its card, such as ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1."},
+					{name: "ipconfig0", optional: true, about: "The address of its card, such as ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1. In a network whose addresses ProxCenter hands out, that one is kept for it, and with ip=dhcp it gets any that is free."},
 					{name: "nameserver", optional: true, about: "Its name servers."},
 					{name: "searchdomain", optional: true, about: "Its search domain."},
 					{name: "customFile", optional: true, about: "The \"customFile\" of the blueprint."},
 					{name: "customFileSlot", optional: true, about: "The \"customFileSlot\" of the blueprint.", only: []string{"vendor", "user"}},
 				}},
-				{name: "address", at: "staticIp", optional: true, about: "An address of its network, when ProxCenter hands those out."},
 				{name: "power_on", at: "start", is: yesNo, optional: true, about: "Whether it starts when it is ready. Yes when missing."},
 			}},
 	)

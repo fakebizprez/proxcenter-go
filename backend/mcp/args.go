@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -45,6 +47,11 @@ func (t *tool) read(raw json.RawMessage) (given, error) {
 	if g.args, err = check(t.known(), sent, ""); err != nil {
 		return g, err
 	}
+	for _, a := range t.args {
+		if _, there := g.args[a.name]; there && a.onlyOn != "" && a.onlyOn != kindOf(g.args) {
+			return g, fmt.Errorf("The argument %q is only for a %s.", a.name, kindNames[a.onlyOn])
+		}
+	}
 	take := func(name string) any {
 		v := g.args[name]
 		delete(g.args, name)
@@ -53,12 +60,22 @@ func (t *tool) read(raw json.RawMessage) (given, error) {
 	g.confirm, _ = take(argConfirm).(string)
 	g.key, _ = take(argOnce).(string)
 	if n, ok := take(argStart).(int64); ok {
-		g.start = int(max(n, 0))
+		g.start = int(min(max(n, 0), math.MaxInt32))
 	}
 	if n, ok := take(argLimit).(int64); ok {
 		g.limit = int(min(max(n, 1), mostLimit))
 	}
 	return g, nil
+}
+
+var kindNames = map[string]string{"qemu": "virtual machine", "lxc": "container"}
+
+// kindOf returns the kind of the guest that a call names.
+func kindOf(args map[string]any) string {
+	key, _ := args[aGuest.name].(string)
+	_, rest, _ := strings.Cut(key, ":")
+	kind, _, _ := strings.Cut(rest, ":")
+	return kind
 }
 
 // check goes through the fields of an object, or the arguments when in is empty.
@@ -92,6 +109,7 @@ func check(args []arg, sent map[string]any, in string) (map[string]any, error) {
 
 var (
 	guestForm = regexp.MustCompile(`^[^:]+:(qemu|lxc):[^:]+:[1-9][0-9]{0,8}$`)
+	sizeForm  = regexp.MustCompile(`^[1-9][0-9]*[MGT]$`)
 	errLong   = errors.New("is longer than 4,000 characters.")
 )
 
@@ -108,9 +126,11 @@ func (a arg) check(v any) (any, error) {
 		}
 	}
 	switch a.is {
-	case text, guest:
+	case text, size, guest:
 		s, ok := v.(string)
 		switch {
+		case a.is == size && !sizeForm.MatchString(s):
+			return nil, errors.New("must be a size with its unit, such as 50G.")
 		case !ok:
 			return nil, errors.New("must be a text.")
 		case a.is == guest && !guestForm.MatchString(s):
@@ -298,6 +318,11 @@ func (t *tool) request(g given) (*request, error) {
 		if err := r.set(place, v); err != nil {
 			return nil, err
 		}
+	}
+	if t.pages != "" {
+		page, size := window(g.start, g.limit)
+		r.query.Set("page", strconv.Itoa(page))
+		r.query.Set("pageSize", strconv.Itoa(size))
 	}
 	return r, nil
 }

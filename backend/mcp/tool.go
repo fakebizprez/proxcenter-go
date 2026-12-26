@@ -18,6 +18,7 @@ type tool struct {
 	args    []arg
 	fixed   map[string]any // parts of the path and fields that are always the same
 	list    string         // where the list is in the answer, such as "data.vms"
+	pages   string         // for a route that cuts its list itself, by page and pageSize: where it says how many entries there are
 	drop    []string       // what to leave out of the answer, such as "data.clusters.nodes.guests"
 	foreign bool           // the answer has text that others wrote
 	new     bool           // it makes something
@@ -38,7 +39,8 @@ type asks struct {
 	with []string // the arguments that go into the query of look
 	same []string // what of the target must be the same when the answer comes
 	// says is the question. {data.name} is from the target and {args.name} an
-	// argument. {data.name|data.hostname} takes the first one there is.
+	// argument. {data.name|data.hostname} takes the first one there is, and
+	// {data.tags|none} says none when there is nothing.
 	says string
 	// send are fields of the request that come from the target, such as the name
 	// to type again, or what it was when it was read.
@@ -53,8 +55,9 @@ type arg struct {
 	is       kind
 	of       []arg    // the fields of an object
 	only     []string // the values a text can have
+	onlyOn   string   // "qemu" or "lxc": it is for such a guest, and the route ignores it for others
 	optional bool
-	missing  string // what a question says when it is not given
+	missing  string // what a question says when it is not given or empty
 	secret   bool   // never shown again
 }
 
@@ -62,6 +65,7 @@ type kind int
 
 const (
 	text kind = iota
+	size      // a text such as 50G
 	number
 	yesNo
 	flag    // yes or no, which the route takes as 1 or 0
@@ -166,6 +170,8 @@ func fields(args []arg) map[string]any {
 func (a arg) schema() map[string]any {
 	s := map[string]any{"type": "string"}
 	switch a.is {
+	case size:
+		s["pattern"] = sizeForm.String()
 	case number:
 		s["type"] = "integer"
 	case yesNo, flag:

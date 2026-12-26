@@ -7,7 +7,7 @@ func init() {
 			about: "Show the clusters with their nodes, and the Backup Servers. The guests are in list_guests."},
 		tool{name: "list_storage", entry: "storage-list", foreign: true, list: "data",
 			about: "List the storages with their size, what is free, and what they are for."},
-		tool{name: "list_backups", entry: "pbs-backups", foreign: true, list: "data.backups", drop: []string{"data.pagination"}, fixed: map[string]any{"pageSize": "100000", "slim": "1"},
+		tool{name: "list_backups", entry: "pbs-backups", foreign: true, list: "data.backups", pages: "data.pagination.totalItems", drop: []string{"data.pagination"}, fixed: map[string]any{"slim": "1"},
 			about: "List the backups on a Backup Server that this token can see.",
 			args: []arg{{name: "server", at: "id", about: "The id of the Backup Server, from \"pbsServers\" of get_inventory."},
 				{name: "search", optional: true, about: "Only backups whose number, name, comment or place has this text."}}},

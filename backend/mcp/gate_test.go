@@ -51,7 +51,12 @@ const publicURL = "https://pxc.example.test"
 
 func newStand(t *testing.T, register ...func(*api.Kit)) *stand {
 	t.Helper()
-	s := &stand{T: t, Kit: apitest.New(t), log: &heard{}}
+	return standOf(t, apitest.New(t), register...)
+}
+
+func standOf(t *testing.T, k *api.Kit, register ...func(*api.Kit)) *stand {
+	t.Helper()
+	s := &stand{T: t, Kit: k, log: &heard{}}
 	s.Log = slog.New(slog.NewTextHandler(s.log, nil))
 	s.Tokens.Log = s.Log
 	s.Getenv = func(name string) string { return map[string]string{"NEXTAUTH_URL": publicURL}[name] }
@@ -236,6 +241,51 @@ func TestGate(t *testing.T) {
 	}
 	if r := s.send("POST", listCall, "Authorization", bearer); r.StatusCode != 503 {
 		t.Errorf("without the secrets: %d", r.StatusCode)
+	}
+}
+
+// TestTheFormOfACall sends calls that cannot be read. The library repeats all
+// parameters of such a call in its error, also a password in them.
+func TestTheFormOfACall(t *testing.T) {
+	s := newStand(t, guests.Register)
+	_, secret := s.token("default", "root", nil, "vms:read")
+	call := func(method, params string) string {
+		return `{"jsonrpc":"2.0","id":1,"method":` + method + `,"params":` + params + `}`
+	}
+	const secrets = `"arguments":{"first_settings":{"cipassword":"hunter2"}}`
+	for name, tt := range map[string]struct {
+		body   string
+		status int
+		answer string
+	}{
+		"a name that is no text":        {call(`"tools/call"`, `{"name":5,`+secrets+`}`), 400, `The parameter \"name\" does not have the right form`},
+		"other data that is no object":  {call(`"tools/call"`, `{"name":"list_guests","_meta":"x",`+secrets+`}`), 400, `The parameter \"_meta\" does not have the right form`},
+		"a state that is no text":       {call(`"tools/call"`, `{"name":"list_guests","requestState":5,`+secrets+`}`), 400, `The parameter \"requestState\" does not have the right form`},
+		"answers that are none":         {call(`"tools/call"`, `{"name":"list_guests","inputResponses":["x"],`+secrets+`}`), 400, `do not have the right form`},
+		"a list of parameters":          {call(`"tools/call"`, `[{`+secrets+`}]`), 400, `The parameters do not have the right form`},
+		"a text for the parameters":     {call(`"tools/call"`, `"hunter2"`), 400, `The parameters do not have the right form`},
+		"a text for the arguments":      {call(`"tools/call"`, `{"name":"list_guests","arguments":"hunter2"}`), 200, `The arguments must be an object.`},
+		"a list of tools from a number": {call(`"tools/list"`, `{"cursor":5,`+secrets+`}`), 400, `The parameter \"cursor\" does not have the right form`},
+		"a client that is a text":       {call(`"initialize"`, `{"clientInfo":"hunter2"}`), 400, `The parameter \"clientInfo\" does not have the right form`},
+		"what is not offered":           {call(`"prompts/get"`, `{"name":5,`+secrets+`}`), 200, `-32601`},
+		"what nobody knows":             {call(`"hunter/two"`, `["hunter2"]`), 400, `unsupported`},
+		"a method that is no text":      {call(`["hunter2"]`, `{}`), 400, `Send one call as a JSON object`},
+		"no method":                     {`{"jsonrpc":"2.0","id":1,"result":{"cipassword":"hunter2"}}`, 400, `Send one call as a JSON object`},
+		"another protocol":              {`{"jsonrpc":"hunter2","id":1,"method":"ping"}`, 400, `Send one call as a JSON object`},
+		"an id that is none":            {`{"jsonrpc":"2.0","id":{"a":"hunter2"},"method":"ping"}`, 400, `Send one call as a JSON object`},
+		"no JSON":                       {call(`"tools/call"`, `{"name":"list_guests",`+secrets+`,}`), 400, `Send one call as a JSON object`},
+		"two calls":                     {listCall + listCall, 400, `Send one call as a JSON object`},
+		"a method behind another":       {`{"jsonrpc":"2.0","id":1,"method":"subscriptions/listen","method":"ping","params":{}}`, 200, `"result"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := s.send("POST", tt.body, "Authorization", "Bearer "+secret)
+			if body := bodyOf(t, r); r.StatusCode != tt.status || !strings.Contains(body, tt.answer) || strings.Contains(body, "hunter2") || strings.Contains(body, "cipassword") {
+				t.Errorf("%d %.300s\nwant %d with %s", r.StatusCode, body, tt.status, tt.answer)
+			}
+		})
+	}
+	if strings.Contains(s.log.String(), "hunter2") {
+		t.Errorf("the log has a secret: %s", s.log)
 	}
 }
 
