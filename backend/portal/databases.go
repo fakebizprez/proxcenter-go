@@ -30,24 +30,24 @@ var toDatabases = ui.Link{Word: "Databases", To: address("databases")}
 func init() {
 	// The list has everything about each of them, and what the platforms offer.
 	const look, one, change = "GET " + databasesRoute, "{vdc}/{database}", "PATCH " + databaseRoute
-	backups := "GET " + databaseRoute + "/backups"
+	backups, publicIPs := "GET "+databaseRoute+"/backups", "GET /api/v1/vdcs/{id}/public-ips"
 	add(area{path: "databases", title: "Databases", menu: services, order: 10, needs: "database.view", when: func(v *visit) bool { return slices.Contains(v.vdc.Offers, "databases") },
 		pages: []page{
 			{show: databases, asks: []string{look}},
-			{at: "{vdc}/new", show: askNewDatabase, send: makeDatabase, asks: []string{look, "POST " + databasesRoute}},
+			{at: "{vdc}/new", show: askNewDatabase, send: makeDatabase, asks: []string{look, publicIPs, "POST " + databasesRoute}},
 			{at: one, show: oneDatabase, asks: []string{look}},
 			{at: one + "/certificate", show: databaseCertificate, asks: []string{look}},
 			{at: one + "/password", send: showLogin, asks: []string{look, "POST " + databaseRoute + "/password/show"}},
 			{at: one + "/password/new", show: askNewLogin, send: newLogin, asks: []string{look, "POST " + databaseRoute + "/password/reset"}},
 			{at: one + "/continue", send: goOnWithDatabase, asks: []string{look, "POST " + databaseRoute + "/continue"}},
-			{at: one + "/access", show: askAccess, send: changeAccess, asks: []string{look, change}},
+			{at: one + "/access", show: askAccess, send: changeAccess, asks: []string{look, publicIPs, change}},
 			{at: one + "/size", show: askDatabaseSize, send: changeDatabaseSize, asks: []string{look, change}},
 			{at: one + "/storage", show: askStorage, send: changeStorage, asks: []string{look, change}},
 			{at: one + "/instances", show: askInstances, send: changeInstances, asks: []string{look, change}},
 			{at: one + "/update", show: askNewerVersion, send: installNewerVersion, asks: []string{look, change}},
 			{at: one + "/backups", show: showDatabaseBackups, send: takeDatabaseBackup, asks: []string{look, backups, "POST " + databaseRoute + "/backups"}},
 			{at: one + "/backups/delete", show: askPurge, send: purge, asks: []string{look, "DELETE " + databaseRoute + "/backups"}},
-			{at: one + "/restore", show: askRestoredDatabase, send: restoreDatabase, asks: []string{look, backups, "POST " + databasesRoute}},
+			{at: one + "/restore", show: askRestoredDatabase, send: restoreDatabase, asks: []string{look, backups, publicIPs, "POST " + databasesRoute}},
 			{at: one + "/delete", show: askDatabaseGone, send: deleteDatabase, asks: []string{look, "DELETE " + databaseRoute, "POST " + databaseRoute + "/continue"}},
 		}, words: map[string]words{
 			"NAME_TAKEN":      {field: "name", sure: true},

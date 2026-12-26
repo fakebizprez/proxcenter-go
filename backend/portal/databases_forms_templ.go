@@ -18,7 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-func newDatabasePage(v *visit, all allDatabases, o platformOffer) templ.Component {
+func newDatabasePage(v *visit, all allDatabases, o platformOffer, who door) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -113,7 +113,7 @@ func newDatabasePage(v *visit, all allDatabases, o platformOffer) templ.Componen
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = accessField(v, &o, admitted{}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = accessField(v, who).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -210,7 +210,7 @@ func databaseSizeFields(v *visit, o platformOffer, size string, storage, instanc
 
 // accessField asks who may connect. Where the provider lets nobody in, there is nothing
 // to choose.
-func accessField(v *visit, o *platformOffer, now admitted) templ.Component {
+func accessField(v *visit, d door) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -227,18 +227,24 @@ func accessField(v *visit, o *platformOffer, now admitted) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		if pick := v.mayConnect(o, now); len(pick.Choices) > 0 {
-			templ_7745c5c3_Err = v.pick(pick).Render(ctx, templ_7745c5c3_Buffer)
+		if !d.isShut() {
+			templ_7745c5c3_Err = v.pick(d.pick).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else if o.Allow.Networks {
+		} else if d.networks {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p>There is no network with a subnet that you could let in yet. Until there is one, nobody can connect.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<p>The provider lets nobody in yet, so nobody can connect. Ask the provider for it.</p>")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if d.unread != nil {
+			templ_7745c5c3_Err = ui.Note{Kind: ui.Care, Title: "Not all of your public addresses can be shown.", Text: d.unread.whole()}.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -265,7 +271,7 @@ func (a allDatabases) elsewhere(v *visit, now platformOffer) (acts []ui.Button) 
 	return acts
 }
 
-func restoredDatabasePage(v *visit, d database, all allDatabases, w window) templ.Component {
+func restoredDatabasePage(v *visit, d database, all allDatabases, w window, who door) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -318,7 +324,7 @@ func restoredDatabasePage(v *visit, d database, all allDatabases, w window) temp
 					var templ_7745c5c3_Var13 string
 					templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs("Its backups stay as they are.")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 81, Col: 40}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 84, Col: 40}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 					if templ_7745c5c3_Err != nil {
@@ -336,7 +342,7 @@ func restoredDatabasePage(v *visit, d database, all allDatabases, w window) temp
 					var templ_7745c5c3_Var14 string
 					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(d.Name + " stays as it is.")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 83, Col: 36}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 86, Col: 36}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 					if templ_7745c5c3_Err != nil {
@@ -402,7 +408,7 @@ func restoredDatabasePage(v *visit, d database, all allDatabases, w window) temp
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = accessField(v, d.offer, d.Allowed).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = accessField(v, who).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -477,7 +483,7 @@ func (w window) words() string {
 	return out + "."
 }
 
-func accessPage(v *visit, d database) templ.Component {
+func accessPage(v *visit, d database, who door) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -518,7 +524,7 @@ func accessPage(v *visit, d database) templ.Component {
 				var templ_7745c5c3_Var20 string
 				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs("Now it lets in " + d.Allowed.words() + ".")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 129, Col: 51}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 132, Col: 51}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 				if templ_7745c5c3_Err != nil {
@@ -533,8 +539,8 @@ func accessPage(v *visit, d database) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if len(v.mayConnect(d.offer, d.Allowed).Choices) == 0 {
-				templ_7745c5c3_Err = accessField(v, d.offer, d.Allowed).Render(ctx, templ_7745c5c3_Buffer)
+			if who.isShut() {
+				templ_7745c5c3_Err = accessField(v, who).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -551,7 +557,7 @@ func accessPage(v *visit, d database) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = accessField(v, d.offer, d.Allowed).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = accessField(v, who).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -633,7 +639,7 @@ func databaseSizePage(v *visit, d database) templ.Component {
 					var templ_7745c5c3_Var25 string
 					templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs("It has " + count(d.Instances, "instance") + ", and each of them gets this size.")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 148, Col: 104}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases_forms.templ`, Line: 151, Col: 104}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 					if templ_7745c5c3_Err != nil {

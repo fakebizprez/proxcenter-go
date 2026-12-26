@@ -75,14 +75,41 @@ func (a admitted) words() string {
 	return listed(out)
 }
 
-// mayConnect is the question who may connect, with who may now. What the provider has
-// not opened on the platform is no choice.
-func (v *visit) mayConnect(o *platformOffer, now admitted) ui.Pick {
-	p := ui.Pick{Name: "allowed", Label: "Who may connect", Many: true, Hint: "Nobody else gets through. You can change this at any time."}
+// publicAddress is one that the virtual datacenter has.
+type publicAddress struct {
+	ID, Address, Note string
+	Guest             *string
+	Rests             *time.Time `json:"restsUntil"` // it was given back
+}
+
+func (a publicAddress) about() string {
+	out := "Your public address"
+	if a.Guest != nil {
+		out += " on " + *a.Guest
+	}
+	if a.Note != "" {
+		out += ": " + a.Note
+	}
+	return sentence(out)
+}
+
+// door is the question who may connect, and why not every choice is there.
+type door struct {
+	networks bool // the platform lets in networks
+	pick     ui.Pick
+	unread   *problem
+}
+
+func (d door) isShut() bool { return len(d.pick.Choices) == 0 }
+
+// mayConnect makes that question, with who may now. What the provider has not opened on
+// the platform is no choice.
+func (v *visit) mayConnect(o *platformOffer, now admitted) door {
+	d := door{networks: o.Allow.Networks, pick: ui.Pick{Name: "allowed", Label: "Who may connect", Many: true, Hint: "Nobody else gets through. You can change this at any time."}}
 	chosen := now.values()
 	add := func(c ui.Choice) {
 		c.Chosen = slices.Contains(chosen, c.Value)
-		p.Choices = append(p.Choices, c)
+		d.pick.Choices = append(d.pick.Choices, c)
 	}
 	if o.Allow.Networks {
 		for _, n := range v.vdc.Networks {
@@ -91,13 +118,24 @@ func (v *visit) mayConnect(o *platformOffer, now admitted) ui.Pick {
 			}
 		}
 	}
-	for _, a := range now.Addresses {
-		add(ui.Choice{Value: "address:" + a.ID, Word: a.Address, Under: "Your public address."})
+	var mine []publicAddress
+	if o.Allow.Addresses {
+		var answer data[struct{ Addresses []publicAddress }]
+		answer, d.unread = ask[data[struct{ Addresses []publicAddress }]](v, get("/api/v1/vdcs/", v.vdc.ID, "/public-ips"))
+		mine = slices.DeleteFunc(answer.Data.Addresses, func(a publicAddress) bool { return a.Rests != nil })
+	}
+	for _, a := range now.Addresses { // whatever else is known, the form takes nobody off by itself
+		if !slices.ContainsFunc(mine, func(m publicAddress) bool { return m.ID == a.ID }) {
+			mine = append(mine, publicAddress{ID: a.ID, Address: a.Address})
+		}
+	}
+	for _, a := range mine {
+		add(ui.Choice{Value: "address:" + a.ID, Word: a.Address, Under: a.about()})
 	}
 	if o.Allow.Shared {
 		add(ui.Choice{Value: "shared", Word: "Machines behind a shared address", Under: "That is " + everyMachine + ". Then only the password and the certificate protect the database."})
 	}
-	return p
+	return d
 }
 
 // aMonth has as many hours as in the prices of docs/tenant-costs.md.
@@ -229,7 +267,7 @@ func askNewDatabase(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = "New database"
-	return newDatabasePage(v, all, *o)
+	return newDatabasePage(v, all, *o, v.mayConnect(o, admitted{}))
 }
 
 // ordered is what the form for a new database says, for the route.
@@ -333,7 +371,7 @@ func askRestoredDatabase(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	v.title = "Go back to a moment of " + d.Name
-	return restoredDatabasePage(v, d, all, w)
+	return restoredDatabasePage(v, d, all, w, v.mayConnect(d.offer, d.Allowed))
 }
 
 // momentForms are how a browser sends a day with a time, and how people type one.

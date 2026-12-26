@@ -9,7 +9,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
 )
 
-templ newDatabasePage(v *visit, all allDatabases, o platformOffer) {
+templ newDatabasePage(v *visit, all allDatabases, o platformOffer, who door) {
 	@ui.Head{Title: "New database in " + v.vdc.Name, Back: v.back(), Under: o.placed(all), Acts: all.elsewhere(v, o)}
 	@ui.Form{Long: true, Post: v.makes("", ui.Value{Name: "platform", Value: o.Platform}), Wrong: v.wrong(), Do: ui.Button{Word: "Make the database"}, Beside: ui.Link{Word: "Make none", To: v.area.address()}}.With() {
 		@ui.Part{Title: "The database", Under: "Its name and version cannot be changed later."}.With() {
@@ -22,7 +22,7 @@ templ newDatabasePage(v *visit, all allDatabases, o platformOffer) {
 		}
 		@databaseSizeFields(v, o, "", 20, 0)
 		@ui.Part{Title: "Reach it"}.With() {
-			@accessField(v, &o, admitted{})
+			@accessField(v, who)
 		}
 	}
 }
@@ -45,13 +45,16 @@ templ databaseSizeFields(v *visit, o platformOffer, size string, storage, instan
 
 // accessField asks who may connect. Where the provider lets nobody in, there is nothing
 // to choose.
-templ accessField(v *visit, o *platformOffer, now admitted) {
-	if pick := v.mayConnect(o, now); len(pick.Choices) > 0 {
-		@v.pick(pick)
-	} else if o.Allow.Networks {
+templ accessField(v *visit, d door) {
+	if !d.isShut() {
+		@v.pick(d.pick)
+	} else if d.networks {
 		<p>There is no network with a subnet that you could let in yet. Until there is one, nobody can connect.</p>
 	} else {
 		<p>The provider lets nobody in yet, so nobody can connect. Ask the provider for it.</p>
+	}
+	if d.unread != nil {
+		@ui.Note{Kind: ui.Care, Title: "Not all of your public addresses can be shown.", Text: d.unread.whole()}
 	}
 }
 
@@ -73,7 +76,7 @@ func (a allDatabases) elsewhere(v *visit, now platformOffer) (acts []ui.Button) 
 	return acts
 }
 
-templ restoredDatabasePage(v *visit, d database, all allDatabases, w window) {
+templ restoredDatabasePage(v *visit, d database, all allDatabases, w window, who door) {
 	@ui.Head{Title: v.title, Back: d.link(v)}
 	@ui.Form{Long: true, Post: v.makes(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it from the backup"}, Beside: ui.Link{Word: "Make none", To: d.at(v)}}.With() {
 		@ui.Part{Title: "The moment", Under: "This makes a new database, with an address and a password of its own."}.With() {
@@ -92,7 +95,7 @@ templ restoredDatabasePage(v *visit, d database, all allDatabases, w window) {
 		}
 		@databaseSizeFields(v, *d.offer, d.Size.Name, d.StorageGB, d.Instances)
 		@ui.Part{Title: "Reach it"}.With() {
-			@accessField(v, d.offer, d.Allowed)
+			@accessField(v, who)
 		}
 	}
 }
@@ -122,17 +125,17 @@ func (w window) words() string {
 	return out + "."
 }
 
-templ accessPage(v *visit, d database) {
+templ accessPage(v *visit, d database, who door) {
 	@ui.Head{Title: v.title, Back: d.link(v)}
 	@ui.Part{Title: "The list", Under: "A connection that is open goes on until it closes."}.With() {
 		if v.no != nil && v.no.kind == asChanged {
 			<p>{ "Now it lets in " + d.Allowed.words() + "." }</p>
 		}
-		if len(v.mayConnect(d.offer, d.Allowed).Choices) == 0 {
-			@accessField(v, d.offer, d.Allowed)
+		if who.isShut() {
+			@accessField(v, who)
 		} else {
 			@ui.Form{Post: v.sends("", ui.Value{Name: "was", Value: d.wasAccess()}), Wrong: v.wrong(), Do: ui.Button{Word: "Write the list"}, Beside: ui.Link{Word: "Leave it as it is", To: d.at(v)}}.With() {
-				@accessField(v, d.offer, d.Allowed)
+				@accessField(v, who)
 			}
 		}
 	}

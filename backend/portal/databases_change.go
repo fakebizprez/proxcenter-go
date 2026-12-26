@@ -47,7 +47,11 @@ func (d database) wasSize() string      { return d.Size.Name }
 func (d database) wasStorage() string   { return strconv.Itoa(d.StorageGB) }
 func (d database) wasInstances() string { return strconv.Itoa(d.Instances) }
 
-func askAccess(v *visit) templ.Component { return v.changing("Who may connect to ", accessPage) }
+func askAccess(v *visit) templ.Component {
+	return v.changing("Who may connect to ", func(v *visit, d database) templ.Component {
+		return accessPage(v, d, v.mayConnect(d.offer, d.Allowed))
+	})
+}
 
 func changeAccess(v *visit) templ.Component {
 	return v.changeDatabase(database.wasAccess, "allowed", v.lets(), "The list of $ is written. It holds as soon as the database has it.")

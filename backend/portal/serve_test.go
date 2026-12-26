@@ -79,7 +79,8 @@ func servesDatabases(s *portaltest.Stage) {
 	o := openDatabases(s)
 	o.lets(portaltest.Production, 8)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('database-vcpu', '', 0.0123, false, now()), ('database-ram', '', 0.00217, false, now()), ('database-storage', '', 0.0973, true, now())`,
-		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`)
+		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`, `UPDATE database_platforms SET lets_addresses = true`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.10', 'pool', 'Pool', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
 	b := s.As(portaltest.Admin)
 	o.made(b, portaltest.Production, "shop", "allowed", "network:front")
 	for i := range 3 {

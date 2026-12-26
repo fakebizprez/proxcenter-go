@@ -314,6 +314,32 @@ func TestDatabasesPage(t *testing.T) {
 		o.over()
 	})
 
+	part("public addresses may connect", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		row := func(id, vdc, tenant, address, back string) string {
+			return `INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, given_back_at, rest_until, busy) VALUES ('` + id + `', '` + address + `', 'pool', 'Pool', '` + vdc + `', '` + vdc + `', '` + tenant + `', '` + tenant + `', 'BC:24:11:00:0A:0` + id[1:] + `', 'for ` + id + `', now(), ` + back + `, ` + back + `, true)`
+		}
+		s.Exec(row("a1", "production", "acme", "203.0.113.10", "NULL"), row("a2", "beta", "beta", "203.0.113.11", "NULL"), row("a3", "production", "acme", "203.0.113.12", "now()"))
+		b.Open(shop + "/access").Lacks("203.0.113.") // the provider has not opened them here
+		s.Exec(`UPDATE database_platforms SET lets_addresses = true`)
+		b.Open(databases+"/production/new").Has("203.0.113.10", "for a1").Lacks("203.0.113.11", "203.0.113.12")
+		page := b.Open(shop+"/access").Has("203.0.113.10", "Your public address").Lacks("203.0.113.11", "203.0.113.12")
+		o.both(b, page, "Write the list", "allowed", "network:front", "address:a2").Is(404).Has("This public address is not there any more.")
+		o.both(b, page, "Write the list", "allowed", "network:front", "address:a1").Is(200).At(shop)
+		o.over()
+		b.Open(shop).Has("Front", "203.0.113.10")
+		// Somebody who may change databases and not see addresses keeps what is on the list.
+		s.Person("half", "acme", "")
+		s.Exec(`INSERT INTO rbac_roles (id, name, created_at, updated_at) VALUES ('half', 'half', now(), now())`, `INSERT INTO rbac_role_permissions (role_id, permission_id) SELECT 'half', id FROM rbac_permissions WHERE name IN ('vm.view', 'connection.view', 'database.view', 'database.manage')`)
+		s.Give("half", "acme", "half", "global", "")
+		page = s.As("half").Open(shop+"/access").Is(200).Has("203.0.113.10", "Not all of your public addresses can be shown.")
+		if form := page.Form("Write the list"); !slices.Equal(form["allowed"], []string{"network:front", "address:a1"}) {
+			s.Errorf("the form has %v", form["allowed"])
+		}
+		o.both(b, b.Open(shop+"/access"), "Write the list", "allowed", "network:front").Is(200)
+		o.over()
+	})
+
 	part("size, storage and instances", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Admin)
 		// What it has now is free again for another size: 40 cores are enough for one with 40.
