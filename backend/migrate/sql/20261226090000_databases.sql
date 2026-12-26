@@ -72,7 +72,8 @@ CREATE UNIQUE INDEX "database_spaces_cluster_id_namespace_key" ON "database_spac
 
 -- object is the name in the cluster, and uid what Kubernetes gave it. spread says that
 -- the instances stand on different Proxmox nodes, which is settled once, because a
--- change would restart them. allowed_… is who may connect: rows of public_ips and
+-- change would restart them. has_room says that nodes were found for this size and number
+-- of instances. Until then neither goes to the cluster. allowed_… is who may connect: rows of public_ips and
 -- vdc_vnets, and everybody behind the addresses of the platform. run_id is the last work
 -- on it, in k8s_runs, and work the kind of that. ca is the authority that signs the
 -- certificate of the database. problem is why the last work stopped, in words for the
@@ -97,6 +98,7 @@ CREATE TABLE "databases" (
     "storage_class" TEXT NOT NULL,
     "instances" INTEGER NOT NULL,
     "spread" BOOLEAN NOT NULL DEFAULT false,
+    "has_room" BOOLEAN NOT NULL DEFAULT false,
     "address" TEXT,
     "allowed_addresses" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "allowed_networks" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],

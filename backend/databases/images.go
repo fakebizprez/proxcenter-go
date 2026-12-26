@@ -26,11 +26,16 @@ func versionOf(image string) string {
 	return version
 }
 
+func major(image string) string {
+	v, _, _ := strings.Cut(versionOf(image), ".")
+	return v
+}
+
 // newer returns the version of PostgreSQL that is there for an image, or "" when it
 // has the newest of its major version.
 func newer(image string) string {
 	have := strings.Split(versionOf(image), ".")
-	there := versionOf(images[have[0]])
+	there := versionOf(images[major(image)])
 	_, minor, _ := strings.Cut(there, ".")
 	a, err := strconv.Atoi(have[len(have)-1])
 	b, err2 := strconv.Atoi(minor)

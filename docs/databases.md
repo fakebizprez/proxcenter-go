@@ -105,7 +105,10 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 | Size, or a newer image of the same version | a restart. ProxCloud measured 20 to 30 seconds with one instance, and up to 14 with three |
 | One to three instances, or back | nothing restarts. Back means that a failure is an outage again |
 
-- **A full disk** stops PostgreSQL, and the operator then grows nothing by itself. So growing also enlarges the claims directly in that state, after checking that each one belongs to this database.
+- A change is stored in the row first, and counts for the grant from then on. The run writes the whole object from the row, so a change that stopped comes along with the next one. The exception is a size or a number of instances for which there was no room: neither goes to the cluster before nodes were found (`has_room`). Until then every other work stops too, and the tenant can go back to what there is, which needs no room.
+- The same once more is no work and gets 200, unless the last work stopped.
+- A change is done when it can be seen: every instance runs with the size and the image, every claim has grown, the Service has the new list. The state that the operator gives can be the one from before.
+- **A full disk** stops PostgreSQL, and the operator then grows nothing by itself. So growing also enlarges the claims directly in that state, after checking that each one belongs to this database: the owner must be its Cluster, with its `uid`.
 - A newer image shows as “18.8 is there”. A person installs it. Nothing restarts by itself.
 - The password is 32 random letters and digits. It is in the cluster only, and not in our database. A new one is written by the request itself and is no run, because the answer has it. When the cluster does not answer to that, nobody knows which one holds, and the answer says to look with `password/show`. There is none to show before the database was ready once, and after its deletion began.
 

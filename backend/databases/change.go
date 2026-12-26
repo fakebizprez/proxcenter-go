@@ -1,0 +1,219 @@
+package databases
+
+import (
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/k8s"
+	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+)
+
+// change is one thing that a tenant changes on a database.
+type change struct {
+	Allowed   *allowed `json:"allowed"`
+	Size      *string  `json:"size"`
+	StorageGB *int     `json:"storageGb"`
+	Instances *int     `json:"instances"`
+	Image     *string  `json:"image"` // the version that the database shows as newer
+}
+
+// work returns the name of the work that a change is, or "" when it is none or two.
+func (w *change) work() (name string) {
+	for work, there := range map[string]bool{"allowed": w.Allowed != nil, "size": w.Size != nil, "storage": w.StorageGB != nil, "instances": w.Instances != nil, "image": w.Image != nil} {
+		if there && name != "" {
+			return ""
+		}
+		if there {
+			name = work
+		}
+	}
+	return name
+}
+
+// apply writes a change into the row of a database.
+func (w *change) apply(p *platform, d *database) (err error) {
+	switch {
+	case w.Allowed != nil:
+		d.Allowed = *w.Allowed
+	case w.Size != nil:
+		if d.Size.Name != *w.Size { // one keeps the figures it was made with
+			d.Size, err = p.size(*w.Size)
+		}
+	case w.StorageGB != nil:
+		if *w.StorageGB < d.StorageGB {
+			return wrong("storageGb", "Storage grows, and never gets smaller. Restore a backup into a new database instead")
+		}
+		if *w.StorageGB > mostStorage {
+			return wrong("storageGb", "A database has 5 to 16384 GiB of storage")
+		}
+		d.StorageGB = *w.StorageGB
+	case w.Instances != nil:
+		if d.Instances != *w.Instances {
+			err = p.counts(*w.Instances)
+		}
+		d.Instances = *w.Instances
+	case w.Image != nil:
+		if there := newer(d.Image); there == "" || there != *w.Image {
+			return wrong("image", "There is no such newer version")
+		}
+		d.Image = images[major(d.Image)]
+	}
+	return err
+}
+
+func (d *database) equals(o *database) bool {
+	return d.needs() == o.needs() && d.Size == o.Size && d.Image == o.Image && d.Allowed.Shared == o.Allowed.Shared && slices.Equal(d.Allowed.Addresses, o.Allowed.Addresses) && slices.Equal(d.Allowed.Networks, o.Allowed.Networks)
+}
+
+func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
+	var w change
+	if err := read(c, &w); err != nil {
+		return nil, err
+	}
+	work := w.work()
+	if work == "" {
+		return nil, wrong("", "Change one thing at a time: allowed, size, storageGb, instances or image")
+	}
+	choice := allowed{}
+	if w.Allowed != nil {
+		if err := w.Allowed.check(); err != nil {
+			return nil, err
+		}
+		choice = *w.Allowed
+	}
+	ctx := c.Context()
+	d, err := inVDC(v.ID).one(ctx, c.DB, c.Param("database"), "")
+	if err != nil {
+		return nil, err
+	}
+	if err := d.usable(); err != nil {
+		return nil, err
+	}
+	last, err := workOf(ctx, c.Kit, d, false)
+	if err != nil {
+		return nil, err
+	}
+	p, err := find(ctx, c.DB, d.Platform, "")
+	if err != nil {
+		return nil, err
+	}
+	now := *d
+	if err := w.apply(p, &now); err != nil {
+		return nil, err
+	}
+	// The same once more is no work, unless it stopped on the way there.
+	if now.equals(d) && (last == nil || last.Status == k8sruns.Done) {
+		_, err := showDatabase(c, http.StatusOK, inVDC(v.ID), d.ID)
+		return nil, err
+	}
+	if err := choice.alone(c, func() error {
+		return begin(c, d, work, func(tx pgx.Tx) error {
+			p, err := offered(ctx, tx, d.Platform, v)
+			if err != nil {
+				return err
+			}
+			d, err := inVDC(v.ID).one(ctx, tx, d.ID, " FOR UPDATE")
+			if err != nil {
+				return err
+			}
+			if err := d.usable(); err != nil {
+				return err
+			}
+			was := d.needs()
+			if err := w.apply(p, d); err != nil {
+				return err
+			}
+			if w.Allowed != nil {
+				if _, err := d.Allowed.ranges(ctx, tx, p, v.ID, v.Tenant); err != nil {
+					return err
+				}
+			}
+			if err := reserve(ctx, tx, p.ID, v.ID, was, d.needs()); err != nil {
+				return err
+			}
+			_, err = tx.Exec(ctx, `UPDATE databases SET size = $2, vcpus = $3, memory_mb = $4, storage_gb = $5, instances = $6, image = $7, allowed_addresses = $8, allowed_networks = $9, allowed_shared = $10,
+				has_room = has_room AND (vcpus, memory_mb, instances) = ($3, $4, $6) WHERE id = $1`,
+				d.ID, d.Size.Name, d.Size.VCPUs, d.Size.MemoryMB, d.StorageGB, d.Instances, d.Image, d.Allowed.Addresses, d.Allowed.Networks, d.Allowed.Shared)
+			return err
+		})
+	}); err != nil {
+		return nil, err
+	}
+	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+}
+
+// filters waits until the Service lets in who is on the list. The policy was written
+// before, and the network of the cluster takes it over within moments.
+func (j *job) filters() error {
+	from, err := j.d.Allowed.still(j.Context(), j.DB, j.p, j.d.VDC)
+	if err != nil {
+		return err
+	}
+	if err := j.until(untilAddress, "the Service still has another list", func() (bool, error) {
+		o, err := j.client.Get(j.Context(), k8s.Path(core, j.d.Namespace, "services", j.d.Object+"-lb"))
+		return slices.Equal(k8s.Strings(o, "spec", "loadBalancerSourceRanges"), filter(from)), err
+	}); err != nil {
+		return j.because("The new list does not hold yet", err)
+	}
+	return nil
+}
+
+// claims returns the claims that belong to the Cluster of this database, by its uid. The
+// label alone could be on one of somebody else.
+func (j *job) claims() ([]any, error) {
+	all, err := j.client.All(j.Context(), k8s.Path(core, j.d.Namespace, "persistentvolumeclaims"), url.Values{"labelSelector": {member + "=" + j.d.Object}})
+	return slices.DeleteFunc(all.Items, func(o any) bool {
+		return !slices.ContainsFunc(k8s.Items(o, "metadata", "ownerReferences"), func(by any) bool {
+			return k8s.Text(by, "kind") == "Cluster" && k8s.Text(by, "name") == j.d.Object && k8s.Text(by, "uid") == j.d.UID
+		})
+	}), err
+}
+
+// gib reads an amount of storage.
+func gib(o any, path ...string) float64 {
+	n, _ := k8s.Quantity(k8s.String(o, path...))
+	return n / (1 << 30)
+}
+
+// disks waits until every disk has grown. PostgreSQL stops when its disk is full, and the
+// operator then grows nothing by itself. So here the claims grow directly.
+func (j *job) disks() error {
+	want := float64(j.d.StorageGB)
+	if err := j.until(untilServing, "not every disk has grown", func() (bool, error) {
+		o, err := j.object()
+		if err != nil {
+			return false, err
+		}
+		claims, err := j.claims()
+		if err != nil {
+			return false, err
+		}
+		grown := len(claims) >= j.d.Instances
+		for _, one := range claims {
+			grown = grown && gib(one, "status", "capacity", "storage") >= want
+			if k8s.Text(o, "status", "phase") != diskFull || gib(one, "spec", "resources", "requests", "storage") >= want {
+				continue
+			}
+			j.Say("The disk is full, so its claim %s grows directly.", k8s.Name(one))
+			_, err := j.client.Send(j.Through(), http.MethodPatch, k8s.Path(core, j.d.Namespace, "persistentvolumeclaims", k8s.Name(one)), k8s.Object{
+				"metadata": k8s.Object{"uid": uidOf(one), "resourceVersion": k8s.Text(one, "metadata", "resourceVersion")},
+				"spec":     k8s.Object{"resources": k8s.Object{"requests": k8s.Object{"storage": strconv.Itoa(j.d.StorageGB) + "Gi"}}}}, k8s.MergePatch)
+			if err != nil && k8s.Code(err) != k8s.Conflict { // somebody changed it meanwhile: look again
+				return false, err
+			}
+		}
+		if !grown {
+			return false, nil
+		}
+		return j.serves(o)
+	}); err != nil {
+		return j.because("The disks did not grow yet", err)
+	}
+	return nil
+}

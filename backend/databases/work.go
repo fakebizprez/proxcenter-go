@@ -45,6 +45,8 @@ var (
 	anUpdate = step{Key: "make", Title: "Change it"}
 	anIP     = step{Key: "address", Title: "Get its address"}
 	aWait    = step{Key: "wait", Title: "Wait until it answers"}
+	aList    = step{Key: "filters", Title: "Let in who is on the list"}
+	aDisk    = step{Key: "disks", Title: "Grow its disks"}
 )
 
 // works are the kinds of work on a database, by the name in the plan.
@@ -52,7 +54,12 @@ var works = map[string]struct {
 	title, state string // of the work, and of the database meanwhile
 	steps        []step
 }{
-	"create": {"Make the database", "creating", []step{aRoom, aSpace, aLogin, aMake, anIP, aWait}},
+	"create":    {"Make the database", "creating", []step{aRoom, aSpace, aLogin, aMake, anIP, aWait}},
+	"allowed":   {"Change who may connect", "changing", []step{aSpace, anUpdate, aList}},
+	"size":      {"Change the size", "changing", []step{aRoom, aSpace, anUpdate, aWait}},
+	"storage":   {"Give it more storage", "changing", []step{aSpace, anUpdate, aDisk}},
+	"instances": {"Change the instances", "changing", []step{aRoom, aSpace, anUpdate, aWait}},
+	"image":     {"Install a newer version", "changing", []step{aSpace, anUpdate, aWait}},
 }
 
 func lockOf(database string) string { return "database:" + database }
@@ -148,6 +155,7 @@ func (j *job) step(step string) (err error) {
 	}
 	return map[string]func() error{
 		"room": j.room, "space": j.space, "login": j.login, "make": j.make, "address": j.address, "wait": j.wait,
+		"filters": j.filters, "disks": j.disks,
 	}[step]()
 }
 
@@ -319,6 +327,17 @@ func (j *job) login() error {
 // make writes the objects of the database. The identifier that Kubernetes gave is stored
 // right after.
 func (j *job) make() error {
+	if j.d.UID != "" {
+		if _, err := j.object(); err != nil {
+			return err
+		}
+	}
+	// A size that found no room is still in the row. No other work may bring it along.
+	if !j.d.HasRoom {
+		if err := j.room(); err != nil {
+			return err
+		}
+	}
 	s, t, err := j.shaped()
 	if err != nil {
 		return err

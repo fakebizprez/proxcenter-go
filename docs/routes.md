@@ -29,7 +29,7 @@ Node has nothing like these:
 - `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
 - `admin/database-platforms/{id}/databases` and `admin/database-platforms/{id}/databases/{database}`: GET
 - `vdcs/{id}/databases`: GET, POST
-- `vdcs/{id}/databases/{database}`: GET
+- `vdcs/{id}/databases/{database}`: GET, PATCH
 - `vdcs/{id}/databases/{database}/continue`: POST
 - `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
 

@@ -28,7 +28,10 @@ func registerTenant(k *api.Kit) {
 			return once.Thing{Kind: "database", Name: body.String("name")}
 		}}},
 	})
-	k.Path(all+"/{database}", map[string]api.Route{"GET": {Do: sees(getDatabase)}})
+	k.Path(all+"/{database}", map[string]api.Route{
+		"GET":   {Do: sees(getDatabase)},
+		"PATCH": {Do: changes("update", changeDatabase), Audit: row("update")},
+	})
 	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
 	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
 	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})

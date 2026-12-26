@@ -28,6 +28,7 @@ var tenantRoutes = []route{
 	{"GET", "", nil, false, false},
 	{"POST", "", obj{}, true, false},
 	{"GET", "/DB", nil, false, false},
+	{"PATCH", "/DB", obj{"storageGb": 20}, true, false},
 	{"POST", "/DB/continue", nil, true, false},
 	{"POST", "/DB/password/show", nil, true, true},
 	{"POST", "/DB/password/reset", nil, true, true},
