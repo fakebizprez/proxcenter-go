@@ -382,6 +382,9 @@ func (e *edit) wanted(ttl int, typed []string) (rrset, error) {
 	// What the provider switched off stays, unless it is switched on this way.
 	for _, c := range e.before.Records {
 		if c.Disabled && !slices.ContainsFunc(out.Records, func(o record) bool { return o.Content == c.Content }) {
+			if out.Type == "CNAME" {
+				return out, bad("A name has one alias at most, and the one to %s is switched off. Delete these records first, or send that alias to switch it on", strings.TrimSuffix(c.Content, "."))
+			}
 			out.Records = append(out.Records, c)
 		}
 	}

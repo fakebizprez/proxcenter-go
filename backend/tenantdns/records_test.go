@@ -203,6 +203,21 @@ func TestRecords(t *testing.T) {
 		if got := s.dns.Contents("example.org", "off.example.org", "A"); !slices.Equal(got, []string{"50.0.0.3", "50.0.0.9", "off 50.0.0.2"}) {
 			t.Errorf("now %q", got)
 		}
+		// PowerDNS takes one alias at a name, also when it is off.
+		s.dns.Change("example.org", "half.example.org", "CNAME", "off old.example.net.")
+		if got := r.put("half", "CNAME", 300, "new.example.net"); got.Code != 400 || code(got) != "" || !strings.Contains(got.text("error"), "the one to old.example.net is switched off") {
+			t.Errorf("%d %s", got.Code, got.Body)
+		}
+		if got := r.put("half", "CNAME", 300, "old.example.net"); got.Code != 200 || s.dns.Contents("example.org", "half.example.org", "CNAME")[0] != "old.example.net." {
+			t.Errorf("the same alias is not switched on: %s", got.Body)
+		}
+		s.dns.Change("example.org", "half.example.org", "CNAME", "off old.example.net.")
+		if got := r.remove("half", "CNAME"); got.Code != 200 {
+			t.Error(got.Body)
+		}
+		if got := r.put("half", "CNAME", 300, "new.example.net"); got.Code != 200 {
+			t.Error(got.Body)
+		}
 		s.dns.Change("example.org", "bytes.example.org", "TXT", `"\255\254"`)
 		if got := r.get("bytes", "TXT"); got.body["writable"] != false || texts(got.body["records"])[0] != `"\255\254"` {
 			t.Errorf("%s", got.Body)
