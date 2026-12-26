@@ -68,6 +68,21 @@ func TestNothingLeaks(t *testing.T) {
 		}
 	}
 	leaks(t, "the file", ask(t, k, "ann", "GET", "vdcs/v1/costs/export", "", 200))
+	letters, port := apitest.MailServer(t)
+	mailAt(t, k, port)
+	ask(t, k, "ann", "PUT", "vdcs/v1/costs/budget", `{"amount": 1}`, 200)
+	hourlyPass(t, k, today)
+	_, text := letterIn(t, letters)
+	if leaks(t, "the letter", text); !strings.Contains(text, "Shop") {
+		t.Errorf("the letter is not about the vDC: %s", text)
+	}
+	mailAt(t, k, 1)
+	ask(t, k, "ann", "PUT", "vdcs/v1/costs/budget", `{"amount": 2}`, 200)
+	hourlyPass(t, k, today)
+	if answer = ask(t, k, "ann", "GET", "vdcs/v1/costs", "", 200); strings.Contains(answer, "127.0.0.1") || !strings.Contains(answer, "did not go out") {
+		t.Errorf("the problem with the mail server: %s", answer)
+	}
+	leaks(t, "the answer with a problem", answer)
 	// The provider sees no more on this page.
 	if got := ask(t, k, "root", "GET", "vdcs/v1/costs", "", 200); got != answer {
 		t.Errorf("the provider sees something else: %s", got)

@@ -1,0 +1,268 @@
+package showback
+
+import (
+	"fmt"
+	"io"
+	"mime"
+	"mime/quotedprintable"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+)
+
+// mailAt sets the mail server that alerts use.
+func mailAt(t *testing.T, k *api.Kit, port int) {
+	t.Helper()
+	apitest.Exec(t, k, fmt.Sprintf(`INSERT INTO settings (key, tenant_id, value) VALUES ('alert_messages', 'default', '{"email":{"enabled":false,"host":"127.0.0.1","port":%d,"security":"none","from":"px@example.test","to":["ops@example.test"]}}')
+		ON CONFLICT (key, tenant_id) DO UPDATE SET value = excluded.value`, port))
+}
+
+// letterIn waits for a letter, and returns to whom it went and what it says.
+func letterIn(t *testing.T, letters <-chan string) (to []string, text string) {
+	t.Helper()
+	select {
+	case letter := <-letters:
+		for line := range strings.Lines(letter) {
+			if rest, ok := strings.CutPrefix(line, "RCPT TO:<"); ok {
+				name, _, _ := strings.Cut(rest, "@")
+				to = append(to, name)
+			}
+			if rest, ok := strings.CutPrefix(line, "Subject: "); ok {
+				subject, err := new(mime.WordDecoder).DecodeHeader(strings.TrimSpace(rest))
+				if err != nil {
+					t.Error(err)
+				}
+				text = subject + "\n"
+			}
+		}
+		_, body, _ := strings.Cut(letter, "\r\n\r\n")
+		plain, err := io.ReadAll(quotedprintable.NewReader(strings.NewReader(body)))
+		if err != nil {
+			t.Error(err)
+		}
+		slices.Sort(to)
+		return to, text + string(plain)
+	case <-time.After(10 * time.Second):
+		t.Error("there is no letter")
+		return nil, ""
+	}
+}
+
+func TestBudgetLetters(t *testing.T) {
+	k := stage(t)
+	letters, port := apitest.MailServer(t)
+	quiet := func(what string) {
+		t.Helper()
+		select {
+		case letter := <-letters:
+			t.Errorf("%s: a letter went out: %s", what, letter)
+		default:
+		}
+	}
+	const path = "vdcs/v1/costs/budget"
+	set := func(amount float64) {
+		t.Helper()
+		ask(t, k, "ann", "PUT", path, fmt.Sprintf(`{"amount": %v}`, amount), 200)
+	}
+	percent := func() float64 {
+		t.Helper()
+		b := costsOf(t, k, "ann", "v1", "").Budget
+		if b == nil || b.UsedPercent == nil {
+			return -1
+		}
+		return *b.UsedPercent
+	}
+	problem := func() string {
+		t.Helper()
+		b := costsOf(t, k, "ann", "v1", "").Budget
+		if b == nil {
+			return "none"
+		}
+		return b.Problem
+	}
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1}}`, 200)
+	ask(t, k, "ann", "PUT", path, `{"amount": 10}`, 404) // costs are not shown
+	show(t, k, "acme", "2026-12")
+	usage(t, k, "v1", day(1), day(1).Add(100*time.Hour), 1, 0, 0, 0, `{}`) // 10.00
+
+	// Who gets a letter: enabled members with costs.manage for the whole tenant.
+	member(t, k, "zoe", "acme", "costs.manage", "global", "")
+	member(t, k, "vera", "acme", "role_tenant_viewer", "global", "")
+	member(t, k, "paul", "acme", "costs.manage", "pool", "vdc-acme-shop")
+	member(t, k, "gone", "acme", "role_tenant_admin", "global", "")
+	member(t, k, "robot", "acme", "role_tenant_admin", "global", "")
+	member(t, k, "nomail", "acme", "role_tenant_admin", "global", "")
+	apitest.Exec(t, k, `UPDATE users SET enabled = false WHERE id = 'gone'`, `UPDATE users SET service_account = true WHERE id = 'robot'`, `UPDATE users SET email = 'nomail' WHERE id = 'nomail'`,
+		`INSERT INTO user_tenants (user_id, tenant_id, joined_at) VALUES ('root', 'acme', now())`)
+
+	mailAt(t, k, port)
+	hour := today
+	pass := func() {
+		t.Helper()
+		hourlyPass(t, k, hour)
+		hour = hour.Add(time.Hour)
+	}
+	pass()
+	quiet("without a budget")
+	set(12.66) // 79 percent
+	pass()
+	quiet("at 79 percent")
+	if n := percent(); n != 79 {
+		t.Errorf("%v percent", n)
+	}
+	set(12.5)
+	pass()
+	to, text := letterIn(t, letters)
+	if !slices.Equal(to, []string{"ann", "zoe"}) {
+		t.Errorf("the letter went to %v", to)
+	}
+	for _, want := range []string{"80 percent of the budget for Shop", "10.00 EUR", "12.50 EUR", "December 2026"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%q is not in the letter: %s", want, text)
+		}
+	}
+	pass()
+	quiet("twice at 80 percent")
+	usage(t, k, "v1", day(5).Add(4*time.Hour), day(6), 1, 0, 0, 0, `{}`) // 12.00
+	pass()
+	quiet("at 96 percent")
+	usage(t, k, "v1", day(6), day(6).Add(5*time.Hour), 1, 0, 0, 0, `{}`) // 12.50
+	pass()
+	if _, text = letterIn(t, letters); !strings.Contains(text, "The budget for Shop is used up") || percent() != 100 {
+		t.Errorf("at 100 percent: %s", text)
+	}
+	usage(t, k, "v1", day(7), day(9), 1, 0, 0, 0, `{}`)
+	pass()
+	quiet("over the budget")
+	set(12.5) // the same again is no news
+	pass()
+	quiet("after the same budget was set again")
+	set(12) // another one is, and it says the most only
+	pass()
+	if _, text = letterIn(t, letters); !strings.Contains(text, "used up") {
+		t.Errorf("a new budget: %s", text)
+	}
+	quiet("a second letter for one budget")
+
+	// While the mail server is off, it is tried again every hour.
+	mailAt(t, k, 1)
+	set(11)
+	pass()
+	if p := problem(); !strings.Contains(p, "tried again") || strings.Contains(p, "127.0.0.1") {
+		t.Errorf("the mail server is off: %q", p)
+	}
+	mailAt(t, k, port)
+	pass()
+	letterIn(t, letters)
+	if p := problem(); p != "" {
+		t.Errorf("after it went out: %q", p)
+	}
+	apitest.Exec(t, k, `DELETE FROM settings WHERE key = 'alert_messages'`)
+	set(10)
+	pass()
+	if p := problem(); !strings.Contains(p, "no mail server is set up") {
+		t.Errorf("without a mail server: %q", p)
+	}
+
+	// Another currency. The budget rests until somebody sets it again.
+	mailAt(t, k, port)
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"currency": "CHF", "rates": {"vcpuHour": 0.1}}`, 200)
+	pass()
+	quiet("in another currency")
+	if b := costsOf(t, k, "ann", "v1", "").Budget; b == nil || b.UsedPercent != nil || b.Currency != "EUR" || !strings.Contains(b.Problem, "CHF") {
+		t.Errorf("in another currency: %+v", b)
+	}
+	set(10)
+	pass()
+	if _, text = letterIn(t, letters); !strings.Contains(text, "CHF") || strings.Contains(text, "EUR") {
+		t.Errorf("after it was set again: %s", text)
+	}
+
+	// A new month starts from the beginning.
+	hour = day(32).Add(20 * time.Hour)
+	usage(t, k, "v1", day(32), hour, 5, 0, 0, 0, `{}`) // 10.00
+	pass()
+	if _, text = letterIn(t, letters); !strings.Contains(text, "January 2027") {
+		t.Errorf("in the next month: %s", text)
+	}
+	// Costs that are hidden send nothing, and nobody is asked to look at them.
+	set(9)
+	apitest.Exec(t, k, `UPDATE tenant_cost_settings SET shown = false`)
+	pass()
+	quiet("while costs are not shown")
+	apitest.Exec(t, k, `UPDATE tenant_cost_settings SET shown = true`, `UPDATE tenants SET enabled = false WHERE id = 'acme'`)
+	pass()
+	quiet("for a tenant that is off")
+	apitest.Exec(t, k, `UPDATE tenants SET enabled = true WHERE id = 'acme'`, `DELETE FROM user_tenants WHERE user_id IN ('ann', 'zoe') AND tenant_id = 'acme'`)
+	pass()
+	quiet("without anybody to get it")
+	if p := one[string](t, k, `SELECT problem FROM vdc_budgets`); !strings.Contains(p, "nobody") {
+		t.Errorf("without anybody: %q", p)
+	}
+	// A letter goes to 50 people at most.
+	for i := range 55 {
+		member(t, k, fmt.Sprintf("m%d", i), "acme", "role_tenant_admin", "global", "")
+	}
+	pass()
+	if to, _ = letterIn(t, letters); len(to) != 50 {
+		t.Errorf("the letter went to %d people", len(to))
+	}
+}
+
+func TestBudget(t *testing.T) {
+	k := stage(t)
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.1}}`, 200)
+	show(t, k, "acme", "2026-12")
+	show(t, k, "beta", "2026-12")
+	usage(t, k, "v1", day(1), day(1).Add(100*time.Hour), 1, 0, 0, 0, `{}`)
+	gone(t, k)
+	const path = "vdcs/v1/costs/budget"
+	if b := costsOf(t, k, "ann", "v1", "").Budget; b != nil {
+		t.Errorf("before it was set: %+v", b)
+	}
+	if got := ask(t, k, "ann", "PUT", path, `{"amount": 25.5}`, 200); got != `{"data":{"amount":25.5,"currency":"EUR","problem":""}}` {
+		t.Errorf("the answer is %s", got)
+	}
+	if b := costsOf(t, k, "ann", "v1", "").Budget; b == nil || b.Amount != 25.5 || b.Currency != "EUR" || *b.UsedPercent != 39 || b.Problem != "" {
+		t.Errorf("after it was set: %+v", b)
+	}
+	if b := costsOf(t, k, "ann", "v2", "").Budget; b != nil {
+		t.Errorf("another vDC has it too: %+v", b)
+	}
+	for _, body := range []string{`{"amount": 0}`, `{"amount": -1}`, `{"amount": "5"}`, `{"amount": 1e13}`, `{}`, `{"amount": 5, "currency": "USD"}`, `[]`, `{`} {
+		ask(t, k, "ann", "PUT", path, body, 400)
+	}
+
+	member(t, k, "viewer", "acme", "role_tenant_viewer", "global", "")
+	member(t, k, "cluster2", "acme", "costs.manage", "connection", "c2")
+	member(t, k, "guest", "acme", "costs.manage", "vm", "c1:pve1:qemu:100")
+	member(t, k, "pool", "acme", "costs.manage", "pool", "vdc-acme-shop")
+	member(t, k, "clerk", "default", "admin.settings.view reports.view admin.settings costs.manage", "global", "")
+	for user, status := range map[string]int{"": 401, "viewer": 403, "cluster2": 403, "guest": 403, "bob": 404, "root": 403, "clerk": 403, "pool": 200} {
+		ask(t, k, user, "PUT", path, `{"amount": 30}`, status)
+	}
+	ask(t, k, "ann", "PUT", "vdcs/v0/costs/budget", `{"amount": 30}`, 404) // it was deleted
+	ask(t, k, "ann", "PUT", "vdcs/v9/costs/budget", `{"amount": 30}`, 404)
+	if n := one[int](t, k, `SELECT count(*) FROM audit_logs WHERE tenant_id = 'acme' AND resource_type = 'vdc_budget' AND resource_id = 'v1' AND status = 'success'`); n != 2 {
+		t.Errorf("%d rows in the audit log of the tenant", n)
+	}
+
+	if got := ask(t, k, "ann", "PUT", path, `{"amount": null}`, 200); got != `{"data":null}` {
+		t.Errorf("the answer without one is %s", got)
+	}
+	if n := one[int](t, k, `SELECT count(*) FROM vdc_budgets`); n != 0 || costsOf(t, k, "ann", "v1", "").Budget != nil {
+		t.Error("it is still there")
+	}
+	ask(t, k, "ann", "PUT", path, `{"amount": 30}`, 200)
+	apitest.Exec(t, k, `DELETE FROM vdcs WHERE id = 'v1'`)
+	if n := one[int](t, k, `SELECT count(*) FROM vdc_budgets`); n != 0 {
+		t.Error("the budget of a deleted vDC stays")
+	}
+	if got := costsOf(t, k, "ann", "v1", ""); got.Budget != nil || amountOf(got.Total) != 10 {
+		t.Errorf("a deleted one: %+v", got)
+	}
+}

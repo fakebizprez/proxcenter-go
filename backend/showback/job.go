@@ -43,7 +43,7 @@ func (j *job) pass(ctx context.Context, now time.Time) error {
 		return nil
 	}
 	j.hourly = now
-	return errors.Join(forget(ctx, j.kit, now), closeMonths(ctx, j.kit, j.take, now))
+	return errors.Join(forget(ctx, j.kit, now), closeMonths(ctx, j.kit, j.take, now), warn(ctx, j.kit, j.take, now))
 }
 
 // forget deletes the hours of the meters that are as old as the oldest samples of

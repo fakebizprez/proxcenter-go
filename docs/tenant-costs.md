@@ -49,7 +49,7 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
   "days": [{"day": "2026-12-01", "costs": {"vcpu": 1.92, "ram": 0.77, "storage": 0.99}}],
   "forecast": {"total": 133.9, "perHour": 0.1531, "hoursLeft": 326.25, "approximate": ["cards", "noPrice"]},
   "months": [{"month": "2026-11", "total": 139.02, "currency": "EUR", "closed": true}],
-  "budget": {"amount": 150, "usedPercent": 56, "problem": ""}}}
+  "budget": {"amount": 150, "currency": "EUR", "usedPercent": 56, "problem": ""}}}
 ```
 
 - **A field that is left out is unknown, not zero.** A line without a price has no `price` and no `cost`, and `noPrice` names its kind. The total holds only what has a price, as in the provider's report. When nothing has a price, `total` and `forecast` are left out, and also when nobody measured the vDC in that month. One that was measured and held nothing has a total of 0.
@@ -132,8 +132,10 @@ A tenant sets one amount for each vDC and month. When 80 percent are used, and a
 
 - A budget only warns. It stops and refuses nothing. The page also shows when the forecast is above it, but no letter goes out for that, because a forecast moves.
 - It uses the mail server that alerts use. The letter has the vDC, the month, the amount and the budget.
+- Whoever goes over both levels at once gets one letter, about the higher one. Another amount warns again, and the same amount does not.
 - What was sent is written down after the mail server took it. A letter that fails is tried again every hour of that month, and the budget shows the problem without the address of the server. After a crash a letter can come twice. That is better than none.
-- The budget keeps the currency it was set in. When the provider changes the currency, the budget rests until somebody sets it again.
+- The budget keeps the currency it was set in. When the provider changes the currency, the budget rests until somebody sets it again. Its `problem` says so, and `usedPercent` is left out.
+- Only the running month of a vDC that is there has a budget. The provider sees it and cannot set it, and it cannot be set while costs are not shown.
 
 ## Routes
 

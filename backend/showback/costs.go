@@ -327,6 +327,7 @@ type (
 		Days       []costDay   `json:"days"`
 		Forecast   *forecast   `json:"forecast,omitempty"`
 		Months     []costMonth `json:"months"`
+		Budget     *budget     `json:"budget,omitempty"`
 	}
 )
 
@@ -531,6 +532,9 @@ func readCosts(c *api.Call) error {
 	}
 	if month == running {
 		if out.Forecast, err = forecastOf(c.Context(), c.Kit, p, s, clock()); err != nil {
+			return err
+		}
+		if out.Budget, err = budgetOf(c.Context(), c.DB, p.ID, s); err != nil {
 			return err
 		}
 	}
