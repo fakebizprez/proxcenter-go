@@ -225,6 +225,68 @@ func TestOwnerOfHeldAddress(t *testing.T) {
 	}
 }
 
+// What was given back is over for its owner too, whenever it asks: otherwise its machine
+// would have an address that somebody else gets after the rest.
+func TestOwnerAfterRelease(t *testing.T) {
+	s := newStage(t)
+	pool := s.pool(nil)
+	to := s.machine(900)
+	before := s.all(900)
+	a, err := s.has(Wish{VDC: "v1", Pool: pool, IP: "203.0.113.10"}, front)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused := func(when string) {
+		t.Helper()
+		if _, err := Attach(t.Context(), s.Kit, a.ID, front, to, Plug{Way: "public"}); code(err) != "PUBLIC_IP_RESTS" {
+			t.Errorf("%s it is put on a machine: %v", when, err)
+		}
+		if n := one[int](s, `SELECT count(*) FROM public_ip_cards`); n != 0 || s.all(900) != before {
+			t.Errorf("%s there are %d cards, and the machine has %s", when, n, s.all(900))
+		}
+	}
+
+	// It is given back while the machine is read.
+	s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if strings.HasSuffix(path, "/qemu/900/config") {
+			s.lab.Trouble = nil
+			if err := s.release(a.ID, front); err != nil {
+				t.Error(err)
+			}
+		}
+		return nil
+	}
+	refused("while it was given back")
+	refused("afterwards")
+	if _, err := s.has(Wish{VDC: "v1", ID: a.ID}, front); code(err) != "PUBLIC_IP_RESTS" {
+		t.Errorf("it is taken again: %v", err)
+	}
+
+	// Its rest is over, and it belongs to nobody.
+	s.exec(`UPDATE public_ips SET rest_until = rest_until - interval '2 days'`)
+	for name, do := range map[string]func() error{
+		"taken":            func() error { _, err := s.has(Wish{VDC: "v1", ID: a.ID}, front); return err },
+		"put on a machine": func() error { _, err := Attach(t.Context(), s.Kit, a.ID, front, to, Plug{}); return err },
+	} {
+		if err := do(); code(err) != "NOT_FOUND" {
+			t.Errorf("after its rest it is %s: %v", name, err)
+		}
+	}
+
+	// Should a card be left all the same, nobody else gets the address.
+	s.exec(`INSERT INTO public_ip_cards (id, ip_id, connection_id, vmid, kind, identity, card, mac, state, way, owned, created_at, updated_at)
+		VALUES ('left', '` + a.ID + `', 'c1', 900, 'qemu', 'lb-900', 'net1', 'BC:24:11:00:09:09', 'attached', 'public', true, now(), now())`)
+	body := object{"pool": pool, "address": "203.0.113.10"}
+	if r := s.want(409, "bob", "POST", "/vdcs/v2/public-ips", body); r.text("code") != "PUBLIC_IP_NOT_FREE" {
+		t.Errorf("another tenant hears %s", r.Body)
+	}
+	if got := s.want(201, "bob", "POST", "/vdcs/v2/public-ips", object{"pool": pool}).text("address"); got != "203.0.113.11" {
+		t.Errorf("another tenant is given %s", got)
+	}
+	s.exec(`DELETE FROM public_ip_cards`)
+	s.want(201, "bob", "POST", "/vdcs/v2/public-ips", body)
+}
+
 // Two machines of one owner have the address, and their software says who uses it.
 func TestShared(t *testing.T) {
 	s := newStage(t)

@@ -119,10 +119,10 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error) {
 	}
 	out := Address{ID: id, VDC: a.VDC, Pool: a.Pool, IP: a.Address}
 	switch {
+	case a.rests: // also of this owner, who may not have it any more
+		return Address{}, errRests
 	case a.owner == by:
 		return out, nil
-	case a.rests:
-		return Address{}, errRests
 	case a.owner.Kind != "":
 		return Address{}, errOwned
 	case a.ID != "":
@@ -237,6 +237,9 @@ func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p 
 func aimed(ctx context.Context, tx pgx.Tx, id string, by Owner, to Machine, way string) (a owns, p plug, err error) {
 	if a, err = owned(ctx, tx, id, by); err != nil {
 		return a, p, err
+	}
+	if a.rests {
+		return a, p, errRests
 	}
 	all, err := machines(ctx, tx, id)
 	if err != nil {

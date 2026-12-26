@@ -53,10 +53,12 @@ type holding struct {
 }
 
 // holdings returns the addresses in the range of a pool that nobody else gets. The index
-// lets one be busy a little after its rest, so those are left out.
+// lets one be busy a little after its rest, so those are left out. One that a guest still
+// has a card for is held, whatever became of it otherwise.
 func (p *pool) holdings(ctx context.Context, db authz.Querier) (map[netip.Addr]holding, error) {
-	rows, err := db.Query(ctx, `SELECT address, id, vdc_id, mac, CASE WHEN given_back_at IS NOT NULL THEN rest_until END FROM public_ips
-		WHERE `+counted+` AND address::inet BETWEEN $2::text::inet AND $3::text::inet`, now(), p.First.String(), p.Last.String())
+	const plugged = `EXISTS (SELECT FROM public_ip_cards c WHERE c.ip_id = i.id)`
+	rows, err := db.Query(ctx, `SELECT address, id, vdc_id, mac, CASE WHEN given_back_at IS NOT NULL AND NOT `+plugged+` THEN rest_until END FROM public_ips i
+		WHERE (`+counted+` OR `+plugged+`) AND address::inet BETWEEN $2::text::inet AND $3::text::inet`, now(), p.First.String(), p.Last.String())
 	if err != nil {
 		return nil, err
 	}
