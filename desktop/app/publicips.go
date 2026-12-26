@@ -21,6 +21,7 @@ import (
 var (
 	publicStates  = map[string]string{"held": "no guest has it", "attaching": "goes on a guest", "attached": "on a guest", "detaching": "comes off its guest", "over": "given back"}
 	publicHolders = map[string]string{"balancer": "a load balancer has it"}
+	publicMoves   = map[string]string{"attaching": "goes on a load balancer", "detaching": "comes off a load balancer"} // on one of its machines at least
 	userKinds     = map[string]string{"node": "node", "qemu": "machine", "lxc": "container"}
 )
 
@@ -57,15 +58,28 @@ func poolNetwork(p client.PublicPool) string {
 // that is well.
 func poolTrouble(p client.PublicPool) string {
 	why := strings.TrimSuffix(p.Problem, ".") + "."
+	const old = "Nobody can take an address now, because the last good look at the cluster is older than a day."
 	switch {
 	case p.Problem != "" && p.Looked == nil:
 		return "Nobody can take an address before a look has seen everything. The last one did not: " + why
+	case p.Paused && p.Looked != nil && p.Problem != "":
+		return old + " The one after it did not see everything: " + why
+	case p.Paused && p.Looked != nil:
+		return old
 	case p.Problem != "":
 		return "The last look did not see everything: " + why + " A day after the last good look, nobody can take an address any more."
 	case p.Looked == nil:
 		return "Nobody can take an address before ProxCenter has looked at the cluster."
 	}
 	return ""
+}
+
+// poolFree is how many addresses nobody has, or a dash while nobody knows.
+func poolFree(p client.PublicPool) string {
+	if p.Paused {
+		return "–"
+	}
+	return itoa(p.Free)
 }
 
 func (a *App) publicPoolList(may bool, open func(id string)) {
@@ -103,7 +117,7 @@ func (a *App) publicPoolList(may bool, open func(id string)) {
 			ui.Text(func() string { return a.clusterName(p.Cluster) }).Style(single)
 			return
 		}
-		text := ui.Text([...]string{p.Name, "", poolNetwork(p), p.First + " – " + p.Last, itoa(p.Used), itoa(p.Free), poolTrouble(p)}[col]).Style(single)
+		text := ui.Text([...]string{p.Name, "", poolNetwork(p), p.First + " – " + p.Last, itoa(p.Used), poolFree(p), poolTrouble(p)}[col]).Style(single)
 		if col == 6 {
 			text.Style(warning)
 		}
@@ -128,7 +142,8 @@ func ipv4s(text string) (all []string, wrong string) {
 }
 
 // poolEditing is the dialog that adds or changes a pool. It stays open until the server
-// takes the pool, because a network can be refused for many reasons.
+// takes the pool, because a network can be refused for many reasons. When somebody else
+// changed the pool meanwhile, done reads the list again for whoever opens the form anew.
 func (a *App) poolEditing(open *ui.Signal[*client.PublicPool], done func()) {
 	ui.DialogFor(open, func(p *client.PublicPool, panel ui.Element) {
 		panel.Label("Pool of public addresses").Style(s.Width(620))
@@ -138,7 +153,7 @@ func (a *App) poolEditing(open *ui.Signal[*client.PublicPool], done func()) {
 		reserved, dns, rest := ui.NewSignal(strings.Join(p.Reserved, ", ")), ui.NewSignal(strings.Join(p.DNS, ", ")), ui.NewSignal(itoa(p.RestHours))
 		// typed reads the fields, or says what is wrong with them.
 		typed := func() (next client.PublicPool, wrong string) {
-			next = client.PublicPool{ID: p.ID, Name: strings.TrimSpace(name.Peek()), Cluster: cluster.Peek(), Network: strings.TrimSpace(network.Peek()), CIDR: strings.TrimSpace(cidr.Peek())}
+			next = client.PublicPool{ID: p.ID, Updated: p.Updated, Name: strings.TrimSpace(name.Peek()), Cluster: cluster.Peek(), Network: strings.TrimSpace(network.Peek()), CIDR: strings.TrimSpace(cidr.Peek())}
 			tag, ok := whole(vlan.Peek())
 			if !ok {
 				return next, "A VLAN is a number, or empty."
@@ -218,7 +233,11 @@ func (a *App) poolEditing(open *ui.Signal[*client.PublicPool], done func()) {
 				busy.Set(true)
 				a.change("“"+next.Name+"” is saved", func(ctx context.Context, c *client.Client) error {
 					defer a.post(func() { busy.Set(false) })
-					return c.SavePublicPool(ctx, once, next)
+					err := c.SavePublicPool(ctx, once, next)
+					if client.PublicPoolChanged(err) {
+						a.post(done)
+					}
+					return err
 				}, func() {
 					open.Set(nil)
 					done()
@@ -271,7 +290,11 @@ func (a *App) poolFacts(p client.PublicPool) {
 	fact("Reserved", some(p.Reserved, 10))
 	fact("DNS servers", strings.Join(p.DNS, ", "))
 	fact("After giving back", "an address rests for "+counted(p.RestHours, "hour", "hours"))
-	fact("Now", itoa(p.Used)+" taken or resting, "+itoa(p.Free)+" free. Looked at "+at(p.Looked))
+	free := itoa(p.Free) + " free"
+	if p.Paused {
+		free = "how many are free is not known"
+	}
+	fact("Now", itoa(p.Used)+" taken or resting, "+free+". Last good look: "+at(p.Looked))
 	if len(p.MissingOn) > 0 {
 		ui.Text("These nodes do not have the network: " + some(p.MissingOn, 10) + ". A guest with an address of this pool does not start there.").Style(warning)
 	}
@@ -294,6 +317,11 @@ func publicState(t client.PublicTenure) string {
 	case t.State == "resting" && t.Rests != nil:
 		return "rests until " + at(t.Rests)
 	case t.State != "resting" && t.State != "over" && t.Holder != "":
+		for _, m := range t.Cards {
+			if text := publicMoves[m.State]; text != "" {
+				return text
+			}
+		}
 		return cmp.Or(publicHolders[t.Holder], t.Holder)
 	}
 	return cmp.Or(publicStates[t.State], t.State)
@@ -301,11 +329,35 @@ func publicState(t client.PublicTenure) string {
 
 func tenureOf(t client.PublicTenure) string { return t.VDCName + " of " + t.TenantName }
 
+// tenures loads who has or had some addresses. The first line of the view it returns says
+// when the server knows of more, and what to do then.
+func (a *App) tenures(read func(context.Context, *client.Client) ([]client.PublicTenure, bool, error)) (l *loaded[client.PublicTenure], shows func(empty, then string)) {
+	more := ui.NewSignal(false)
+	l = load(a, 0, func(ctx context.Context, c *client.Client) ([]client.PublicTenure, error) {
+		all, others, err := read(ctx, c)
+		a.post(func() { more.Set(others) })
+		return all, err
+	})
+	return l, func(empty, then string) {
+		ui.Show(more, func() {
+			ui.Text(func() string { return "There are more than these " + itoa(len(l.list.Get())) + ". " + then }).Style(warning, s.Padding(4, 12))
+		})
+		l.shows(empty)
+	}
+}
+
+// settling says what it means to settle an address.
+func settling(t client.PublicTenure) string {
+	if t.Holder != "" {
+		return "This says that no machine of the load balancer has the address any more. Do it only when nobody can prove that, such as after a node was lost for good. Look for each machine in Proxmox first. The load balancer keeps the address, and " + tenureOf(t) + " cannot use it for anything else. Somebody has to have it renewed then, so that new machines get the address. Should an old one come back, its public card can send nothing. The server refuses while a machine surely has the card."
+	}
+	return "This says that no guest has the address any more. Do it only when nobody can prove that, such as after a node was lost for good. Look for the guest in Proxmox first. " + tenureOf(t) + " keeps the address and can put it on another guest at once. Should the old one come back, its public card can send nothing. The server refuses while the guest surely has the card."
+}
+
 // publicHolders lists who has the addresses of a pool now. before shows who had one.
 func (a *App) publicHolders(p client.PublicPool, may bool, before func(address string), again func()) {
-	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.PublicTenure, error) {
-		all, _, err := c.PublicHolders(ctx, p)
-		return all, err
+	l, shows := a.tenures(func(ctx context.Context, c *client.Client) ([]client.PublicTenure, bool, error) {
+		return c.PublicHolders(ctx, p)
 	})
 	id := func(t client.PublicTenure) string { return t.ID }
 	chosen, gone := ui.NewSignal(""), losses()
@@ -318,7 +370,7 @@ func (a *App) publicHolders(p client.PublicPool, may bool, before func(address s
 		}).OnClick(func() {
 			t := *current.Peek()
 			gone.Set(&loss{name: t.Address, kind: "the address", what: "Settle " + t.Address + "?", label: "Settle it",
-				lost: "This says that no guest has the address any more. Do it only when nobody can prove that, such as after a node was lost for good. Look for the guest in Proxmox first. " + tenureOf(t) + " keeps the address and can put it on another guest at once. Should the old one come back, its public card can send nothing. The server refuses while the guest surely has the card.",
+				lost: settling(t),
 				more: func() { a.lastSeen(t) },
 				do: func() {
 					a.change(t.Address+" is settled", func(ctx context.Context, c *client.Client) error { return c.SettlePublic(ctx, p, t, t.Address) }, again)
@@ -327,7 +379,7 @@ func (a *App) publicHolders(p client.PublicPool, may bool, before func(address s
 		ui.Box().Style(push)
 		ui.Button("Refresh").OnClick(again)
 	})
-	l.shows("Nobody has an address of this pool.")
+	shows("Nobody has an address of this pool.", "Ask for a single address under “Who had one”.")
 	ui.Table(l.list, id, []ui.TableColumn{{Title: "Address", Width: 125}, {Title: "Datacenter", MinWidth: 160}, {Title: "State", MinWidth: 190}, {Title: "Since", Width: 150}, {Title: "Taken by", MinWidth: 160}, {Title: "Note", MinWidth: 120}}, func(t client.PublicTenure, col int) {
 		ui.Text([...]string{t.Address, tenureOf(t), publicState(t), clock(t.TakenAt), cmp.Or(t.TakenBy, "–"), t.Note}[col]).Style(single)
 	}).Select(chosen).RowLabel(func(t client.PublicTenure) string { return t.Address }).Label("Addresses").Style(s.Grow(1))
@@ -342,7 +394,13 @@ func (a *App) lastSeen(t client.PublicTenure) {
 		case v.On != nil:
 			fact("Last seen at", cmp.Or(v.Guest, "guest")+" ("+itoa(v.On.VMID)+") on "+cmp.Or(v.On.Node, "an unknown node")+", card "+v.On.Card)
 		case v.Holder != "":
-			fact("Used by", v.Holder)
+			fact("Used by", "the load balancer “"+v.Holder+"”")
+			for _, m := range t.Cards {
+				fact("Last seen at", cmp.Or(m.Name, "machine")+" ("+itoa(m.VMID)+") on "+cmp.Or(m.Node, "an unknown node")+", card "+m.Card)
+				for _, text := range m.Problems {
+					ui.Text(text).Style(warning).Selectable()
+				}
+			}
 		}
 		for _, text := range v.Problems {
 			ui.Text(text).Style(warning).Selectable()
@@ -384,20 +442,23 @@ func (a *App) publicHistory(p client.PublicPool, past *ui.Signal[pastQuestion]) 
 			ui.Text("Type an address to see everybody who had it, also in a pool that is deleted. Choose a moment to see only who had it then. Without an address, it shows all of this pool at that moment.").Style(muted, s.Padding(8, 12))
 			return
 		}
-		l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.PublicTenure, error) {
+		l, shows := a.tenures(func(ctx context.Context, c *client.Client) ([]client.PublicTenure, bool, error) {
 			var then *time.Time
 			if !v.at.IsZero() {
 				then = &v.at
 			}
-			all, _, err := c.PublicHistory(ctx, p, v.address, then)
-			return all, err
+			return c.PublicHistory(ctx, p, v.address, then)
 		})
 		what, when := cmp.Or(v.address, "the addresses of this pool"), ""
 		if !v.at.IsZero() {
 			when = " at " + clock(v.at)
 		}
 		ui.Text("Who had "+what+when).Style(s.FontWeight(s.Bold), s.Padding(4, 12))
-		l.shows("Nobody.")
+		narrower := "Ask for a single address."
+		if v.address != "" {
+			narrower = "Choose a moment too."
+		}
+		shows("Nobody.", narrower)
 		ui.Table(l.list, func(t client.PublicTenure) string { return t.ID }, []ui.TableColumn{{Title: "Address", Width: 125}, {Title: "Datacenter", MinWidth: 160}, {Title: "From", Width: 150}, {Title: "Until", Width: 150}, {Title: "Taken by", MinWidth: 150}, {Title: "Given back by", MinWidth: 150}, {Title: "Pool", MinWidth: 90}}, func(t client.PublicTenure, col int) {
 			until := "still has it"
 			if t.GivenBackAt != nil {
@@ -480,6 +541,10 @@ func userOf(v client.PublicInUse) string {
 func (a *App) publicInUse(p client.PublicPool) {
 	ui.ScrollView().Style(s.Grow(1)).Children(func() {
 		ui.Column().Style(s.Gap(6), s.Padding(4, 12)).Children(func() {
+			if p.Looked == nil { // the server may still have what was found for another range
+				ui.Text("Nobody knows yet what is in use on this network. A look at the cluster has to see everything first.").Style(warning)
+				return
+			}
 			ui.Text("As the last good look at " + at(p.Looked) + " found it. ProxCenter looks every hour, and changes none of this.").Style(muted)
 			heading("Addresses in use that nobody took here")
 			if len(p.Found) == 0 {

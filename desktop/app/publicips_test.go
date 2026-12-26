@@ -3,8 +3,11 @@ package app
 import (
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 
 	"github.com/fakebizprez/proxcenter-go/desktop/client"
 	"github.com/fakebizprez/proxcenter-go/desktop/servertest"
@@ -34,6 +37,17 @@ func assign(t *testing.T, c *client.Client, pool, address string) string {
 		a, err := client.Send[struct{ Data map[string]any }](t.Context(), c, method, path, body)
 		return a.Data, err
 	}, pool, address, 100)
+}
+
+// can checks which buttons work.
+func (w *window) can(works bool, names ...string) {
+	w.t.Helper()
+	w.Advance(0)
+	for _, name := range names {
+		if v, ok := w.AccessByRole(ui.RoleButton, name); !ok || v.Disabled == works {
+			w.t.Errorf("the button %q works: %v, want %v (it is there: %v)", name, !v.Disabled, works, ok)
+		}
+	}
 }
 
 func TestPublicAddressesPage(t *testing.T) {
@@ -143,6 +157,10 @@ func TestPublicAddressesPage(t *testing.T) {
 	w.click("Settle it")
 	w.until("203.0.113.10 is settled", true)
 	w.until("no guest has it", true)
+	w.exactly("203.0.113.10")
+	w.click("203.0.113.10")
+	w.can(true, "Who had it before")
+	w.can(false, "Settle") // no guest has it
 	pve.Trouble = nil
 
 	// Who had it before.
@@ -200,13 +218,16 @@ func TestPublicAddressesPage(t *testing.T) {
 	bob.until("Only the provider of this server sees this page.", true)
 }
 
-// Somebody of the provider who may only look changes nothing.
+// Somebody of the provider who may only look changes nothing: with every row chosen that a
+// button is for, only the buttons of somebody who may change things work.
 func TestPublicAddressesLook(t *testing.T) {
 	w, c, _, cluster := addressed(t)
 	ctx := t.Context()
-	if err := c.SavePublicPool(ctx, c.Once(nil), mainPool(cluster)); err != nil {
+	p := made(t, c, cluster)
+	if err := c.GrantPublic(ctx, p, "v1", 2); err != nil {
 		t.Fatal(err)
 	}
+	assign(t, c, p.ID, "203.0.113.10")
 	for _, sql := range []string{
 		`INSERT INTO rbac_roles (id, name, is_system, created_at, updated_at) VALUES ('looks', 'looks', false, now(), now())`,
 		`INSERT INTO rbac_role_permissions (role_id, permission_id) VALUES ('looks', 'admin.settings.view')`,
@@ -216,26 +237,169 @@ func TestPublicAddressesLook(t *testing.T) {
 		}
 	}
 	lea := customer(t, c, client.Tenant{ID: client.Provider}, "lea@example.test", "looks")
-	lea.click("Public addresses")
-	lea.exactly("Main")
-	lea.click("Main")
-	lea.click("Add a pool")
-	lea.click("Change")
-	lea.click("Delete")
-	lea.Advance(0)
-	for _, dialog := range []string{"Hours an address rests", "Delete the pool “Main”?"} {
-		if lea.HasText(dialog) {
-			t.Errorf("who may only look gets %q", dialog)
+	for _, one := range []struct {
+		*window
+		may bool
+	}{{w, true}, {lea, false}} {
+		one.click("Public addresses")
+		one.exactly("Main")
+		one.click("Main")
+		one.can(true, "Details")
+		one.can(one.may, "Add a pool", "Change", "Look at the cluster", "Delete")
+		one.click("Details")
+		one.exactly("203.0.113.10")
+		one.click("203.0.113.10")
+		one.can(true, "Who had it before")
+		one.can(one.may, "Look at the cluster", "Settle")
+		one.tab("Who may take some")
+		one.exactly("Shop")
+		one.click("Shop")
+		one.can(one.may, "Let a datacenter take some", "Change", "Take it away")
+	}
+}
+
+// made is the pool of mainPool, once the server has it.
+func made(t *testing.T, c *client.Client, cluster string) client.PublicPool {
+	t.Helper()
+	if err := c.SavePublicPool(t.Context(), c.Once(nil), mainPool(cluster)); err != nil {
+		t.Fatal(err)
+	}
+	all, err := c.PublicPools(t.Context())
+	if err != nil || len(all) != 1 {
+		t.Fatalf("%+v %v", all, err)
+	}
+	return all[0]
+}
+
+// What another provider reserves while the form is open stays reserved.
+func TestPublicPoolOpenTwice(t *testing.T) {
+	w, c, _, cluster := addressed(t)
+	p := made(t, c, cluster)
+	w.click("Public addresses")
+	w.exactly("Main")
+	w.click("Main")
+	w.click("Change")
+	w.until("Change “Main”", true)
+	p.Reserved = []string{"203.0.113.10"}
+	if err := c.SavePublicPool(t.Context(), nil, p); err != nil {
+		t.Fatal(err)
+	}
+	rest := func() {
+		t.Helper()
+		w.scrolls(900)
+		w.overwrite("Hours an address rests", "48")
+		w.click("Save")
+	}
+	rest()
+	w.until("Somebody else changed this pool since you opened it.", true)
+	w.until("Change “Main”", true)
+	w.picture("publicips-changed")
+	w.click("Cancel")
+	w.until("Change “Main”", false)
+	w.exactly("8") // free, without the one that is reserved now
+	w.click("Main")
+	w.click("Change")
+	w.until("Change “Main”", true)
+	rest()
+	w.until("Change “Main”", false)
+	if all, err := c.PublicPools(t.Context()); err != nil || all[0].RestHours != 48 || !slices.Equal(all[0].Reserved, p.Reserved) {
+		t.Errorf("saved %+v %v", all, err)
+	}
+}
+
+// Nothing looks as if it was free or clean while nobody knows.
+func TestPublicPoolUnknown(t *testing.T) {
+	w, c, pve, cluster := addressed(t)
+	p := made(t, c, cluster)
+	pve.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if strings.Contains(path, "/100/") {
+			return &lab.Trouble{Status: 595, Message: "No route to host"}
+		}
+		return nil
+	}
+	p.First = "203.0.113.11" // what was found for the range before counts no more
+	if err := c.SavePublicPool(t.Context(), nil, p); err != nil {
+		t.Fatal(err)
+	}
+	const why = "Nobody can take an address before a look has seen everything. The last one did not: The guest 100 web cannot be read: Proxmox says: No route to host."
+	w.click("Public addresses")
+	w.until(why, true)
+	w.exactly("–") // what is free
+	w.click("Main")
+	w.click("Details")
+	w.until("how many are free is not known", true)
+	w.tab("Used without ProxCenter")
+	w.until("Nobody knows yet what is in use on this network.", true)
+	w.until(why, true)
+	w.picture("publicips-unknown")
+	for _, text := range []string{"None.", "last good look at", "router", "app (102)"} {
+		if w.HasText(text) {
+			t.Errorf("it shows %q", text)
 		}
 	}
-	lea.click("Details")
-	lea.until("Nobody has an address of this pool.", true)
-	lea.tab("Who may take some")
-	lea.click("Let a datacenter take some")
-	lea.Advance(0)
-	if lea.HasText("Addresses it may have") {
-		t.Error("who may only look can let somebody take addresses")
+
+	pve.Trouble = nil
+	w.click("Look at the cluster")
+	w.until("machine router (110) on pve1, card net1", true)
+	w.until(why, false)
+	if _, err := w.db.Exec(t.Context(), `UPDATE public_ip_pools SET looked_at = looked_at - interval '2 days'`); err != nil {
+		t.Fatal(err)
 	}
+	const old = "Nobody can take an address now, because the last good look at the cluster is older than a day."
+	w.click("Back")
+	w.until(old, true)
+	w.exactly("–")
+	w.picture("publicips-paused")
+	w.click("Main")
+	w.click("Details")
+	w.until(old, true)
+	if _, err := w.db.Exec(t.Context(), `UPDATE public_ip_pools SET problem = 'The node pve2 is off.'`); err != nil {
+		t.Fatal(err)
+	}
+	w.click("Back")
+	w.until(old+" The one after it did not see everything: The node pve2 is off.", true)
+}
+
+// The address of a balancer is not for its datacenter to use, and can be on two machines.
+func TestPublicAddressOfBalancer(t *testing.T) {
+	w, c, _, cluster := addressed(t)
+	p := made(t, c, cluster)
+	servertest.Balanced(t, w.db, p.ID, cluster)
+	w.click("Public addresses")
+	w.exactly("Main")
+	w.click("Main")
+	w.click("Details")
+	w.exactly("goes on a load balancer")
+	w.click("203.0.113.11")
+	w.click("Settle")
+	for _, text := range []string{"The load balancer keeps the address", "have it renewed", "lb-1 (120) on pve1, card net1", "lb-2 (121) on pve1, card net1", "The work on it stopped."} {
+		w.until(text, true)
+	}
+	if w.HasText("can put it on another guest") {
+		t.Error("the dialog promises the address to the datacenter")
+	}
+	w.fill("Type the address to go on", "203.0.113.11")
+	w.picture("publicips-settle-balancer")
+	w.click("Settle it")
+	w.until("203.0.113.11 is settled", true)
+	w.exactly("a load balancer has it")
+	w.click("203.0.113.11")
+	w.can(false, "Settle")
+
+	// A list that is not complete says so.
+	if _, err := w.db.Exec(t.Context(), `INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, given_back_at, rest_until, busy)
+		SELECT 'm' || n, '203.0.113.13', $1, 'Main', 'v1', 'Shop', 'acme', 'Acme', 'x', '2026-01-01', '2026-01-02', '2026-01-02', false FROM generate_series(1, 1001) n`, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	w.tab("Who had one")
+	w.overwrite("Address", "203.0.113.13")
+	w.click("Look it up")
+	w.until("There are more than these 1000. Choose a moment too.", true)
+	w.picture("publicips-more")
+	w.overwrite("Address", "203.0.113.11")
+	w.click("Look it up")
+	w.until("still has it", true)
+	w.until("There are more than these", false)
 }
 
 func mainPool(cluster string) client.PublicPool {
@@ -247,17 +411,11 @@ func mainPool(cluster string) client.PublicPool {
 func TestPublicAddressStaysBehind(t *testing.T) {
 	w, c, pve, cluster := addressed(t)
 	ctx := t.Context()
-	if err := c.SavePublicPool(ctx, c.Once(nil), mainPool(cluster)); err != nil {
+	p := made(t, c, cluster)
+	if err := c.GrantPublic(ctx, p, "v1", 1); err != nil {
 		t.Fatal(err)
 	}
-	all, err := c.PublicPools(ctx)
-	if err != nil || len(all) != 1 {
-		t.Fatalf("%+v %v", all, err)
-	}
-	if err := c.GrantPublic(ctx, all[0], "v1", 1); err != nil {
-		t.Fatal(err)
-	}
-	assign(t, c, all[0].ID, "203.0.113.10")
+	assign(t, c, p.ID, "203.0.113.10")
 
 	w.click("Virtual datacenters")
 	w.exactly("Shop")
