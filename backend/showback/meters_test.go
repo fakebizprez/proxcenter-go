@@ -114,14 +114,16 @@ func TestMeasure(t *testing.T) {
 	want["19 10 public-ip v1 a"] = 10
 	pass(clockAt(19, 10, 30), want)
 	pass(clockAt(19, 10, 0), want)
+	pass(clockAt(19, 10, 5), want) // all until half past is counted already
+	pass(clockAt(19, 10, 28), want)
 	want["19 10 public-ip v1 a"] = 15
-	pass(clockAt(19, 10, 5), want)
+	pass(clockAt(19, 10, 35), want)
 
 	// Two servers at the same moment count once.
 	want["19 10 public-ip v1 a"] = 20
 	done := make(chan error)
 	for range 2 {
-		go func() { done <- count(t.Context(), k, clockAt(19, 10, 10)) }()
+		go func() { done <- count(t.Context(), k, clockAt(19, 10, 40)) }()
 	}
 	if err := errors.Join(<-done, <-done); err != nil {
 		t.Fatal(err)
@@ -133,7 +135,7 @@ func TestMeasure(t *testing.T) {
 	// The names are those of the last pass in an hour.
 	apitest.Exec(t, k, `UPDATE vdcs SET name = 'Shop two' WHERE id = 'v1'`)
 	want["19 10 public-ip v1 a"] = 25
-	pass(clockAt(19, 10, 15), want)
+	pass(clockAt(19, 10, 45), want)
 	if got := one[string](t, k, `SELECT concat_ws('|', item_name, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name) FROM meter_hours WHERE item = 'a' ORDER BY hour DESC LIMIT 1`); got != "203.0.113.5|Shop two|acme|Acme|c1|vdc-acme-shop" {
 		t.Errorf("the names are %s", got)
 	}
@@ -161,6 +163,54 @@ func TestMeasure(t *testing.T) {
 			Measure(k, m)
 		}()
 	}
+}
+
+// A clock that is set back must not bill the same time again, however much was held
+// in the hour before.
+func TestClockSetBack(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	ten := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
+	holds := func(items ...string) {
+		a.held = nil
+		for _, item := range items {
+			quantity, name, _ := strings.Cut(item, " of ")
+			a.held = append(a.held, Reading{VDC: "v1", Item: name, Quantity: float64(quantity[0] - '0')})
+		}
+	}
+	// passes lets it count every five minutes, after one minute and until another.
+	passes := func(from, to int) {
+		t.Helper()
+		for minute := from + 5; minute <= to; minute += 5 {
+			if err := count(t.Context(), k, ten.Add(time.Duration(minute)*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	expect := func(what string, want map[string]float64) {
+		t.Helper()
+		if got := minutes(t, k); !maps.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", what, got, want)
+		}
+	}
+	holds("4 of db")
+	passes(0, 30)
+	holds("1 of db") // it got smaller, and every minute counts
+	passes(30, 60)
+	want := map[string]float64{"18 10 public-ip v1 db": 150}
+	expect("after an hour", want)
+	holds("1 of db", "1 of new")
+	if err := count(t.Context(), k, ten); err != nil {
+		t.Fatal(err)
+	}
+	expect("the clock is set back", want)
+	passes(0, 60)
+	want["18 10 public-ip v1 new"] = 60 // it was not there the first time
+	expect("the same hour again", want)
+	passes(60, 90)
+	want["18 11 public-ip v1 db"], want["18 11 public-ip v1 new"] = 30, 30
+	expect("afterwards", want)
 }
 
 func TestPrices(t *testing.T) {

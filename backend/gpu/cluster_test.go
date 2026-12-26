@@ -132,6 +132,14 @@ func TestHoursOfUse(t *testing.T) {
 	check("7 NVIDIA 0x1 600 0 Provider, 8 NVIDIA 0x1 0 600 Provider")
 	pass(50 * time.Minute)
 	check("7 NVIDIA 0x1 1200 0 Provider, 8 NVIDIA 0x1 0 1200 Provider")
+	// A clock that was set back bills nothing twice: it counts again when it is past the
+	// last pass.
+	pass(-time.Hour)
+	for range 11 {
+		pass(5 * time.Minute)
+	}
+	check("7 NVIDIA 0x1 1200 0 Provider, 8 NVIDIA 0x1 0 1200 Provider")
+	pass(5 * time.Minute)
 	apitest.Exec(t, c.Kit, `INSERT INTO settings (key, tenant_id, value) VALUES ('gpu.billing', 'default', '{"enabled": false, "retentionDays": 1}')`)
 	pass(48 * time.Hour)
 	var left int

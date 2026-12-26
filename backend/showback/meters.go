@@ -144,7 +144,7 @@ func add(ctx context.Context, k *api.Kit, m Meter, held []Reading, now time.Time
 		}
 		from := now.Add(-meterTime)
 		if last.After(now) {
-			from = now // the clock was set back, and that time is counted already
+			from = now // the clock was set back, and each hour knows until when it is counted
 		} else if !last.IsZero() {
 			from = last
 			if most := now.Add(-2 * meterTime); from.Before(most) {
@@ -167,8 +167,8 @@ func add(ctx context.Context, k *api.Kit, m Meter, held []Reading, now time.Time
 	})
 }
 
-// hours writes what was held from one time to another. A vDC that is gone pays for
-// nothing more.
+// hours writes what was held from one time to another. What an hour has already of a
+// thing is not counted again. A vDC that is gone pays for nothing more.
 func hours(ctx context.Context, tx pgx.Tx, m Meter, held []Reading, from, to time.Time) (*pgx.Batch, error) {
 	var ids []string
 	for _, r := range held {
@@ -203,10 +203,13 @@ func hours(ctx context.Context, tx pgx.Tx, m Meter, held []Reading, from, to tim
 			if end.After(to) {
 				end = to
 			}
-			batch.Queue(`INSERT INTO meter_hours (hour, meter, vdc_id, item, amount, item_name, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-				ON CONFLICT (hour, meter, vdc_id, item) DO UPDATE SET amount = meter_hours.amount + excluded.amount, item_name = excluded.item_name, vdc_name = excluded.vdc_name,
-					tenant_id = excluded.tenant_id, tenant_name = excluded.tenant_name, connection_id = excluded.connection_id, pve_pool_name = excluded.pve_pool_name`,
-				hour, m.Name, r.VDC, r.Item, r.Quantity*end.Sub(at).Hours(), cmp.Or(r.Name, r.Item), o.Name, o.Tenant, o.TenantName, o.Connection, o.Pool)
+			batch.Queue(`INSERT INTO meter_hours (hour, meter, vdc_id, item, amount, counted_until, item_name, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name)
+				VALUES ($1, $2, $3, $4, $5::float8 * $6::float8, $7, $8, $9, $10, $11, $12, $13)
+				ON CONFLICT (hour, meter, vdc_id, item) DO UPDATE SET counted_until = greatest(meter_hours.counted_until, excluded.counted_until),
+					amount = meter_hours.amount + $5::float8 * greatest(0, least($6::float8, extract(epoch FROM excluded.counted_until - meter_hours.counted_until)::float8 / 3600)),
+					item_name = excluded.item_name, vdc_name = excluded.vdc_name, tenant_id = excluded.tenant_id, tenant_name = excluded.tenant_name,
+					connection_id = excluded.connection_id, pve_pool_name = excluded.pve_pool_name`,
+				hour, m.Name, r.VDC, r.Item, r.Quantity, end.Sub(at).Hours(), end, cmp.Or(r.Name, r.Item), o.Name, o.Tenant, o.TenantName, o.Connection, o.Pool)
 			at = end
 		}
 	}

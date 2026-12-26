@@ -8,3 +8,7 @@ CREATE TABLE "history_deleted" (
 
     CONSTRAINT "history_deleted_pkey" PRIMARY KEY ("history")
 );
+
+-- Until when an hour is counted. A clock that was set back counts nothing before that
+-- again. It is empty in rows from before this migration.
+ALTER TABLE "meter_hours" ADD COLUMN "counted_until" TIMESTAMP(3);
