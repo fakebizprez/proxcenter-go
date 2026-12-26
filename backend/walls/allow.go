@@ -171,7 +171,9 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 			cards[c.Card] = c.Subnet
 		}
 	}
-	if len(cards) == 0 || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+	// Without a card there is only something left to do when an earlier call failed.
+	begun := w.row != nil && w.row.State != listed && w.row.State != paused && !w.has().any() && !w.featured()
+	if len(cards) == 0 && !begun || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
 		return nil
 	}
 	for card, subnet := range cards {
