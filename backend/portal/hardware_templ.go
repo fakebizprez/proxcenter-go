@@ -258,7 +258,7 @@ func growPage(v *visit, m machine, d disk) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: v.sends("", m.is()), Wrong: v.wrong(), Do: ui.Button{Word: "Make it larger"}, Beside: m.link("Leave it as it is")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

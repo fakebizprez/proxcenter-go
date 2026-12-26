@@ -56,11 +56,8 @@ func remove(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	if !v.mayTo(m, deleteRight) {
-		return v.without(deleteRight)
-	}
-	if no := v.isAnother(m); no != nil {
-		return v.failed(no)
+	if instead := v.stays(m, deleteRight); instead != nil {
+		return instead
 	}
 	if !v.named(m.Name) {
 		return v.page.show(v)

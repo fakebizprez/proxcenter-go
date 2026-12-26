@@ -757,7 +757,7 @@ func powerPage(v *visit, m machine, a action) templ.Component {
 			Title:   fmt.Sprintf(a.asks, m.Name),
 			Back:    m.link(m.Name),
 			Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
-			Post:    v.sends(""),
+			Post:    v.sends("", m.is()),
 			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: a.word, Look: ui.Danger},
 			Leave:   m.link("Leave it as it is"),

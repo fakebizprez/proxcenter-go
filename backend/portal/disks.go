@@ -160,6 +160,9 @@ func grow(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
+	if instead := v.stays(m, configure); instead != nil {
+		return instead
+	}
 	size, no := v.onlyWhole("size")
 	if no != nil {
 		return v.again(no)

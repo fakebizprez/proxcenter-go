@@ -185,12 +185,25 @@ func newOne(number string) string {
 }
 
 // isAnother reports whether the number of a machine belongs to another one since
-// the form was made. Everything that destroys a machine asks this first.
+// the form was made. Everything that destroys a machine or a part of it asks this
+// first.
 func (v *visit) isAnother(m machine) *problem {
 	if marked.Same(v.typed("is"), m.config.identity()) {
 		return nil
 	}
 	return &problem{status: http.StatusConflict, kind: asPage, sure: true, say: "Another machine has this number now.", do: "Look at it before you go on.", link: m.link(m.Name)}
+}
+
+// stays is isAnother for who holds the right. Anybody else reads about the right
+// first. It is nil when the machine is the one of the form.
+func (v *visit) stays(m machine, right string) templ.Component {
+	if !v.mayTo(m, right) {
+		return v.without(right)
+	}
+	if no := v.isAnother(m); no != nil {
+		return v.failed(no)
+	}
+	return nil
 }
 
 func (m machine) is() ui.Value { return ui.Value{Name: "is", Value: m.config.identity()} }

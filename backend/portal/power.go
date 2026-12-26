@@ -58,6 +58,11 @@ func (a action) send(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
+	if a.loses != "" { // what is lost must be that of the machine in the question
+		if instead := v.stays(m, a.right); instead != nil {
+			return instead
+		}
+	}
 	if _, no := ask[none](v, post(m.path("/", a.name)...)); no != nil {
 		return v.again(no)
 	}
