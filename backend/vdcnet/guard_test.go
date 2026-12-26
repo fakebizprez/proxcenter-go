@@ -252,6 +252,55 @@ func TestPaused(t *testing.T) {
 	}
 }
 
+// A network that something needs is refused for that, also while its cluster is
+// paused, and nobody asks a cluster anything.
+func TestInUseWhilePaused(t *testing.T) {
+	g := ground(t)
+	if _, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.w.add(acme1, wishes{name: "wide", kind: "evpn", allVDCs: true}); err != nil {
+		t.Fatal(err)
+	}
+	g.stretched()
+	if _, err := g.w.addMember(g.long(), "v1"); err != nil {
+		t.Fatal(err)
+	}
+	zone, err := g.w.shared(acme1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, g.w.Kit, `INSERT INTO settings (key, tenant_id, value) SELECT 'test.holds.' || id, 'default', '"shop"' FROM vdc_vnets`)
+	what := ""
+	for _, c := range []*lab.Cluster{g.near, g.far} {
+		c.Stage(foreign, theirs, row{"type": "simple"})
+		c.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+			t.Errorf("%s: asked %s %s", what, method, path)
+			return nil
+		}
+	}
+	before := g.book()
+	for name, do := range map[string]func(*grounds) error{
+		"delete a network":        act(deleteVNet, "", "", "id", "v1", "vnet", "web"),
+		"delete a shared network": act(deleteVNet, "", "", "id", "v1", "vnet", "wide"),
+		"spread a shared network": func(g *grounds) error {
+			_, err := g.w.spread(zone, zone.Networks[0], []string{"v2"})
+			return mapped(err, changeStatus)
+		},
+		"take a stretched network from a vDC": act(leave, "", "vdcId=v1", "id", g.long()),
+	} {
+		what = name
+		err := do(g)
+		var r *api.Refusal
+		if !errors.As(err, &r) || r.Status != 409 || !strings.Contains(fmt.Sprint(r.Body), "IN_USE") || !strings.Contains(fmt.Sprint(r.Body), "shop") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if g.book() != before {
+		t.Error("something was changed in the database")
+	}
+}
+
 // What needs no apply goes on while a cluster is paused.
 func TestNotPaused(t *testing.T) {
 	g := ground(t)

@@ -162,6 +162,9 @@ type Cluster struct {
 	URL string
 	// Trouble is asked before each call.
 	Trouble func(method, path string, form url.Values) *Trouble
+	// Purges lets a deletion take a guest out of backup jobs too, as a person does. For
+	// everything that deletes by itself, that is a mistake.
+	Purges bool
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
 	// Fresh returns the system of a machine that is made from an image, once its first
@@ -984,7 +987,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 			}
 		}, func() { delete(c.guests, to) })
 	case "DELETE ":
-		if form.Get("purge") != "" || form.Get("destroy-unreferenced-disks") != "" {
+		if form.Get("purge") != "" && !c.Purges || form.Get("destroy-unreferenced-disks") != "" {
 			c.tb.Errorf("a deletion asks for more than the machine itself: %v", form)
 		}
 		sid := map[string]string{"qemu": "vm:", "lxc": "ct:"}[g.Kind] + strconv.Itoa(vmid)

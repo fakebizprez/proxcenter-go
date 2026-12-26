@@ -196,10 +196,11 @@ func TestAddressesOfCard(t *testing.T) {
 				kind = test.kind
 			}
 			g := Guest{Conn: proxmox.Connection{ID: "c"}, Kind: kind, Node: "pve1", VMID: 100}
-			all, err := g.allowed(t.Context(), k.DB, test.config, test.claims, !test.off)
+			nets, err := networksOf(t.Context(), k.DB, g.Conn.ID, test.config)
 			if err != nil {
 				t.Fatal(err)
 			}
+			all := g.cards(test.config, nets, test.claims, !test.off)
 			got, there := all[card]
 			if len(all) != strings.Count(fmt.Sprint(test.config), "bridge=") || !there {
 				t.Fatalf("the cards are %v", all)

@@ -2,8 +2,11 @@ package publicips
 
 import (
 	"fmt"
+	"net/url"
 	"slices"
 	"testing"
+
+	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 func TestPoolRefusals(t *testing.T) {
@@ -68,6 +71,21 @@ func TestPoolRefusals(t *testing.T) {
 		s.lab.Power("pve2", false)
 		refused("a node that is off", nil, 503, "pve2")
 		s.lab.Power("pve2", true)
+		id := s.want(201, "root", "POST", adminPools, with(nil)).text("id")
+		s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+			if path == "/nodes/pve2/network" {
+				return &lab.Trouble{Status: 595, Message: "No route to host"}
+			}
+			return nil
+		}
+		const words = "The network of the node pve2 cannot be read: Proxmox says: No route to host, so nobody can tell who uses which address there. Try again later."
+		for what, r := range map[string]reply{"a new pool": s.ask("root", "POST", adminPools, with(object{"name": "Next"})), "a moved one": s.saved(id, object{"vlan": 201})} {
+			if r.Code != 503 || r.text("error") != words {
+				t.Errorf("%s with a node that does not answer: %d %s", what, r.Code, r.Body)
+			}
+		}
+		s.lab.Trouble = nil
+		s.want(200, "root", "DELETE", adminPools+"/"+id, nil)
 	})
 
 	t.Run("what a tenant could reach", func(t *testing.T) {
@@ -112,16 +130,20 @@ func TestPoolRefusals(t *testing.T) {
 		id := s.pool(object{"restHours": 0})
 		at := adminPools + "/" + id
 		s.want(409, "root", "POST", adminPools, with(object{"first": "203.0.113.50", "last": "203.0.113.60"})) // the name
-		s.want(400, "root", "PUT", at, with(object{"connectionId": "c2"}))
-		s.want(404, "root", "PUT", adminPools+"/none", with(nil))
+		if r := s.saved(id, object{"connectionId": "c2"}); r.Code != 400 {
+			t.Errorf("another cluster: %d %s", r.Code, r.Body)
+		}
+		s.want(404, "root", "PUT", adminPools+"/none", with(object{"updatedAt": "2026-01-01T00:00:00Z"}))
 		s.exec(`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy) VALUES ('a', '203.0.113.15', '` + id + `', 'Main', 'v1', 'Shop', 'acme', 'Acme', 'BC:24:11:00:00:01', now(), true)`)
 		for name, change := range map[string]object{"another bridge": {"network": "vmbr2"}, "another VLAN": {"vlan": 201}, "no VLAN": {"vlan": nil}, "a VNet for the same": {"network": "pubnet", "vlan": nil}, "another gateway": {"gateway": "203.0.113.2"},
 			"another prefix": {"cidr": "203.0.112.0/23"}, "without the address": {"first": "203.0.113.16"}, "before the address": {"last": "203.0.113.14"}} {
-			if r := s.ask("root", "PUT", at, with(change)); r.Code != 409 || r.text("code") != "IN_USE" || !r.says("203.0.113.15") {
+			if r := s.saved(id, change); r.Code != 409 || r.text("code") != "IN_USE" || !r.says("203.0.113.15") {
 				t.Errorf("%s: %d %s", name, r.Code, r.Body)
 			}
 		}
-		s.want(200, "root", "PUT", at, with(object{"name": "Other", "first": "203.0.113.15", "last": "203.0.113.40", "reserved": []string{"203.0.113.15"}, "dns": []string{"9.9.9.9"}, "restHours": 48}))
+		if r := s.saved(id, object{"name": "Other", "first": "203.0.113.15", "last": "203.0.113.40", "reserved": []string{"203.0.113.15"}, "dns": []string{"9.9.9.9"}, "restHours": 48}); r.Code != 200 {
+			t.Errorf("what guests survive: %d %s", r.Code, r.Body)
+		}
 		if r := s.want(409, "root", "DELETE", at, nil); !r.says("203.0.113.15") {
 			t.Errorf("the deletion: %s", r.Body)
 		}
@@ -137,7 +159,9 @@ func TestPoolRefusals(t *testing.T) {
 		s.want(400, "root", "PUT", at+"/grants/v1", object{})
 
 		s.exec(`UPDATE public_ips SET given_back_at = now(), rest_until = now() + interval '1 hour'`)
-		s.want(200, "root", "PUT", at, with(object{"name": "Other", "network": "pubnet", "vlan": nil, "first": "203.0.113.16"}))
+		if r := s.saved(id, object{"name": "Other", "network": "pubnet", "vlan": nil, "first": "203.0.113.16"}); r.Code != 200 {
+			t.Errorf("once nobody has an address: %d %s", r.Code, r.Body)
+		}
 		s.want(200, "root", "DELETE", at+"/grants/v1", nil)
 		s.want(200, "root", "DELETE", at, nil)
 		if n := one[int](s, `SELECT count(*) FROM public_ips WHERE busy`); n != 1 {
@@ -182,6 +206,9 @@ func TestPools(t *testing.T) {
 			case tt.may == nil && (user == "sets" || user == "root"):
 				want = []int{404, 409}
 			}
+			if tt.method == "PUT" && tt.path == at {
+				tt.body.(object)["updatedAt"] = s.want(200, "root", "GET", at, nil).body["updatedAt"]
+			}
 			if r := s.ask(user, tt.method, tt.path, tt.body); !slices.Contains(want, r.Code) {
 				t.Errorf("%s %s by %q: %d %s, want %v", tt.method, tt.path, user, r.Code, r.Body, want)
 			}
@@ -189,7 +216,9 @@ func TestPools(t *testing.T) {
 	}
 
 	t.Run("what it says", func(t *testing.T) {
-		s.want(200, "root", "PUT", at, with(object{"reserved": []string{"203.0.113.12", "203.0.113.12", "203.0.113.200"}}))
+		if r := s.saved(id, object{"reserved": []string{"203.0.113.12", "203.0.113.12", "203.0.113.200"}}); r.Code != 200 {
+			t.Fatal(r.Body)
+		}
 		r := s.want(200, "looks", "GET", at, nil)
 		// .10 to .20 without the reserved one
 		if r.body["free"] != 10.0 || r.body["used"] != 0.0 || r.text("problem") != "" || r.text("lookedAt") == "" || r.body["restHours"] != 24.0 || r.body["vlan"] != 200.0 || fmt.Sprint(r.body["missingOn"]) != "[]" || fmt.Sprint(r.body["reserved"]) != "[203.0.113.12 203.0.113.200]" {
@@ -205,6 +234,24 @@ func TestPools(t *testing.T) {
 			}
 			s.want(200, "root", "DELETE", adminPools+"/"+id, nil)
 		}
+	})
+	t.Run("a look that is too old", func(t *testing.T) {
+		list := func() any {
+			var all struct{ Data []object }
+			decode(t, s.want(200, "looks", "GET", adminPools, nil), &all)
+			return all.Data[0]["paused"]
+		}
+		if r := s.want(200, "looks", "GET", at, nil); r.body["paused"] != false || list() != false {
+			t.Errorf("after a good look: %s", r.Body)
+		}
+		s.exec(`UPDATE public_ip_pools SET looked_at = looked_at - interval '2 days'`)
+		if r := s.want(200, "looks", "GET", at, nil); r.body["paused"] != true || r.text("problem") != "" || list() != true {
+			t.Errorf("two days after it: %s", r.Body)
+		}
+		if r := s.want(503, "ann", "POST", "/vdcs/v1/public-ips", object{"pool": id}); r.text("code") != "PUBLIC_IP_PAUSED" {
+			t.Errorf("the tenant hears %s", r.Body)
+		}
+		s.want(200, "root", "POST", at+"/look", nil)
 	})
 	t.Run("the log", func(t *testing.T) {
 		if got := one[string](s, `SELECT string_agg(action || ' ' || resource_name, ', ' ORDER BY timestamp, action) FROM audit_logs WHERE resource_type = 'public_ip_pool' AND resource_id = $1 AND status = 'success' AND action <> 'update'`, id); got != "create Main, grant Main, grant Main, grant Main, grant Main" {
@@ -242,4 +289,25 @@ func TestPools(t *testing.T) {
 			s.exec(`DELETE FROM public_ip_pools`, `DELETE FROM vdc_shared_bridges`)
 		}
 	})
+}
+
+// Two people have a pool open. Who saves last must have seen what the other one did, or an
+// address that was reserved meanwhile goes to a tenant.
+func TestTwoChangeAPool(t *testing.T) {
+	s := newStage(t)
+	id := s.pool(nil)
+	at := adminPools + "/" + id
+	opened := s.want(200, "root", "GET", at, nil).body["updatedAt"]
+	s.want(200, "root", "POST", at+"/look", nil) // is no change
+	first := s.want(200, "root", "PUT", at, with(object{"reserved": []string{"203.0.113.10"}, "updatedAt": opened}))
+	if r := s.want(409, "root", "PUT", at, with(object{"restHours": 48, "updatedAt": opened})); r.text("code") != "CHANGED" {
+		t.Errorf("the second one hears %s", r.Body)
+	}
+	if r := s.want(400, "root", "PUT", at, with(object{"restHours": 48})); r.text("field") != "updatedAt" {
+		t.Errorf("without a word about what was seen: %s", r.Body)
+	}
+	if r := s.want(201, "ann", "POST", "/vdcs/v1/public-ips", object{"pool": id}); r.text("address") != "203.0.113.11" {
+		t.Errorf("the tenant got %s", r.Body)
+	}
+	s.want(200, "root", "PUT", at, with(object{"reserved": []string{"203.0.113.10"}, "restHours": 48, "updatedAt": first.body["updatedAt"]}))
 }

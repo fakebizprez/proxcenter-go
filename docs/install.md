@@ -89,16 +89,56 @@ The last two are not needed when the image is on the storage already. The step �
 
 ## Copies
 
-- **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
+- **The database** has everything. Copy it with `docker compose exec -T postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.
 - **The configuration alone** can be exported and restored in the app. A file of an older version, or of the original ProxCenter, works too. The built-in roles then have the rights of the version that runs. A role that people made has those of the file, so read "New rights" below.
 
 ## A new version
 
-Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy.
+Copy the database first. Then build and start the new version. The server brings the database to its new form before it answers, each step whole or not at all. An older version refuses to run on a newer database, so going back needs the copy, see “Going back” below. Note which version runs now, such as with `git rev-parse HEAD`.
 
 With several servers, stop those that stand by, update the one in charge, then start the others with the new version.
 
+Update the app on the Macs too, and look at your scripts. An app from before cannot apply the networks of a cluster while something waits there that ProxCenter did not write: it shows the list, but has no way to confirm it. A script gets a 409 with the code `SDN_CONFIRM` then, and sends the same request again with the `digest` of that answer, see `network-guard.md`.
+
 A database of the original ProxCenter is taken over if it has all migrations of its version 1.6.0. Copy it first. Nothing goes the other way.
+
+### What changes by itself
+
+Almost everything new waits until somebody uses it. Two things do not:
+
+- **New guests may send only from their own addresses.** This holds from the first start on, in every virtual datacenter, for each guest with a card on a network whose addresses ProxCenter manages. It counts for guests that are created, cloned, deployed or restored, and for those that get a card on such a network later. Their firewall is switched on for it, what comes in stays open, and the answer to a script does not mention it. Other guests stay as they are.
+  - **Whom it hurts:** machines that share an address, as with keepalived or in a cluster, and machines that route or carry other machines. They stop working when they are made or restored after the update, although the same script worked the day before.
+  - **What to do:** stop such scripts before the update. After it, open the virtual datacenter in the app, and under “Its walls” press “Do not hold new guests”. A script does the same with `PUT /api/v1/admin/vdcs/{id}/walls` and `{"automatic": false}`. That is for each virtual datacenter, and changes nothing for guests that have a wall already. For those, allow the shared address to each of them on the page “Walls” of the guest, or switch the wall off there, which only the provider can. See `guest-walls.md`.
+- **A change that waits in the network of a cluster pauses ProxCenter's own.** When somebody put something aside in Proxmox under “Datacenter”, “SDN”, or in the network of a node, and did not apply it, then nobody can make, change or delete a network of a virtual datacenter there. The answer is 409, and an alert says so. Apply or take back what waits before the update. See `network-guard.md`.
+
+### Going back
+
+The way back is the copy from before the update, in an **empty** database. Never restore it over the new one, also not with `pg_restore --clean`: that leaves tables of both versions, the old version starts on them without a word, and every later update fails.
+
+Everything since the copy is lost for ProxCenter, but not in Proxmox. The old version knows nothing of it, and nobody looks after it any more. So **first, while the new version still runs:**
+
+1. Stop the scripts and tell the tenants. Switch off that new guests are held, as above.
+2. Take public addresses off their guests and give them back. Delete load balancers, databases and DNS zones of tenants, or write down which there are: their machines, their addresses and their data stay, and the old version may give the same addresses to others.
+3. Take the walls off, on the page “Walls” of each guest that has one under “Its walls”: both the hold to its addresses and the block of outbound traffic. Otherwise they stay in Proxmox. When the old version then changes the address or the card of such a guest, Proxmox drops all that it sends.
+4. Write down the guests and networks that were made since the copy. The old version does not know which addresses such guests have, and may give them out again.
+
+Then, in `packaging`, with the copy `proxcenter.dump`:
+
+```sh
+docker compose stop server
+docker compose exec -T postgres pg_restore --list < proxcenter.dump > /dev/null && echo "the copy can be read"
+docker compose exec -T postgres psql -U proxcenter -d postgres -c 'ALTER DATABASE proxcenter RENAME TO proxcenter_newer'
+docker compose exec -T postgres createdb -U proxcenter proxcenter
+docker compose exec -T postgres pg_restore -U proxcenter -d proxcenter --exit-on-error --single-transaction < proxcenter.dump
+git checkout <the version from before>
+docker compose up -d --build server
+```
+
+Go on only when each line ended without an error. With several servers, stop all of them first, and start none with the new version again. Without Docker, use the same programs of PostgreSQL. `proxcenter_newer` still says what was made since. Delete it with `dropdb` when you need it no more. For the next update, begin at the top.
+
+If a wall was left behind, take it away in Proxmox, in this order: set “IP filter” to “No” in the options of the guest's firewall, then delete its IP sets `ipfilter-net…`, whose comments start with `[pc-wall]`. If its outbound traffic was blocked, set the output policy to what it was, `ACCEPT` if nobody chose another one, and then delete the rules with that mark.
+
+If a server says that the database has parts of a migration already although it is not noted, then a copy was restored over a newer one. Do the commands above with the same copy.
 
 ### New rights
 

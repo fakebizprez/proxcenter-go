@@ -72,6 +72,10 @@ func (c *Call) Read(address string, out any) error {
 // something in all of them.
 func (k *Kit) ReadRoutes() []string { return slices.Sorted(maps.Keys(k.reads)) }
 
+// Routes returns every route, such as "GET /api/v1/things", for a test that asks whether it
+// knows them all.
+func (k *Kit) Routes() []string { return slices.Sorted(slices.Values(k.routes)) }
+
 // IsRefusal reports whether an error says that the caller may not do
 // something, or that it is not there.
 func IsRefusal(err error) bool {
