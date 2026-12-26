@@ -53,7 +53,7 @@ func (o order) switches() *bool {
 
 // aim goes on as if the wall were as somebody wants it, and returns how it is to
 // be. extra is nil when those addresses stay as they are.
-func (w *work) aim(ctx context.Context, o order) (want settings, extra []claim, err error) {
+func (w *work) aim(ctx context.Context, c *api.Call, o order) (want settings, extra []claim, err error) {
 	want = w.has()
 	is, _ := w.managed(w.Config)
 	if on := o.switches(); on != nil {
@@ -66,7 +66,7 @@ func (w *work) aim(ctx context.Context, o order) (want settings, extra []claim, 
 		if len(*o.Spoofing.Extra) > 0 && !want.Spoofing {
 			return want, nil, bad("Extra addresses only count for a guest that is held to its own ones. Switch that on as well")
 		}
-		if extra, err = w.wanted(*o.Spoofing.Extra); err != nil {
+		if extra, err = w.wanted(ctx, c, *o.Spoofing.Extra); err != nil {
 			return want, nil, err
 		}
 		extra = append([]claim{}, extra...)
@@ -140,7 +140,7 @@ func (d *desk) update(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	want, _, err := w.aim(ctx, o)
+	want, _, err := w.aim(ctx, c, o)
 	if err != nil {
 		return err
 	}
@@ -148,12 +148,19 @@ func (d *desk) update(c *api.Call) error {
 	if want.Spoofing {
 		stops = w.stops(ctx) // which may take long, so nobody waits for it
 	}
-	free, done := d.hold(g)
+	w, free, done, err := d.enter(ctx, g, nil, func(w *work) (subnets []string) {
+		for _, n := range w.nets {
+			if (want.Spoofing || w.has().Spoofing) && n.subnet() != "" {
+				subnets = append(subnets, n.Subnet)
+			}
+		}
+		return subnets
+	})
 	defer done()
-	if w, err = d.open(ctx, g); err != nil {
+	if err != nil {
 		return err
 	}
-	want, extra, err := w.aim(ctx, o)
+	want, extra, err := w.aim(ctx, c, o)
 	if err != nil {
 		return err
 	}
@@ -180,7 +187,7 @@ func (d *desk) update(c *api.Call) error {
 	switch {
 	case want.any() || w.featured():
 		err = w.raise(ctx, want, q.Wakes, extra, true, free)
-	case w.row != nil:
+	case w.row != nil || w.marked():
 		free()
 		kept = w.keepsFirewall()
 		err = w.lower(ctx)
@@ -218,7 +225,7 @@ func (w *work) disown(ctx context.Context) error {
 // effect, and extra are its extra addresses, or nil when they stay. Without all it
 // only changes lists and rules. free is called when nobody else has to wait any more.
 func (w *work) raise(ctx context.Context, want settings, agreed []string, extra []claim, all bool, free func()) error {
-	before := w.row
+	before := w.standing()
 	if err := w.adopt(ctx, want, agreed); err != nil {
 		return err
 	}
@@ -230,6 +237,9 @@ func (w *work) raise(ctx context.Context, want settings, agreed []string, extra 
 	}
 	if err == nil && extra != nil {
 		err = w.setExtras(ctx, extra)
+	}
+	if err == nil {
+		err = w.makeWay(ctx)
 	}
 	if err != nil && extra != nil {
 		// Without them the wall would cut off what a person wants to go on.
@@ -295,13 +305,28 @@ func (w *work) guessed() switched {
 	return s
 }
 
+// standing is what is stored of the guest before a change, or nil when that is of
+// another guest that had the number.
+func (w *work) standing() *row {
+	if w.row != nil && w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+		return nil
+	}
+	return w.row
+}
+
 // revert forgets what adopt has stored, before anything was changed.
 func (w *work) revert(ctx context.Context, before *row) error {
 	if before == nil {
 		return w.forget(ctx)
 	}
-	return w.write(ctx, `spoofing = $4, blocked = $5, dns = $6, allowed = $7, agreed = $8, state = $9, problem = $10`,
-		before.Spoofing, before.Blocked, before.DNS, before.Allowed, before.Agreed, before.State, before.Problem)
+	if err := w.write(ctx, `spoofing = $4, blocked = $5, dns = $6, allowed = $7, agreed = $8, state = $9, problem = $10, switched = $11`,
+		before.Spoofing, before.Blocked, before.DNS, before.Allowed, before.Agreed, before.State, before.Problem, before.Switched); err != nil {
+		return err
+	}
+	if !before.Spoofing {
+		return w.disown(ctx)
+	}
+	return w.stored(ctx)
 }
 
 // finish stores how it went. After a failure the job goes on.

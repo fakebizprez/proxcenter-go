@@ -175,6 +175,23 @@ func testWalls(t *testing.T) {
 	if got := one[string](t, k, all); got != want {
 		t.Errorf("the wall is %q, not %q", got, want)
 	}
+
+	// Of a guest that the file does not know, the lists stay in Proxmox. So its rows stay
+	// too, and rest like the others. One that the file knows is as it was then.
+	apitest.Exec(t, k,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, up_at, created_at, updated_at) VALUES ('a', 101, 'qemu', 'new', 'bb', true, 'held', now(), now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('y', 'a', 101, 'net0', '10.0.0.7/32', 's', 'person', now()), ('z', 'a', 100, 'net0', '10.0.0.6/32', 's', 'person', now())`)
+	apitest.Connect(t, k, "later", "https://later.example.test:8006", "x")
+	apitest.Exec(t, k, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ('later', 100, 'qemu', true, 'held', now(), now())`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := one[string](t, k, `SELECT string_agg(concat_ws(' ', w.connection_id, w.vmid, w.name, w.state, a.address), ', ' ORDER BY w.connection_id, w.vmid, a.address) FROM guest_walls w LEFT JOIN guest_wall_addresses a USING (connection_id, vmid)`),
+		"a 100 web paused 10.0.0.9/32, a 101 new paused 10.0.0.7/32"; got != want {
+		t.Errorf("with newer guests the walls are %q, not %q", got, want)
+	}
+	apitest.Exec(t, k, `DELETE FROM guest_walls WHERE vmid = 101`)
+
 	apitest.Exec(t, k, `UPDATE guest_walls SET state = 'held'`)
 	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
 		t.Fatal(err)
@@ -187,6 +204,40 @@ func testWalls(t *testing.T) {
 	}
 	if got := one[string](t, k, all); got != want {
 		t.Errorf("after a file with only addresses the wall is %q, not %q", got, want)
+	}
+
+	// A file from before there were walls knows none of their tables. What is there
+	// stays as far as its guests and networks come back.
+	c = apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	o, err := open(c.W.(*httptest.ResponseRecorder).Body.Bytes(), pass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apitest.Connect(t, k, "b", "https://b.example.test:8006", "x")
+	apitest.Exec(t, k,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ('b', 100, 'qemu', true, 'held', now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, created_at) VALUES ('y', 'b', 100, 'net0', '10.0.0.8/32', 's', 'person', now())`,
+		`INSERT INTO incidents (id, tenant_id, title, severity, started_at, created_by, created_at) VALUES ('i', 't', 'i', 'low', now(), 'root', now())`,
+		`INSERT INTO incident_entries (id, incident_id, kind, text, at, author_id, author) VALUES ('e', 'i', 'note', 'kept', now(), 'root', 'root')`)
+	older := o.payload["tables"].(map[string]any)
+	for _, name := range []string{"vdc_walls", "guest_walls", "guest_wall_addresses"} {
+		if older[name] == nil {
+			t.Fatalf("the file has no %s, so this proves nothing", name)
+		}
+		delete(older, name)
+	}
+	if err := restore(send(t, k, sealed(t, older))); err != nil {
+		t.Fatalf("a file from before there were walls: %v", err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("after a file from before there were walls the wall is %q, not %q", got, want)
+	}
+	// What hangs only on rows that were set aside comes back with them.
+	if got := one[string](t, k, `SELECT coalesce(string_agg(text, ' '), 'none') FROM incident_entries`); got != "kept" {
+		t.Errorf("the entries of an incident are %s", got)
 	}
 }
 

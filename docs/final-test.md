@@ -69,11 +69,14 @@ Start with a cluster that holds only test guests.
    - Let two machines share an address with keepalived, before and after it was allowed to both.
    - Block the outbound traffic. Names must still be found, an open SSH connection must go on, and `curl` to an address that was not allowed must fail. Then allow one, with a port.
    - Clone, back up and restore such a machine. The copy must not answer with the address of the first one, and must stay blocked.
+   - Restore a backup from before the wall over such a machine, with a start. It must not run before its wall is there again.
+   - Make a machine without a card, start it, and put a card on the network. Right after that it must not pass for the gateway.
    - Look with `pve-firewall compile` or `nft list ruleset` whether “everything” is written as the design says, and whether the renamed list counts at once.
    - Restore the configuration of ProxCenter on a test server. The walls must rest until you let them go on.
    - Measure how long a round of the job takes with all guests: it reads about eight paths for each, every five minutes.
    - In the portal, block the outbound traffic of a machine that runs, with one allowed destination, and see that names are found, that destination answers and nothing else does. Then take an extra address away that the machine uses: the page asks first, and the address stops.
    - Sign in as a Tenant Admin. Add a rule whose note starts with spaces and `[pc-wall]`, and one with a line break in it, by hand with `curl`: both must be refused. Then add, move and delete a rule of your own on the page of a machine with a wall, while somebody else changes the list in Proxmox: one of the two is refused, and no rule of the wall is hit.
+   - Measure how long a round of the job takes with all guests: it reads about ten paths for each, every five minutes. Then measure a creation in a network where many guests ask for a lease, because each of them loses the new address first.
 7. **Backups:** open the files of a backup, put one back through the agent and one over SSH, and let a restore drill run.
 8. **Ceph:** set it up from the app, then remove and add a disk, a monitor and a filesystem.
 9. **Updates:** empty a node, update it, and then a whole cluster. Pull the plug of the ProxCenter server during one run and look at how it goes on.
@@ -107,6 +110,7 @@ These came over from the original as they were:
 ## Known limits
 
 - A wall stops a guest from sending with foreign addresses, but not errors of ICMP and packets that fit an open connection, with the newer firewall of Proxmox. Closing that needs a program on each node.
+- A guest whose firewall is off but has a rule, or a policy, gets no wall by itself, because that would wake up. So a tenant who may change the firewall can keep its own guest out of the wall. The provider sees such a guest in the list of the virtual datacenter.
 - After a rollback to a snapshot with other addresses, the lists of a guest follow within five minutes. Until then it is cut off.
 - Replication makes a full copy each time, and there is no automatic way back after an emergency start.
 - ProxCenter does not make its database highly available.
