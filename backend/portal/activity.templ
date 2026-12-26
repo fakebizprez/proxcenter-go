@@ -151,11 +151,7 @@ func (l auditRows) keeps() string {
 
 func auditTable(all []logged) (rows []ui.Row) {
 	for _, l := range all {
-		which := l.Name
-		if which == "" {
-			which = l.ID
-		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(which), whoDid(l), auditResult(l), ui.Time(l.Time)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name("", l.what(), ""), ui.Text(l.which()), whoDid(l), auditResult(l), ui.Time(l.Time)}})
 	}
 	return rows
 }

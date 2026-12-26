@@ -2,6 +2,8 @@ package portal_test
 
 import (
 	"fmt"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,6 +78,35 @@ func TestActivityPage(t *testing.T) {
 		near.refuse("GET /nodes/pve1/tasks", "")
 	})
 
+	s.Run("the audit log says what people did", func(s *portaltest.Stage) {
+		vaulted(s)
+		selfService(s, "acme")
+		s.Exec(`DELETE FROM audit_logs`)
+		b := s.As(portaltest.Admin)
+		b.Open("/portal/networks/production/new").Press("Make it", "displayName", "Wrong Name").Is(400)
+		made := b.Open("/portal/networks/production/new").Press("Make it", "displayName", "shop", "description", "").Is(200)
+		made.Follow("Change").Press("Change it", "description", "For the shop").Is(200)
+		made.Follow("Delete shop").Press("Delete shop", "name", "shop").Is(200)
+		b.Open("/portal/backups/production/jobs/new").Press("Make it", "comment", "Nightly").Is(200)
+		job := b.Open("/portal/backups").Follow("Nightly")
+		job.Press("Run now").Is(200)
+		job.Press("Switch it off").Is(200)
+		b.Open("/portal/access-keys/accounts/new").Press("Make it", "name", "backup-bot").Is(200).Follow("Give it a role").Press("Give it", "role_id", "role_tenant_viewer").Is(200)
+		got := b.Open(log).Is(200)
+		var rows []string
+		for _, line := range regexp.MustCompile(`(?s)<tr>.*?</tr>`).FindAllString(got.HTML, -1) {
+			if cells := regexp.MustCompile(`(?s)<span class="name">(.*?)</span>\s*</td>\s*<td[^>]*>(.*?)</td>`).FindStringSubmatch(line); cells != nil {
+				rows = append(rows, strings.TrimSpace(cells[1])+": "+strings.TrimSpace(cells[2]))
+			}
+		}
+		want := []string{"Give the role Tenant Viewer: A service account", "Make a service account: backup-bot", "Change a backup job: Nightly", "Run a backup job: Nightly", "Make a backup job: Nightly",
+			"Delete a network: shop", "Change a network: shop", "Make a network: shop", "Make a network: Wrong Name"}
+		if !slices.Equal(rows, want) {
+			s.Errorf("the rows are\n%s\nwant\n%s", strings.Join(rows, "\n"), strings.Join(want, "\n"))
+		}
+		got.Lacks("Make a virtual datacenter", "service-account.invalid")
+	})
+
 	s.Run("the audit log", func(s *portaltest.Stage) {
 		s.Exec(`DELETE FROM audit_logs`)
 		row := func(id, at, who, action, category, kind, name, status, failed, tenant string) {
@@ -85,9 +116,12 @@ func TestActivityPage(t *testing.T) {
 		row("1", "2026-12-01 10:00:00", "admin", "create", "sdn", "vnet", "shop", "success", "", "acme")
 		row("2", "2026-12-02 10:00:00", "operator", "login_failed", "auth", "", "", "failure", "", "acme")
 		row("3", "2026-12-03 10:00:00", "viewer", "delete", "vms", "qemu", "old-01", "failure", "pve1 said no", "acme")
+		s.Exec(`UPDATE audit_logs SET resource_type = 'backup', resource_name = NULL, resource_id = 'main/acme/vm/100/1765670400' WHERE id = '3'`)
+		b := s.As(portaltest.Admin)
+		b.Open(log).Has("Delete a backup", "Machine 100, 14 December 2025, 00:00 UTC")
+		s.Exec(`UPDATE audit_logs SET resource_type = 'qemu', resource_name = 'old-01', resource_id = '7' WHERE id = '3'`)
 		row("4", "2026-12-04 10:00:00", "neighbor", "create", "sdn", "vnet", "covert", "success", "", "beta")
 		row("5", "2026-12-05 10:00:00", "admin", "some_new.thing", "odd", "odd_kind", "x", "success", "", "acme")
-		b := s.As(portaltest.Admin)
 		all := b.Open(page).Follow("Audit log").Is(200).At(log).Has("Make a network", "shop", "admin@example.test", "Sign-in refused", "Delete a machine", "old-01", "Failed", "Some new thing", "192.0.2.50", "Rows are kept for").Lacks("covert", "neighbor@", "pve1", "never shown")
 		all.Press("Show", "category", "sdn").Has("Make a network").Lacks("Delete a machine")
 		all.Press("Show", "result", "failure").Has("Delete a machine", "Sign-in refused").Lacks("Make a network")

@@ -1,7 +1,11 @@
 package portal
 
 import (
+	"cmp"
+	"encoding/json"
 	"net/http"
+	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -150,6 +154,21 @@ type logged struct {
 	Error    string `json:"error_message"`
 	IP       string `json:"ip_address"`
 	Category string
+	Details  string // JSON as text
+}
+
+// call is what a row says about the request behind it, when no route wrote a row of its
+// own.
+type call struct {
+	Method, Route string
+	Query         struct{ Name string }
+	Request       struct{ Name, DisplayName, Comment string }
+	Role          string `json:"role_name"`
+}
+
+func (l logged) call() (c call) {
+	_ = json.Unmarshal([]byte(l.Details), &c) // what does not fit stays empty
+	return c
 }
 
 // who is the person or the program behind a row.
@@ -188,8 +207,29 @@ var auditThings = map[string]string{
 	"api_token": "an API token", "service_account": "a service account", "user": "somebody", "role": "a role", "rbac_role": "a role", "assignment": "a role of somebody", "tenant": "the tenant", "session": "a session", "image": "an image",
 }
 
+// auditCalls are requests whose row says something else than what happened: it has the
+// method for the action, and for something new the thing that it is in.
+var auditCalls = []struct {
+	method string
+	route  *regexp.Regexp
+	say    string
+}{
+	{"POST", regexp.MustCompile(`/vdcs/[^/]+/vnets$`), "Make a network"},
+	{"PUT", regexp.MustCompile(`/evpn-networks/[^/]+$`), "Choose where a network is"},
+	{"POST", regexp.MustCompile(`/backup-jobs/[^/]+$`), "Run a backup job"},
+}
+
 // what says what somebody did, as well as the row tells.
 func (l logged) what() string {
+	c := l.call()
+	for _, r := range auditCalls {
+		if r.method == c.Method && r.route.MatchString(c.Route) {
+			return r.say
+		}
+	}
+	if c.Role != "" && (l.Action == "rbac_role_assigned" || l.Action == "rbac_role_revoked") {
+		return map[string]string{"rbac_role_assigned": "Give the role ", "rbac_role_revoked": "Take away the role "}[l.Action] + c.Role
+	}
 	if words := auditActions[l.Action]; words != "" {
 		return words
 	}
@@ -206,6 +246,31 @@ func (l logged) what() string {
 	}
 	return string(words)
 }
+
+// which is the thing it was done to, by the best name that the row has.
+func (l logged) which() string {
+	c := l.call()
+	name := cmp.Or(l.Name, c.Query.Name, c.Request.DisplayName, c.Request.Name, c.Request.Comment)
+	switch {
+	case strings.HasSuffix(name, "@service-account.invalid"):
+		return "A service account"
+	case name != "":
+		return name
+	case l.Kind == "backup":
+		if parts := strings.Split(l.ID, "/"); len(parts) > 3 {
+			if at, err := strconv.ParseInt(parts[len(parts)-1], 10, 64); err == nil {
+				return keptBackup{Kind: parts[len(parts)-3], Machine: parts[len(parts)-2]}.number() + ", " + ui.Time(time.Unix(at, 0)).String()
+			}
+		}
+	case l.Action == "create" && c.Route != "" && !strings.HasSuffix(c.Route, "/"+url.PathEscape(l.ID)):
+		return "" // the id is that of the thing it is in
+	}
+	return l.ID
+}
+
+// called adds a name to a request that has only an id. The route has no use for it, but
+// the audit log keeps it, so that people can read later what the request was about.
+func (q question) called(name string) question { return q.where("name", name) }
 
 // plain writes a name of the program as words.
 func plain(name string) string {

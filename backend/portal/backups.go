@@ -29,7 +29,7 @@ func init() {
 		{show: backups, asks: []string{"GET /api/v1/backups/coverage", "GET " + jobs, "GET " + jobs + "/runs", "GET " + stored}},
 		{at: "{vdc}/jobs/new", show: askJob, send: makeJob, asks: []string{"GET " + jobs, "POST " + jobs}},
 		{at: "{vdc}/jobs/{job}", show: oneJob, asks: []string{"GET " + jobs, "GET " + jobs + "/runs"}},
-		{at: "{vdc}/jobs/{job}/run", send: runJob, asks: []string{"POST " + job}},
+		{at: "{vdc}/jobs/{job}/run", send: runJob, asks: []string{"GET " + jobs, "POST " + job}},
 		{at: "{vdc}/jobs/{job}/on", send: switchJob(true), asks: []string{"GET " + jobs, "PUT " + job}},
 		{at: "{vdc}/jobs/{job}/off", send: switchJob(false), asks: []string{"GET " + jobs, "PUT " + job}},
 		{at: "{vdc}/jobs/{job}/change", show: askJobChange, send: changeJob, asks: []string{"GET " + jobs, "PUT " + job}},
@@ -462,7 +462,7 @@ func makeJob(v *visit) templ.Component {
 	return v.done(v.area.address(), "The backup job is there.", "It takes every machine of "+v.vdc.Name+", also those that come later.")
 }
 
-// jobToChange is backupJob for a page that changes it.
+// jobToChange is backupJob for a page that changes or runs it.
 func (v *visit) jobToChange(right string) (backupJob, jobList, *problem) {
 	if !v.mayWide(right) {
 		return backupJob{}, jobList{}, v.lacks(right)
@@ -488,7 +488,7 @@ func changeJob(v *visit) templ.Component {
 	if no != nil {
 		return v.again(no)
 	}
-	if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(wish)); no != nil {
+	if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name()).with(wish)); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	j.Name, _ = wish["comment"].(string)
@@ -501,7 +501,7 @@ func switchJob(on bool) func(*visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(map[string]bool{"enabled": on})); no != nil {
+		if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name()).with(map[string]bool{"enabled": on})); no != nil {
 			return v.again(no.lost(v.back()))
 		}
 		if on {
@@ -512,11 +512,14 @@ func switchJob(on bool) func(*visit) templ.Component {
 }
 
 func runJob(v *visit) templ.Component {
-	id := v.param("job")
-	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", id).where("action", "run")); no != nil {
+	j, _, no := v.jobToChange("backup.job.run")
+	if no != nil {
+		return v.failed(no)
+	}
+	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).where("action", "run").called(j.name())); no != nil {
 		return v.again(no.lost(v.back()))
 	}
-	return v.done(backupJob{ID: id}.at(v), "The backup has started.", "It shows below in a moment. Large disks take a while.")
+	return v.done(j.at(v), "The backup has started.", "It shows below in a moment. Large disks take a while.")
 }
 
 func askJobGone(v *visit) templ.Component {
@@ -536,7 +539,7 @@ func deleteJob(v *visit) templ.Component {
 	if !v.named(j.name()) {
 		return askJobGone(v)
 	}
-	if _, no := ask[none](v, del("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID)); no != nil {
+	if _, no := ask[none](v, del("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).called(j.name())); no != nil {
 		return v.again(no.lost(v.back()))
 	}
 	return v.done(v.area.address(), "The backup job "+j.name()+" is deleted.", "The backups that it made are still there.")
