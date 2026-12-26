@@ -12,7 +12,6 @@ import (
 
 func TestPower(t *testing.T) {
 	s := portaltest.New(t)
-	const db, box = "/portal/machines/lab/qemu/101", "/portal/machines/lab/lxc/102"
 	did := func(s *portaltest.Stage, want ...string) {
 		s.Helper()
 		if got := s.Lab.Changes(); !slices.Equal(got, want) {
@@ -23,7 +22,7 @@ func TestPower(t *testing.T) {
 	s.Run("on and off", func(s *portaltest.Stage) {
 		for _, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.OneVDC} {
 			b := s.As(who)
-			page := b.Open(db).Has("Off").Lacks("Shut down", "Restart", "Pause it").Press("Start").At(db).Has("db-01 is being started.", "Running")
+			page := b.Open(db).Has("Off").Withholds("Shut down", "Restart", "Pause it").Press("Start").At(db).Has("db-01 is being started.", "Running")
 			did(s, "POST /nodes/pve1/qemu/101/status/start")
 			page = page.Press("Restart").At(db).Has("db-01 is being restarted.")
 			did(s, "POST /nodes/pve1/qemu/101/status/reboot")
@@ -37,7 +36,7 @@ func TestPower(t *testing.T) {
 	})
 
 	s.Run("paused", func(s *portaltest.Stage) {
-		page := s.As(portaltest.Operator).Open(web).Press("Pause it").At(web).Has("web-01 is being paused.", "Paused").Lacks("Shut down")
+		page := s.As(portaltest.Operator).Open(web).Press("Pause it").At(web).Has("web-01 is being paused.", "Paused").Withholds("Shut down")
 		page.Press("Go on").At(web).Has("web-01 goes on.", "Running").Lacks("Paused")
 		did(s, "POST /nodes/pve1/qemu/100/status/suspend", "POST /nodes/pve1/qemu/100/status/resume")
 	})
@@ -51,13 +50,13 @@ func TestPower(t *testing.T) {
 		b.Open(web).Press("Start")
 		b.Open(web).Follow("Reset it").Press("Reset it").At(web).Has("web-01 is being reset.")
 		did(s, "POST /nodes/pve1/qemu/100/status/stop", "POST /nodes/pve1/qemu/100/status/start", "POST /nodes/pve1/qemu/100/status/reset")
-		b.Open(box).Has("Restart", "Switch it off at once").Lacks("Pause it", "Reset it")
+		b.Open(box).Offers("Restart", "Switch it off at once").Withholds("Pause it", "Reset it")
 	})
 
 	s.Run("who may not", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Viewer)
-		b.Open(web).Lacks("Restart", "Shut down", "Pause it", "Switch it off")
-		b.Open(db).Lacks("Start")
+		b.Open(web).Withholds("Restart", "Shut down", "Pause it", "Switch it off at once", "Reset it")
+		b.Open(db).Withholds("Start")
 		for _, action := range []string{"start", "stop", "shutdown", "reboot", "reset", "suspend", "resume"} {
 			b.Post(web+"/"+action, "tenant", "acme").Is(403).Has("Your role does not allow this", "Nothing was changed.")
 			s.As(portaltest.Neighbor).Post(web+"/"+action, "tenant", "beta").Is(404).Lacks("web-01")

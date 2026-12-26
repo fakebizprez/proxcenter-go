@@ -389,3 +389,23 @@ func TestCardRights(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// A caller that sends the digest it saw changes nothing once the configuration is
+// another one. Proxmox gets the digest too, for what happens in between.
+func TestChangeOfWhatWasSeen(t *testing.T) {
+	s := newStand(t)
+	s.answers["/nodes/a/qemu/7/config"], s.answers["POST"] = `{"cores":1,"memory":"1024","digest":"d2"}`, "null"
+	send := func(body string) error {
+		return change(s.call(t, body, "vmid", "7"))
+	}
+	var refused *api.Refusal
+	if err := send(`{"cores":2,"seen":"d1"}`); !errors.As(err, &refused) || refused.Status != http.StatusConflict || s.created() != 0 {
+		t.Errorf("an old digest: %v, %q", err, s.changes)
+	}
+	if err := send(`{"cores":2,"seen":"d2"}`); err != nil || !strings.Contains(s.changes[0], "digest=d2") {
+		t.Errorf("the digest of now: %v, %q", err, s.changes)
+	}
+	if err := send(`{"cores":2}`); err != nil || strings.Contains(s.changes[1], "digest") {
+		t.Errorf("no digest: %v, %q", err, s.changes)
+	}
+}

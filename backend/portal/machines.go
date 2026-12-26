@@ -30,7 +30,7 @@ func init() {
 		pages: slices.Concat([]page{
 			{show: showMachines, asks: []string{"GET /api/v1/vms"}},
 			onMachine(page{show: showMachine, asks: machineAsks}),
-		}, powerPages),
+		}, powerPages, sizePages, diskPages, cardPages, notePages),
 	})
 }
 
@@ -43,6 +43,8 @@ func onMachine(g page) page {
 
 var machineWords = map[string]words{
 	"Guest outside your vDC scope": {say: "This machine is not in your virtual datacenter any more, or it moves right now.", do: "Open it again.", sure: true, kind: asPage},
+	"conflict":                     {say: "Somebody changed this meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+	"too_long":                     {say: "This is too much.", do: "Notes can have about 8,000 letters.", sure: true},
 	"vm_running":                   {say: "This machine still runs.", do: "Shut it down first.", sure: true},
 	"VDC_PLACEMENT_UNAVAILABLE":    {say: "There is no room for another machine right now.", do: "Try again in a moment.", sure: true, kind: asPaused},
 }

@@ -172,6 +172,11 @@ func (v *visit) here() string {
 // typed returns a value of the form.
 func (v *visit) typed(name string) string { return v.form.Get(name) }
 
+// lines is typed for a box with several lines. A browser ends them as Windows does.
+func (v *visit) lines(name string) string {
+	return strings.ReplaceAll(v.typed(name), "\r\n", "\n")
+}
+
 // chosen returns the values of a pick with many.
 func (v *visit) chosen(name string) []string { return v.form[name] }
 

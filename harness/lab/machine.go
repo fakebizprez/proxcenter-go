@@ -58,6 +58,69 @@ func (g *Guest) status(vmid int) obj {
 	return out
 }
 
+// log is a list of tasks, the newest first. There a task has its end as its state,
+// and one that runs has none.
+func (c *Cluster) log(fits func(obj) bool) []any {
+	out := []any{}
+	for _, id := range slices.Backward(slices.SortedFunc(maps.Keys(c.tasks), func(a, b string) int {
+		return strings.Compare(a[strings.Index(a[5:], ":"):], b[strings.Index(b[5:], ":"):])
+	})) {
+		t := c.tasks[id]
+		if !fits(t) {
+			continue
+		}
+		row := maps.Clone(t)
+		if delete(row, "status"); t["endtime"] != nil {
+			row["status"] = t["exitstatus"]
+		}
+		delete(row, "exitstatus")
+		out = append(out, row)
+	}
+	return out
+}
+
+// Backups sets the backup jobs of the cluster.
+func (c *Cluster) Backups(jobs ...map[string]any) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.jobs = nil
+	for _, j := range jobs {
+		c.jobs = append(c.jobs, j)
+	}
+}
+
+// plug does what a change of the configuration does to disks: a new one gets a
+// volume, one that is taken off stays as an unused one, and one that comes back is
+// not unused any more.
+func (g *Guest) plug(vmid int, form url.Values) {
+	disk := func(key string) bool { return slices.Contains(drives, strings.TrimRight(key, "0123456789")) }
+	for key := range form {
+		if m := newDisk.FindStringSubmatch(form.Get(key)); disk(key) && m != nil && m[2] != "cloudinit" {
+			form.Set(key, fmt.Sprintf("%s:vm-%d-disk-%d%s,size=%sG", m[1], vmid, len(g.Config), m[3], m[2]))
+			continue
+		}
+		volume, _, _ := strings.Cut(form.Get(key), ",")
+		for old, line := range g.Config {
+			if disk(key) && strings.HasPrefix(old, "unused") && line == volume {
+				delete(g.Config, old)
+			}
+		}
+	}
+	for key := range strings.SplitSeq(form.Get("delete"), ",") {
+		line, _ := g.Config[key].(string)
+		volume, _, _ := strings.Cut(line, ",")
+		if !disk(key) || !strings.Contains(volume, ":") || strings.Contains(line, "media=cdrom") {
+			continue
+		}
+		for n := range 16 {
+			if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
+				g.Config[free] = volume
+				break
+			}
+		}
+	}
+}
+
 // machine answers what people do with one guest: power, snapshots, larger disks,
 // its screen and its load. known is false for everything else.
 func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Values, still func(string, func()) any) (answer any, known bool) {

@@ -135,7 +135,7 @@ func TestProblem(t *testing.T) {
 		"403, a right": {status: 403, body: `{"error":"Permission denied: vm.config"}`,
 			has: []string{"Your role does not allow this", "Modify VM configuration", "(vm.config)", "“People”", unchanged}, hasNot: []string{"<form"}},
 		"403, a right without words": {status: 403, body: `{"error":"Permission denied: x.y"}`, has: []string{"the right x.y."}},
-		"403, something else":        {status: 403, body: `{"error":"vDC not accessible"}`, has: []string{"You may not do this", "VDC not accessible.", unchanged}},
+		"403, something else":        {status: 403, body: `{"error":"vDC not accessible"}`, has: []string{"You may not do this", "vDC not accessible.", unchanged}},
 		"404":                        {status: 404, body: `{"error":"Guest not found"}`, has: []string{"This is gone, or it is not yours", `<a href="/portal/size">Sizes</a>`}, hasNot: []string{unchanged, "<form"}},
 		"422 with fields": {status: 422, body: `{"error":"Validation failed","details":{"fieldErrors":{"cores":["Too big: expected number to be <=128"],"password":["too short"]},"formErrors":[]}}`,
 			has: []string{formAgain, `id="cores-e">Too big: expected number to be &lt;=128.</p>`, `id="password-e">Too short.</p>`, `aria-describedby="cores-e" autofocus`}, hasNot: []string{"Validation failed", `role="alert"`}},

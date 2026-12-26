@@ -78,7 +78,9 @@ var common = map[string]words{
 		link: ui.Link{Word: "Send me the link", To: home + "/password"}, sure: true, kind: asPage},
 	"NO_MAIL": {say: "This server sends no letters.", do: "Change your password under “Account”, with the one you have.", link: ui.Link{Word: "Account", To: home + "/account"}, sure: true, kind: asPage},
 
-	"vm_moved":      {say: "This machine has moved meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+	"vm_moved": {say: "This machine has moved meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+	unlikeSeen: {say: "Somebody changed this meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
+
 	"RULES_CHANGED": {say: "Somebody changed these rules meanwhile.", do: "Look at them again, and send the form once more.", sure: true, kind: asChanged},
 
 	"ONCE_RUNNING":       {say: "This is still being done.", do: "Wait a moment, then look again. It is not done twice.", kind: asRunning},
@@ -96,6 +98,10 @@ var common = map[string]words{
 	"invalid_code":             {say: "This code is wrong.", do: "Type the one that your app shows now.", sure: true},
 }
 
+// unlikeSeen is what the route says about a configuration that is not the one its
+// caller saw.
+const unlikeSeen = "VM configuration changed; reload before saving"
+
 // effects are words for what a change does besides, which routes name in
 // capitals.
 var effects = map[string]string{"RESTART": "The machine restarts."}
@@ -110,6 +116,7 @@ var proxmox = []struct {
 	{regexp.MustCompile(`can't lock file`), words{say: "Something else is being done with this machine.", do: "Wait until that has ended, then try again."}},
 	{regexp.MustCompile(`already running`), words{say: "This machine runs already."}},
 	{regexp.MustCompile(`not running`), words{say: "This machine does not run.", do: "Start it first."}},
+	{regexp.MustCompile(`shrinking disks is not supported`), words{say: "A disk can only grow."}},
 }
 
 // thing is what a request with a key was about.
@@ -299,7 +306,9 @@ func sentence(text string) string {
 	if len(runes) > 500 {
 		runes = append(runes[:500], '…')
 	}
-	runes[0] = unicode.ToUpper(runes[0])
+	if len(runes) < 2 || !unicode.IsUpper(runes[1]) { // vCPUs and vDC stay as they are
+		runes[0] = unicode.ToUpper(runes[0])
+	}
 	if last := runes[len(runes)-1]; !strings.ContainsRune(".!?…:", last) {
 		runes = append(runes, '.')
 	}

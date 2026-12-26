@@ -30,6 +30,18 @@ var everyPage = []struct {
 	{"/portal/machines/lab/lxc/100", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/machines/lab/other/100", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/machines/lab/qemu/999", [5]int{404, 404, 404, 404, 404}},
+	{web + "/start", [5]int{200, 200, 200, 200, 404}}, // it leads to the machine
+	{web + "/stop", [5]int{200, 200, 403, 200, 404}},
+	{web + "/reset", [5]int{200, 200, 403, 200, 404}},
+	{web + "/size", [5]int{200, 200, 403, 200, 404}},
+	{web + "/disks/new", [5]int{200, 200, 403, 200, 404}},
+	{web + "/disks/scsi0/grow", [5]int{200, 200, 403, 200, 404}},
+	{web + "/disks/scsi0/off", [5]int{200, 200, 403, 200, 404}},
+	{web + "/disks/scsi0/delete", [5]int{200, 200, 403, 200, 404}},
+	{web + "/cards/new", [5]int{200, 200, 403, 200, 404}},
+	{web + "/cards/net0", [5]int{200, 200, 403, 200, 404}},
+	{web + "/cards/net0/delete", [5]int{200, 200, 403, 200, 404}},
+	{web + "/notes", [5]int{200, 200, 403, 200, 404}},
 }
 
 // web is the page of web-01.
@@ -42,7 +54,7 @@ func TestEveryPageEveryRole(t *testing.T) {
 			b := s.As(who)
 			for _, page := range everyPage {
 				got := b.Open(page.path).Is(page.status[i])
-				if page.status[i] != 200 {
+				if page.status[i] == 404 {
 					got.Lacks("web-01", "secret-01", "test-01")
 				}
 				got.Lacks("pve1", "far1") // the hosts are nobody's business here

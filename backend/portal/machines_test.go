@@ -61,7 +61,7 @@ func TestMachines(t *testing.T) {
 			s.Errorf("the menu has no machines: %q", menu)
 		}
 		b.Open("/portal/machines").Has("web-01", "1 in Production").Lacks("db-01")
-		b.Open(web).Is(200).Has("web-01", "Restart").Lacks("Delete web-01")
+		b.Open(web).Is(200).Has("web-01").Offers("Restart").Withholds("Delete web-01")
 		b.Open("/portal/machines/lab/qemu/101").Is(404)
 	})
 }

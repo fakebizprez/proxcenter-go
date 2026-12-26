@@ -151,6 +151,7 @@ type Cluster struct {
 	vaults  map[string]*Vault
 	bridges []any
 	pools   []string
+	jobs    []any
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
@@ -332,7 +333,7 @@ func (c *Cluster) task(node, kind string, vmid int, trouble Trouble, do func(), 
 	t := obj{"upid": id, "node": node, "type": kind, "id": strconv.Itoa(vmid), "user": "root@pam!lab", "starttime": time.Now().Unix(), "status": "running"}
 	c.tasks[id] = t
 	end := func() {
-		t["status"], t["exitstatus"] = "stopped", "OK"
+		t["status"], t["exitstatus"], t["endtime"] = "stopped", "OK", time.Now().Unix()
 		if trouble.Exit != "" {
 			t["exitstatus"] = trouble.Exit
 		}
@@ -501,7 +502,11 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 			return refuse(400, "Parameter verification failed. vmid: guest ID %d is already in use", n)
 		}
 		return form.Get("vmid")
-	case call == "GET tasks", call == "GET backup", call == "GET replication":
+	case call == "GET tasks":
+		return c.log(func(obj) bool { return true })
+	case call == "GET backup":
+		return append([]any{}, c.jobs...)
+	case call == "GET replication":
 		return []any{}
 	case call == "GET ha/resources":
 		out := []any{}
@@ -546,14 +551,12 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		}
 		return out
 	case call == "GET tasks":
-		out := []any{}
 		since, _ := strconv.ParseInt(form.Get("since"), 10, 64)
-		for _, t := range c.tasks {
-			if (form.Get("typefilter") == "" || t["type"] == form.Get("typefilter")) && (form.Get("vmid") == "" || t["id"] == form.Get("vmid")) && t["starttime"].(int64) >= since {
-				out = append(out, t)
-			}
-		}
-		return out
+		return c.log(func(t obj) bool {
+			// Without a source, Proxmox lists only what has ended.
+			return (t["endtime"] != nil || form.Get("source") == "all" || form.Get("source") == "active") && t["node"] == node &&
+				(form.Get("typefilter") == "" || t["type"] == form.Get("typefilter")) && (form.Get("vmid") == "" || t["id"] == form.Get("vmid")) && t["starttime"].(int64) >= since
+		})
 	case len(path) == 3 && path[0] == "tasks" && path[2] == "status":
 		if t := c.tasks[path[1]]; t != nil {
 			return maps.Clone(t)
@@ -740,6 +743,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if g.Fixed && g.Status == "running" && g.runs == nil {
 			g.runs = maps.Clone(g.Config)
 		}
+		g.plug(vmid, form)
 		for key := range form {
 			if key != "delete" && key != "background_delay" {
 				g.Config[key] = form.Get(key)

@@ -316,6 +316,37 @@ func (p *Page) Press(button string, typed ...string) *Page {
 	return p.b.follow("POST", p.b.at(p, attr(form, "action")), values)
 }
 
+// Offers checks that the page has these links or buttons, by their words.
+func (p *Page) Offers(words ...string) *Page {
+	p.b.s.Helper()
+	for _, word := range words {
+		if !p.offers(word) {
+			p.b.s.Errorf("%s does not offer %q: %s", p.Address, word, p.Text)
+		}
+	}
+	return p
+}
+
+// Withholds checks that the page has none of these links and buttons.
+func (p *Page) Withholds(words ...string) *Page {
+	p.b.s.Helper()
+	for _, word := range words {
+		if p.offers(word) {
+			p.b.s.Errorf("%s offers %q: %s", p.Address, word, p.Text)
+		}
+	}
+	return p
+}
+
+func (p *Page) offers(word string) bool {
+	for n := range p.root.Descendants() {
+		if (n.Data == "a" || n.Data == "button") && words(n) == word {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *Page) hasField(form *html.Node, name string) bool {
 	for n := range form.Descendants() {
 		if attr(n, "name") == name && attr(n, "type") != "hidden" {

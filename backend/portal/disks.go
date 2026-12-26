@@ -1,0 +1,220 @@
+package portal
+
+import (
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/a-h/templ"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+var diskPages = []page{
+	onMachine(page{at: "disks/new", show: askNewDisk, send: addDisk, asks: changesConfig}),
+	onMachine(page{at: "disks/{disk}/grow", show: askGrow, send: grow, asks: []string{"POST " + guestRoute + "/disk/resize"}}),
+	onMachine(page{at: "disks/{disk}/off", show: askDiskOff, send: diskOff, asks: changesConfig}),
+	onMachine(page{at: "disks/{disk}/back", send: diskBack, asks: changesConfig}),
+	onMachine(page{at: "disks/{disk}/delete", show: askDiskGone, send: diskGone, asks: changesConfig}),
+}
+
+var (
+	diskOfMachine   = regexp.MustCompile(`^(scsi|virtio|sata|ide|unused)[0-9]+$`)
+	diskOfContainer = regexp.MustCompile(`^(rootfs|(mp|unused)[0-9]+)$`)
+	// buses are the ways to connect a disk, and how many each of them takes.
+	buses = map[string]int{"scsi": 31, "virtio": 16, "sata": 6, "ide": 4}
+)
+
+// disk is one of a machine. Off is one that was taken off and still takes room.
+type disk struct {
+	Key, Volume, Storage, Size, At string
+	Off                            bool
+}
+
+func (m machine) disks() (out []disk) {
+	form := diskOfMachine
+	if m.container() {
+		form = diskOfContainer
+	}
+	for _, key := range m.config.keys(form) {
+		o := m.config.options(key)
+		volume := o[""] + o["file"] + o["volume"]
+		if o["media"] == "cdrom" || volume == "" || volume == "none" {
+			continue
+		}
+		storage, _, _ := strings.Cut(volume, ":")
+		out = append(out, disk{Key: key, Volume: volume, Storage: storage, Size: o["size"], At: o["mp"], Off: strings.HasPrefix(key, "unused")})
+	}
+	return out
+}
+
+// size is that of a disk as people read it. Proxmox writes "20G".
+func (d disk) size() templ.Component {
+	if d.Size == "" {
+		return ui.Unknown()
+	}
+	number, unit := strings.TrimRight(d.Size, "KMGT"), strings.TrimLeft(d.Size, "0123456789.")
+	if unit == "" {
+		return ui.Text(d.Size)
+	}
+	return ui.Text(number + " " + unit + "iB")
+}
+
+// gigabytes is the size as a number, or 0 when it is not a whole one.
+func (d disk) gigabytes() int {
+	n, _ := strconv.Atoi(strings.TrimSuffix(d.Size, "G"))
+	if number, isT := strings.CutSuffix(d.Size, "T"); isT {
+		n, _ = strconv.Atoi(number)
+		n *= 1024
+	}
+	return n
+}
+
+// starts reports whether the machine starts from this disk.
+func (m machine) starts(d disk) bool {
+	order := m.config.options("boot")["order"]
+	return slices.Contains(strings.Split(order, ";"), d.Key) || m.config.text("bootdisk") == d.Key || d.Key == "rootfs"
+}
+
+// onDisk is reaches for a page about one disk.
+func (v *visit) onDisk(title string, show func(machine, disk) templ.Component) templ.Component {
+	return v.reaches(title, func(m machine) templ.Component {
+		d, no := v.disk(m)
+		if no != nil {
+			return v.failed(no)
+		}
+		return show(m, d)
+	})
+}
+
+// disk returns the disk of the address.
+func (v *visit) disk(m machine) (disk, *problem) {
+	all := m.disks()
+	i := slices.IndexFunc(all, func(d disk) bool { return d.Key == v.param("disk") })
+	if i < 0 {
+		return disk{}, &problem{status: http.StatusNotFound, kind: asPage, say: "There is no such disk.", link: m.link(m.Name)}
+	}
+	return all[i], nil
+}
+
+// theDisk finds a machine and its disk for a change.
+func (v *visit) theDisk() (m machine, d disk, no *problem) {
+	if m, no = v.machine(); no == nil {
+		d, no = v.disk(m)
+	}
+	return m, d, no
+}
+
+func askNewDisk(v *visit) templ.Component {
+	return v.reaches("Add a disk", func(m machine) templ.Component { return newDiskPage(v, m) })
+}
+
+func addDisk(v *visit) templ.Component {
+	m, no := v.machine()
+	if no != nil {
+		return v.failed(no)
+	}
+	size, no := v.onlyWhole("size")
+	if no != nil {
+		return v.again(no)
+	}
+	storage := v.typed("storage")
+	if !slices.Contains(v.vdc.storages(), storage) {
+		return v.again(wrongField("storage", "Choose one of the list."))
+	}
+	bus := "scsi"
+	for _, d := range m.disks() {
+		if kind := ends.ReplaceAllString(d.Key, ""); buses[kind] > 6 { // the others have few places
+			bus = kind
+			break
+		}
+	}
+	key := m.config.free(bus, buses[bus])
+	if key == "" {
+		return v.again(&problem{status: http.StatusUnprocessableEntity, say: "This machine has no place for another disk.", sure: true})
+	}
+	if no := v.change(m, map[string]any{key: storage + ":" + strconv.Itoa(size)}); no != nil {
+		return v.again(no)
+	}
+	return v.done(m.page(), "The disk "+key+" is added.", "It is empty. The system of the machine has to format it before it can be used.")
+}
+
+func askGrow(v *visit) templ.Component {
+	return v.onDisk("Make a disk larger", func(m machine, d disk) templ.Component { return growPage(v, m, d) })
+}
+
+// grow asks for the size of the whole disk and not for more of it, so a form that
+// is sent twice does no more than one.
+func grow(v *visit) templ.Component {
+	m, d, no := v.theDisk()
+	if no != nil {
+		return v.failed(no)
+	}
+	size, no := v.onlyWhole("size")
+	if no != nil {
+		return v.again(no)
+	}
+	if _, no := ask[none](v, post(m.path("/disk/resize")...).with(map[string]string{"disk": d.Key, "size": strconv.Itoa(size) + "G"})); no != nil {
+		return v.again(no)
+	}
+	return v.done(m.page(), "The disk "+d.Key+" has "+strconv.Itoa(size)+" GiB now.", "Inside the machine, the system may have to make its partition larger too.")
+}
+
+func askDiskOff(v *visit) templ.Component {
+	return v.onDisk("Take off a disk", func(m machine, d disk) templ.Component { return diskOffPage(v, m, d) })
+}
+
+func diskOff(v *visit) templ.Component {
+	m, d, no := v.theDisk()
+	if no != nil {
+		return v.failed(no)
+	}
+	if d.Off { // that would delete it
+		return v.goTo(m.page())
+	}
+	if no := v.change(m, map[string]any{"delete": d.Key}); no != nil {
+		return v.again(no)
+	}
+	return v.done(m.page(), "The disk "+d.Key+" is taken off.", "It still takes room. Put it back, or delete it.")
+}
+
+func diskBack(v *visit) templ.Component {
+	m, d, no := v.theDisk()
+	if no != nil {
+		return v.failed(no)
+	}
+	key := m.config.free("scsi", buses["scsi"])
+	if !d.Off || key == "" || m.container() {
+		return v.goTo(m.page())
+	}
+	if no := v.change(m, map[string]any{key: d.Volume}); no != nil {
+		return v.again(no)
+	}
+	return v.done(m.page(), "The disk is back as "+key+".", "")
+}
+
+func askDiskGone(v *visit) templ.Component {
+	return v.onDisk("Delete a disk", func(m machine, d disk) templ.Component { return diskGonePage(v, m, d) })
+}
+
+// diskGone deletes a disk that was taken off. Its name, such as unused0, says
+// little, so the form also has the volume that was shown.
+func diskGone(v *visit) templ.Component {
+	m, d, no := v.theDisk()
+	switch {
+	case no != nil:
+		return v.failed(no)
+	case !d.Off:
+		return v.goTo(m.page("disks", d.Key, "off"))
+	case v.typed("volume") != d.Volume:
+		return v.failed(&problem{status: http.StatusConflict, kind: asPage, sure: true, say: "Another disk is called " + d.Key + " now.", do: "Look at it again before you delete it.", link: m.link(m.Name)})
+	case !v.named(m.Name):
+		return v.page.show(v)
+	}
+	if no := v.change(m, map[string]any{"delete": d.Key}); no != nil {
+		return v.again(no)
+	}
+	return v.done(m.page(), "The disk is deleted.", "")
+}
