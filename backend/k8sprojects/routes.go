@@ -110,7 +110,7 @@ func showNamespace(c *api.Call) error {
 	if err != nil {
 		return k8s.Refuse(err)
 	}
-	for brick, ns := range map[string]string{"csi": "csi-proxmox", "metallb": "metallb-system", "kyverno": "kyverno"} {
+	for brick, ns := range map[string]string{"csi": "csi-proxmox", "metallb": "metallb-system", "kyverno": "kyverno", "databases": "cnpg-system"} {
 		if ns != name {
 			continue
 		}

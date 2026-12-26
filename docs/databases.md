@@ -24,11 +24,12 @@ Making one first checks, and names all that is wrong at once:
 - The bucket is one of `backend/k8stargets`, it answers, no Velero and no etcd use it, and its certificate can be checked, because the backup tool has no way around that. Plain HTTP gives a warning.
 - Nobody else installed CloudNativePG. Three instances are offered only with three nodes that take pods. The page says whether they stand on three Proxmox nodes.
 
-Then it installs a new add-on, `databases`, with `backend/k8sbricks`, as a run: certificates, operator, wait, backup plugin, wait, addresses.
+Then it installs a new add-on, `databases`, with `backend/k8sbricks`, as a run: certificates, operator, wait, backup plugin, wait, addresses. The page of the add-ons can do the same, and takes it away again.
 
 - **Two charts** in the program, unchanged, under Apache-2.0, each with its SHA-256: `cloudnative-pg` 0.30.0 for the operator 1.31.0 of 10 December 2026, and `plugin-barman-cloud` 0.9.0 for the backup plugin 0.16.0. The plugin is needed because the operator loses its own way to back up into a bucket with 1.32, planned for March 2027.
-- **No cert-manager.** The plugin's chart wants it for two certificates. The run makes both itself, valid for ten years, and switches that part of the chart off. The operator trusts exactly the certificate that it finds in the Secret.
-- **Settings of the operator:** two replicas, because only the operator replaces a lost primary. Certificates last ten years. With the default of 90 days, the one that a tenant saved would stop working every three months. A new version of the operator can restart every database once, as 1.31 does. The page says so before.
+- Both are in the namespace `cnpg-system`, because the operator looks for plugins only beside itself.
+- **No cert-manager.** The plugin's chart wants it for two certificates. The run makes both itself, valid for ten years, and switches that part of the chart off. The operator trusts exactly the certificate that it finds in the Secret, and the plugin exactly that of the operator. Installing again keeps both, unless less than a year is left.
+- **Settings:** two replicas of the operator **and of the plugin**, on two nodes where there are as many. Only the operator replaces a lost primary, and it does nothing at all for a database while the plugin does not answer. Certificates last ten years (`CERTIFICATE_DURATION`). With the default of 90 days, the one that a tenant saved would stop working every three months. A new version of the operator can restart every database once, as 1.31 does. The page says so before.
 - PostgreSQL 17, 18 and 19 come as `standard` images on Debian 13, each with its digest in the program (now 17.12, 18.7 and 19.0). The provider chooses which are offered.
 - Uninstalling is refused while the cluster has any database, also one that is not ours. The kinds of the operator stay in the cluster, because deleting them would delete every database.
 

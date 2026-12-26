@@ -219,7 +219,7 @@ type plan struct {
 }
 
 // Own are the namespaces that belong to the add-ons of ProxCenter.
-var Own = []string{"csi-proxmox", "metallb-system", "kyverno"}
+var Own = []string{"csi-proxmox", "metallb-system", "kyverno", "cnpg-system"}
 
 // writer is who may change releases in a namespace.
 type writer struct {

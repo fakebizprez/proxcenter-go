@@ -31,7 +31,7 @@ The library never opens a connection by itself:
 
 ## Add-ons
 
-The Proxmox CSI driver, MetalLB, Kyverno and Velero, each at a version fixed in the program with the digest of its chart. Installing is a run: check, prepare, chart, wait, finish.
+The Proxmox CSI driver, MetalLB, Kyverno, Velero and what serves databases, each at a version fixed in the program with the digest of its chart. Installing is a run: check, prepare, chart, wait, finish.
 
 - An install that ProxCenter did not make is shown and never touched. A namespace that belongs to a project is not taken.
 - **CSI driver.** The run makes a Proxmox user, `pxc-csi-…@pve`, without a password, so that nobody can sign in as it, one token with separate rights, and the role `PxcCsi` with exactly `Datastore.Allocate`, `Datastore.AllocateSpace`, `Datastore.Audit`, `VM.Audit` and `VM.Config.Disk`. The rights hold on the chosen storages and the machines of this cluster only. It needs `connection.manage`. A role with this name and other rights is refused, not changed, and so is a user that ProxCenter has no record of. When only the name of a node says which machine it is, the user confirms the machine first, because whoever writes to a cluster can name a node like any guest. When the account of the connection may not make the user, the log has the commands for an administrator, and the driver takes the token they print. The driver checks no certificate of a private authority, because its version cannot.
@@ -39,6 +39,7 @@ The Proxmox CSI driver, MetalLB, Kyverno and Velero, each at a version fixed in 
 - **MetalLB** gets one range. It may not hold the address of a node, the API server or the gateway.
 - **Kyverno** goes with ProxCenter's own policies first. Its webhooks are removed last, so that nothing blocks the cluster. If the uninstall fails, the policies come back.
 - **Velero** writes under the folder of its cluster in the chosen S3 target. Its keys are in a Secret, not in the release. A changed target goes to the cluster at once. Uninstalling leaves every backup in the bucket.
+- **Databases** (`databases`): the operator CloudNativePG with its backup plugin, both in `cnpg-system`, see `docs/databases.md`. It needs MetalLB, and gets addresses of its own from it: a range that MetalLB gives to nothing else, or a pool of a MetalLB that others installed. It is refused while someone else's operator or database is in the cluster. MetalLB cannot be uninstalled before it. A new range must hold every address that a database has. Uninstalling is refused while the cluster has any database, and leaves the kinds of the operator, because all databases would go with them.
 - The namespace of an add-on stays when it goes, because something else may be in it.
 
 ## Building a cluster
