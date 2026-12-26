@@ -23,6 +23,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
+// errAway is for a vDC whose pool cannot be read.
+var errAway = errors.New("the pool cannot be read")
+
 // number is a number that Proxmox may write as text. Anything else is 0.
 type number float64
 
@@ -86,9 +89,9 @@ func each[T any](items []T, f func(int, T)) {
 // Node also takes guests that no longer exist out of the pool. This runs in a
 // GET, which changes nothing in Proxmox (docs/security-fixes.md).
 //
-// A strict count fails when the pool cannot be read: an empty one would say
-// that the vDC used nothing.
-func refreshUsage(ctx context.Context, c *api.Kit, v Details, strict bool) error {
+// It fails with errAway when the pool cannot be read, and leaves the figures of
+// before: an empty pool would say that the vDC uses nothing. Node writes that.
+func refreshUsage(ctx context.Context, c *api.Kit, v Details) error {
 	conn, err := c.Loader.PVE(ctx, proxmox.System(authz.DefaultTenant), v.Connection)
 	if err != nil {
 		return err
@@ -105,8 +108,8 @@ func refreshUsage(ctx context.Context, c *api.Kit, v Details, strict bool) error
 	}
 
 	guests, ok := poolGuests(pve, v.Pool)
-	if !ok && strict {
-		return errors.New("the pool cannot be read")
+	if !ok {
+		return errAway
 	}
 	var (
 		cpus, ram, disk float64

@@ -80,6 +80,10 @@ func status(c *api.Call) error {
 			data[name] = v
 		}
 	}
+	// Proxmox says that a machine runs also while it is paused.
+	if string(now["qmpstatus"]) == `"paused"` {
+		data["paused"] = true
+	}
 	return c.JSON(http.StatusOK, struct {
 		Data    map[string]any `json:"data"`
 		MovedTo *string        `json:"movedTo"`

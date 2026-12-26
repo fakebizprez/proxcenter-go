@@ -47,8 +47,9 @@ type area struct {
 type page struct {
 	// at is the rest of the address. A parameter is a whole part of it, such as
 	// "{vdc}/{ip}/attach", and v.param returns it. {vdc} opens that virtual
-	// datacenter, so that v.vdc is the one the page is about. Two pages may fit
-	// the same address only when one of them is the more exact one.
+	// datacenter, so that v.vdc is the one the page is about, and {connection} the
+	// one on that cluster. Two pages may fit the same address only when one of them
+	// is the more exact one.
 	at string
 	// show makes the page. Without it the address only takes what a button sends,
 	// and whoever opens it gets to the page above.

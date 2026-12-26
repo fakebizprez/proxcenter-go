@@ -1,13 +1,80 @@
 package portal
 
-import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+import (
+	"net/http"
+	"strings"
 
-templ overviewPage(v *visit, more templ.Component) {
-	@ui.Head{Title: v.vdc.Name}
-	@ui.Part{Title: "Usage", Under: "What your machines hold, running or not."}.With() {
-		@v.vdc.limits()
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ overviewPage(v *visit, n news, more templ.Component) {
+	{{ busy := len(n.work) > 0 }}
+	@ui.Live{ID: "usage", Busy: busy}.With() {
+		@ui.Head{Title: v.vdc.Name, Under: n.summary(), Acts: []ui.Button{{Word: "All machines", To: address("machines")}}}
+		@ui.Part{Title: "Usage", Under: "What your machines hold, running or not."}.With() {
+			if v.vdc.old() {
+				@ui.Note{Kind: ui.Care, Title: "The cluster does not answer right now."}.With() {
+					<p>
+						{ "These figures are from " }
+						@ui.Time(v.vdc.Usage.LastSyncedAt)
+						.
+					</p>
+				}
+			}
+			@v.vdc.limits()
+		}
 	}
-	@more
+	@ui.Live{ID: "work", Busy: busy}.With() {
+		if n.noWork == nil || n.noWork.status != http.StatusForbidden {
+			@ui.Part{Title: "Work that runs"}.With() {
+				if n.noWork != nil {
+					@n.noWork
+				} else if len(n.work) == 0 {
+					<p class="quiet">Nothing is being done.</p>
+				} else {
+					@ui.Table{Columns: []ui.Column{{Name: "Machine"}, {Name: "What"}, {Name: "State"}, {Name: "Started"}}, Rows: n.rows()}
+				}
+			}
+		}
+	}
+	if len(n.bare) > 0 || n.noBare != nil && n.noBare.status != http.StatusForbidden {
+		@ui.Part{Title: "Look at this"}.With() {
+			if n.noBare != nil {
+				@n.noBare
+			} else {
+				@ui.Note{Kind: ui.Care, Title: "No backup job covers " + count(len(n.bare), "machine"), Text: "Nothing backs up " + some(n.bare) + " by itself."}
+			}
+		}
+	}
+	if more != nil {
+		@more
+	}
+	if len(v.vdcs) > 1 && !v.live() {
+		@ui.Part{Title: "Other virtual datacenters", Under: "Of " + v.tenant.Name + "."}.With() {
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "Cores", Number: true}, {Name: "Memory", Number: true}, {Name: "Storage", Number: true}, {Name: "Machines", Number: true}}, Rows: otherVDCs(v)}
+		}
+	}
+}
+
+func otherVDCs(v *visit) (rows []ui.Row) {
+	for _, d := range v.vdcs {
+		if d.ID == v.vdc.ID {
+			continue
+		}
+		row := ui.Row{Of: d.Name, Cells: []templ.Component{ui.Name("", d.Name, "")}, Acts: []ui.Button{{Word: "Open", Post: v.sends(address("vdc"), ui.Value{Name: "vdc", Value: d.ID}, ui.Value{Name: "to", Value: home})}}}
+		for _, l := range d.limits() {
+			switch {
+			case l.Used == "":
+				row.Cells = append(row.Cells, ui.Unknown())
+			case l.Of == "":
+				row.Cells = append(row.Cells, ui.Text(l.Used))
+			default:
+				row.Cells = append(row.Cells, ui.Text(l.Used+" of "+strings.TrimSuffix(l.Of, " cores")))
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 templ providerPage(v *visit) {

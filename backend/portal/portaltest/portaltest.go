@@ -75,11 +75,15 @@ type Stage struct {
 	Kit *api.Kit
 	// Lab and Far are the clusters of the provider, with the connections "lab" and
 	// "far". Lab has the node pve1 and the machines 100 (web-01, runs) and 101
-	// (db-01, off) of Production and 200 (secret-01) of Beta. Far has the node far1
-	// and the machine 110 (test-01) of Staging. Racks belongs to the tenant of that
-	// name. Lab and Far share the Vault for backups, called "vault".
+	// (db-01, off) and the container 102 (cache-01, runs) of Production, and 200
+	// (secret-01) of Beta. Far has the node far1 and the machine 110 (test-01) of
+	// Staging. Each machine is in the pool of its virtual datacenter. Racks belongs
+	// to the tenant of that name.
 	Lab, Far, Racks *lab.Cluster
-	Vault           *lab.Vault
+	// Vaults has the backups of each virtual datacenter: a namespace of the Backup
+	// Server "backups", which its cluster has as the storage "vault-production" and so
+	// on.
+	Vaults map[string]*lab.Vault
 }
 
 // New starts a server. Settings are names and values, in turns. The jobs in the
@@ -87,7 +91,7 @@ type Stage struct {
 func New(t *testing.T, settings ...string) *Stage {
 	t.Helper()
 	web := httptest.NewUnstartedServer(nil)
-	s := &Stage{T: t, URL: "http://" + web.Listener.Addr().String(), Vault: &lab.Vault{}}
+	s := &Stage{T: t, URL: "http://" + web.Listener.Addr().String()}
 	env := map[string]string{"APP_SECRET": "unit-secret", "NEXTAUTH_SECRET": "unit-secret", "NEXTAUTH_URL": s.URL, "PROXCENTER_DATA_DIR": t.TempDir()}
 	for i := 0; i+1 < len(settings); i += 2 {
 		env[settings[i]] = settings[i+1]
@@ -148,16 +152,23 @@ func (s *Stage) Count(sql string) (n int) {
 
 func (s *Stage) fill() {
 	s.Helper()
-	vaults := map[string]*lab.Vault{"vault": s.Vault}
-	s.Lab, s.Far, s.Racks = lab.New(s.T, "pve1", vaults), lab.New(s.T, "far1", vaults), lab.New(s.T, "rack1", nil)
-	put := func(c *lab.Cluster, id int, name, status string) {
-		c.Put(id, lab.Guest{Kind: "qemu", Status: status, Config: map[string]any{
-			"name": name, "cores": 2, "memory": "2048", "scsi0": fmt.Sprintf("disks:vm-%d-disk-0,size=20G", id), "net0": fmt.Sprintf("virtio=BC:24:11:00:00:%02d,bridge=vmbr0", id%100)}})
+	backups := lab.NewBackupServer(s.T, "main")
+	s.Vaults = map[string]*lab.Vault{Production: backups.Vault(Production), Staging: backups.Vault(Staging), Beta: backups.Vault(Beta)}
+	s.Lab = lab.New(s.T, "pve1", map[string]*lab.Vault{"vault-production": s.Vaults[Production], "vault-beta": s.Vaults[Beta]})
+	s.Far, s.Racks = lab.New(s.T, "far1", map[string]*lab.Vault{"vault-staging": s.Vaults[Staging]}), lab.New(s.T, "rack1", nil)
+	put := func(c *lab.Cluster, id int, pool, name, status string) {
+		c.Put(id, lab.Guest{Kind: "qemu", Status: status, Pool: pool, Config: map[string]any{
+			"name": name, "cores": 2, "sockets": 1, "memory": "2048", "ostype": "l26", "agent": "1", "smbios1": fmt.Sprintf("uuid=00000000-0000-4000-8000-%012d", id), "boot": "order=scsi0",
+			"scsi0": fmt.Sprintf("disks:vm-%d-disk-0,size=20G", id), "net0": fmt.Sprintf("virtio=BC:24:11:00:00:%02d,bridge=%s,firewall=1", id%100, map[string]string{Production: "front", Staging: "back", Beta: "hidden"}[pool])}})
 	}
-	put(s.Lab, 100, "web-01", "running")
-	put(s.Lab, 101, "db-01", "stopped")
-	put(s.Lab, 200, "secret-01", "running")
-	put(s.Far, 110, "test-01", "stopped")
+	s.Lab.Pools(Production, Beta)
+	s.Far.Pools(Staging)
+	put(s.Lab, 100, Production, "web-01", "running")
+	put(s.Lab, 101, Production, "db-01", "stopped")
+	s.Lab.Put(102, lab.Guest{Kind: "lxc", Status: "running", Pool: Production, Config: map[string]any{
+		"hostname": "cache-01", "cores": 1, "memory": 512, "swap": 512, "ostype": "debian", "rootfs": "disks:vm-102-disk-0,size=4G", "net0": "name=eth0,bridge=front,hwaddr=BC:24:11:00:01:02,ip=10.20.0.12/24,gw=10.20.0.1,firewall=1"}})
+	put(s.Lab, 200, Beta, "secret-01", "running")
+	put(s.Far, 110, Staging, "test-01", "stopped")
 	s.Exec(`UPDATE security_policies SET login_max_failed_attempts = 5, login_ip_max_failed_attempts = 50, login_lockout_duration_minutes = 15, login_trusted_proxies = 1`,
 		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES
 			('acme', 'acme', 'Acme GmbH', 'iaas', now(), now()), ('beta', 'beta', 'Beta AG', 'iaas', now(), now()), ('racks', 'racks', 'Racks Ltd', 'msp', now(), now())`)
@@ -167,13 +178,20 @@ func (s *Stage) fill() {
 	if err != nil {
 		s.Fatal(err)
 	}
-	s.Exec(`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", tenant_id, "updatedAt") VALUES ('racks', 'racks', 'pve', '`+s.Racks.URL+`', true, '`+sealed+`', 'racks', now())`,
+	key, err := s.Kit.Keys.Encrypt(lab.BackupToken)
+	if err != nil {
+		s.Fatal(err)
+	}
+	s.Exec(`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", tenant_id, "updatedAt") VALUES ('racks', 'racks', 'pve', '`+s.Racks.URL+`', true, '`+sealed+`', 'racks', now()),
+			('backups', 'backups', 'pbs', '`+backups.URL+`', true, '`+key+`', 'default', now())`,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name, primary_storage, enabled) VALUES
 			('production', 'acme', 'lab', 'Production', 'production', 'production', 'zprod', 'disks', true),
 			('staging', 'acme', 'far', 'Staging', 'staging', 'staging', 'zstag', 'disks', true),
 			('beta', 'beta', 'lab', 'Secret plans', 'beta', 'beta', 'zbeta', 'disks', true)`,
 		`INSERT INTO vdc_nodes (id, vdc_id, node_name) SELECT id, id, CASE connection_id WHEN 'far' THEN 'far1' ELSE 'pve1' END FROM vdcs`,
-		`INSERT INTO vdc_storages (id, vdc_id, storage_id) SELECT id, id, 'disks' FROM vdcs`,
+		`INSERT INTO vdc_storages (id, vdc_id, storage_id) SELECT id || storage, id, storage FROM vdcs, unnest(ARRAY['disks', 'vault-' || id]) storage`,
+		`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace) SELECT id, id, 'backups', 'main', id FROM vdcs`,
+		`INSERT INTO vdc_pbs_pve_storages (id, vdc_pbs_namespace_id, pve_connection_id, pve_storage_name) SELECT id, id, connection_id, 'vault-' || id FROM vdcs`,
 		`INSERT INTO vdc_quotas (id, vdc_id, max_vcpus, max_ram_mb, max_storage_mb, max_vms) SELECT id, id, 32, 65536, 4194304, 20 FROM vdcs`,
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type, zone_name) VALUES
 			('front', 'production', 'front', 'Front', 101, 'vxlan', 'zprod'), ('back', 'staging', 'back', 'Back', 102, 'vxlan', 'zstag'), ('hidden', 'beta', 'hidden', 'Hidden', 103, 'vxlan', 'zbeta')`,
@@ -260,7 +278,11 @@ func (s *Stage) As(who string) *Browser {
 	s.Helper()
 	b := s.Nobody()
 	s.Exec(`INSERT INTO sessions (id, user_id, created_at, last_seen_at) VALUES ('test-` + who + `', '` + who + `', now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC') ON CONFLICT DO NOTHING`)
-	cookie, err := s.Kit.Sessions.Seal("", map[string]any{"id": who, "sid": "test-" + who, "email": Mail(who), "name": who}, s.Kit.Sessions.Absolute())
+	var via string
+	if err := s.Kit.DB.QueryRow(s.Context(), `SELECT auth_provider FROM users WHERE id = $1`, who).Scan(&via); err != nil {
+		s.Fatal(err)
+	}
+	cookie, err := s.Kit.Sessions.Seal("", map[string]any{"id": who, "sid": "test-" + who, "email": Mail(who), "name": who, "authProvider": via}, s.Kit.Sessions.Absolute())
 	if err != nil {
 		s.Fatal(err)
 	}

@@ -43,6 +43,11 @@ Node has nothing like these:
 - `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
 - `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
 - `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, DELETE. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. See `docs/public-addresses.md`
+For the portal, three routes do more than those of Node:
+
+- PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
+- GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
 
 ## Requests that can be sent again
 

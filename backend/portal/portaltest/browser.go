@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -26,6 +27,9 @@ type Browser struct {
 	client *http.Client
 	// From is the address the server sees, through a proxy on the same computer.
 	From string
+
+	header http.Header // of the next request
+	stay   bool        // it does not go where an answer leads
 }
 
 // Nobody returns a browser without a sign-in.
@@ -64,6 +68,14 @@ func (b *Browser) Open(address string) *Page {
 	return b.follow("GET", address, nil)
 }
 
+// Refresh reads a page again as the script does to keep a part of it fresh.
+func (b *Browser) Refresh(address string) *Page {
+	b.s.Helper()
+	b.header = http.Header{"X-Portal-Live": {"1"}}
+	defer func() { b.header = nil }()
+	return b.follow("GET", address, nil)
+}
+
 // Page is what somebody sees.
 type Page struct {
 	b       *Browser
@@ -91,6 +103,7 @@ func (b *Browser) follow(method, address string, form url.Values) *Page {
 		}
 		r.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
 		r.Header.Set("X-Forwarded-For", b.From)
+		maps.Copy(r.Header, b.header)
 		if method == "POST" {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			r.Header.Set("Origin", b.s.URL)
@@ -107,6 +120,9 @@ func (b *Browser) follow(method, address string, form url.Values) *Page {
 		}
 		p := &Page{b: b, Status: res.StatusCode, Address: address, Trail: trail, Header: res.Header, HTML: string(raw)}
 		to := res.Header.Get("Location")
+		if b.stay {
+			return p
+		}
 		if to == "" {
 			b.look(p)
 			return p
@@ -316,6 +332,37 @@ func (p *Page) Press(button string, typed ...string) *Page {
 	return p.b.follow("POST", p.b.at(p, attr(form, "action")), values)
 }
 
+// Offers checks that the page has these links or buttons, by their words.
+func (p *Page) Offers(words ...string) *Page {
+	p.b.s.Helper()
+	for _, word := range words {
+		if !p.offers(word) {
+			p.b.s.Errorf("%s does not offer %q: %s", p.Address, word, p.Text)
+		}
+	}
+	return p
+}
+
+// Withholds checks that the page has none of these links and buttons.
+func (p *Page) Withholds(words ...string) *Page {
+	p.b.s.Helper()
+	for _, word := range words {
+		if p.offers(word) {
+			p.b.s.Errorf("%s offers %q: %s", p.Address, word, p.Text)
+		}
+	}
+	return p
+}
+
+func (p *Page) offers(word string) bool {
+	for n := range p.root.Descendants() {
+		if (n.Data == "a" || n.Data == "button") && words(n) == word {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *Page) hasField(form *html.Node, name string) bool {
 	for n := range form.Descendants() {
 		if attr(n, "name") == name && attr(n, "type") != "hidden" {
@@ -336,6 +383,14 @@ func (b *Browser) Post(address string, values ...string) *Page {
 	return b.follow("POST", address, form)
 }
 
+// PostOnly sends a form and does not go where the answer leads.
+func (b *Browser) PostOnly(address string, form url.Values) {
+	b.s.Helper()
+	b.stay = true
+	defer func() { b.stay = false }()
+	b.follow("POST", address, form)
+}
+
 // String shows a page in an error.
 func (p *Page) String() string { return fmt.Sprintf("%d %s: %s", p.Status, p.Address, p.Text) }
 
@@ -353,7 +408,7 @@ func has(n *html.Node, key string) bool {
 }
 
 // inline are the elements that do not end a word.
-var inline = []string{"a", "b", "code", "small", "span", "strong"}
+var inline = []string{"a", "b", "code", "small", "span", "strong", "time"}
 
 // words is the text of an element as it reads, with one space where there is any.
 func words(n *html.Node) string {

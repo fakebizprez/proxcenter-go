@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 
@@ -42,6 +43,7 @@ type who struct {
 
 type person struct {
 	ID, Email, Name string
+	AuthProvider    string
 	MustEnroll2FA   bool
 }
 
@@ -67,9 +69,28 @@ type vdc struct {
 	Connection string `json:"connectionId"`
 	Pool       string `json:"pvePoolName"`
 	Nodes      []string
-	Enabled    bool
-	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage      *struct{ UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64 }
+	Storages   []string
+	Networks   []vdcNetwork                     `json:"vnets"`
+	Shared     []struct{ Bridge, Label string } `json:"sharedBridges"`
+	Backups    []struct {
+		Storages []struct {
+			Connection string `json:"pveConnectionId"`
+			Name       string `json:"pveStorageName"`
+		} `json:"pveStorages"`
+	} `json:"pbsBindings"`
+	Enabled bool
+	Quota   struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
+	Usage   *struct {
+		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
+		LastSyncedAt                                 time.Time
+	}
+}
+
+// vdcNetwork is a network of a virtual datacenter. Machines know it by Key.
+type vdcNetwork struct {
+	Key    string `json:"pveName"`
+	Name   string `json:"displayName"`
+	Subnet *struct{ CIDR string }
 }
 
 // cookie is the value of the cookie from which the routes know the open one.
@@ -141,12 +162,16 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 // place opens a virtual datacenter, and keeps out of a page what does not belong
 // to it.
 func (v *visit) place() (instead templ.Component, stop bool) {
-	named := strings.Contains(v.page.at, "{vdc}")
+	named, onCluster := strings.Contains(v.page.at, "{vdc}"), strings.Contains(v.page.at, "{connection}")
 	wanted := v.param("vdc")
 	if !named {
 		wanted, _ = url.PathUnescape(v.cookie(tenancy.ContextCookie))
 	}
 	i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == wanted })
+	if onCluster { // a tenant has one virtual datacenter on a cluster at most
+		named = true
+		i = slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == v.param("connection") })
+	}
 	if len(v.vdcs) > 0 {
 		v.vdc = v.vdcs[max(i, 0)]
 	}

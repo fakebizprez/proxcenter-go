@@ -1,6 +1,10 @@
 package sample
 
-import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+import (
+	"time"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
 
 // parts has every part of ui in every form.
 templ parts(brand ui.Brand) {
@@ -67,6 +71,11 @@ templ parts(brand ui.Brand) {
 				@ui.Copy{Text: "pc_lO0I1_Zm9yIHRlc3Rz", Of: "the key"}
 			</p>
 		}
+		@ui.Live{ID: "fresh", Busy: true}.With() {
+			@ui.Part{Title: "A part that stays fresh", Under: "The script reads it again."}.With() {
+				@ui.Facts{{Name: "Started", Is: ui.Time(time.Date(2026, 12, 24, 10, 5, 0, 0, time.UTC))}, {Name: "Ended", Is: ui.Time{}}}
+			}
+		}
 		@ui.Part{Title: "Steps of work"}.With() {
 			@ui.Steps{
 				{Is: ui.On, Word: "Done", What: "Reserve an address"},
@@ -90,12 +99,6 @@ templ parts(brand ui.Brand) {
 					{Value: "in", Word: "Take calls", Chosen: true}, {Value: "out", Word: "Call others"},
 				}}
 				@ui.Pick{Name: "backup", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Back it up every night", Under: "It costs €0.10 for each GiB and month."}}}
-			}
-		}
-		@ui.Dialog{ID: "ask", Title: "Delete web-01?", Close: "Keep it"}.With() {
-			@ui.Changes{{Is: ui.Text("web-01 and its disk are deleted."), Sign: ui.Goes}, {Is: ui.Text("Its 3 backups stay.")}}
-			@ui.Form{Post: post("web-01/delete"), Do: ui.Button{Word: "Delete web-01", Look: ui.Danger}}.With() {
-				@ui.Field{ID: "ask-name", Name: "name", Label: "Name", Hint: "Type web-01 to go on."}
 			}
 		}
 	}

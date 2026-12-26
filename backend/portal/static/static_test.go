@@ -1,15 +1,33 @@
 package static
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path"
 	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
 )
+
+// inside lists the files in a folder of the program.
+func inside(t *testing.T, folder string) (names []string) {
+	t.Helper()
+	err := fs.WalkDir(files, folder, func(name string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			names = append(names, name)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return names
+}
 
 // get asks for an address as the portal does.
 func get(t *testing.T, address string) *http.Response {
@@ -21,18 +39,22 @@ func get(t *testing.T, address string) *http.Response {
 }
 
 func TestServe(t *testing.T) {
-	names, err := fs.Glob(files, "*")
-	if err != nil || len(names) < 4 {
-		t.Fatal(names, err)
+	names := inside(t, ".")
+	if len(names) < 60 {
+		t.Fatal(names)
 	}
-	types := map[string]string{".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+	types := map[string]string{".css": "text/css; charset=utf-8", ".woff2": "font/woff2", ".js": "text/javascript; charset=utf-8"}
 	for _, name := range names {
 		address := Address(name)
-		if !regexp.MustCompile(`^/portal/static/[0-9a-f]{16}/[a-zA-Z0-9.]+$`).MatchString(address) {
+		if !regexp.MustCompile(`^/portal/static/[0-9a-f]{16}/[a-zA-Z0-9./-]+$`).MatchString(address) {
 			t.Errorf("the address of %s is %s", name, address)
 		}
 		r := get(t, address)
-		if want := types[path.Ext(name)]; r.StatusCode != 200 || want == "" || r.Header.Get("Content-Type") != want {
+		want := types[path.Ext(name)]
+		if want == "" { // the licenses, which anybody may read
+			want = "text/plain; charset=utf-8"
+		}
+		if r.StatusCode != 200 || r.Header.Get("Content-Type") != want {
 			t.Errorf("%s: %d %q", name, r.StatusCode, r.Header.Get("Content-Type"))
 		}
 		if got := r.Header.Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
@@ -68,6 +90,47 @@ func TestFilesFindEachOther(t *testing.T) {
 	for _, f := range found {
 		if r := get(t, path.Join(path.Dir(Address("portal.css")), f[1])); r.StatusCode != 200 {
 			t.Errorf("%s: %d", f[1], r.StatusCode)
+		}
+	}
+}
+
+// TestVendored compares noVNC with what the authors published: the folders core and
+// vendor/pako of the tag v1.7.0, with the licenses, from the archive
+// https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz with the SHA-256
+// b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6.
+func TestVendored(t *testing.T) {
+	list, err := os.ReadFile("testdata/novnc.sha256")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{}
+	for line := range strings.Lines(string(list)) {
+		sum, name, _ := strings.Cut(strings.TrimSpace(line), "  ")
+		want["novnc/"+name] = sum
+	}
+	for _, name := range inside(t, "novnc") {
+		data, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sum := fmt.Sprintf("%x", sha256.Sum256(data)); want[name] != sum {
+			t.Errorf("%s is another file than the published one, or not from there: %s", name, sum)
+		}
+		delete(want, name)
+	}
+	if len(want) > 0 {
+		t.Errorf("missing: %v", want)
+	}
+	// Each module finds the ones it names.
+	for _, name := range append(inside(t, "novnc"), "screen.js") {
+		if path.Ext(name) != ".js" {
+			continue
+		}
+		data, _ := files.ReadFile(name)
+		for _, m := range regexp.MustCompile(`(?m)^(?:import|export|\} from)\b[^;]*?["']([^"']+\.js)["'];`).FindAllStringSubmatch(string(data), -1) {
+			if r := get(t, path.Join(path.Dir(Address(name)), m[1])); r.StatusCode != 200 {
+				t.Errorf("%s asks for %s, which is not there", name, m[1])
+			}
 		}
 	}
 }

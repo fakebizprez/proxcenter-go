@@ -93,10 +93,11 @@ func (c *Cluster) pool(method string, path []string, form url.Values) any {
 		return refuse(500, "pool '%s' does not exist", name)
 	case method == "GET":
 		members := []any{}
+		rows := c.resources("vm")
 		for _, id := range all {
-			row := obj{"type": "qemu", "vmid": id, "id": "qemu/" + strconv.Itoa(id)}
-			if g := c.guests[id]; g != nil {
-				row = obj{"type": g.Kind, "vmid": id, "id": g.Kind + "/" + strconv.Itoa(id), "node": g.Node, "name": g.name(), "status": g.Status}
+			row := obj{"type": "qemu", "vmid": id, "id": "qemu/" + strconv.Itoa(id)} // one that is gone
+			if at := slices.IndexFunc(rows, func(r any) bool { return r.(obj)["vmid"] == id }); at >= 0 {
+				row = rows[at].(obj)
 			}
 			members = append(members, row)
 		}
