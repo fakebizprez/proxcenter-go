@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -74,3 +75,18 @@ func Run(ctx context.Context, db *pgxpool.Pool) error {
 	}
 	return nil
 }
+
+var says = sync.OnceValue(func() map[string]string {
+	var all catalogue
+	out := map[string]string{}
+	if json.Unmarshal(catalogueJSON, &all) == nil {
+		for _, p := range all.Permissions {
+			out[p.Name] = p.Description
+		}
+	}
+	return out
+})
+
+// Says returns what a permission allows, in the words of the catalogue. It is
+// empty for one that is not there.
+func Says(permission string) string { return says()[permission] }

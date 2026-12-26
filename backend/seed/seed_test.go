@@ -145,3 +145,12 @@ func TestNextStart(t *testing.T) {
 		t.Errorf("a further start changed %d rows to %d", len(want)+1, len(again))
 	}
 }
+
+func TestSays(t *testing.T) {
+	if got := Says("vm.start"); got != "Start a VM" {
+		t.Errorf("vm.start: %q", got)
+	}
+	if got := Says("nothing"); got != "" {
+		t.Errorf("a permission that is not there: %q", got)
+	}
+}

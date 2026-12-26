@@ -1,0 +1,105 @@
+package portal
+
+import (
+	"strconv"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+// inside puts the frame with the menu around a page.
+templ (v *visit) inside(contents templ.Component, said []ui.Note) {
+	@v.frame().With() {
+		for _, note := range said {
+			@note
+		}
+		if contents != nil {
+			@contents
+		}
+	}
+}
+
+// outside is a page for somebody who is not inside yet.
+templ (v *visit) outside(contents templ.Component, said []ui.Note) {
+	@ui.Alone{Title: v.title, Brand: v.brand, Look: v.look(), Line: v.line}.With() {
+		for _, note := range said {
+			@note
+		}
+		if contents != nil {
+			@contents
+		}
+	}
+}
+
+// here is the line in the place of a part that could not be read.
+templ (no *problem) here() {
+	@no.note(false).With() {
+		if no.link.To != "" {
+			<p><a href={ no.link.To }>{ no.link.Word }</a></p>
+		}
+	}
+}
+
+// part is a section with a title at the side, which a page without a menu has no
+// room for.
+templ (v *visit) part(title string) {
+	if v.alone {
+		{ children... }
+	} else {
+		@ui.Part{Title: title}.With() {
+			{ children... }
+		}
+	}
+}
+
+templ failedPage(v *visit, no *problem) {
+	if !v.alone {
+		@ui.Head{Title: no.say, Back: v.back()}
+	}
+	@v.part("What now") {
+		if no.do != "" {
+			<p>{ no.do }</p>
+		}
+		if v.unchanged(no) != "" {
+			<p>{ v.unchanged(no) }</p>
+		}
+		if no.link.To != "" {
+			<p><a href={ no.link.To }>{ no.link.Word }</a></p>
+		} else if v.alone {
+			<p><a href={ v.here() }>Back</a></p>
+		}
+	}
+}
+
+// onceMorePage offers to send the same form again: with an answer to a question,
+// or later, or to hear what became of it.
+templ onceMorePage(v *visit, no *problem) {
+	if !v.alone {
+		@ui.Head{Title: no.heading(), Back: v.back()}
+	}
+	if len(no.changes) > 0 {
+		@v.part("What changes") {
+			@no.changes
+		}
+	}
+	@v.part("What now") {
+		for _, line := range no.lines(v) {
+			<p>{ line }</p>
+		}
+		<div
+			if no.kind == asRunning {
+				data-again={ strconv.Itoa(max(1, int(no.wait.Seconds()))) }
+			}
+		>
+			switch no.kind {
+				case asQuestion:
+					@ui.Form{Post: v.same(ui.Value{Name: "seen", Value: no.seen}), Do: ui.Button{Word: "Go on with it"}, Beside: ui.Link{Word: "Leave it as it is", To: v.here()}}.With()
+				case asUnknown:
+					@ui.Form{Post: v.same(newKey()), Do: ui.Button{Word: no.instead, Look: ui.Danger}, Beside: ui.Link{Word: "Look under “" + v.area.title + "”", To: v.area.address()}}.With()
+				case asPaused:
+					@ui.Form{Post: v.same(), Do: ui.Button{Word: "Try again"}, Beside: ui.Link{Word: "Leave it as it is", To: v.here()}}.With()
+				default:
+					@ui.Form{Post: v.same(), Do: ui.Button{Word: "Look again"}, Beside: ui.Link{Word: "Leave this page", To: v.here()}}.With()
+			}
+		</div>
+	}
+}

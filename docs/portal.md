@@ -50,12 +50,13 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 409 with `seen`, such as `LOOK_FIRST` | a question: what changes and what else takes effect. Its button sends the same form with `seen` |
 | 409 because it was changed meanwhile, `vm_moved`, `RULES_CHANGED` | the form with the values of now beside those that were typed |
 | 409 `PASSWORD_NOT_OWN`, on joining a tenant | that somebody else set the password, and a button for a letter with the link to a new one. Without a mail server, the page Account. The invitation stays open |
-| 409 `ONCE_RUNNING` | “This is still being done”, and it looks again after `Retry-After` |
-| 409 `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look` with a link, and a second button “It is not there, make it”, which takes a new key |
+| 409 `ONCE_RUNNING` | “This is still being done”, with a button that sends the same form. The script presses it after `Retry-After` |
+| `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look`, a link to the list it would be in, and a second button “It is not there, make it”, which takes a new key |
+| 422 `ONCE_OTHER_REQUEST` | what the first form was about, the same link, and “Make another one” with a new key |
 | 429 | how long to wait |
 | 503 with a code, 409 `NETWORK_PAUSED` or `BALANCERS_PAUSED` | “Not possible at the moment. Nothing was changed.”, and the sentence of the route. The button tries again with the same form |
 | 5xx or nothing, for a part of a page | “This could not be read”, with a link to try again |
-| 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself |
+| 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself. A form with a key has a button that sends it once more, because it is not made twice |
 
 - “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
 - Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
@@ -64,6 +65,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 
 - Each form carries the tenant it was made for. If the person works in another one now, for instance in a second tab, nothing is sent, and the page offers to go back.
 - A form that makes something has a key for `Idempotency-Key`, see `docs/safe-retries.md`. The second page of “New machine” has settled everything: the host from `vdc-placement`, the number from `nextid`, and the key. So the same form sent twice makes one machine. A number that was taken meanwhile gives that page again with a new number.
+- **The same form once more**, after a question or a pause, has no field. What was typed can hold a password, so all of it is in one value that is sealed like a cookie, for 30 minutes. It belongs to the address of the form and to the person.
 - Configuration, firewall rules and records go back with the digest that was shown. A secret field never comes back filled. Forms have at most 1 MiB, and there are no uploads.
 - What deletes has a page of its own, `…/delete`, which says what goes and what stays. For machines, networks and everything with data the name is typed. When a balancer or a database still uses a network or an address, the route refuses (`vdc.Uses`), and the page shows the names.
 - A deleted database keeps its backups. Removing them is a page and a route of its own, which also sends the day until which they are kept, as it was shown. So a deletion that is sent twice never takes them (`docs/databases.md`).
@@ -160,7 +162,11 @@ func publicIPs(v *visit) templ.Component {
 }
 ```
 
-- `ask` escapes each part of a path and refuses a route that the page does not list in `asks`.
+- `get`, `post`, `put`, `patch` and `del` take a piece of the route, a value, a piece of the route, and so on. `ask` escapes each value, takes an empty one or `..` for something that is not there, and refuses a route that the page does not list in `asks`. `where` adds a query, `with` a body, and `once` the key of the form. A part of a page (`machine`, `overview`) may ask what any page of its area lists.
+- `no` is a component: `@no` stands in the place of what could not be read. A page that is about one thing returns `v.failed(no)`.
+- After a refused change, `v.again(no)` runs `show` once more, so the form has the values of now. `v.field` and `v.pick` put in what was typed and what is wrong with it, and `v.wrong` is for the top of the form. What a form does not show, for instance because it has no such field, stands above it, so nothing gets lost. When the answer asks for another page, such as a question, `again` returns that one. After a success, `v.done` leads to a page with a line about what was started.
+- `v.sends` makes the hidden values of a form, and `v.makes` those with a key. `address` builds the address of a page and escapes each part.
+- A page with `send` and without `show` is for a button. Whoever opens it gets to the page above it.
 - `needs` counts a role that holds only for the vDC that is open. An area whose routes ask for the connection or a node sets `wide: true` beside it.
 - In a path, a parameter is a whole part. Two pages may fit the same address only when one of them is the more exact one. Otherwise Go's `ServeMux` ends the server at its start.
 - `Register` keeps three functions of the server: `Kit.Ask`, not `Kit.Answer`, and `Seal` and `Unseal` of the sessions for short notes in cookies. An area gets a `visit`, which has no way to a database or a cluster.
@@ -195,7 +201,7 @@ noVNC against a real Proxmox and on a bad line. The way back from a real identit
 First comes the groundwork of `docs/self-service.md`: `Kit.Ask`, all permissions with their roles, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. Nothing below makes them. Steps 1 to 8 are the base, 9 to 11 the pages for what exists, and 12 those for the new features. Within these groups, 9 to 11 can go on beside each other, and so can the pages of 12. Each step starts with the test that fails.
 
 1. **templ.** `TestGenerated` with the first part, the badge. Then `TestParts` in `ui/sample`: a label for each field, the error tied to it, unique ids, no inline style or script. *Done.*
-2. **Asking.** `Kit.Ask` has its own test. `TestAsk` is about what the portal adds: cookies there and back, the address of the client in the audit log, two changes from one page with two audit rows, a route that takes too long, a visitor who leaves during a change, a route that crashed, a path that is not listed. Then `TestProblem` with every line of the table.
+2. **Asking.** `Kit.Ask` has its own test. `TestAsk` is about what the portal adds: cookies there and back, the address of the client in the audit log, two changes from one page with two audit rows, a route that takes too long, a visitor who leaves during a change, a route that crashed, a path that is not listed. Then `TestProblem` with every line of the table. *Done.*
 3. **The frame.** `TestHeaders`, `TestFormOfAnotherSite`, `TestUnknownPage`. `TestBrandContrast` with 4,096 colors, and 404 for a file whose name is no color. *Done are the files, the headers and the color, which need no visitor. `TestFormOfAnotherSite` and `TestUnknownPage` are still to do.*
 4. **Signing in.** `TestSignIn`: wrong, locked after the usual number, with a code, with the directory, back to the page, and a target on another site. `TestSignOn` with a stand-in identity provider, also with an error, for a tenant and after a sign-out. Then `TestWhatNoRouteAnswers`.
 5. **Who is there.** `TestVisitor`: vDCs, own clusters, the provider, a super admin in a tenant, two tenants, a second factor that is due, and a role for one vDC only, whose menu has the new features and no Networks. `TestFormOfAnotherTenant`.
