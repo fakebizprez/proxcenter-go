@@ -610,7 +610,18 @@ func TestFirewallRefused(t *testing.T) {
 	if _, err := g.w.add(acme1, wishes{name: "web", kind: "vxlan", firewall: true}); err == nil || !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("an old cluster: %v", err)
 	}
-	if n := g.one(`SELECT count(*)::text FROM vdc_vnets WHERE display_name = 'web'`); n != "0" {
+	// Several at once share an apply, and each is told.
+	var work sync.WaitGroup
+	for i := range 6 {
+		work.Go(func() {
+			name := fmt.Sprintf("web%d", i)
+			if _, err := working(g.w.ctx, g.w.Kit).add(acme1, wishes{name: name, kind: "vxlan", firewall: true}); err == nil || !strings.Contains(err.Error(), "not supported") {
+				t.Errorf("%s on an old cluster: %v", name, err)
+			}
+		})
+	}
+	work.Wait()
+	if n := g.one(`SELECT count(*)::text FROM vdc_vnets WHERE display_name LIKE 'web%'`); n != "0" {
 		t.Error("a network without its firewall stays")
 	}
 	if _, err := g.w.add(acme1, wishes{name: "wide", kind: "evpn", vdcs: []string{"v1"}}); err != nil {

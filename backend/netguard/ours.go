@@ -60,7 +60,7 @@ type site struct {
 	notes []*note
 	looks []int // when the looks began that still go on
 
-	refused map[string]error // firewalls that the last try could not turn on, by network
+	refused map[string]refusal // firewalls that could not be turned on, by network
 }
 
 // at returns the memory of a cluster. Connections with the same address share it.

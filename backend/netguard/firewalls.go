@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -22,7 +23,14 @@ import (
 const (
 	catchUpEvery = time.Minute
 	catchUpLease = 3 * time.Minute
+	refusalKept  = 10 * time.Minute // for whoever made the network and still waits for the apply
 )
+
+// refusal is why the firewall of a network could not be turned on.
+type refusal struct {
+	err error
+	at  time.Time
+}
 
 // bare is a network that does not have its firewall yet.
 type bare struct{ ID, Name string }
@@ -68,24 +76,33 @@ func (g *Guard) protectAll(ctx context.Context, conn proxmox.Connection, runs fu
 		g.kit.Log.Error("cannot turn on the firewalls of networks", "connection", conn.ID, "error", err)
 		return
 	}
-	s, refused := g.at(conn), map[string]error{}
+	s := g.at(conn)
 	for _, n := range all {
 		if !runs(n.Name) {
 			continue
 		}
-		if err := g.protect(ctx, conn, n); err != nil {
-			refused[n.ID] = err
-		}
-	}
-	s.mu.Lock()
-	before := s.refused
-	s.refused = refused
-	s.mu.Unlock()
-	for _, n := range all {
-		if err := refused[n.ID]; err != nil && (before[n.ID] == nil || before[n.ID].Error() != err.Error()) {
+		if err := g.protect(ctx, conn, n); s.refuse(n.ID, err) {
 			g.kit.Log.Warn("a network has no firewall yet", "connection", conn.ID, "vnet", n.Name, "error", err)
 		}
 	}
+}
+
+// refuse remembers how a try ended, and reports whether that is new.
+func (s *site) refuse(vnetID string, err error) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	maps.DeleteFunc(s.refused, func(_ string, r refusal) bool { return now.Sub(r.at) > refusalKept })
+	before := s.refused[vnetID].err
+	if err == nil {
+		delete(s.refused, vnetID)
+		return false
+	}
+	if s.refused == nil {
+		s.refused = map[string]refusal{}
+	}
+	s.refused[vnetID] = refusal{err, now}
+	return before == nil || before.Error() != err.Error()
 }
 
 // Firewall says how the firewall of a network was turned on after its apply. It
@@ -93,7 +110,7 @@ func (g *Guard) protectAll(ctx context.Context, conn proxmox.Connection, runs fu
 func (g *Guard) Firewall(ctx context.Context, conn proxmox.Connection, vnetID string) error {
 	s := g.at(conn)
 	s.mu.Lock()
-	err := s.refused[vnetID]
+	err := s.refused[vnetID].err
 	delete(s.refused, vnetID)
 	s.mu.Unlock()
 	if err != nil {
