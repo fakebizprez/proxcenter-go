@@ -86,9 +86,9 @@ func TestCreateOnce(t *testing.T) {
 			if first.replayed != "false" || (first.status == 200) != (tt.post != "") {
 				t.Errorf("the first answer is %+v", first)
 			}
-			addresses := `SELECT count(*) FROM vdc_ipam_allocations`
+			addresses, waits := `SELECT count(*) FROM vdc_ipam_allocations`, `SELECT count(*) FROM guest_walls`
 			if tt.free {
-				if first.Code != "" || number(t, s.kit, addresses) != 0 || number(t, s.kit, `SELECT count(*) FROM once_requests`) != 0 {
+				if first.Code != "" || number(t, s.kit, addresses) != 0 || number(t, s.kit, waits) != 0 || number(t, s.kit, `SELECT count(*) FROM once_requests`) != 0 {
 					t.Errorf("a refusal left something: %+v", first)
 				}
 				if fresh := create(101); fresh.status != 200 || fresh.replayed != "false" {
@@ -114,7 +114,7 @@ func TestCreateOnce(t *testing.T) {
 					t.Errorf("a fresh number: %+v", fresh)
 				}
 			}
-			if s.created() != 1 || number(t, s.kit, addresses) != 1 {
+			if s.created() != 1 || number(t, s.kit, addresses) != 1 || number(t, s.kit, waits) != 1 {
 				t.Errorf("asked %d times, and %d addresses are taken", s.created(), number(t, s.kit, addresses))
 			}
 		})
@@ -146,6 +146,7 @@ func newCopier(t *testing.T) *copier {
 		return s.trouble
 	}
 	s.Put(100, lab.Guest{Kind: "qemu", Config: config})
+	s.Pools("p") // of the vDC below. Without it nobody knows which addresses are in use
 	apitest.Connect(t, s.Kit, "c", s.URL, lab.Token)
 	apitest.Exec(t, s.Kit, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name, sdn_zone_name) VALUES ('v', 't', 'c', 'v', 'v', 'p', 'z')`,

@@ -80,6 +80,9 @@ func (i *inventory) remove(c *api.Call) error {
 			answer["warning"], details["ipamReleaseError"] = warning, warning
 		}
 	}
+	if err := wallGoes(c.Context(), c.DB, g.conn, g.vmid); err != nil {
+		c.Log.Error("cannot say that the wall of a guest goes", "connection", g.conn, "vmid", g.vmid, "error", err) // the job finds out
+	}
 	if kept != nil {
 		answer["keptVolumes"], details["keptVolumes"] = kept, kept
 	}

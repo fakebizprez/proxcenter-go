@@ -9,6 +9,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // settling is firewall.Settling. Tests make it shorter.
@@ -211,13 +212,20 @@ func (e *engine) freeGuest(ctx context.Context, conn proxmox.Connection, t targe
 		if err := e.store(ctx, `UPDATE zone_guests SET switched = $3 WHERE connection_id = $1 AND vmid = $2`, conn.ID, t.VMID, known); err != nil {
 			return err
 		}
-		if known.Options {
+		// A wall needs the firewall, and gives it back when it goes.
+		held, err := walls.Inherit(ctx, e.kit, walls.Guest{Conn: conn, Kind: g.Kind, Node: g.Node, VMID: g.VMID}, known.Options, known.Cards)
+		if err != nil {
+			return err
+		}
+		if known.Options && !held {
 			if err := e.setOptions(ctx, conn, g, false); err != nil {
 				return err
 			}
 		}
-		if err := e.setCards(ctx, conn, g, known.Cards, false); err != nil {
-			return err
+		if !held {
+			if err := e.setCards(ctx, conn, g, known.Cards, false); err != nil {
+				return err
+			}
 		}
 	}
 	if err := e.changeRules(ctx, conn, g, func(rules []line) *write { return free(g.wall(), rules, t.Tags, t.All) }); err != nil {

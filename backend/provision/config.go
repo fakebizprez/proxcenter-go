@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/pveform"
 	"github.com/fakebizprez/proxcenter-go/backend/quota"
 	"github.com/fakebizprez/proxcenter-go/backend/tenant"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 )
 
 // show answers GET config. The configuration has what the guest will use after
@@ -153,6 +154,9 @@ func change(c *api.Call) error {
 	if err := e.allowed(c); err != nil {
 		return err
 	}
+	if err := e.keepWall(c); err != nil {
+		return err
+	}
 	if e.tags != nil && e.onlyTags() && slices.Equal(e.tags, clusters.SplitTags(now["tags"])) {
 		return c.JSON(http.StatusOK, e.answer("")) // some guests of many had the tag
 	}
@@ -186,16 +190,26 @@ func change(c *api.Call) error {
 			return err
 		}
 	}
+	var wall *walls.Change
+	if e.changesNetwork() {
+		wall, err = walls.Begin(c.Context(), c.Kit, g.walled(), e.after(form))
+	}
+	if err != nil {
+		undo()
+		wall.End(c.Context(), false, err)
+		return err
+	}
 	task, running, err := c.Proxmox.WriteGuestConfig(c.Context(), g.conn, g.kind, g.node, g.vmid, form)
 	if running {
 		hold.Settle(c.Kit, g.conn, g.node, task, nil)
 	} else {
 		hold.Settle(c.Kit, g.conn, g.node, "", err)
 	}
+	if err != nil && !running && !proxmox.MaybeDone(err) {
+		undo()
+	}
+	wall.End(c.Context(), running, err)
 	if err != nil {
-		if !running && !proxmox.MaybeDone(err) {
-			undo()
-		}
 		if e.tags != nil && checksum.MatchString(err.Error()) {
 			return errChanged
 		}
@@ -222,9 +236,55 @@ func change(c *api.Call) error {
 	return c.JSON(http.StatusAccepted, out)
 }
 
+// keepWall sees to it that nobody sheds the wall of a guest with a change. The
+// identifier of a machine is how its wall is known again.
+func (e *edit) keepWall(c *api.Call) (err error) {
+	if e.hasWall, err = walls.Has(c.Context(), c.Kit, e.walled()); err != nil {
+		return err
+	}
+	if gone := slices.Concat(listed(e.body["delete"]), listed(e.body["revert"])); e.hasWall && e.kind == "qemu" && has(gone, "smbios1") {
+		return api.Refuse(http.StatusConflict, "This machine is held to its own addresses, and is known by its identifier (smbios1), so that cannot go")
+	}
+	if e.kind != "lxc" {
+		return nil
+	}
+	return walls.CheckBox(c.Context(), c.Kit, e.walled(), e.now, e.after(e.form()))
+}
+
+// changesNetwork reports whether the change is about what a wall goes by: a card, its
+// address or the name servers.
+func (e *edit) changesNetwork() bool {
+	return slices.ContainsFunc(slices.Concat(pveform.Keys(e.body), listed(e.body["delete"]), listed(e.body["revert"])), func(key string) bool {
+		return isCard(key) || strings.HasPrefix(key, "ipconfig") || key == "nameserver"
+	})
+}
+
+// after is the configuration of the guest once a form is written.
+func (e *edit) after(form proxmox.Form) object {
+	out := object{}
+	for key, v := range e.now {
+		out[key] = v
+	}
+	for _, f := range form {
+		if f[0] != "delete" && f[0] != "revert" && f[0] != "digest" {
+			out[f[0]] = f[1]
+		}
+	}
+	for _, key := range listed(e.body["delete"]) {
+		delete(out, key)
+	}
+	for _, key := range listed(e.body["revert"]) {
+		if v, known := e.runs[key]; known {
+			out[key] = v
+		}
+	}
+	return out
+}
+
 // edit is a change of a configuration.
 type edit struct {
 	guest
+	hasWall      bool
 	body         loose.Object
 	now          object // the configuration to change
 	runs         object // the one the guest runs with, read only for a revert
@@ -462,7 +522,7 @@ func (e *edit) checkDatacenter(c *api.Call, hold *quota.Hold) error {
 			return err
 		}
 	}
-	if d != nil {
+	if d != nil || e.hasWall {
 		if err := keepFirewall(e.body, e.now, e.runs); err != nil {
 			return err
 		}

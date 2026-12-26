@@ -146,6 +146,48 @@ func TestRoundTrip(t *testing.T) {
 			t.Errorf("%s: %q, not %q", sql, got, want)
 		}
 	}
+	t.Run("walls", testWalls)
+}
+
+// Walls come along, and rest until somebody has looked: the addresses in a file
+// may be old, also when the file brings only those that were given out.
+func testWalls(t *testing.T) {
+	k := apitest.New(t)
+	apitest.Connect(t, k, "a", "https://a.example.test:8006", "x")
+	apitest.Exec(t, k,
+		`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('t', 't', 'T', 'iaas', now(), now())`,
+		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 't', 'a', 'v', 'v', 'p')`,
+		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, vxlan_tag) VALUES ('n', 'v', 'front', 1)`,
+		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'n', '10.0.0.0/28', '10.0.0.1')`,
+		`INSERT INTO vdc_walls (vdc_id, automatic) VALUES ('v', false)`,
+		`INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, lists, switched, up_at, created_at, updated_at) VALUES ('a', 100, 'qemu', 'web', 'aa', true, 'held', '{"net0": {"how": "held"}}', '{"cards": ["net0"]}', now(), now(), now())`,
+		`INSERT INTO guest_wall_addresses (id, connection_id, vmid, card, address, subnet_id, who_kind, note, created_at) VALUES ('x', 'a', 100, 'net0', '10.0.0.9/32', 's', 'person', 'shared', now())`)
+	const all = `SELECT concat_ws(' ', w.vmid, w.name, w.state, w.lists->'net0'->>'how', w.switched->'cards'->>0, w.up_at IS NOT NULL, a.address, a.note, (SELECT automatic FROM vdc_walls)) FROM guest_walls w JOIN guest_wall_addresses a USING (connection_id, vmid)`
+	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
+	if err := export(c); err != nil {
+		t.Fatal(err)
+	}
+	apitest.Exec(t, k, `DELETE FROM guest_walls`, `DELETE FROM vdc_walls`)
+	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
+		t.Fatal(err)
+	}
+	const want = "100 web paused held net0 t 10.0.0.9/32 shared f"
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("the wall is %q, not %q", got, want)
+	}
+	apitest.Exec(t, k, `UPDATE guest_walls SET state = 'held'`)
+	if err := restore(send(t, k, sealed(t, map[string]any{"settings": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, `SELECT state FROM guest_walls`); got != "held" {
+		t.Errorf("a file without addresses made it %s", got)
+	}
+	if err := restore(send(t, k, sealed(t, map[string]any{"vdc_ipam_allocations": []any{}}))); err != nil {
+		t.Fatal(err)
+	}
+	if got := one[string](t, k, all); got != want {
+		t.Errorf("after a file with only addresses the wall is %q, not %q", got, want)
+	}
 }
 
 // Restored plans copy and delete nothing until a person turns them on, and a copy
