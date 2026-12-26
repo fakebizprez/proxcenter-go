@@ -224,6 +224,7 @@ The original has none. These are the ways in which one tenant could get at the a
 | Way | Closed |
 |---|---|
 | A clone, a backup or a snapshot brings the public card of a guest along, with its address and its rules. The address may belong to somebody else by now. | In `backend/provision`: the card is taken out before the guest starts, and a start is left out when that fails. In `backend/guests`: such a rollback is refused. |
+| A guest moves to another cluster by a recovery, or comes back from there, with the card of an address that belongs to somebody else by now. | In `backend/recovery`: the card, its rules and its list go before the copy can start, and its cards are looked at again right before that. |
 | Somebody puts a card on the public network in Proxmox. | A guest of a virtual datacenter does not start with it (`backend/guests`). With a wall it can send nothing there (`backend/walls`). The hourly look tells the provider. |
 | Who may change the cards or the firewall of a guest changes the public card, or deletes the rule that closes it. | Both are refused in `backend/provision` and `backend/firewall`, also in a draft and for the provider. |
 | A backup that is restored over its own guest brings back ports that were closed since. | In `backend/provision`: the guest does not start before its rules are those of today. |
