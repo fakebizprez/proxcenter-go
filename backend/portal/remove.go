@@ -56,11 +56,8 @@ func remove(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	if !v.mayTo(m, deleteRight) {
-		return v.without(deleteRight)
-	}
-	if no := v.isAnother(m); no != nil {
-		return v.failed(no)
+	if instead := v.stays(m, deleteRight); instead != nil {
+		return instead
 	}
 	if !v.named(m.Name) {
 		return v.page.show(v)
@@ -78,14 +75,12 @@ func protect(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	value, said := 0, m.Name+" can be deleted again."
 	if v.typed("to") == "on" {
-		value, said = 1, m.Name+" is protected against deletion now."
+		return v.change(m, map[string]any{"protection": 1}, saying{done: m.Name + " is protected against deletion now.", going: m.Name + " is being protected against deletion.",
+			later: m.Name + " is protected against deletion from its next start."})
 	}
-	if no := v.change(m, map[string]any{"protection": value}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), said, "")
+	return v.change(m, map[string]any{"protection": 0}, saying{done: m.Name + " can be deleted again.", going: "The protection of " + m.Name + " is being taken off.",
+		later: m.Name + " can be deleted again after its next start."})
 }
 
 func protection(v *visit, m machine) ui.Button {

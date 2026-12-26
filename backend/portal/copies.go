@@ -187,12 +187,25 @@ func newOne(number string) string {
 const offThen = " It is off when it is ready."
 
 // isAnother reports whether the number of a machine belongs to another one since
-// the form was made. Everything that destroys a machine asks this first.
+// the form was made. Everything that destroys a machine or a part of it asks this
+// first.
 func (v *visit) isAnother(m machine) *problem {
 	if marked.Same(v.typed("is"), m.config.identity()) {
 		return nil
 	}
 	return &problem{status: http.StatusConflict, kind: asPage, sure: true, say: "Another machine has this number now.", do: "Look at it before you go on.", link: m.link(m.Name)}
+}
+
+// stays is isAnother for who holds the right. Anybody else reads about the right
+// first. It is nil when the machine is the one of the form.
+func (v *visit) stays(m machine, right string) templ.Component {
+	if !v.mayTo(m, right) {
+		return v.without(right)
+	}
+	if no := v.isAnother(m); no != nil {
+		return v.failed(no)
+	}
+	return nil
 }
 
 func (m machine) is() ui.Value { return ui.Value{Name: "is", Value: m.config.identity()} }
@@ -216,10 +229,23 @@ func replace(v *visit) templ.Component {
 		}
 		body := b.asRestore(m, map[string]any{"vmid": m.ID, "force": true})
 		if _, no := ask[none](v, post("/api/v1/connections/", m.Connection, "/nodes/", m.Node, "/restore").with(body).once()); no != nil {
+			if no.kind == asUnknown || no.kind == asLost {
+				return v.failed(no.replaced(m))
+			}
 			return v.again(no)
 		}
 		return v.done(m.page(), m.Name+" is being restored.", follows+" It is off when it is ready.")
 	})
+}
+
+// replaced is for a replacement of which nobody knows whether it was done. The page
+// for a new machine offers to make it when it is not there. This one is there in any
+// case, and replacing it twice deletes what was written since the first time. So there
+// is no button, and who wants it once more types the name again.
+func (no *problem) replaced(m machine) *problem {
+	return &problem{status: no.status, kind: asPage, say: "Nobody knows whether " + m.Name + " was replaced.",
+		do:   "Look at its tasks. If there is a “Restore” from just now, it was replaced, or that still goes on. To replace it once more, start at the backup again. Everything that was written to it since is lost then." + no.askWith(),
+		link: ui.Link{Word: "Look at " + m.Name + " and its tasks", To: m.page() + "#tasks"}}
 }
 
 // mayCopy also asks for the right to look at the whole cluster, because the route

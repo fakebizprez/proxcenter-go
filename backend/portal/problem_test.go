@@ -130,7 +130,7 @@ func TestProblem(t *testing.T) {
 		address string // /portal/size when empty
 	}
 	for name, tt := range map[string]wants{
-		"401":                  {status: 401, body: `{"error":"Not authenticated"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize"},
+		"401":                  {status: 401, body: `{"error":"Not authenticated"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize&stay=1"},
 		"403, a second factor": {status: 403, body: `{"error":"ENROLLMENT_REQUIRED","redirect":"/profile/2fa/enrollment"}`, to: "/portal/second-factor?to=%2Fportal%2Fsize"},
 		"403, a right": {status: 403, body: `{"error":"Permission denied: vm.config"}`,
 			has: []string{"Your role does not allow this", "Modify VM configuration", "(vm.config)", "“People”", unchanged}, hasNot: []string{"<form"}},
@@ -176,7 +176,7 @@ func TestProblem(t *testing.T) {
 		"words of the area":     {status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{formAgain, "This machine has a public address. Take it off first."}},
 		"half of the words":     {status: 409, body: `{"error":"the route says this","code":"ONLY_DO"}`, has: []string{formAgain, "The route says this. Do this."}},
 		"markup":                {status: 400, body: `{"error":"<script>alert(1)</script> is no name"}`, has: []string{"&lt;script&gt;alert(1)&lt;/script&gt; is no name."}},
-		"a button, 401":         {address: "/portal/size/press", status: 401, body: `{"error":"Unauthorized"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize"},
+		"a button, 401":         {address: "/portal/size/press", status: 401, body: `{"error":"Unauthorized"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize&stay=1"},
 		"a button, 409":         {address: "/portal/size/press", status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{"This machine has a public address", "Take it off first"}, hasNot: []string{"<form"}},
 	} {
 		t.Run(name, func(t *testing.T) {

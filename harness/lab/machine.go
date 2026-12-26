@@ -92,6 +92,43 @@ func (c *Cluster) Backups(jobs ...map[string]any) {
 	}
 }
 
+// atOnce are the settings that a guest that runs always takes, see
+// $fast_plug_option in PVE::QemuServer.
+var atOnce = []string{"description", "name", "onboot", "protection", "shares", "startup", "tags"}
+
+// follow lets a guest that runs take what does not wait for its next start.
+func (g *Guest) follow() {
+	if g.runs == nil {
+		return
+	}
+	for _, key := range atOnce {
+		if value, there := g.Config[key]; there {
+			g.runs[key] = value
+		} else {
+			delete(g.runs, key)
+		}
+	}
+	maps.DeleteFunc(g.runs, func(key string, _ any) bool { return strings.HasPrefix(key, "unused") && g.Config[key] == nil })
+}
+
+// settle takes over what waited for the next start.
+func (g *Guest) settle() {
+	for _, volume := range g.off {
+		g.unuse(volume)
+	}
+	g.runs, g.off = nil, nil
+}
+
+// unuse keeps a volume that no disk has any more.
+func (g *Guest) unuse(volume string) {
+	for n := range 16 {
+		if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
+			g.Config[free] = volume
+			return
+		}
+	}
+}
+
 // plug does what a change of the configuration does to disks: a new one gets a
 // volume, one that is taken off stays as an unused one, and one that comes back is
 // not unused any more.
@@ -115,11 +152,10 @@ func (g *Guest) plug(vmid int, form url.Values) {
 		if !disk(key) || !strings.Contains(volume, ":") || strings.Contains(line, "media=cdrom") {
 			continue
 		}
-		for n := range 16 {
-			if free := "unused" + strconv.Itoa(n); g.Config[free] == nil {
-				g.Config[free] = volume
-				break
-			}
+		if g.runs != nil {
+			g.off = append(g.off, volume)
+		} else {
+			g.unuse(volume)
 		}
 	}
 }
@@ -171,7 +207,10 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 			return refuse(500, "shrinking disks is not supported"), true
 		}
 		return still("resize", func() {
-			g.Config[form.Get("disk")] = strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+			line := strings.Join(append(rest, fmt.Sprintf("size=%dG", size)), ",")
+			if g.Config[form.Get("disk")] = line; g.runs != nil {
+				g.runs[form.Get("disk")] = line
+			}
 		}), true
 	case "GET pending":
 		out := []any{}

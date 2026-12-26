@@ -79,7 +79,8 @@ type Guest struct {
 	Pool               string // see Cluster.Pool
 	// Silent says that its guest agent does not answer. Dies says that it stops
 	// right after its start. Stubborn says that it does not shut down. Fixed says
-	// that its hardware changes only at its next start.
+	// that its hardware changes only at its next start. Until then it also keeps a
+	// disk that is taken off.
 	Silent, Dies, Stubborn, Fixed bool
 	// Since is when it was started. One that runs without it has been up for ten
 	// minutes, whenever somebody asks.
@@ -89,13 +90,14 @@ type Guest struct {
 	// Snapshots are its snapshots, the oldest first.
 	Snapshots []Snapshot
 
-	runs obj // the configuration it runs with, when that is another one
+	runs obj      // the configuration it runs with, when that is another one
+	off  []string // the volumes that it gives up at its next start
 }
 
 func (g *Guest) copy() *Guest {
 	own := *g
 	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
-	own.Snapshots = slices.Clone(g.Snapshots)
+	own.Snapshots, own.off = slices.Clone(g.Snapshots), slices.Clone(g.off)
 	return &own
 }
 
@@ -109,7 +111,8 @@ func (g *Guest) now() obj {
 
 // boot starts a guest.
 func (g *Guest) boot() {
-	g.Status, g.Since, g.Paused, g.runs = "running", time.Now(), false, nil
+	g.settle()
+	g.Status, g.Since, g.Paused = "running", time.Now(), false
 	if g.Dies {
 		g.Status = "stopped"
 	}
@@ -614,7 +617,7 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		vmid, _ := strconv.Atoi(path[1])
 		return c.guestWall(method, vmid, path[3:], form)
 	case call == "GET status":
-		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
+		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "cpuinfo": obj{"cpus": 16}, "uptime": 864000}
 	case len(path) > 0 && path[0] == "network":
 		return c.interfaces(method, node, path[1:], form, trouble)
 	case call == "GET dns":
@@ -661,6 +664,8 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		return c.fetch(node, path[1], form, trouble)
 	case len(path) == 3 && method == "GET" && path[0] == "storage" && path[2] == "content" && c.files[path[1]] != nil:
 		return c.kept(path[1], form.Get("content"))
+	case method == "GET" && len(path) > 3 && path[0] == "storage" && path[2] == "content" && c.vaults[path[1]] == nil:
+		return obj{"size": 3 << 30, "used": 3 << 30, "format": "raw"} // a disk that was taken off, whose line has no size
 	case len(path) >= 3 && path[0] == "storage" && path[2] == "content":
 		return c.content(method, path[1], strings.Join(path[3:], "/"), form)
 	case call == "POST qemu", call == "POST lxc":
@@ -821,6 +826,13 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 			return refuse(500, "detected modified configuration - file changed by other user? Try again.")
 		}
 		form.Del("digest")
+		if method == "POST" && (trouble.Until != nil || trouble.Exit != "") {
+			// Then it is a task, and Proxmox answers without one only when that ends soon.
+			return still(prefix+"config", func() { c.guest("PUT", path, vmid, g, form, Trouble{}) })
+		}
+		if g.Status != "running" {
+			g.settle()
+		}
 		if g.Fixed && g.Status == "running" && g.runs == nil {
 			g.runs = maps.Clone(g.Config)
 		}
@@ -835,6 +847,7 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		for key := range strings.SplitSeq(form.Get("delete"), ",") {
 			delete(g.Config, key)
 		}
+		g.follow()
 		return nil
 	case "GET status/current":
 		return g.status(vmid)

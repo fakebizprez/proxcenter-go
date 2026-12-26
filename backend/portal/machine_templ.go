@@ -291,7 +291,7 @@ func disksPart(v *visit, m machine) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			if len(m.disks()) == 0 {
+			if len(m.disks())+len(m.disksIn(m.config.goes())) == 0 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<p class=\"quiet\">This machine has no disk.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -341,7 +341,7 @@ func cardsPart(v *visit, m machine) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			if len(m.cards()) == 0 {
+			if len(m.cards())+len(m.cardsIn(m.config.goes())) == 0 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<p class=\"quiet\">This machine is in no network.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -601,7 +601,10 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		switch {
 		case !may:
 		case d.Off:
-			row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}, {Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true}}
+			if !m.container() { // see diskBack
+				row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}}
+			}
+			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true})
 		default:
 			row.Acts = []ui.Button{{Word: "Make larger", To: m.page("disks", d.Key, "grow")}}
 			if !m.container() {
@@ -610,28 +613,42 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		}
 		rows = append(rows, row)
 	}
+	for _, d := range m.disksIn(m.config.goes()) {
+		rows = append(rows, ui.Row{Of: d.Key, Cells: []templ.Component{ui.Name("", d.Key, ""), d.size(), ui.Text(d.Storage), untilNext()}})
+	}
 	return rows
 }
+
+// untilNext is the state of what a machine has only until its next start.
+func untilNext() templ.Component { return ui.State(ui.Busy, "Until the next start") }
 
 func cardRows(v *visit, m machine) (rows []ui.Row) {
 	for _, c := range m.cards() {
 		state, act := ui.State(ui.On, "Plugged in"), ui.Button{Word: "Unplug", Post: v.seen(m, m.page("cards", c.Key, "off"))}
 		if c.Unplugged {
 			state, act = ui.State(ui.Off, "Unplugged"), ui.Button{Word: "Plug in", Post: v.seen(m, m.page("cards", c.Key, "on"))}
-		} else if m.config.waits(c.Key) {
-			state = ui.State(ui.Busy, "From the next start")
 		}
-		var address templ.Component
-		if c.Address != "" {
-			address = ui.Text(c.Address)
+		if m.config.waits(c.Key) {
+			state = ui.State(ui.Busy, map[bool]string{true: "Unplugged from the next start", false: "From the next start"}[c.Unplugged])
 		}
+		address := c.address()
 		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), address, state}}
 		if v.mayTo(m, configure) {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("cards", c.Key)}, act, {Word: "Remove", To: m.page("cards", c.Key, "delete"), Asks: true}}
 		}
 		rows = append(rows, row)
 	}
+	for _, c := range m.cardsIn(m.config.goes()) {
+		rows = append(rows, ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), ui.Text(v.vdc.network(c.Network)), c.address(), untilNext()}})
+	}
 	return rows
+}
+
+func (c card) address() templ.Component {
+	if c.Address == "" {
+		return nil
+	}
+	return ui.Text(c.Address)
 }
 
 func notesPart(v *visit, m machine, n notes, no *problem) templ.Component {
@@ -686,7 +703,7 @@ func notesPart(v *visit, m machine, n notes, no *problem) templ.Component {
 					var templ_7745c5c3_Var25 string
 					templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(n.Content)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 199, Col: 32}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 216, Col: 32}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 					if templ_7745c5c3_Err != nil {
@@ -740,7 +757,7 @@ func powerPage(v *visit, m machine, a action) templ.Component {
 			Title:   fmt.Sprintf(a.asks, m.Name),
 			Back:    m.link(m.Name),
 			Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
-			Post:    v.sends(""),
+			Post:    v.sends("", m.is()),
 			Wrong:   v.wrong(),
 			Do:      ui.Button{Word: a.word, Look: ui.Danger},
 			Leave:   m.link("Leave it as it is"),

@@ -45,7 +45,9 @@ The portal for tenants has pages and files below `/portal`. They are no routes o
 AI agents use `/mcp` with an API token. It is no route of the API either: each of its tools calls one that is, see `docs/mcp.md`. What agents may do with a token is `settings/api-tokens/{id}/mcp` (GET, PUT), for `admin.apitokens` and a signed-in person only.
 
 For the portal, three routes do more than those of Node:
+For the portal, some routes do more than those of Node:
 
+- GET `connections/{id}/guests/{type}/{node}/{vmid}/config` has in `pendingDelete` what is out of the configuration, but in use until the next start of the guest, such as a card that is still connected.
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.

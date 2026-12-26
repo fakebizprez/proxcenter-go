@@ -99,7 +99,10 @@ func askSignIn(v *visit) templ.Component {
 	if no != nil {
 		how = ways{Local: true}
 	}
-	if how.SSO && how.AtOnce && trouble == "" && v.form == nil && v.cookie(outCookie) == "" {
+	// Neither a form that ends up here nor the script may go on to another site: a
+	// browser stops both, and nobody would read that the session has ended.
+	may := v.form == nil && v.query("stay") == "" && !v.live()
+	if how.SSO && how.AtOnce && trouble == "" && may && v.cookie(outCookie) == "" {
 		return v.goTo(v.signOnAddress(how.Provider, wanted))
 	}
 	if trouble != "" && v.no == nil {

@@ -32,7 +32,7 @@ func TestHeaders(t *testing.T) {
 	s := newStage(t, shows("page", ui.State(ui.On, "Running")), shows("broken", templ.ComponentFunc(func(_ context.Context, w io.Writer) error {
 		_, _ = io.WriteString(w, "half a page")
 		return errors.New("the reason")
-	})))
+	})), area{path: "file", title: "File", open: true, pages: []page{{show: func(v *visit) templ.Component { return v.gives("image/jpeg", []byte("a picture")) }}}})
 	files(s.Kit)
 	k := s.Kit
 
@@ -45,6 +45,7 @@ func TestHeaders(t *testing.T) {
 		{"GET", "/portal/page", 418, "text/html; charset=utf-8", "no-store"},
 		{"HEAD", "/portal/page", 418, "text/html; charset=utf-8", "no-store"},
 		{"GET", "/portal/broken", 500, "application/json", "no-store"},
+		{"GET", "/portal/file", 200, "image/jpeg", "no-store"},
 		{"GET", static.Address("portal.css"), 200, "text/css; charset=utf-8", "public, max-age=31536000, immutable"},
 		{"HEAD", static.Address("next.woff2"), 200, "font/woff2", "public, max-age=31536000, immutable"},
 		{"GET", static.Folder + "0000000000000000/portal.css", 404, "text/plain; charset=utf-8", "no-store"},
@@ -70,6 +71,9 @@ func TestHeaders(t *testing.T) {
 	}
 	if got := fetch(k, "GET", "/portal/page").Body.String(); !strings.Contains(got, `<span class="state is-on">`) {
 		t.Errorf("the page: %s", got)
+	}
+	if got := fetch(k, "GET", "/portal/file").Body.String(); got != "a picture" {
+		t.Errorf("the file: %s", got)
 	}
 	// Nobody gets a page that ends in the middle, or reads why.
 	if got := fetch(k, "GET", "/portal/broken").Body.String(); got != `{"error":"Server error"}` {
