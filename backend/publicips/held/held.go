@@ -15,6 +15,10 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 )
 
+// Mark starts the comment of each rule that belongs to a public address, in the firewall
+// of the guest that has it.
+const Mark = "[pc-public]"
+
 // Network is the one that the addresses of a pool are on. A VNet counts as the
 // bridge and the VLAN behind it, so one network can have several names.
 type Network struct {

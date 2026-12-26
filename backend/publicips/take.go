@@ -15,11 +15,9 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
-	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
-	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 const (
@@ -28,89 +26,6 @@ const (
 	goodFor     = 24 * time.Hour
 	longestNote = 200
 )
-
-// The states of an address without a card. A card has its own, see public_ip_cards.
-const (
-	isHeld  = "held"
-	rests   = "resting"
-	isOver  = "over" // its rest too, so that it is only history
-	stateOf = `CASE WHEN i.given_back_at IS NULL THEN coalesce((SELECT state FROM public_ip_cards c WHERE c.ip_id = i.id ORDER BY c.created_at LIMIT 1), '` + isHeld + `')
-		WHEN i.busy AND i.rest_until > $1 THEN '` + rests + `' ELSE '` + isOver + `' END`
-)
-
-// address is one that a virtual datacenter has, as its tenant sees it.
-type address struct {
-	ID       string    `json:"id"`
-	Address  string    `json:"address"`
-	Pool     string    `json:"pool"`
-	PoolName string    `json:"poolName"`
-	Note     string    `json:"note"`
-	State    string    `json:"state"`
-	TakenAt  web.Time  `json:"takenAt"`
-	Rests    *web.Time `json:"restsUntil"` // once it was given back
-}
-
-// addressesOf lists the addresses of a virtual datacenter, also those that rest. id is
-// "" for all.
-func addressesOf(ctx context.Context, db authz.Querier, vdc, id string) ([]address, error) {
-	rows, err := db.Query(ctx, `SELECT i.id, i.address, i.pool_id, i.pool_name, i.note, `+stateOf+`, i.taken_at, CASE WHEN i.given_back_at IS NOT NULL THEN i.rest_until END FROM public_ips i
-		WHERE i.vdc_id = $2 AND $3 IN ('', i.id) AND i.busy AND (i.given_back_at IS NULL OR i.rest_until > $1) ORDER BY i.address::inet`, now(), vdc, id)
-	if err != nil {
-		return nil, fmt.Errorf("read the addresses of a virtual datacenter: %w", err)
-	}
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[address])
-	if all == nil {
-		all = []address{}
-	}
-	return all, err
-}
-
-var errNoAddress = refuse(http.StatusNotFound, "NOT_FOUND", "There is no such public address")
-
-func addressByID(ctx context.Context, db authz.Querier, vdc, id string) (address, error) {
-	all, err := addressesOf(ctx, db, vdc, id)
-	if err == nil && (id == "" || len(all) == 0) {
-		err = errNoAddress
-	}
-	if err != nil {
-		return address{}, err
-	}
-	return all[0], nil
-}
-
-// offer is a pool that a virtual datacenter may use. It does not say how many addresses
-// are left, because that is the business of the provider.
-type offer struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Free bool   `json:"free"`
-	Most int    `json:"most"`
-	Used int    `json:"used"`
-}
-
-func offers(ctx context.Context, db authz.Querier, vdc string) ([]offer, error) {
-	out := []offer{}
-	all, err := pools(ctx, db, `JOIN public_ip_grants g ON g.pool_id = p.id WHERE g.vdc_id = $1 ORDER BY p.name`, vdc)
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range all {
-		o := offer{ID: p.ID, Name: p.Name}
-		if err := db.QueryRow(ctx, `SELECT g.most, (SELECT count(*) FROM public_ips i WHERE i.pool_id = g.pool_id AND i.vdc_id = g.vdc_id AND `+counted+`) FROM public_ip_grants g WHERE g.pool_id = $2 AND g.vdc_id = $3`,
-			now(), p.ID, vdc).Scan(&o.Most, &o.Used); err != nil {
-			return nil, err
-		}
-		if p.fresh() {
-			taken, err := p.holdings(ctx, db)
-			if err != nil {
-				return nil, err
-			}
-			_, o.Free = p.pick(taken, vdc)
-		}
-		out = append(out, o)
-	}
-	return out, nil
-}
 
 // fresh reports whether the last look at the cluster is young enough.
 func (p *pool) fresh() bool { return p.LookedAt != nil && now().Sub(*p.LookedAt) < goodFor }
@@ -132,26 +47,6 @@ func (p *pool) pick(taken map[netip.Addr]holding, vdc string) (netip.Addr, bool)
 		return a, true
 	}
 	return netip.Addr{}, false
-}
-
-func listAddresses(c *api.Call, v vdc.Place) error {
-	may, err := offers(c.Context(), c.DB, v.ID)
-	if err != nil {
-		return err
-	}
-	has, err := addressesOf(c.Context(), c.DB, v.ID, "")
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, data{object{"pools": may, "addresses": has}})
-}
-
-func showAddress(c *api.Call, v vdc.Place) error {
-	a, err := addressByID(c.Context(), c.DB, v.ID, c.Param("ipId"))
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, data{a})
 }
 
 // wish is what somebody asks for. Without an address any will do.

@@ -4,14 +4,17 @@
 //
 // An address belongs to one virtual datacenter from the moment its row is there. No
 // cluster is asked for that: the row is the truth, and an index lets an address be
-// there once. What a cluster is asked for is the look. It finds the addresses that
-// somebody uses without having taken them here.
+// there once. The look asks the cluster, and finds the addresses that somebody uses
+// without having taken them here.
 //
 //   - pools.go has the pools and their limits
 //   - apart.go refuses a network that a tenant could reach by itself
 //   - wiring.go reads how the nodes of a cluster are connected, and look.go what its
 //     guests use
-//   - take.go takes addresses and gives them back
+//   - take.go takes addresses and gives them back, and addresses.go shows them
+//   - attach.go puts an address on a guest and takes it off, with the steps of engine.go:
+//     the wall, the rules of rules.go, and then the card of wires.go. guest.go reads the
+//     guest, and cards.go our row of its card
 //   - history.go says who had an address, and job.go looks every hour
 //
 // The package held tells others what belongs to public addresses.
@@ -61,6 +64,7 @@ func Register(k *api.Kit) {
 			return once.Thing{Kind: kind, Name: body.String(field), Connection: body.String("connectionId")}
 		}
 	}
+	e := engineOf(k)
 	k.Path(pools, map[string]api.Route{
 		"GET": {Do: provider(seesPools, listPools)},
 		"POST": {Do: provider(changesPools, createPool), Audit: row("public_ip_pool", ""),
@@ -78,14 +82,17 @@ func Register(k *api.Kit) {
 	})
 	k.Path(one+"/addresses", map[string]api.Route{"GET": {Do: provider(seesPools, whoHadIt)}})
 	k.Path(mine, map[string]api.Route{
-		"GET": {Do: at(view, listAddresses)},
+		"GET": {Do: at(view, e.list)},
 		"POST": {Do: at(manage, takeAddress), Audit: row("public_ip", ""),
 			Once: &once.Route{Right: manage, Makes: makes("public address", "address")}},
 	})
 	k.Path(mine+"/{ipId}", map[string]api.Route{
-		"GET":    {Do: at(view, showAddress)},
+		"GET":    {Do: at(view, e.show)},
 		"DELETE": {Do: at(manage, giveBack), Audit: row("public_ip", "ipId")},
 	})
+	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Audit: row("public_ip", "ipId")}})
+	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Audit: row("public_ip", "ipId")}})
+	k.Background(e.watch)
 	k.Background(newJob(k).run)
 }
 

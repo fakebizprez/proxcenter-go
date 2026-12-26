@@ -1,0 +1,291 @@
+package publicips
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/lease"
+	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
+)
+
+// engine puts addresses on guests and takes them off. The row of the card says what it
+// wants, and has the name of the server that works on it. Every step looks at the guest
+// first, so the same call goes on where another one stopped.
+type engine struct {
+	*api.Kit
+	holder  string
+	mu      sync.Mutex
+	base    context.Context // ends with the server
+	workers sync.WaitGroup
+}
+
+func engineOf(k *api.Kit) *engine {
+	return api.Shared(k, func() *engine {
+		return &engine{Kit: k, holder: lease.Name(k.Getenv), base: context.Background()}
+	})
+}
+
+// watch lets the work end with the server.
+func (e *engine) watch(ctx context.Context) {
+	e.mu.Lock()
+	e.base = ctx
+	e.mu.Unlock()
+	<-ctx.Done()
+	e.workers.Wait()
+}
+
+// launch does some work on a card after the answer.
+func (e *engine) launch(id string, do func(*work, context.Context) error) {
+	e.mu.Lock()
+	ctx := e.base
+	e.mu.Unlock()
+	e.workers.Go(func() {
+		if err := e.run(ctx, id, do); err != nil {
+			e.Log.Warn("work on a public address stopped", "card", id, "error", err)
+		}
+	})
+}
+
+const stopped = "The server stopped in the middle of it. Go on, or take the address off."
+
+// run does some work on a card whose row has this server as its holder. When it cannot
+// be done, the row says why, and a person goes on.
+func (e *engine) run(ctx context.Context, id string, do func(*work, context.Context) error) error {
+	held, stop := lease.Hold(ctx, e.DB, "public_ip_cards", id, e.holder)
+	defer stop()
+	p, err := plugByID(held, e.DB, id)
+	if err != nil {
+		return err
+	}
+	w, err := e.open(held, p)
+	if err != nil {
+		w = &work{engine: e, plug: p}
+	} else {
+		err = do(w, held)
+	}
+	if err == nil {
+		return nil
+	}
+	text := problem(err)
+	if held.Err() != nil {
+		text = stopped
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	return errors.Join(err, w.store(ctx, `problem = $4, node = $5, holder = '', beat = NULL`, text, w.Node))
+}
+
+// problem words an error for the tenant.
+func problem(err error) string {
+	if text, ok := said(err); ok {
+		return text
+	}
+	var lost *proxmox.ConnError
+	if errors.As(err, &lost) {
+		return "The cluster did not answer. Go on, or take the address off."
+	}
+	return firewall.Said(err)
+}
+
+// store changes the row of the card while this server works on it.
+func (w *work) store(ctx context.Context, set string, args ...any) error {
+	tag, err := w.DB.Exec(ctx, `UPDATE public_ip_cards SET updated_at = $3, `+set+` WHERE id = $1 AND holder = $2`, append([]any{w.ID, w.holder, now()}, args...)...)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = errNotOurs
+	}
+	if err != nil {
+		return fmt.Errorf("store the card of a public address: %w", err)
+	}
+	return nil
+}
+
+// attach puts the address on the guest. seen is what a person has agreed to, or "" when
+// nobody was asked: then nothing else may take effect. What surely was not done is taken
+// back.
+func (w *work) attach(ctx context.Context, seen string) error {
+	err := w.plugIn(ctx, seen)
+	if err == nil || ctx.Err() != nil || w.unsure || proxmox.MaybeDone(err) {
+		return err
+	}
+	if left := w.clear(ctx, problem(err)); left != nil && !errors.Is(left, errStillThere) {
+		return errors.Join(err, left)
+	} else if left == nil {
+		w.Log.Warn("a public address could not be put on a guest", "address", w.Address, "guest", w.VMID, "error", err)
+		return nil
+	}
+	return err
+}
+
+// looksAgain is how old a look at the cluster may be when an address is put on a guest.
+const looksAgain = 10 * time.Minute
+
+func (w *work) plugIn(ctx context.Context, seen string) error {
+	if w.pool.LookedAt == nil || now().Sub(*w.pool.LookedAt) > looksAgain {
+		err := lookAt(ctx, w.Kit, w.pool.ID)
+		if err == nil {
+			w.pool, err = poolByID(ctx, w.DB, w.pool.ID, "")
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if err := w.see(ctx); err != nil {
+		return err
+	}
+	if err := w.fits(ctx); err != nil {
+		return err
+	}
+	if seen != "" {
+		if now, err := w.outlook(ctx); err != nil {
+			return err
+		} else if now.Seen != seen {
+			return errors.New("Something has changed since you looked. Look at it again.") //nolint:staticcheck // shown to people
+		}
+	}
+	if err := walls.Allow(ctx, w.Kit, w.guest(), w.Card, w.who(seen != ""), single(w.Address)); err != nil {
+		return err
+	}
+	if err := w.setRules(ctx, true); err != nil {
+		return err
+	}
+	if err := w.plugged(ctx); err != nil {
+		return err
+	}
+	return w.settle(ctx)
+}
+
+// plugged writes the card. Its cable goes in only when the nodes have surely taken over
+// the firewall.
+func (w *work) plugged(ctx context.Context) error {
+	if err := w.written(ctx, w.plugging); err != nil {
+		return err
+	}
+	if w.done(w.connecting) {
+		return nil
+	}
+	select {
+	case <-time.After(taking):
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return w.written(ctx, w.connecting)
+}
+
+// written is write for a guest that may say no and have the change all the same: one that
+// cannot change its cards while it runs has it after its next start.
+func (w *work) written(ctx context.Context, next step) error {
+	err := w.write(ctx, next)
+	if err == nil {
+		return w.see(ctx)
+	}
+	if ctx.Err() != nil || w.unsure || proxmox.MaybeDone(err) || w.see(ctx) != nil || !w.done(next) {
+		return err
+	}
+	return nil
+}
+
+// settle stores that the card is there. A container is known by its cards, so its
+// identity is another one now.
+func (w *work) settle(ctx context.Context) error {
+	if !w.ours(w.next) {
+		return errors.New("Proxmox said yes, but the guest does not have the card") //nolint:staticcheck // shown to people
+	}
+	rules, err := w.rules(ctx)
+	if err != nil {
+		return err
+	}
+	effects := w.Effects
+	if w.runs != nil && !w.ours(w.runs) && !slices.Contains(effects, needsRestart) {
+		effects = append(effects, needsRestart)
+	}
+	at := now()
+	return w.store(ctx, `state = $4, identity = $5, name = $6, node = $7, effects = $8, also_open = $9, plugged_at = coalesce(plugged_at, $10), seen_at = $10, missing_since = NULL, problem = '', holder = '', beat = NULL`,
+		attached, marked.Identity(w.next), nameOf(w.Kind, w.next), w.Node, append([]string{}, effects...), w.alsoOpen(rules), at)
+}
+
+var (
+	errStillThere = errors.New("the guest still has the card")
+	errForeign    = errors.New("Another guest has this number now, and it was left alone.")                                                         //nolint:staticcheck // shown to people
+	errWaits      = errors.New("The guest cannot lose the card while it runs. The card can send nothing any more, and goes when the guest is off.") //nolint:staticcheck // shown to people
+)
+
+// detach takes the address off the guest. First the card is stopped, which holds even
+// when it stays.
+func (w *work) detach(ctx context.Context) error {
+	if err := w.see(ctx); err != nil {
+		return err
+	}
+	if !w.there() && !marked.Same(w.Identity, marked.Identity(w.next)) {
+		return errForeign
+	}
+	if lock := field(w.next, "lock"); lock != "" {
+		return unfitting("Other work goes on at this guest (" + lock + "). Take the address off again when it has ended.")
+	}
+	if w.there() {
+		if err := walls.Revoke(ctx, w.Kit, w.guest(), w.who(false)); err != nil {
+			return err
+		}
+	}
+	if err := w.written(ctx, w.unplugging); err != nil {
+		return err
+	}
+	if err := w.clear(ctx, ""); !errors.Is(err, errStillThere) {
+		return err
+	}
+	return errWaits
+}
+
+// clear takes away all that is left of an address at a guest without its card: first the
+// rules, then the wall. The address is held again, and says why if there is a reason.
+func (w *work) clear(ctx context.Context, why string) error {
+	if err := w.see(ctx); err != nil {
+		return err
+	}
+	if w.there() {
+		return errStillThere
+	}
+	if err := w.written(ctx, w.unplugging); err != nil {
+		return err
+	}
+	if err := w.dropRules(ctx); err != nil {
+		return err
+	}
+	if err := walls.Revoke(ctx, w.Kit, w.guest(), w.who(false)); err != nil {
+		return err
+	}
+	left := why
+	for _, g := range w.Took.Gateways {
+		left = cmp.Or(left, w.returns(w.next, g))
+	}
+	return w.over(ctx, left, why != "")
+}
+
+// over deletes the row of the card, so that the address is free for another guest.
+func (w *work) over(ctx context.Context, left string, failed bool) error {
+	return pgx.BeginFunc(ctx, w.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, left); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM public_ip_cards WHERE id = $1 AND holder = $2`, w.ID, w.holder)
+		if err == nil && tag.RowsAffected() == 0 {
+			err = errNotOurs
+		}
+		if err != nil || !failed {
+			return err
+		}
+		_, err = w.Audit.RecordTx(ctx, tx, audit.Entry{Action: "attach", Category: "sdn", ResourceType: "public_ip", ResourceID: w.IP, ResourceName: w.Address.String(), Tenant: w.Tenant, Status: audit.Failure, Error: left, Details: w.describe()})
+		return err
+	})
+}

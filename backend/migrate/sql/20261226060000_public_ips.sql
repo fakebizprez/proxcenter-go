@@ -55,7 +55,8 @@ CREATE INDEX "public_ip_grants_vdc_id_idx" ON "public_ip_grants"("vdc_id");
 -- virtual datacenter, because the history outlives both, and their names are those
 -- of then. busy says that nobody else gets the address, also while it rests until
 -- rest_until. An owner is a part of ProxCenter that has the address, such as a
--- balancer, and picked says that it was taken for that.
+-- balancer, and picked says that it was taken for that. problem is what is left to
+-- say about a card that is not there any more, such as why it never came.
 CREATE TABLE "public_ips" (
     "id" TEXT NOT NULL,
     "address" TEXT NOT NULL,
@@ -71,6 +72,7 @@ CREATE TABLE "public_ips" (
     "mac" TEXT NOT NULL,
     "note" TEXT NOT NULL DEFAULT '',
     "open" JSONB NOT NULL DEFAULT '[]',
+    "problem" TEXT NOT NULL DEFAULT '',
     "taken_at" TIMESTAMP(3) NOT NULL,
     "taken_by" TEXT,
     "given_back_at" TIMESTAMP(3),
@@ -91,9 +93,11 @@ CREATE INDEX "public_ips_vdc_id_idx" ON "public_ips"("vdc_id");
 CREATE INDEX "public_ips_pool_id_idx" ON "public_ips"("pool_id");
 
 -- The card of a guest that has an address, from before it is plugged in until it is
--- surely gone. took is what was taken from the guest for it, such as the gateway of
--- its private card. owned says that the address has an owner, whose machines may
--- share it.
+-- surely gone. node is where the guest was last. took is what was taken from the guest
+-- for it, such as the gateway of its private card. effects are what its tenant still
+-- has to know since plugged_at, and also_open the rules of others that let something in
+-- by this card. owned says that the address has an owner, whose machines may share it.
+-- holder and beat are of the server that works on it now.
 CREATE TABLE "public_ip_cards" (
     "id" TEXT NOT NULL,
     "ip_id" TEXT NOT NULL,
@@ -101,6 +105,7 @@ CREATE TABLE "public_ip_cards" (
     "vmid" INTEGER NOT NULL,
     "kind" TEXT NOT NULL,
     "name" TEXT NOT NULL DEFAULT '',
+    "node" TEXT NOT NULL DEFAULT '',
     "identity" TEXT NOT NULL,
     "card" TEXT NOT NULL,
     "mac" TEXT NOT NULL,
@@ -108,6 +113,9 @@ CREATE TABLE "public_ip_cards" (
     "way" TEXT NOT NULL,
     "owned" BOOLEAN NOT NULL DEFAULT false,
     "took" JSONB NOT NULL DEFAULT '{}',
+    "effects" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "also_open" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+    "plugged_at" TIMESTAMP(3),
     "problem" TEXT NOT NULL DEFAULT '',
     "seen_at" TIMESTAMP(3),
     "missing_since" TIMESTAMP(3),

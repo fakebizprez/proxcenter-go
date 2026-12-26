@@ -44,21 +44,21 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 
 A guest has one public address at most. Two on two cards would answer through the wrong one. The steps:
 
-1. **Check.** The guest is in the vDC and is no template, has no lock and is not paused. It has an identity (`marked.Identity`), because without one nobody could prove later whose card it is. Its node has the network. The firewall of the cluster is on: a tenant cannot turn that on, so the answer says that the provider must.
-2. **Write down** the guest with its number and identity, the free card number and the MAC. From here on nobody else can have the address.
+1. **Check.** The guest is in the vDC and is no template, has no lock and is not paused. It has an identity (`marked.Identity`), because without one nobody could prove later whose card it is. Its node has the network. No look has found the address elsewhere. The firewall of the cluster is on: a tenant cannot turn that on, so the answer says that the provider must. All of this is asked before the answer and once more right before the first change, together with what the person has seen.
+2. **Write down** the guest with its number and identity, the first card number that is free in both configurations, and the MAC. From here on nobody else can have the address. The answer is 202, and the server goes on by itself. Its name is in the row (`lease.Hold`), and a second request gets 409 `PUBLIC_IP_BUSY` until it is done.
 3. **The wall.** `walls.Allow` gives the card this one address and switches the firewall of the guest on if it was off (`docs/guest-walls.md`). What the guest sends there from another address is dropped, also ARP.
-4. **The rules**, for this card only (`iface=net1`), with a comment that starts with `[pc-public]`: first a DROP for all that comes in, then above it what the tenant opened.
-5. **The card**, with the digest of the configuration. Its MAC is always sent, or Proxmox makes up a new one.
+4. **The rules**, for this card only (`iface=net1`), with a comment that starts with `[pc-public]`: first a DROP for all that comes in, then above it what the tenant opened. A DROP that is there already, below a rule of somebody that lets something in, does not count: a new one goes on top.
+5. **The card**, with the digest of the configuration. Its MAC is always sent, or Proxmox makes up a new one. What is taken from the guest for it is stored first. `walls.Begin` and `End` go around each write, so the wall of the guest follows a changed name server and the new identity of a container.
 6. **Read again.** The card with our MAC must be there. Then the identity is stored again, and also with each later change of a card through ProxCenter. That of a container is the list of its MACs, so from now on it includes ours.
 
 | Kind | What is sent for the card |
 |---|---|
-| Machine | one write: `net1=virtio=<mac>,bridge=vmbr1,tag=200,firewall=1`, `ipconfig1=ip=203.0.113.10/24,gw=203.0.113.1`, and `ipconfig0` without its `gw=` |
-| Container | two writes: `net0` without its `gw=`, then `net1=name=eth1,hwaddr=<mac>,bridge=vmbr1,tag=200,ip=203.0.113.10/24,gw=203.0.113.1,firewall=1`. The other order would delete the new way out |
+| Machine | one write: `net1=virtio=<mac>,bridge=vmbr1,tag=200,firewall=1,link_down=1`, `ipconfig1=ip=203.0.113.10/24,gw=203.0.113.1`, and `ipconfig0` without its `gw=` |
+| Container | two writes: `net0` without its `gw=`, then `net1=name=eth1,hwaddr=<mac>,bridge=vmbr1,tag=200,ip=203.0.113.10/24,gw=203.0.113.1,firewall=1,link_down=1`. The other order would delete the new way out |
 
-A guest that runs gets the card with `link_down=1`, and 15 seconds later without it, because the nodes take over firewall changes only every ten seconds. The DNS servers of the pool are written only when the guest has none.
+The card comes with its cable out, and 15 seconds later one more write puts it in, because the nodes take over firewall changes only every ten seconds. This is so for a guest that is off too: somebody may start it at once. The DNS servers of the pool are written only when the guest has none, and go again with the card while they are still those.
 
-**Taking it off.** `walls.Revoke` takes the address out of the filter first, which stops the card at once, even if it stays. Then the card goes, and the private card gets its gateway back. When the card is in neither configuration of the guest, that of the next start and the one it runs with, our rules go, `walls.Revoke` clears up, and the address is `held`. A machine that cannot unplug a card keeps it until it was off. The address waits as `detaching`, and the page says so.
+**Taking it off.** `walls.Revoke` takes the address out of the filter first, which stops the card at once, even if it stays. Then the card goes, and the private card gets its gateway back. When the card is in neither configuration of the guest, that of the next start and the one it runs with, our rules go, `walls.Revoke` clears up, and the address is `held`. A machine that cannot unplug a card keeps it until it was off. The address waits as `detaching`, and the page says so. A card in the place of ours with another MAC is not touched, and neither is a guest that has neither our MAC nor the stored identity. A guest that left the vDC is for the provider: a tenant gets 409 `PUBLIC_IP_GUEST_LEFT`.
 
 ## The way out
 
@@ -169,7 +169,7 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
 | POST `…/{ipId}/attach` | `{"type": "qemu", "vmid": 101, "way": "public", "open": […], "seen": "…"}` | 202 and the address |
 | POST `…/{ipId}/detach` | | 202 and the address |
 
-An address is `{"id", "address", "pool", "poolName", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt", "restsUntil"}` under `data`. One that rests is in the list too, with the end of its rest, so that the tenant can take it back. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
+An address is `{"id", "address", "pool", "poolName", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt", "restsUntil"}` under `data`. `guest`, `on`, `holder`, `way` and `byHand` can be null. `byHand` is `{"address", "prefix", "gateway", "dns", "mac", "lines"}`, for a machine without cloud-init and for a way out of its own. `RESTART` and `NEW_HOST_KEYS` leave `effects` once the machine was started after the card came. A list asks the cluster once for all guests, and a single address also reads the rules of its guest for `alsoOpen`. When the cluster does not answer, both show what was seen last and say so in `problems`. One that rests is in the list too, with the end of its rest, so that the tenant can take it back. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
 
 A refusal has a `code` beside its text. Those of the tenant's routes say nothing about others, and not why an address is not to be had:
 
@@ -179,7 +179,12 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `PUBLIC_IP_NONE_LEFT` | the pool has none for this vDC |
 | `PUBLIC_IP_NOT_FREE` | the address that was named is taken, rests, is reserved, found elsewhere or not in the pool |
 | `PUBLIC_IP_PAUSED` (503) | the last good look is older than a day |
-| `PUBLIC_IP_ON_GUEST`, `PUBLIC_IP_OWNED`, `IN_USE` | it cannot be given back: a guest has it, something of ours such as a balancer has it, or something relies on it |
+| `PUBLIC_IP_ON_GUEST`, `PUBLIC_IP_OWNED`, `IN_USE` | it cannot be given back or put on another guest: a guest has it, something of ours such as a balancer has it, or something relies on it |
+| `PUBLIC_IP_RESTS` | it was given back, and has to be taken again first |
+| `PUBLIC_IP_BUSY` | a server works on it right now |
+| `PUBLIC_IP_GUEST`, `PUBLIC_IP_NODE`, `PUBLIC_IP_ELSEWHERE`, `CLUSTER_FIREWALL_OFF`, `LIST_IN_THE_WAY` | the guest cannot have an address now, or has one already, its node lacks the network, somebody else uses the address, nothing would protect the guest, or somebody made an address list for it by hand |
+| `LOOK_FIRST` | the caller has not seen what else happens, or it is different now. `data` is the plan |
+| `PUBLIC_IP_GUEST_LEFT` | the guest is not in the vDC any more, so only the provider can take the address off |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
 
 ## Who
@@ -199,8 +204,8 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | Table | Holds |
 |---|---|
 | `public_ip_pools`, `public_ip_grants` | the pool with its last look and problem, and pool, vDC, limit |
-| `public_ips` | one row for each time an address was taken: pool, vDC, tenant and their names, owner, MAC, openings, taken and given back when and by whom, end of the rest, and `busy`. Unique on the address where `busy`. Rows that are over stay as history, as long as the usage history |
-| `public_ip_cards` | address, connection, number, kind, identity, card, MAC, state, way, what was taken from the guest, last seen, missing since, holder and beat. Unique on the address unless it has an owner |
+| `public_ips` | one row for each time an address was taken: pool, vDC, tenant and their names, owner, MAC, openings, why the last card never came or what it left, taken and given back when and by whom, end of the rest, and `busy`. Unique on the address where `busy`. Rows that are over stay as history, as long as the usage history |
+| `public_ip_cards` | address, connection, number, kind, identity, card, MAC, state, way, what was taken from the guest, last seen, missing since, holder and beat, and besides that the node where the guest was last, what its tenant still has to know, what else is open, and since when the card is there. Unique on the address unless it has an owner |
 
 **Costs.** A meter as in `docs/tenant-costs.md`: `public-ip`, `Address-Hours`, `Networking`. `Count` returns every address that is taken and not given back, on a guest or not. Resting ones are free. Addresses of balancers count for the vDC too.
 

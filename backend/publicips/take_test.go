@@ -456,7 +456,7 @@ func TestWhoTakes(t *testing.T) {
 	})
 	t.Run("what a tenant is not told", func(t *testing.T) {
 		raw := s.want(200, "ann", "GET", shop, nil).Body.String() + s.want(200, "ann", "GET", shop+"/"+mine, nil).Body.String()
-		for _, secret := range []string{"vmbr1", "Beta", "gateway", "taken_by", "takenBy", "root", "found", "problem", "mac"} {
+		for _, secret := range []string{"vmbr1", "Beta", "gateway", "taken_by", "takenBy", "root", "found", `"problem":`, "mac"} {
 			if strings.Contains(raw, secret) {
 				t.Errorf("a tenant reads %q: %s", secret, raw)
 			}

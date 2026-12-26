@@ -290,7 +290,7 @@ func (s *sight) wakes(p plan) (out []string) {
 	}
 	for _, r := range s.Rules {
 		if isOn(r["enable"]) && !marks(r["comment"]) {
-			rules = append(rules, "The rule “"+ruleText(r)+"” takes effect.")
+			rules = append(rules, "The rule “"+RuleText(r)+"” takes effect.")
 		}
 	}
 	const most = 20
@@ -321,7 +321,8 @@ func (s *sight) wakes(p plan) (out []string) {
 	return out
 }
 
-func ruleText(r object) string {
+// RuleText writes a rule of Proxmox for people.
+func RuleText(r object) string {
 	parts := []string{}
 	for _, key := range []string{"type", "action", "macro", "iface", "source", "dest", "proto", "dport", "sport", "comment"} {
 		v, _ := r[key].(string)
@@ -529,7 +530,7 @@ func (w *work) seen(p plan, changes, wakes []string) string {
 
 func rulesOnly(rules []object) (out []string) {
 	for _, r := range rules {
-		out = append(out, fmt.Sprint(ruleText(r), isOn(r["enable"])))
+		out = append(out, fmt.Sprint(RuleText(r), isOn(r["enable"])))
 	}
 	return out
 }

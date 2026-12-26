@@ -51,6 +51,7 @@ func newStage(t *testing.T) *stage {
 	apitest.Connect(t, k, "c2", lab.New(t, "far1", nil).URL, lab.Token)
 	s.exec(`INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now()), ('beta', 'beta', 'Beta', 'iaas', now(), now())`,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v1', 'acme', 'c1', 'Shop', 'shop', 'vdc-acme-shop'), ('v2', 'beta', 'c1', 'Two', 'two', 'vdc-beta-two'), ('v3', 'acme', 'c2', 'Lab', 'lab', 'vdc-acme-lab')`)
+	s.lab.Pools("vdc-acme-shop", "vdc-beta-two")
 	s.user("ann", "acme", "role_tenant_admin", "global", "")
 	s.user("olga", "acme", "role_tenant_operator", "global", "")
 	s.user("vic", "acme", "role_tenant_viewer", "global", "")
@@ -104,7 +105,7 @@ func (s *stage) ask(user, method, path string, body any, headers ...string) repl
 	}
 	r := reply{apitest.Ask(s.T, s.Kit, user, method, "/api/v1"+path, text, headers...), nil}
 	_ = json.Unmarshal(r.Body.Bytes(), &r.body)
-	if inner, ok := r.body["data"].(object); ok {
+	if inner, ok := r.body["data"].(object); ok && r.Code < 400 {
 		r.body = inner
 	}
 	return r
