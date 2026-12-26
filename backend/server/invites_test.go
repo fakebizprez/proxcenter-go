@@ -28,6 +28,7 @@ func TestInvitesAreThere(t *testing.T) {
 		{"POST", "/api/v1/invites/accept", `{"token":"x"}`, 404, "LINK_UNUSABLE"},
 		{"POST", "/api/v1/auth/password", "{}", 401, ""},
 		{"POST", "/api/v1/auth/password/forgot", `{"email":"a@x.test"}`, 409, "NO_MAIL"},
+		{"GET", "/api/v1/auth/password/reset", "", 404, "LINK_UNUSABLE"},
 		{"POST", "/api/v1/auth/password/reset", `{"token":"x","password":"y"}`, 404, "LINK_UNUSABLE"},
 	} {
 		res := ask(s, httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body)))

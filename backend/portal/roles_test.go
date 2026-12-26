@@ -63,6 +63,43 @@ var everyPage = []struct {
 	{old + "/replace", [5]int{200, 403, 403, 403, 404}},
 	{web + "/copy", [5]int{200, 403, 403, 403, 404}}, // and this on the cluster, for a number
 	{web + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/new", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0", [5]int{200, 403, 403, 200, 404}},
+	{web + "/firewall/rules/0/up", [5]int{200, 403, 403, 200, 404}}, // it leads to the rule
+	{web + "/firewall/rules/0/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/machines/walls", [5]int{200, 200, 200, 200, 200}},
+	{web + "/walls/hold", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/extra", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/outbound", [5]int{200, 403, 403, 200, 404}},
+	{web + "/walls/open", [5]int{200, 403, 403, 200, 404}},
+
+	{costs, [5]int{200, 200, 200, 200, 200}},
+	{costs + "/production/file", [5]int{200, 200, 200, 200, 404}},
+	{costs + "/production/budget", [5]int{200, 403, 403, 200, 404}},
+	{costs + "/production/budget/off", [5]int{200, 403, 403, 200, 404}}, // it leads to the budget
+	{costs + "/staging/file", [5]int{200, 200, 200, 404, 404}},
+	{costs + "/staging/budget", [5]int{200, 403, 403, 404, 404}},
+
+	{people, [5]int{200, 403, 403, 403, 200}}, // a role for one virtual datacenter has no rights about the tenant
+	{people + "/roles/role_tenant_viewer", [5]int{200, 403, 403, 403, 200}},
+	{people + "/roles/nothing", [5]int{404, 403, 403, 403, 404}},
+	{people + "/invites", [5]int{200, 403, 403, 403, 200}},
+	{people + "/invites/new", [5]int{200, 403, 403, 403, 200}},
+	{people + "/invites/nothing/again", [5]int{404, 403, 403, 403, 404}},
+	{people + "/invites/nothing/revoke", [5]int{404, 403, 403, 403, 404}},
+	{people + "/members/root", [5]int{404, 403, 403, 403, 404}}, // of the provider
+	{aViewer, [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/roles/new", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/roles/viewer%2Facme%2Frole_tenant_viewer%2Fglobal%2F/delete", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/roles/nothing/delete", [5]int{404, 403, 403, 403, 404}},
+	{aViewer + "/sign-out", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/password", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/off", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/on", [5]int{200, 403, 403, 403, 404}}, // it leads to the person
+	{aViewer + "/delete", [5]int{200, 403, 403, 403, 404}},
+	{aViewer + "/second-factor/ask", [5]int{403, 403, 403, 403, 404}}, // for a super admin of the provider only
+	{aViewer + "/second-factor/off", [5]int{403, 403, 403, 403, 404}},
 
 	{"/portal/machines/new", [5]int{200, 403, 403, 403, 200}}, // it asks for the right on the cluster
 	{"/portal/machines/new/production/image", [5]int{200, 403, 403, 403, 404}},
@@ -126,6 +163,9 @@ const (
 	picture = web + "/screen/picture"
 )
 
+// aViewer is the page about the Tenant Viewer.
+const aViewer = people + "/members/viewer"
+
 func TestEveryPageEveryRole(t *testing.T) {
 	missing, mux := map[string]bool{}, http.NewServeMux()
 	for _, at := range portal.Pages() {
@@ -156,6 +196,9 @@ func TestEveryPageEveryRole(t *testing.T) {
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
+	ruled(s)
+	showsCosts(s, "acme", thisMonth(), "")
+	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
 		s.Run(who, func(s *portaltest.Stage) {
 			b := s.As(who)
@@ -163,6 +206,9 @@ func TestEveryPageEveryRole(t *testing.T) {
 				got := b.Open(page.path).Is(page.status[i])
 				if page.status[i] == 404 && (page.path != picture || who == portaltest.Neighbor) {
 					got.Lacks("web-01", "secret-01", "test-01")
+				}
+				if strings.HasPrefix(page.path, people) && page.status[i] != 200 {
+					got.Lacks("Last sign-in", "Tenant Viewer")
 				}
 				got.Lacks("pve1", "far1") // the hosts are nobody's business here
 			}
@@ -175,7 +221,8 @@ func TestEveryPageEveryRole(t *testing.T) {
 			for _, page := range everyPage {
 				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				if slices.Contains([]string{"machines", "networks", "dns", "backups"}, area) && got.Status == 200 && got.Address != "/portal" {
+				hidden := slices.Contains([]string{"machines", "networks", "dns", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}
 			}

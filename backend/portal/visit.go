@@ -3,6 +3,7 @@ package portal
 import (
 	"bytes"
 	"fmt"
+	"math"
 	"mime"
 	"net/http"
 	"net/url"
@@ -201,7 +202,7 @@ func (v *visit) chosen(name string) []string { return v.form[name] }
 // other text goes there as it is, so that the route says what is wrong with it.
 func (v *visit) number(name string) any {
 	text := strings.TrimSpace(v.typed(name))
-	if n, err := strconv.ParseFloat(text, 64); err == nil {
+	if n, err := strconv.ParseFloat(text, 64); err == nil && !math.IsInf(n, 0) && !math.IsNaN(n) {
 		return n
 	}
 	if text == "" {

@@ -55,9 +55,9 @@ func init() {
 			}
 			return nil
 		}})
-	add(area{path: "test-people", title: "Staff", menu: account, order: 991, needs: "admin.users", in: customers, pages: []page{{show: says("Staff")}},
+	add(area{path: "test-people", title: "Staff", menu: ofTenant, order: 991, needs: "admin.users", in: customers, pages: []page{{show: says("Staff")}},
 		machine: func(*visit, guest) templ.Component { return ui.Text("Only who may see people sees this.") }})
-	add(area{path: "test-keys", title: "Keys", menu: account, order: 992, needs: "admin.apitokens", in: customers, pages: []page{{show: says("Keys")}},
+	add(area{path: "test-keys", title: "Keys", menu: ofTenant, order: 992, needs: "admin.apitokens", in: customers, pages: []page{{show: says("Keys")}},
 		when: func(v *visit) bool { return v.tenant.APISelfService }})
 	add(area{path: "test-machine", title: "Machine", pages: []page{{show: func(v *visit) templ.Component {
 		return templ.Join(ui.Head{Title: "web-01"}, v.partsOfMachine(guest{Name: "web-01"}))

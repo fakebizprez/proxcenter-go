@@ -513,7 +513,7 @@ func makeJob(v *visit) templ.Component {
 	wish["selectionMode"], wish["pool"], wish["enabled"] = "pool", v.vdc.Pool, true
 	wish["notesTemplate"] = "{{guestname}}" // or the list of backups knows only numbers
 	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs").with(wish).once()); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	return v.done(v.area.address(), "The backup job is there.", "It takes every machine of "+v.vdc.Name+", also those that come later.")
 }
@@ -545,7 +545,7 @@ func changeJob(v *visit) templ.Component {
 		return v.again(no)
 	}
 	if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(wish)); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	j.Name, _ = wish["comment"].(string)
 	return v.done(j.at(v), j.name()+" is changed.", "")
@@ -558,7 +558,7 @@ func switchJob(on bool) func(*visit) templ.Component {
 			return v.failed(no)
 		}
 		if _, no := ask[none](v, put("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).with(map[string]bool{"enabled": on})); no != nil {
-			return v.again(no.lost(v.back()))
+			return v.again(no)
 		}
 		if on {
 			return v.done(j.at(v), j.name()+" is switched on.", "It runs at its next time.")
@@ -573,7 +573,7 @@ func runJob(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID).where("action", "run")); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	return v.done(j.at(v), "The backup has started.", "It shows below in a moment. Large disks take a while.")
 }
@@ -596,7 +596,7 @@ func deleteJob(v *visit) templ.Component {
 		return askJobGone(v)
 	}
 	if _, no := ask[none](v, del("/api/v1/connections/", v.vdc.Connection, "/backup-jobs/", j.ID)); no != nil {
-		return v.again(no.lost(v.back()))
+		return v.again(no)
 	}
 	return v.done(v.area.address(), "The backup job "+j.name()+" is deleted.", "The backups that it made are still there.")
 }
@@ -682,7 +682,7 @@ func deleteBackup(v *visit) templ.Component {
 		return askBackupGone(v)
 	}
 	if _, no := ask[none](v, del("/api/v1/pbs/", v.param("server"), "/backups/", b.ID)); no != nil {
-		return v.again(no.read([]reading{{like: regexp.MustCompile(`(?i)protected`), say: "This backup is protected.", do: "Whoever protected it has to change that first."}}).lost(v.back()))
+		return v.again(no.read([]reading{{like: regexp.MustCompile(`(?i)protected`), say: "This backup is protected.", do: "Whoever protected it has to change that first."}}))
 	}
 	to := v.area.address()
 	if others > 0 {
