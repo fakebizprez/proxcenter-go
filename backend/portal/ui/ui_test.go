@@ -163,11 +163,6 @@ func TestQuestion(t *testing.T) {
 	has(t, "the usual button", render(t, Question{Do: Button{Word: "Block it"}}.With()), `<button class="main">Block it</button>`)
 }
 
-func TestPart(t *testing.T) {
-	has(t, "a part", render(t, Part{Title: "Size"}.With()), `<section class="part"><header><h2>Size</h2>`)
-	has(t, "one with a wide table", render(t, Part{Title: "What ran", Wide: true}.With()), `<section class="part wide">`)
-}
-
 func TestTime(t *testing.T) {
 	at := time.Date(2026, 12, 24, 23, 5, 0, 0, time.FixedZone("CET", 3600))
 	if html := render(t, Time(at)); html != `<time datetime="2026-12-24T22:05:00Z">24 December 2026, 22:05 UTC</time>` {
@@ -183,4 +178,9 @@ func TestPages(t *testing.T) {
 	first := render(t, Pages{From: 1, To: 50, After: "/portal/a?page=2&q=b"})
 	has(t, "the first page", first, "1 to 50<", `href="/portal/a?page=2&amp;q=b">Next</a>`)
 	lacks(t, "the first page", first, "Previous")
+}
+
+func TestPart(t *testing.T) {
+	has(t, "a part", render(t, Part{Title: "Size"}.With()), `<section class="part"><header><h2>Size</h2>`)
+	has(t, "one with a wide table", render(t, Part{Title: "What ran", Wide: true}.With()), `<section class="part wide">`)
 }

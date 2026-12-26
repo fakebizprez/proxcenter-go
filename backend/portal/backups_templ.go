@@ -552,8 +552,8 @@ func backupsOfOnePage(v *visit, all []keptBackup) templ.Component {
 func oneBackupRows(v *visit, all []keptBackup) (rows []ui.Row) {
 	may := v.mayOnServers("backup.delete")
 	for _, b := range all {
-		made := time.Unix(b.Made, 0)
-		row := ui.Row{Of: "the one from " + made.UTC().Format("2 January 2006, 15:04 UTC"), Cells: []templ.Component{ui.Time(made), ui.Text(inBytes(b.Size)), b.state()}}
+		made := ui.Time(time.Unix(b.Made, 0))
+		row := ui.Row{Of: "the one from " + made.String(), Cells: []templ.Component{made, ui.Text(inBytes(b.Size)), b.state()}}
 		if may && !b.Protected {
 			row.Acts = []ui.Button{{Word: "Delete", To: b.at(v, v.param("server"))}}
 		}

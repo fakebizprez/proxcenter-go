@@ -208,7 +208,7 @@ func (s shelf) machines() (out [][]keptBackup) {
 // shelves reads the backups of every server that the open virtual datacenter uses.
 func (v *visit) shelves() []shelf {
 	var out []shelf
-	for _, p := range v.vdc.Vaults {
+	for _, p := range v.vdc.Backups {
 		if !slices.ContainsFunc(out, func(s shelf) bool { return s.Server == p.Server }) {
 			out = append(out, shelf{vault: p, turns: "page"})
 		}
@@ -231,7 +231,7 @@ func (v *visit) shelves() []shelf {
 // mayOnServers reports whether somebody holds a right on the Backup Servers. A role in
 // one virtual datacenter does not reach them.
 func (v *visit) mayOnServers(right string) bool {
-	return slices.ContainsFunc(v.vdc.Vaults, func(p vault) bool { return v.rights.Can(right, authz.Resource{Kind: authz.KindPBS, ID: p.Server}) })
+	return slices.ContainsFunc(v.vdc.Backups, func(p vault) bool { return v.rights.Can(right, authz.Resource{Kind: authz.KindPBS, ID: p.Server}) })
 }
 
 // backupsShown is everything on the first page of this area.
@@ -247,7 +247,7 @@ type backupsShown struct {
 }
 
 func backups(v *visit) templ.Component {
-	p := backupsShown{mayJobs: v.mayWide("backup.job.view"), mayStored: len(v.vdc.Vaults) == 0 || v.mayOnServers("backup.view")}
+	p := backupsShown{mayJobs: v.mayWide("backup.job.view"), mayStored: len(v.vdc.Backups) == 0 || v.mayOnServers("backup.view")}
 	var (
 		found data[uncovered]
 		list  jobList
@@ -544,7 +544,7 @@ func deleteJob(v *visit) templ.Component {
 
 // backupsOn returns the backups of one machine on the server that a page is about.
 func (v *visit) backupsOn(kind, machine string) (out []keptBackup, no *problem) {
-	if !slices.ContainsFunc(v.vdc.Vaults, func(p vault) bool { return p.Server == v.param("server") }) {
+	if !slices.ContainsFunc(v.vdc.Backups, func(p vault) bool { return p.Server == v.param("server") }) {
 		return nil, v.gone()
 	}
 	if !v.mayOnServers("backup.view") {
