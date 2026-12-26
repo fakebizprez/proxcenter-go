@@ -119,7 +119,7 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 	if err != nil {
 		return err
 	}
-	defer d.lock(r.Connection, r.VMID)()
+	defer d.lock(Guest{Conn: conn, VMID: r.VMID})()
 	switch {
 	case r.Gone == nil && r.made():
 		_, err = d.k.DB.Exec(ctx, `UPDATE guest_walls SET gone_at = $3 WHERE connection_id = $1 AND vmid = $2 AND gone_at IS NULL`, r.Connection, r.VMID, now())
@@ -136,7 +136,12 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 // has our mark. What somebody switched off stays off, and a wall that was taken
 // away altogether is only shown.
 func (d *desk) follow(ctx context.Context, g Guest) (err error) {
-	w, free, done, err := d.enter(ctx, g, nil)
+	w, free, done, err := d.enter(ctx, g, nil, func(w *work) []string {
+		if w.row == nil || w.row.State == paused || w.row.State == listed {
+			return nil
+		}
+		return w.takes(w.has())
+	})
 	defer done()
 	if err != nil {
 		return err
@@ -172,6 +177,9 @@ func (d *desk) follow(ctx context.Context, g Guest) (err error) {
 		return w.note(ctx, "walls.follow", changes)
 	case have.Spoofing:
 		err = w.claimOwn(ctx, w.Config)
+	}
+	if err == nil {
+		err = w.makeWay(ctx)
 	}
 	if free(); err == nil {
 		err = w.forgetOwn(ctx, w.Config)

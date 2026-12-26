@@ -35,7 +35,7 @@ func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Chan
 	if is, err := Has(ctx, k, g); err != nil || !is {
 		return nil, err
 	}
-	w, free, done, err := deskOf(k).enter(ctx, g, next)
+	w, free, done, err := deskOf(k).enter(ctx, g, next, func(w *work) []string { return w.takes(w.held()) })
 	c := &Change{done: done}
 	if err == nil && w.row != nil && !w.row.another(g.Kind, marked.Identity(w.Config)) && w.foreign() == "" {
 		// Otherwise it is of another guest, or a person has to look.
@@ -167,7 +167,7 @@ func Inherit(ctx context.Context, k *api.Kit, g Guest, options bool, cards []str
 		return false, err
 	}
 	d := deskOf(k)
-	defer d.lock(g.Conn.ID, g.VMID)()
+	defer d.lock(g)()
 	w, err := d.open(ctx, g)
 	if err != nil {
 		return false, err

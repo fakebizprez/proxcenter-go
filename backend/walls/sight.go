@@ -118,6 +118,23 @@ func (d *desk) look(ctx context.Context, g *Guest) (*sight, error) {
 	return s, d.readSets(ctx, *g, s)
 }
 
+// configOf reads only the configuration of a guest. It may have moved to another node.
+func (d *desk) configOf(ctx context.Context, g *Guest) (config object, err error) {
+	read := func() error {
+		config, err = proxmox.Get[object](ctx, d.k.Proxmox, g.Conn, g.path("/config"))
+		if err == nil && config == nil {
+			err = errors.New("the node shows no configuration of the guest")
+		}
+		return err
+	}
+	if read() != nil {
+		if err = d.find(ctx, g, err); err == nil {
+			err = read()
+		}
+	}
+	return config, err
+}
+
 func (d *desk) readConfig(ctx context.Context, g Guest, s *sight) (err error) {
 	if s.Config, err = proxmox.Get[object](ctx, d.k.Proxmox, g.Conn, g.path("/config")); err != nil {
 		return err

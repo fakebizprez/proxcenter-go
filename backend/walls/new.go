@@ -129,7 +129,7 @@ func Protect(ctx context.Context, k *api.Kit, g Guest) (held bool, err error) {
 
 // protect is Protect. byJob says that no request asked for it.
 func (d *desk) protect(ctx context.Context, g Guest, byJob bool) (held bool, err error) {
-	w, free, done, err := d.enter(ctx, g, nil)
+	w, free, done, err := d.enter(ctx, g, nil, func(w *work) []string { return w.takes(w.held()) })
 	defer done()
 	if err == nil && loose.Truthy(w.Config["lock"]) {
 		err = fmt.Errorf("the guest is still being made (%s)", loose.Text(w.Config["lock"]))
@@ -261,8 +261,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(ctx context.Context, subnet,
 			holder.VMID = *card.VMID
 		}
 		d := deskOf(k)
-		d.rooms.Lock()
-		defer d.rooms.Unlock()
+		defer d.networks([]string{subnet})()
 		return d.makeRoom(ctx, subnet, address, holder, For{})
 	}
 }

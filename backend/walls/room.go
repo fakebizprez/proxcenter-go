@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"sync"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -59,38 +61,32 @@ func (d *desk) connection(ctx context.Context, id string) (proxmox.Connection, e
 	return d.k.Loader.PVE(ctx, proxmox.System(authz.DefaultTenant), id)
 }
 
-// hold keeps others from giving out addresses, and from the firewall of a guest.
-// free lets go of the first, done of both. Only who holds the first may ask for the
-// firewall of a second guest, so two never wait for each other.
-func (d *desk) hold(g Guest) (free, done func()) {
-	d.rooms.Lock()
-	unlock := d.lock(g.Conn.ID, g.VMID)
-	open := true
-	free = func() {
-		if open {
-			open = false
-			d.rooms.Unlock()
+// enter opens a guest for a change, which may be one of its configuration to next.
+// takes names the networks of which the change takes addresses. Nobody else does so
+// until free is called. Call done also after an error.
+func (d *desk) enter(ctx context.Context, g Guest, next object, takes func(*work) []string) (w *work, free, done func(), err error) {
+	var held []string
+	for {
+		free = d.networks(held)
+		unlock := d.lock(g)
+		done = func() { unlock(); free() }
+		if w, err = d.openFor(ctx, g, next); err != nil {
+			return w, free, done, err
 		}
+		more := slices.DeleteFunc(takes(w), func(subnet string) bool { return slices.Contains(held, subnet) })
+		if len(more) == 0 {
+			return w, free, done, nil
+		}
+		done() // networks come before guests, so that nobody waits for each other
+		held = append(held, more...)
 	}
-	return free, func() { unlock(); free() }
 }
 
-// enter opens a guest for a change, which may be one of its configuration to next.
-// It keeps others from giving out addresses only when the guest has one that is not
-// stored yet. free lets them go on. Call done also after an error.
-func (d *desk) enter(ctx context.Context, g Guest, next object) (w *work, free, done func(), err error) {
-	unlock := d.lock(g.Conn.ID, g.VMID)
-	if w, err = d.openFor(ctx, g, next); err != nil || w.row != nil && w.row.State == listed || !w.unclaimed() {
-		return w, func() {}, unlock, err
-	}
-	unlock()
-	free, done = d.hold(g)
-	w, err = d.openFor(ctx, g, next)
-	return w, free, done, err
-}
+// atATime is how many guests lose an address at the same time.
+const atATime = 8
 
 // makeRoom takes an address of a network out of the lists of all guests but its new
-// holder, and those that have it for the same reason. The caller holds d.rooms.
+// holder, and those that have it for the same reason. The caller holds the network.
 func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holder Guest, who For) error {
 	rows, err := rowsOf(ctx, d.k.DB, `WHERE strpos(lists::text, $1) > 0 AND NOT (connection_id = $2 AND vmid = $3) AND NOT EXISTS (SELECT 1 FROM guest_wall_addresses a
 		WHERE a.connection_id = guest_walls.connection_id AND a.vmid = guest_walls.vmid AND a.address = $4 AND a.who_kind = $5 AND a.who_id = $6) ORDER BY connection_id, vmid`,
@@ -98,65 +94,80 @@ func (d *desk) makeRoom(ctx context.Context, subnet string, ip netip.Addr, holde
 	if err != nil {
 		return err
 	}
-	// Whoever asked may be a tenant, and the guest one that it may not see.
-	fails := func(r row, err error) error {
+	var mu sync.Mutex
+	var failed bool
+	fails := func(r row, err error) {
 		d.k.Log.Error("cannot take an address from a guest that may use all free ones", "connection", r.Connection, "vmid", r.VMID, "address", ip, "error", err)
-		return &api.Refusal{Status: http.StatusServiceUnavailable, Body: map[string]any{"error": ip.String() + " cannot be given out now, because another guest may still use it. Please retry in a moment", "code": "ADDRESS_NOT_FREE"}}
+		mu.Lock()
+		defer mu.Unlock()
+		failed = true
 	}
-	there := map[string]census{}
+	type place struct {
+		conn proxmox.Connection
+		census
+	}
+	there := map[string]*place{} // nil for a cluster that does not answer
+	var work sync.WaitGroup
+	slots := make(chan struct{}, atATime)
 	for _, r := range rows {
 		if !r.mayUse(subnet, ip) {
 			continue
 		}
-		conn, err := d.connection(ctx, r.Connection)
-		if err != nil {
-			return fails(r, err)
-		}
-		c, known := there[r.Connection]
+		at, known := there[r.Connection]
 		if !known {
-			if c, err = d.census(ctx, conn); err != nil {
-				return fails(r, err)
+			at = &place{}
+			if at.conn, err = d.connection(ctx, r.Connection); err == nil {
+				at.census, err = d.census(ctx, at.conn)
 			}
-			there[r.Connection] = c
+			if err != nil {
+				fails(r, err)
+				at = nil
+			}
+			there[r.Connection] = at
 		}
-		at, is := c.guests[r.VMID]
-		if !is || at.Kind != r.Kind || !c.online[at.Node] {
+		if at == nil {
+			break
+		}
+		now, is := at.guests[r.VMID]
+		if !is || now.Kind != r.Kind || !at.online[now.Node] {
 			continue // it sends nothing now, and its list follows
 		}
-		if err := d.narrow(ctx, Guest{conn, at.Kind, at.Node, r.VMID}, subnet, ip); err != nil {
-			return fails(r, err)
-		}
+		slots <- struct{}{}
+		work.Go(func() {
+			defer func() { <-slots }()
+			if err := d.narrow(ctx, Guest{at.conn, now.Kind, now.Node, r.VMID}, subnet, ip); err != nil {
+				fails(r, err)
+			}
+		})
+	}
+	work.Wait()
+	if failed {
+		// Whoever asked may be a tenant, and the guest one that it may not see.
+		return &api.Refusal{Status: http.StatusServiceUnavailable, Body: map[string]any{"error": ip.String() + " cannot be given out now, because another guest may still use it. Please retry in a moment", "code": "ADDRESS_NOT_FREE"}}
 	}
 	return nil
 }
 
+// narrow takes one address out of the lists of a guest, and leaves the rest as it is.
+// It writes nothing to a guest without a list of ours: another one may have the number
+// by now, or somebody took the wall away. That one is like any guest without a wall.
 func (d *desk) narrow(ctx context.Context, g Guest, subnet string, ip netip.Addr) error {
-	defer d.lock(g.Conn.ID, g.VMID)()
-	w, err := d.open(ctx, g)
-	if errors.Is(err, errGone) {
-		return nil
-	}
-	if err != nil || w.row == nil {
-		return err
-	}
-	if w.row.State == paused {
-		err = w.lose(ctx, ip) // the rest waits until somebody has looked
-	} else {
-		err = w.put(ctx, false)
-	}
+	unlock, err := d.borrow(ctx, g)
 	if err != nil {
 		return err
 	}
-	if w.row.mayUse(subnet, ip) {
-		return errors.New("it still may use it")
+	defer unlock()
+	r, err := rowOf(ctx, d.k.DB, g)
+	if err != nil || r == nil || !r.mayUse(subnet, ip) {
+		return err
 	}
-	return nil
-}
-
-// lose takes one address out of the lists of a guest, and leaves the rest as it is.
-func (w *work) lose(ctx context.Context, ip netip.Addr) error {
-	if name := w.foreign(); name != "" {
-		return inTheWay{name}
+	w := &work{desk: d, g: g, row: r, sight: &sight{}}
+	config, err := d.configOf(ctx, &w.g)
+	if errors.Is(err, errGone) {
+		return nil
+	}
+	if err != nil || r.another(w.g.Kind, marked.Identity(config)) {
+		return err // the job forgets the wall of the other one
 	}
 	without := func(all []netip.Prefix) (out []netip.Prefix) {
 		for _, p := range all {
@@ -164,31 +175,40 @@ func (w *work) lose(ctx context.Context, ip netip.Addr) error {
 		}
 		return tidied(out)
 	}
-	for _, card := range w.listed() {
+	kept := func(all []old) (out []old) {
+		for _, o := range all {
+			for _, p := range minus(o.Net, []netip.Prefix{only(ip)}) {
+				out = append(out, old{p, o.Subnet, o.Since})
+			}
+		}
+		return out
+	}
+	for card, l := range r.Lists {
+		if err := w.readSets(ctx, w.g, w.sight, card); err != nil {
+			return err
+		}
 		var have []netip.Prefix
-		if one := w.Sets[setOf(card)]; one != nil {
+		if one := w.Sets[setOf(card)]; one != nil && one.ours() && l.How != Open {
 			for _, e := range one.Entries {
 				if e.ours() {
 					have = append(have, e.Net)
 				}
 			}
 		}
-		if !covers(have, ip) {
-			continue
+		if covers(have, ip) {
+			left := without(have)
+			if len(left) == 0 {
+				left = []netip.Prefix{nobody}
+			}
+			if err := w.fill(ctx, card, left, false); err != nil {
+				return err
+			}
+			firewall.Changed(d.k, w.g.Conn, w.g.Kind, w.g.number())
 		}
-		left := without(have)
-		if len(left) == 0 {
-			left = []netip.Prefix{nobody}
-		}
-		if err := w.fill(ctx, card, left, false); err != nil {
-			return err
-		}
+		l.Entries, l.Old, l.Still = without(l.Entries), kept(l.Old), kept(l.Still)
+		r.Lists[card] = l
 	}
-	for card, l := range w.row.Lists {
-		l.Entries = without(l.Entries)
-		w.row.Lists[card] = l
-	}
-	return w.write(ctx, `lists = $4`, w.row.Lists)
+	return w.write(ctx, `lists = $4`, r.Lists)
 }
 
 // mayUse reports whether a card that is held may use an address of a network, or may
@@ -205,7 +225,7 @@ func (r row) mayUse(subnet string, ip netip.Addr) bool {
 
 // claimOwn stores the addresses that a guest has in a configuration, unless
 // somebody else has them, so that nobody else gets them. The caller holds
-// d.rooms.
+// the networks.
 func (w *work) claimOwn(ctx context.Context, config object) error {
 	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
 		n := w.nets[bridgeOf(config, name)]
@@ -233,21 +253,50 @@ func (w *work) claimOwn(ctx context.Context, config object) error {
 	return w.stored(ctx)
 }
 
-// unclaimed reports whether the guest has an address in its configuration, or in its
-// next one, that is not stored yet.
-func (w *work) unclaimed() bool {
+// coming returns the addresses that the guest is to get, by a plan for its
+// configuration or its next one, and that are not in its lists yet. What ipam gave out
+// is not among them: nobody else may use that any more.
+func (w *work) coming(want settings) (out []claim) {
 	config := w.Config
 	if w.next != nil {
 		config = w.next
 	}
-	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
+	for name, a := range w.plan(config, nil, want).Allowed {
+		n := w.nets[bridgeOf(config, name)]
 		for _, u := range a.Uses {
-			if u.Why == Configuration && !slices.ContainsFunc(w.claims, func(c claim) bool { return c.of(w.g) && c.Card == name && c.Who.Kind == Itself && c.Net == u.Net }) {
-				return true
+			if n == nil || n.Subnet == "" || !u.Net.IsValid() || !u.Net.IsSingleIP() || !n.Range.Contains(u.Net.Addr()) || u.Why == GivenOut {
+				continue
+			}
+			i := slices.IndexFunc(w.claims, func(c claim) bool { return c.of(w.g) && c.Card == name && c.Net == u.Net })
+			one := w.Sets[setOf(name)]
+			switch {
+			case i < 0:
+				out = append(out, claim{Subnet: n.Subnet, Net: u.Net})
+			case one == nil || !slices.ContainsFunc(one.Entries, func(e entry) bool { return e.Net == u.Net }):
+				out = append(out, claim{Subnet: n.Subnet, Net: u.Net, Who: w.claims[i].Who})
 			}
 		}
 	}
-	return false
+	return out
+}
+
+// takes names the networks of which the guest is to get an address.
+func (w *work) takes(want settings) (subnets []string) {
+	for _, c := range w.coming(want) {
+		subnets = append(subnets, c.Subnet)
+	}
+	return subnets
+}
+
+// makeWay takes what the guest is to get out of the lists of all others. Mostly that was
+// done when it was stored, and then nothing is left to do.
+func (w *work) makeWay(ctx context.Context) error {
+	for _, c := range w.coming(w.has()) {
+		if err := w.makeRoom(ctx, c.Subnet, c.Net.Addr(), w.g, c.Who); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // forgetOwn gives back what a configuration does not have any more.

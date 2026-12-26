@@ -146,9 +146,16 @@ func (d *desk) update(c *api.Call) error {
 	if want.Spoofing {
 		stops = w.stops(ctx) // which may take long, so nobody waits for it
 	}
-	free, done := d.hold(g)
+	w, free, done, err := d.enter(ctx, g, nil, func(w *work) (subnets []string) {
+		for _, n := range w.nets {
+			if want.Spoofing && n.subnet() != "" {
+				subnets = append(subnets, n.Subnet)
+			}
+		}
+		return subnets
+	})
 	defer done()
-	if w, err = d.open(ctx, g); err != nil {
+	if err != nil {
 		return err
 	}
 	want, extra, err := w.aim(ctx, o)
@@ -216,7 +223,7 @@ func (w *work) disown(ctx context.Context) error {
 // effect, and extra are its extra addresses, or nil when they stay. Without all it
 // only changes lists and rules. free is called when nobody else has to wait any more.
 func (w *work) raise(ctx context.Context, want settings, agreed []string, extra []claim, all bool, free func()) error {
-	before := w.row
+	before := w.standing()
 	if err := w.adopt(ctx, want, agreed); err != nil {
 		return err
 	}
@@ -228,6 +235,9 @@ func (w *work) raise(ctx context.Context, want settings, agreed []string, extra 
 	}
 	if err == nil && extra != nil {
 		err = w.setExtras(ctx, extra)
+	}
+	if err == nil {
+		err = w.makeWay(ctx)
 	}
 	if err != nil && extra != nil {
 		// Without them the wall would cut off what a person wants to go on.
@@ -293,13 +303,28 @@ func (w *work) guessed() switched {
 	return s
 }
 
+// standing is what is stored of the guest before a change, or nil when that is of
+// another guest that had the number.
+func (w *work) standing() *row {
+	if w.row != nil && w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+		return nil
+	}
+	return w.row
+}
+
 // revert forgets what adopt has stored, before anything was changed.
 func (w *work) revert(ctx context.Context, before *row) error {
 	if before == nil {
 		return w.forget(ctx)
 	}
-	return w.write(ctx, `spoofing = $4, blocked = $5, dns = $6, allowed = $7, agreed = $8, state = $9, problem = $10`,
-		before.Spoofing, before.Blocked, before.DNS, before.Allowed, before.Agreed, before.State, before.Problem)
+	if err := w.write(ctx, `spoofing = $4, blocked = $5, dns = $6, allowed = $7, agreed = $8, state = $9, problem = $10, switched = $11`,
+		before.Spoofing, before.Blocked, before.DNS, before.Allowed, before.Agreed, before.State, before.Problem, before.Switched); err != nil {
+		return err
+	}
+	if !before.Spoofing {
+		return w.disown(ctx)
+	}
+	return w.stored(ctx)
 }
 
 // finish stores how it went. After a failure the job goes on.

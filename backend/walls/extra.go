@@ -125,7 +125,7 @@ func (w *work) swap(next []claim) {
 }
 
 // setExtras stores other extra addresses, and takes them from all who may use what
-// is free. After an error nothing is stored. The caller holds d.rooms.
+// is free. After an error nothing is stored. The caller holds the networks.
 func (w *work) setExtras(ctx context.Context, next []claim) error {
 	had := w.extras()
 	err := w.storeExtras(ctx, next)
