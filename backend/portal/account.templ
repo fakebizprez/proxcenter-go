@@ -73,7 +73,7 @@ func factorActs(f factor, no *problem) []ui.Button {
 	return []ui.Button{
 		{Word: "Make new codes", To: address("account", "second-factor", "codes")},
 		{Word: "Use another app", To: address("account", "second-factor")},
-		{Word: "Switch it off", To: address("account", "second-factor", "off")},
+		{Word: "Switch it off", To: address("account", "second-factor", "off"), Asks: true},
 	}
 }
 

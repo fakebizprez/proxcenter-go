@@ -375,7 +375,7 @@ func (c *Cluster) resources(kind string) []any {
 		}
 		if g.Pool != "" {
 			row["pool"] = g.Pool
-			row["maxcpu"], row["maxmem"] = g.size()
+			row["maxcpu"], row["maxmem"] = g.weight()
 		}
 		out = append(out, row)
 	}

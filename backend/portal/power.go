@@ -66,7 +66,7 @@ func (a action) send(v *visit) templ.Component {
 // button does it, or leads to the question.
 func (a action) button(v *visit, m machine) ui.Button {
 	if a.loses != "" {
-		return ui.Button{Word: a.word, To: m.page(a.name)}
+		return ui.Button{Word: a.word, To: m.page(a.name), Asks: true}
 	}
 	return ui.Button{Word: a.word, Post: v.sends(m.page(a.name))}
 }
@@ -80,6 +80,9 @@ func offered(v *visit, m machine) (usual, seldom []ui.Button) {
 				*to = append(*to, a.button(v, m))
 			}
 		}
+	}
+	if b, may := v.screenButton(m); may {
+		usual = append(usual, b)
 	}
 	switch {
 	case m.Template:

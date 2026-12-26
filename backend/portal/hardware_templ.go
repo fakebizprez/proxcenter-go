@@ -172,7 +172,7 @@ func newDiskPage(v *visit, m machine) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Options: storageOptions(v)}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Options: diskPlaces(v)}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -192,7 +192,7 @@ func newDiskPage(v *visit, m machine) templ.Component {
 	})
 }
 
-func storageOptions(v *visit) []ui.Option {
+func diskPlaces(v *visit) []ui.Option {
 	out := []ui.Option{}
 	for _, name := range v.vdc.storages() {
 		out = append(out, ui.Option{Value: name, Word: name})

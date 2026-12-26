@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -26,6 +27,9 @@ type Browser struct {
 	client *http.Client
 	// From is the address the server sees, through a proxy on the same computer.
 	From string
+
+	header http.Header // of the next request
+	stay   bool        // it does not go where an answer leads
 }
 
 // Nobody returns a browser without a sign-in.
@@ -64,6 +68,14 @@ func (b *Browser) Open(address string) *Page {
 	return b.follow("GET", address, nil)
 }
 
+// Refresh reads a page again as the script does to keep a part of it fresh.
+func (b *Browser) Refresh(address string) *Page {
+	b.s.Helper()
+	b.header = http.Header{"X-Portal-Live": {"1"}}
+	defer func() { b.header = nil }()
+	return b.follow("GET", address, nil)
+}
+
 // Page is what somebody sees.
 type Page struct {
 	b       *Browser
@@ -91,6 +103,7 @@ func (b *Browser) follow(method, address string, form url.Values) *Page {
 		}
 		r.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
 		r.Header.Set("X-Forwarded-For", b.From)
+		maps.Copy(r.Header, b.header)
 		if method == "POST" {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			r.Header.Set("Origin", b.s.URL)
@@ -107,6 +120,9 @@ func (b *Browser) follow(method, address string, form url.Values) *Page {
 		}
 		p := &Page{b: b, Status: res.StatusCode, Address: address, Trail: trail, Header: res.Header, HTML: string(raw)}
 		to := res.Header.Get("Location")
+		if b.stay {
+			return p
+		}
 		if to == "" {
 			b.look(p)
 			return p
@@ -365,6 +381,14 @@ func (b *Browser) Post(address string, values ...string) *Page {
 		form.Add(values[i], values[i+1])
 	}
 	return b.follow("POST", address, form)
+}
+
+// PostOnly sends a form and does not go where the answer leads.
+func (b *Browser) PostOnly(address string, form url.Values) {
+	b.s.Helper()
+	b.stay = true
+	defer func() { b.stay = false }()
+	b.follow("POST", address, form)
 }
 
 // String shows a page in an error.

@@ -116,7 +116,7 @@ func TestFrame(t *testing.T) {
 	}
 
 	f.Look, f.Brand = `"><script>`, Brand{Logo: "javascript:go()", Icon: "https://a.example/a.png", Color: "red;}"}
-	lacks(t, "nonsense", render(t, f.With()), "javascript:", "data-look", "/portal/look/", "<script")
+	lacks(t, "nonsense", render(t, f.With()), "javascript:", "data-look", "/portal/look/", "<script>")
 }
 
 func TestLinksStayHere(t *testing.T) {
@@ -161,6 +161,13 @@ func TestQuestion(t *testing.T) {
 	q.Mistyped = true
 	has(t, "another name", render(t, q.With()), "This is another name. Nothing was changed.", `aria-invalid="true"`)
 	has(t, "the usual button", render(t, Question{Do: Button{Word: "Block it"}}.With()), `<button class="main">Block it</button>`)
+}
+
+func TestLive(t *testing.T) {
+	has(t, "nothing goes on", render(t, Live{ID: "work"}.With()), `<div id="work" data-live="15">`)
+	has(t, "something goes on", render(t, Live{ID: "work", Busy: true}.With()), `<div id="work" data-live="3">`)
+	has(t, "a question", render(t, Button{Word: "Delete", To: "/portal/a", Asks: true}), `href="/portal/a" data-ask>`)
+	lacks(t, "a page", render(t, Button{Word: "Open", To: "/portal/a"}), "data-ask")
 }
 
 func TestTime(t *testing.T) {

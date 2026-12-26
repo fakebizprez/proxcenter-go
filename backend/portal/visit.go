@@ -45,6 +45,10 @@ type journey struct {
 	to     string     // where to go instead of a page
 	alone  bool       // the page has no menu
 
+	file    []byte // to send instead of a page, see gives
+	kind    string // of the file
+	sockets bool   // the page opens a socket to this server
+
 	mu      sync.Mutex
 	cookies []kept
 	changed bool     // a route has changed something
@@ -112,10 +116,19 @@ func (v *visit) answer(contents templ.Component) error {
 	}
 	h := v.w.Header()
 	guard(h)
+	if v.sockets {
+		h.Set("Content-Security-Policy", v.openTo())
+	}
 	if v.to != "" {
 		v.sendCookies()
 		h.Set("Location", v.to)
 		v.w.WriteHeader(http.StatusSeeOther)
+		return nil
+	}
+	if v.file != nil {
+		v.sendCookies()
+		h.Set("Content-Type", v.kind)
+		_, _ = v.w.Write(v.file)
 		return nil
 	}
 	said := v.noted()
@@ -300,6 +313,17 @@ func (v *visit) goTo(to string) templ.Component {
 	return nil
 }
 
+// gives answers with a file instead of a page.
+func (v *visit) gives(kind string, file []byte) templ.Component {
+	v.kind, v.file = kind, file
+	return nil
+}
+
+// live reports whether the script reads the page again to keep it fresh, see
+// ui.Live, or to show a question on top of another page. Then what takes long can be
+// left out, unless it is in such a part.
+func (v *visit) live() bool { return v.r.Header.Get("X-Portal-Live") != "" }
+
 // done leads to a page after a change, and says there what was started and how it
 // goes on.
 func (v *visit) done(to, said, more string) templ.Component {
@@ -427,7 +451,7 @@ func (v *visit) note(n ui.Note) {
 // noted returns the line that the page before left, and forgets it.
 func (v *visit) noted() []ui.Note {
 	sealed := v.cookie(noteCookie)
-	if sealed == "" {
+	if sealed == "" || v.live() { // it is for the page that somebody opens next
 		return nil
 	}
 	if !slices.ContainsFunc(v.cookies, func(k kept) bool { return k.Name == noteCookie }) {

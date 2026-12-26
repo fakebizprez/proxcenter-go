@@ -32,12 +32,12 @@ templ newDiskPage(v *visit, m machine) {
 	@ui.Part{Title: "New disk"}.With() {
 		@ui.Form{Post: v.seen(m, ""), Wrong: v.wrong(), Do: ui.Button{Word: "Add the disk"}, Beside: m.link("Leave it as it is")}.With() {
 			@v.field(ui.Field{Name: "size", Label: "Size in GiB", Value: "20", Digits: true})
-			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: storageOptions(v)})
+			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: diskPlaces(v)})
 		}
 	}
 }
 
-func storageOptions(v *visit) []ui.Option {
+func diskPlaces(v *visit) []ui.Option {
 	out := []ui.Option{}
 	for _, name := range v.vdc.storages() {
 		out = append(out, ui.Option{Value: name, Word: name})

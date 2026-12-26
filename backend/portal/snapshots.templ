@@ -23,9 +23,9 @@ func snapshotRows(v *visit, m machine, list []snapshot) (rows []ui.Row) {
 		row := ui.Row{Of: s.Name, Cells: []templ.Component{ui.Name("", s.Name, s.Description), s.at(), ui.Text(memory)}}
 		if v.mayTo(m, snapshotRight) {
 			row.Acts = []ui.Button{
-				{Word: "Go back to it", To: m.page("snapshots", s.Name, "back")},
+				{Word: "Go back to it", To: m.page("snapshots", s.Name, "back"), Asks: true},
 				{Word: "Describe", To: m.page("snapshots", s.Name)},
-				{Word: "Delete", To: m.page("snapshots", s.Name, "delete")},
+				{Word: "Delete", To: m.page("snapshots", s.Name, "delete"), Asks: true},
 			}
 		}
 		rows = append(rows, row)

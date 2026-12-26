@@ -287,7 +287,7 @@ func restorePage(v *visit, m machine, b backup) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = ui.Button{Word: "Replace " + m.Name, Look: ui.Danger, To: m.page("backups", b.ID, "replace")}.Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ui.Button{Word: "Replace " + m.Name, Look: ui.Danger, To: m.page("backups", b.ID, "replace"), Asks: true}.Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -355,7 +355,7 @@ func restoreNewPage(v *visit, m machine, b backup, number string, host ui.Value)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, storageOptions(v)...)}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, diskPlaces(v)...)}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -622,7 +622,7 @@ func deletePart(v *visit, m machine) templ.Component {
 					}
 				}
 				if may && !m.protected() {
-					templ_7745c5c3_Err = ui.Button{Word: "Delete " + m.Name, Look: ui.Danger, To: m.page("delete")}.Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = ui.Button{Word: "Delete " + m.Name, Look: ui.Danger, To: m.page("delete"), Asks: true}.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

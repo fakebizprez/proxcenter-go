@@ -38,7 +38,7 @@ func TestWrite(t *testing.T) {
 	for name := range Pages {
 		put(name+".html", page(t, name))
 	}
-	for _, name := range []string{"portal.css", "next.woff2", "mono.woff2"} {
+	for _, name := range []string{"portal.css", "portal.js", "next.woff2", "mono.woff2"} {
 		w := httptest.NewRecorder()
 		static.Serve(w, httptest.NewRequest("GET", "/", nil), path.Base(path.Dir(static.Address(name))), name)
 		put(static.Address(name), w.Body.String())
@@ -121,7 +121,7 @@ func TestParts(t *testing.T) {
 			t.Errorf("%s: %q is missing", what, text)
 		}
 	}
-	for what, text := range map[string]string{"a secret came back": "never shown", "a figure is no number": "NaN", "markup": "<script"} {
+	for what, text := range map[string]string{"a secret came back": "never shown", "a figure is no number": "NaN", "markup": "<script>"} {
 		if strings.Contains(parts, text) {
 			t.Error(what)
 		}
@@ -225,12 +225,12 @@ func near(a, b string) bool {
 	return err1 == nil && err2 == nil && strings.HasSuffix(a, "%") == strings.HasSuffix(b, "%") && math.Abs(x-y) < .3
 }
 
-// children are those that show. A span without a class only holds things
-// together, and a form with nothing but a button is that button.
+// children are those that show, so not the script. A span without a class only
+// holds things together, and a form with nothing but a button is that button.
 func children(n *html.Node) (out []*html.Node) {
 	for c := range n.ChildNodes() {
 		switch {
-		case c.Type == html.CommentNode, c.Type == html.TextNode && clean(c.Data) == "", c.Data == "input" && attr(c, "type") == "hidden":
+		case c.Type == html.CommentNode, c.Type == html.TextNode && clean(c.Data) == "", c.Data == "input" && attr(c, "type") == "hidden", c.Data == "script":
 		case c.Data == "span" && c.FirstChild == nil:
 		case c.Data == "span" && len(c.Attr) == 0:
 			out = append(out, children(c)...)

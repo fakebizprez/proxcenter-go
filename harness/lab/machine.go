@@ -35,8 +35,8 @@ func figure(v any) int {
 	return int(n)
 }
 
-// size is what a guest counts for: its processors and its memory in bytes.
-func (g *Guest) size() (cpus, memory int) {
+// weight is what a guest counts for: its processors and its memory in bytes.
+func (g *Guest) weight() (cpus, memory int) {
 	cpus, memory = max(1, figure(g.Config["cores"]))*max(1, figure(g.Config["sockets"])), figure(g.Config["memory"])
 	if memory == 0 {
 		memory = 512
@@ -45,7 +45,7 @@ func (g *Guest) size() (cpus, memory int) {
 }
 
 func (g *Guest) status(vmid int) obj {
-	cpus, memory := g.size()
+	cpus, memory := g.weight()
 	out := obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime(), "cpus": cpus, "maxmem": memory}
 	if lock := g.Config["lock"]; lock != nil {
 		out["lock"] = lock
@@ -187,7 +187,7 @@ func (c *Cluster) machine(method, path string, vmid int, g *Guest, form url.Valu
 	case "GET rrddata":
 		out, now := []any{}, time.Now().Truncate(time.Hour)
 		for i := range 24 {
-			_, memory := g.size()
+			_, memory := g.weight()
 			row := obj{"time": now.Add(time.Duration(i-23) * time.Hour).Unix(), "maxcpu": 2, "maxmem": memory}
 			if g.Status == "running" && i > 3 { // it was made four hours after the first one
 				row["cpu"], row["mem"] = float64(i%7)/10, memory/4*(1+i%3)

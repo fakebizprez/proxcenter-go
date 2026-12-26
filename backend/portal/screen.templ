@@ -1,0 +1,43 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ screenPage(v *visit, m machine, p pass) {
+	@ui.Head{Title: "Screen of " + m.Name, Back: m.link(m.Name), Acts: []ui.Button{{Word: "Connect again", Post: v.sends(m.page("screen"))}}}
+	<div class="wide">
+		<noscript>
+			<p>The screen needs a script, and your browser runs none here. There may be <a href={ m.page("screen") }>a picture of it</a>.</p>
+		</noscript>
+		<div class="screen" id="screen" data-socket={ p.Socket } data-password={ p.Password }></div>
+		<p class="quiet" id="screen-state" role="status">Connecting…</p>
+		<div id="screen-tools" hidden>
+			<div class="acts">
+				<button type="button" id="screen-reset">Press Ctrl+Alt+Del</button>
+				<button type="button" id="screen-full">Full screen</button>
+			</div>
+			@ui.Field{Name: "text", ID: "screen-text", Label: "Text to type", Lines: 3, Hint: "It is typed key by key, as on a keyboard of the United States. The end of a line is Enter."}
+			<button type="button" id="screen-type">Type it</button>
+		</div>
+	</div>
+	<script type="module" src={ screenScript }></script>
+}
+
+templ stillPage(v *visit, m machine, picture bool) {
+	@ui.Head{Title: "Screen of " + m.Name, Back: m.link(m.Name)}
+	if m.Status != "running" {
+		@ui.Part{Title: "What now"}.With() {
+			<p>{ m.Name } is off. Start it to see its screen.</p>
+		}
+	} else {
+		@ui.Part{Title: "Right now", Under: "Load the page again for another picture."}.With() {
+			if picture {
+				<img class="still" src={ m.page("screen", "picture") } alt={ "The screen of " + m.Name }/>
+			} else {
+				<p>There is no picture of it right now.</p>
+			}
+		}
+		@ui.Part{Title: "Use it", Under: "This needs a script in your browser."}.With() {
+			@ui.Button{Word: "Open the screen", Look: ui.Main, Post: v.sends("")}
+		}
+	}
+}

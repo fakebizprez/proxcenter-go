@@ -190,6 +190,14 @@ input[type="checkbox"], input[type="radio"] { width: 1.0625rem; height: 1.0625re
 
 dialog { width: min(34rem, calc(100vw - 2rem)); padding: 1.5rem; color: var(--ink); background: var(--sheet); border: 1px solid var(--ink); border-radius: 2px }
 dialog::backdrop { background: rgb(10 14 12 / .55) }
+/* A question that opens on top of a page: its parts stand below each other */
+dialog .head { border-bottom-width: 1px } dialog .part { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; border-bottom: 0 } dialog .part + .part { padding-top: 0 }
+
+/* The screen of a machine has a fixed height, because it is as large as its box */
+.screen { height: min(75vh, 48rem); min-height: 16rem; background: #000; border: 1px solid var(--rule) }
+.screen:fullscreen { height: 100%; border: 0 }
+.still { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule) }
+.stale { padding: .5rem 0 }
 
 @media (max-width: 60rem) {
   .frame { grid-template: "mast" auto "menu" auto "main" 1fr / minmax(0, 1fr) }

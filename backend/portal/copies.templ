@@ -72,7 +72,7 @@ templ restorePage(v *visit, m machine, b backup) {
 		@ui.Part{Title: "In its place"}.With() {
 			<p>{ m.Name } becomes what it was then. What it is now is lost.</p>
 			<p>
-				@ui.Button{Word: "Replace " + m.Name, Look: ui.Danger, To: m.page("backups", b.ID, "replace")}
+				@ui.Button{Word: "Replace " + m.Name, Look: ui.Danger, To: m.page("backups", b.ID, "replace"), Asks: true}
 			</p>
 		}
 	}
@@ -83,7 +83,7 @@ templ restoreNewPage(v *visit, m machine, b backup, number string, host ui.Value
 	@ui.Part{Title: "New machine", Under: "Its cards get other hardware addresses than those of " + m.Name + "."}.With() {
 		@ui.Form{Post: v.makes("", ui.Value{Name: "number", Value: number}, host), Wrong: v.wrong(), Do: ui.Button{Word: "Make the machine"}, Beside: m.link("Leave it")}.With() {
 			@v.field(ui.Field{Name: "name", Label: "Name", Value: m.Name + "-restored", Required: true, Longest: 63})
-			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, storageOptions(v)...)})
+			@v.field(ui.Field{Name: "storage", Label: "Storage", Options: append([]ui.Option{{Value: "", Word: "Where its disks were"}}, diskPlaces(v)...)})
 			<p class="quiet">The system inside may still have the name and the addresses of { m.Name }. Start it only when both can be there at once.</p>
 		}
 	}
@@ -139,7 +139,7 @@ templ deletePart(v *visit, m machine) {
 					@protection(v, m)
 				}
 				if may && !m.protected() {
-					@ui.Button{Word: "Delete " + m.Name, Look: ui.Danger, To: m.page("delete")}
+					@ui.Button{Word: "Delete " + m.Name, Look: ui.Danger, To: m.page("delete"), Asks: true}
 				}
 			</div>
 		}

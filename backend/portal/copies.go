@@ -24,7 +24,7 @@ const (
 	copyRight     = "vm.clone"
 	cloneRoute    = "POST " + guestRoute + "/clone"
 	vzdumpRoute   = "POST /api/v1/connections/{id}/nodes/{node}/vzdump"
-	hostName      = "host"
+	hostValue     = "host"
 	restoredTitle = "Restore a backup"
 )
 
@@ -151,7 +151,7 @@ func askRestoreNew(v *visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		return restoreNewPage(v, m, b, number, v.conceals(hostName, host.Data.Node))
+		return restoreNewPage(v, m, b, number, v.conceals(hostValue, host.Data.Node))
 	})
 }
 
@@ -166,7 +166,7 @@ func (b backup) asRestore(m machine, more map[string]any) map[string]any {
 
 func restoreNew(v *visit) templ.Component {
 	return v.onBackup(func(m machine, b backup) templ.Component {
-		host, no := v.concealed(hostName)
+		host, no := v.concealed(hostValue)
 		if no != nil {
 			return v.failed(no)
 		}

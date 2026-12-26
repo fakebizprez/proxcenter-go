@@ -17,9 +17,11 @@ templ machinesPage(v *visit, list []machine, pages ui.Pages, found, all int, par
 		if found == 0 {
 			@ui.Empty{Title: "No machine fits", Text: "None has this name, address or tag, or is in this state."}
 		} else {
-			@ui.Table{
-				Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address"}, {Name: "Cores", Number: true}, {Name: "Memory", Number: true}, {Name: "Disk", Number: true}},
-				Rows:    machineRows(v, list),
+			@ui.Live{ID: "list"}.With() {
+				@ui.Table{
+					Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Address"}, {Name: "Cores", Number: true}, {Name: "Memory", Number: true}, {Name: "Disk", Number: true}},
+					Rows:    machineRows(v, list),
+				}
 			}
 			@pages
 		}

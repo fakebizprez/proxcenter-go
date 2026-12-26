@@ -30,6 +30,7 @@ var everyPage = []struct {
 	{"/portal/machines/lab/lxc/100", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/machines/lab/other/100", [5]int{404, 404, 404, 404, 404}},
 	{"/portal/machines/lab/qemu/999", [5]int{404, 404, 404, 404, 404}},
+	{web + "/screen", [5]int{200, 200, 200, 200, 404}},
 	{web + "/start", [5]int{200, 200, 200, 200, 404}}, // it leads to the machine
 	{web + "/stop", [5]int{200, 200, 403, 200, 404}},
 	{web + "/reset", [5]int{200, 200, 403, 200, 404}},

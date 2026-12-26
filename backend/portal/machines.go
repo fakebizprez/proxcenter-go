@@ -30,7 +30,7 @@ func init() {
 		pages: slices.Concat([]page{
 			{show: showMachines, asks: []string{"GET /api/v1/vms"}},
 			onMachine(page{show: showMachine, asks: machineAsks}),
-		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages),
+		}, powerPages, sizePages, diskPages, cardPages, notePages, snapshotPages, copyPages, removePages, screenPages),
 	})
 }
 
@@ -299,6 +299,9 @@ func machineRows(v *visit, list []machine) (rows []ui.Row) {
 			ui.Name(m.page(), m.Name, strings.Join(m.Tags, ", ")), m.state(), from,
 			known(m.processors() > 0, figure(m.processors())), known(megabytes > 0, memory(megabytes)), known(m.DiskGB > 0, figure(m.DiskGB)+" GiB"),
 		}}
+		if b, may := v.screenButton(m); may {
+			row.Acts = append(row.Acts, b)
+		}
 		if m.Status == "stopped" && m.Lock == "" && !m.Template && v.mayTo(m, "vm.start") {
 			row.Acts = append(row.Acts, ui.Button{Word: "Start", Post: v.sends(m.page("start"))})
 		}

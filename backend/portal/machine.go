@@ -9,7 +9,7 @@ import (
 )
 
 var machineAsks = []string{
-	"GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running", "GET " + snapshotRoute, backupsRoute,
+	"GET " + guestRoute + "/guest", "GET " + keyRoute + "/notes", "GET " + keyRoute + "/tasks", "GET /api/v1/tasks/running", "GET " + snapshotRoute, backupsRoute, loadRoute,
 }
 
 // about is what a machine does right now.
@@ -17,8 +17,6 @@ type about struct {
 	Status string
 	Uptime float64
 	Paused bool
-	System struct{ Name string } `json:"osInfo"`
-	IP     string
 }
 
 // machineParts are the parts of the page of a machine that have a route of their
@@ -35,6 +33,8 @@ type machineParts struct {
 	noSnapshots *problem
 	backups     []backup
 	noBackups   *problem
+	load        load
+	noLoad      *problem
 }
 
 func showMachine(v *visit) templ.Component {
@@ -44,16 +44,24 @@ func showMachine(v *visit) templ.Component {
 	}
 	v.title = m.Name
 	var p machineParts
-	atOnce(
-		func() {
-			says, _ := ask[data[about]](v, get(m.path("/guest")...))
-			p.system, p.address = says.Data.System.Name, says.Data.IP
-		},
-		func() { p.notes, p.noNotes = v.notes(m) },
+	parts := []func(){
 		func() { p.tasks, p.noTasks = v.tasks(m) },
 		func() { p.snapshots, p.noSnapshots = v.snapshots(m) },
-		func() { p.backups, p.noBackups = v.backups(m) },
-	)
+		func() {
+			says, _ := ask[data[struct {
+				System struct{ Name string } `json:"osInfo"`
+				IP     string
+			}]](v, get(m.path("/guest")...))
+			p.system, p.address = says.Data.System.Name, says.Data.IP
+		},
+	}
+	if !v.live() {
+		parts = append(parts,
+			func() { p.notes, p.noNotes = v.notes(m) },
+			func() { p.backups, p.noBackups = v.backups(m) },
+			func() { p.load, p.noLoad = v.load(m) })
+	}
+	atOnce(parts...)
 	return machinePage(v, m, p)
 }
 
