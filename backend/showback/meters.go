@@ -139,8 +139,8 @@ func add(ctx context.Context, k *api.Kit, m Meter, held []Reading, now time.Time
 			return err
 		}
 		last := passes[m.Name]
-		if !due(last, now) || last.IsZero() && len(held) == 0 {
-			return nil // another server was first, or this was never used
+		if last.IsZero() && len(held) == 0 {
+			return nil // it was never used
 		}
 		from := now.Add(-meterTime)
 		if last.After(now) {

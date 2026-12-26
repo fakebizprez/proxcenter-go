@@ -231,6 +231,16 @@ func TestStorageByPolicy(t *testing.T) {
 	if got := costsOf(t, k, "ann", "v1", ""); !slices.Equal(got.text(), want) || amountOf(got.Total) != 2.5 {
 		t.Errorf("more than the guests hold: %q, %v", got.text(), amountOf(got.Total))
 	}
+	// On one day, that holds for each hour by itself.
+	apitest.Exec(t, k, `DELETE FROM vdc_usage_history`)
+	usage(t, k, "v1", day(1), day(1).Add(12*time.Hour), 0, 0, 100*gb, 0, fmt.Sprintf(`{"ceph": %d}`, 150*gb))
+	usage(t, k, "v1", day(1).Add(12*time.Hour), day(2), 0, 0, 100*gb, 0, fmt.Sprintf(`{"ceph": %d}`, 50*gb))
+	want = []string{"storage|||ceph|[Archive]|GiB-Months|2.47|0.1|0.25", "storage||||[]|GiB-Months|0.82|0.1|0.08"} // three quarters and one
+	if got := costsOf(t, k, "ann", "v1", ""); !slices.Equal(got.text(), want) {
+		t.Errorf("more than the guests hold for half a day: %q", got.text())
+	}
+	apitest.Exec(t, k, `DELETE FROM vdc_usage_history`)
+	usage(t, k, "v1", day(1), day(1).Add(73*time.Hour), 0, 0, 100*gb, 0, fmt.Sprintf(`{"ceph": %d, "nvme": %d, "tank": %d}`, 150*gb, 50*gb, 50*gb))
 	// Without a price for each storage they have none, but are still apart.
 	ask(t, k, "root", "PUT", "admin/showback/settings", `{}`, 200)
 	if got := costsOf(t, k, "ann", "v1", "").text(); len(got) != 3 || got[0] != "storage|||ceph|[Archive]|GiB-Months|6|-|-" {
