@@ -30,7 +30,7 @@ So the server notices a copy at its start (`backend/atrest`). The table `databas
 
 It does not notice a copy of the files: a snapshot of the machine or the volume, a restore to a point in time, or a clone of a virtual machine. PostgreSQL has the same numbers there. For these, `PROXCENTER_AT_REST=true` lets everything rest at each start, until it is taken out again. A move to a new major version of PostgreSQL counts as a copy.
 
-What was there before these features does not rest: rules for alerts, reports by e-mail, the sets of zones, and migrations in a queue. So a second server on a copy, such as for a test, should not reach the clusters at all.
+The rest goes on: rules for alerts, reports by e-mail, the sets of zones, migrations in a queue, and the firewall of a network that still waits for it. So a second server on a copy, such as for a test, should not reach the clusters at all.
 
 ## How clients find the server in charge
 
