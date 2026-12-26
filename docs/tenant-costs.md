@@ -210,6 +210,8 @@ First comes the groundwork of `docs/self-service.md`. This feature needs from it
 
 Each step starts with the test that fails. All are in `backend/showback` on `apitest`, unless a package is named.
 
+Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other features. Until then the page “Costs” of the app does not know meters or tenants, and the routes are the only way to set them.
+
 1. **Migration and switch.** `TestShown`: off by default, an unknown tenant, the provider's own tenant, a month that is none, a note that is too long, and everyone who may not. `TestRoundTrip` in `backend/configbackup` gets the three tables.
 2. **This month.** `TestTotalIsTheProviders`: the same samples through both routes, with a storage that has its own price and one that holds more than the vDC. Then `TestStorageByPolicy`.
 3. **Who.** `TestWhoSeesCosts`: each tenant role, a role with only `costs.view`, a right on one guest, a node, a tag, a pool and a connection, another tenant, the provider with half its rights, costs that are off, a month before the chosen one, and a deleted vDC for each of them.
