@@ -164,10 +164,20 @@ func (p *platform) templateNodes(ctx context.Context, k *api.Kit, conn proxmox.C
 
 // online returns the nodes that are on.
 func online(ctx context.Context, k *api.Kit, conn proxmox.Connection) (map[string]bool, error) {
-	all, err := proxmox.Get[[]struct{ Node, Status string }](ctx, k.Proxmox, conn, "/nodes")
+	all, err := nodesOf(ctx, k, conn)
 	out := map[string]bool{}
+	for node, status := range all {
+		out[node] = status == "online"
+	}
+	return out, err
+}
+
+// nodesOf returns what the cluster says of each node: online, offline or unknown.
+func nodesOf(ctx context.Context, k *api.Kit, conn proxmox.Connection) (map[string]string, error) {
+	all, err := proxmox.Get[[]struct{ Node, Status string }](ctx, k.Proxmox, conn, "/nodes")
+	out := map[string]string{}
 	for _, n := range all {
-		out[n.Node] = n.Status == "online"
+		out[n.Node] = n.Status
 	}
 	return out, err
 }

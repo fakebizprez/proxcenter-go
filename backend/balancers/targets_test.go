@@ -145,6 +145,18 @@ func TestNetworks(t *testing.T) {
 	} else if status, _ := refused(full.room()); status != http.StatusBadRequest {
 		t.Error("a balancer gets a network with one free address")
 	}
+	s.network("named", "v1", "10.0.5.0/29", 18)
+	s.exec(`UPDATE vdc_subnets SET dns_servers = '10.0.5.2, 10.0.5.3,192.0.2.53, 10.0.5.4' WHERE vnet_id = 'named'`)
+	s.gives("named", "v1", "10.0.5.4", "BC:24:11:00:05:04", 304)
+	if named, err := fieldOf(t.Context(), s.Kit, "v1", "named"); err != nil || named.room() != nil {
+		t.Errorf("a network with two addresses beside its name servers: %v, %v", err, named.room())
+	}
+	s.gives("named", "v1", "10.0.5.5", "BC:24:11:00:05:05", 305)
+	if named, err := fieldOf(t.Context(), s.Kit, "v1", "named"); err != nil {
+		t.Error(err)
+	} else if status, _ := refused(named.room()); status != http.StatusBadRequest {
+		t.Error("a balancer would get the address of a name server")
+	}
 	for _, name := range []string{"small", "local", "around", "unmanaged", "bare", "same", "", "' OR true --"} {
 		if status, text := refused(try(name)); status != http.StatusBadRequest || text == "" {
 			t.Errorf("the network %q is taken: %d %s", name, status, text)

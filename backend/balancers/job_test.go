@@ -90,6 +90,16 @@ func TestFollowsTargets(t *testing.T) {
 	s.exec(`DELETE FROM vdc_ipam_allocations WHERE mac = 'BC:24:11:00:01:99'`)
 	targets = now("both are back", "t1 10.0.0.31:8080", "t2 10.0.0.12:8080")
 	s.equal("the guest that is back", how(targets[0]), "10.0.0.31 up ")
+
+	// The account lost its right to see it, and Proxmox then leaves it out of the list.
+	s.lab.Change(105, func(g *lab.Guest) { g.Hidden = true })
+	targets = now("a guest that nobody may see", "t1 10.0.0.31:8080", "t2 10.0.0.12:8080")
+	s.equal("the guest that nobody may see", how(targets[0]), "10.0.0.31 up ")
+	s.lab.Trouble = trouble("GET", "/cluster/nextid", &lab.Trouble{Status: 500, Message: "no"})
+	now("nobody knows whether it is there", "t1 10.0.0.31:8080", "t2 10.0.0.12:8080")
+	s.lab.Trouble = nil
+	s.lab.Drop(105)
+	now("it is gone for certain", "t2 10.0.0.12:8080")
 }
 
 // What nobody asked for is shown, and nothing is done about it.
@@ -253,6 +263,59 @@ func TestAlerts(t *testing.T) {
 	_ = id
 }
 
+// The node of a machine is off, and the cluster says so. That is not the same as a cluster
+// that does not answer: people hear of it.
+func TestNodeOff(t *testing.T) {
+	for machines, want := range map[int]struct{ state, severity, tenant string }{
+		1: {"down", "crit", "[The load balancer “web” does not serve.]"},
+		2: {"degraded", "warn", "[]"},
+	} {
+		t.Run(fmt.Sprint(machines), func(t *testing.T) {
+			s := newStage(t)
+			b := s.make(asked(s.opens(), object{"machines": machines}))
+			id, vmid := b.text("id"), s.lab.Holders("203.0.113.10")[0]
+			node := s.lab.Guest(vmid).Node
+			soon := func() (tenant, provider []string) {
+				all := s.found(now().Add(5 * time.Minute))
+				for _, f := range all["acme"] {
+					tenant = append(tenant, f.Message)
+				}
+				for _, f := range all["default"] {
+					provider = append(provider, f.Severity+" "+f.Message)
+				}
+				return tenant, provider
+			}
+			hears := func() {
+				t.Helper()
+				tenant, provider := soon()
+				s.equal("the tenant hears", tenant, want.tenant)
+				s.equal("the provider hears", provider, fmt.Sprintf("[%s The machine %d on %s of the load balancer “web” (Acme) is off: Its node is off]", want.severity, vmid, node))
+			}
+			s.lab.Power(node, false)
+			s.job()
+			s.job()
+			if b = s.want(200, "ann", "GET", mine+"/"+id, nil); b.text("state") != want.state || strings.Contains(b.Body.String(), node) {
+				t.Errorf("the tenant reads %s", b.Body)
+			}
+			hears()
+
+			// Then nobody can look at all, and nothing is over.
+			s.lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Away: true} }
+			_ = s.pass()
+			if tenant, provider := soon(); fmt.Sprint(tenant) != want.tenant || len(provider) != 1 {
+				t.Errorf("with the cluster away there is %q and %q", tenant, provider)
+			}
+			s.lab.Trouble = nil
+
+			s.lab.Power(node, true)
+			s.job()
+			if tenant, provider := soon(); len(tenant)+len(provider) != 0 {
+				t.Errorf("the node is back, and there is %q and %q", tenant, provider)
+			}
+		})
+	}
+}
+
 // The provider starts the machines that are off. Nobody else can, and no other machine is
 // started.
 func TestStart(t *testing.T) {
@@ -292,6 +355,15 @@ func TestStart(t *testing.T) {
 	r = s.want(409, "root", "POST", path, nil)
 	if r.text("code") != "NOT_STARTED" || !strings.Contains(r.text("error"), fmt.Sprint(at[0])) || s.lab.Guest(at[0]).Status != "stopped" || s.lab.Guest(at[1]).Status != "running" {
 		t.Errorf("another machine has the number: %s", r.Body)
+	}
+	// One was started all the same, and the tenant reads that. Why the other one was not is
+	// for the provider.
+	if got := s.names(`SELECT concat_ws(' ', tenant_id, action, status, error_message IS NOT NULL) FROM audit_logs WHERE action = 'start' AND user_email = 'root@example.test' AND (error_message LIKE 'The machine %' OR tenant_id = 'acme')`); !slices.Equal(got, []string{"acme start success f", "acme start success f", "default start failure t"}) {
+		t.Errorf("when one of two was started the logs have %q", got)
+	}
+	s.want(409, "root", "POST", path, nil)
+	if got := s.names(`SELECT status FROM audit_logs WHERE action = 'start' AND user_email = 'root@example.test' AND tenant_id = 'acme'`); len(got) != 2 {
+		t.Errorf("nothing was started, and the tenant reads %q", got)
 	}
 	s.exec(`UPDATE balancer_platforms SET paused = true`)
 	if r := s.want(409, "root", "POST", path, nil); r.text("code") != "BALANCERS_PAUSED" {
