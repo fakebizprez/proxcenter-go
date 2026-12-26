@@ -150,7 +150,7 @@ func costsFile(v *visit) templ.Component {
 
 func askBudget(v *visit) templ.Component {
 	if !v.may(budgetRight) {
-		return v.without(budgetRight)
+		return v.failed(v.lacks(budgetRight))
 	}
 	c, no := v.costs("")
 	if no != nil {

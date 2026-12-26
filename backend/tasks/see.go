@@ -97,12 +97,38 @@ func byNumber(rows []fleet.Row) guests {
 	return out
 }
 
-func (w watcher) guests(ctx context.Context, open proxmox.Connection) guests {
+// guests lists the guests of a cluster. told is false when it did not answer and the
+// caller sees only the tasks of some guests: without the list nobody knows which.
+func (w watcher) guests(ctx context.Context, open proxmox.Connection) (known guests, told bool) {
 	rows, err := fleet.Rows(ctx, w.Kit, open, "/cluster/resources?type=vm")
 	if err != nil {
 		w.Log.Warn("cannot list the guests of a cluster", "connection", open.ID, "error", err)
 	}
-	return byNumber(rows)
+	return byNumber(rows), err == nil || !w.needsGuests()
+}
+
+// silent is a cluster or a node whose tasks could not be read, so that a list without
+// them does not look complete.
+type silent struct {
+	Connection string `json:"connectionName"`
+	Node       string `json:"node"` // "" for the whole cluster, and for one that the caller may not know
+}
+
+// missing says what of a cluster could not be read. A node on which the caller has
+// nothing is not worth a word.
+func (w watcher) missing(conn fleet.Connection, nodes []string) (out []silent) {
+	for _, name := range nodes {
+		switch {
+		case w.masked && name != "" && !w.mask.On(conn.ID).Nodes.Has(name):
+			continue
+		case w.masked, !w.seesNode(conn.ID, name):
+			name = ""
+		}
+		if s := (silent{conn.Name, name}); !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // seesNode reports whether a role covers a node, not only a guest on it.
@@ -147,22 +173,37 @@ func (w watcher) sees(connection string, t task, known guests) bool {
 var vmTarget = regexp.MustCompile(`^([^:]+):[^:]+:[^:]+:(\d+)$`)
 
 // clusterTasks reads the tasks of a cluster. A node that is alone may not have
-// the list of the cluster, so each node is asked for its own.
-func (w watcher) clusterTasks(open proxmox.Connection) []task {
+// the list of the cluster, so each node is asked for its own. unread are the nodes
+// that did not answer, or "" for all of them.
+func (w watcher) clusterTasks(open proxmox.Connection) (all []task, unread []string) {
 	ctx := w.Context()
 	rows, err := fleet.Rows(ctx, w.Kit, open, "/cluster/tasks")
 	if err == nil {
-		return readTasks(rows)
+		return readTasks(rows), nil
 	}
 	nodes, err := fleet.Rows(ctx, w.Kit, open, "/nodes")
 	if err != nil {
 		w.Log.Warn("cannot list the tasks of a cluster", "connection", open.ID, "error", err)
+		return nil, []string{""}
 	}
 	for _, n := range nodes {
 		if name := fleet.Text(n["node"]); name != "" {
-			own, _ := fleet.Rows(ctx, w.Kit, open, "/nodes/"+proxmox.Escape(name)+"/tasks")
+			own, err := fleet.Rows(ctx, w.Kit, open, "/nodes/"+proxmox.Escape(name)+"/tasks")
+			if err != nil {
+				w.Log.Warn("cannot list the tasks of a node", "connection", open.ID, "node", name, "error", err)
+				unread = append(unread, name)
+			}
 			rows = append(rows, own...)
 		}
 	}
-	return readTasks(rows)
+	return readTasks(rows), unread
+}
+
+// withMissing adds what could not be read to the meta of an answer. Node leaves it out
+// without a word, so the field is there only when something is missing.
+func withMissing(meta map[string]any, all ...[]silent) map[string]any {
+	if gone := slices.Concat(all...); len(gone) > 0 {
+		meta["unavailable"] = gone
+	}
+	return meta
 }

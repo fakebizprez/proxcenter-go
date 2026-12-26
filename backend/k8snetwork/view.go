@@ -273,7 +273,7 @@ func show(c *api.Call) error {
 		if known {
 			row.Apps = protectionOf(row.Name, all, isolating)
 		}
-		if (may.All || may.Has(row.Name)) && !slices.Contains(k8sprojects.Protected, row.Name) {
+		if (may.All || may.Has(row.Name)) && !k8sprojects.IsProtected(row.Name) {
 			out.Editable = append(out.Editable, row.Name)
 		}
 		out.Namespaces = append(out.Namespaces, row)

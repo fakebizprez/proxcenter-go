@@ -41,6 +41,9 @@ func TestScreen(t *testing.T) {
 	if policy := page.Header.Get("Content-Security-Policy"); !strings.Contains(policy, "; connect-src 'self' ws://"+strings.TrimPrefix(s.URL, "http://")+";") {
 		t.Errorf("the policy is %s", policy)
 	}
+	// What draws the screen is the work of others, under a license that says so.
+	page.Follow("its license").Is(200).Has("Mozilla Public License")
+	page.Follow("its authors").Is(200).Has("Joel Martin")
 	// Only who asked gets in, and only once.
 	if got := opens(s.As(portaltest.Admin), m[1]); !strings.Contains(got, "Session not found") {
 		t.Errorf("somebody else reads %q", got)

@@ -33,13 +33,20 @@ type Bucket struct {
 	// before the first request.
 	Trouble func(http.ResponseWriter, *http.Request) bool
 
-	mu    sync.Mutex
-	files map[string]string
+	plain   bool // without TLS
+	mu      sync.Mutex
+	files   map[string]string
+	refuses map[string]int // by method
 }
 
-// NewBucket starts one.
-func NewBucket(t *testing.T) *Bucket {
-	b := &Bucket{files: map[string]string{}}
+// NewBucket starts one with a certificate that nobody can check.
+func NewBucket(t *testing.T) *Bucket { return newBucket(t, false) }
+
+// NewPlainBucket starts one without TLS.
+func NewPlainBucket(t *testing.T) *Bucket { return newBucket(t, true) }
+
+func newBucket(t *testing.T, plain bool) *Bucket {
+	b := &Bucket{plain: plain, files: map[string]string{}}
 	s := httptest.NewUnstartedServer(b)
 	l, err := net.Listen("tcp", net.JoinHostPort(address(t), "0"))
 	if err != nil {
@@ -47,10 +54,24 @@ func NewBucket(t *testing.T) *Bucket {
 	}
 	_ = s.Listener.Close()
 	s.Listener = l
-	s.StartTLS()
+	if plain {
+		s.Start()
+	} else {
+		s.StartTLS()
+	}
 	t.Cleanup(s.Close)
 	b.Host = l.Addr().String()
 	return b
+}
+
+// Refuse makes every request with a method fail with a status. 0 takes that away.
+func (b *Bucket) Refuse(method string, status int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.refuses == nil {
+		b.refuses = map[string]int{}
+	}
+	b.refuses[method] = status
 }
 
 // Put stores a file.
@@ -58,6 +79,13 @@ func (b *Bucket) Put(key, text string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.files[key] = text
+}
+
+// Drop deletes a file.
+func (b *Bucket) Drop(key string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.files, key)
 }
 
 // Keys returns the names of all files, in order.
@@ -74,7 +102,7 @@ func (b *Bucket) Register(t *testing.T, k *api.Kit, id string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := k.DB.Exec(t.Context(), `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, skip_tls_verify, access_key, secret_key_enc, updated_at) VALUES ($1, 'default', $1, $2, 'backups', true, 'key', $3, now())`, id, b.Host, sealed); err != nil {
+	if _, err := k.DB.Exec(t.Context(), `INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, insecure, skip_tls_verify, access_key, secret_key_enc, updated_at) VALUES ($1, 'default', $1, $2, 'backups', $4, NOT $4, 'key', $3, now())`, id, b.Host, sealed, b.plain); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -85,6 +113,10 @@ func (b *Bucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if status := b.refuses[r.Method]; status != 0 {
+		w.WriteHeader(status)
+		return
+	}
 	if key, ok := strings.CutPrefix(r.URL.Path, "/backups/"); ok && key != "" {
 		if r.Method == http.MethodDelete { // also of a file that is not there
 			delete(b.files, key)

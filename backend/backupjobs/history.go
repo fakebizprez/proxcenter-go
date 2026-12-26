@@ -96,6 +96,7 @@ type facts struct {
 	task    taskRow
 	command *invocation
 	log     *summary
+	unread  bool // the node did not give its log
 }
 
 type past struct {
@@ -175,6 +176,7 @@ func (h *history) look(c *api.Call, conn proxmox.Connection, f *facts) {
 	line, known := h.lines.get(key)
 	if !known {
 		first, err := readLines(c, conn, f.task.Node, f.task.UPID, 0, 1)
+		f.unread = err != nil
 		if err != nil || len(first) == 0 || first[0].T == "" {
 			return
 		}
@@ -269,6 +271,9 @@ type jobRuns struct {
 	Pool any    `json:"pool"`
 	Next any    `json:"nextRun"`
 	runs
+	// Hidden says that there are runs which the tenant does not see, because of a guest
+	// that is not in its pool, or not any more.
+	Hidden bool `json:"runsHidden,omitempty"`
 }
 
 type window struct {
@@ -282,6 +287,8 @@ type overview struct {
 	Unreachable []string  `json:"unreachableNodes"`
 	Truncated   []string  `json:"truncatedNodes"`
 	Window      window    `json:"window"`
+	// Unread says that a node of the tenant did not tell everything, but not which one.
+	Unread bool `json:"unread,omitempty"`
 }
 
 func (f facts) vmids() []int {
@@ -487,14 +494,26 @@ func (t theirs) task(f facts) bool {
 	return (!f.task.running() || t.judged(f.command)) && len(vmids) > 0 && !slices.ContainsFunc(vmids, func(id int) bool { return !t.owns(id) })
 }
 
+// lacks reports whether a job has a run that the tenant does not see, although one of
+// its guests or its pool was in it.
+func (t theirs) lacks(job *invocation, tasks []facts) bool {
+	return slices.ContainsFunc(tasks, func(f facts) bool {
+		return f.command != nil && job.started(f.command) && !t.task(f) && (f.command.Pool != "" && t.pools.Has(f.command.Pool) || slices.ContainsFunc(f.vmids(), t.owns))
+	})
+}
+
 // overview leaves out the jobs and tasks of others, the names of their jobs,
-// and which nodes have trouble.
+// and which nodes have trouble. Node says nothing about what it leaves out, so a job
+// that ran looks like one that never did.
 func (t theirs) overview(p *past, v view) overview {
 	o := p.overview(t.task)
+	o.Unread = slices.ContainsFunc(slices.Concat(o.Unreachable, o.Truncated), v.part.Nodes.Has) ||
+		slices.ContainsFunc(p.tasks, func(f facts) bool { return f.unread && v.part.Nodes.Has(f.task.Node) })
 	o.Unreachable, o.Truncated = []string{}, []string{}
 	mine := []jobRuns{}
 	for i, j := range o.Jobs {
 		if v.owns(p.jobs[i]) {
+			j.Hidden = t.lacks(ofJob(p.jobs[i]), p.tasks)
 			mine = append(mine, j)
 		}
 	}

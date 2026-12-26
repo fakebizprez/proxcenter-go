@@ -15,9 +15,10 @@ func init() {
 }
 
 const (
-	ivNarrow = "Node shows more than the caller may see. Go shows only what their grants cover, see docs/security-fixes.md."
-	ivClock  = "It counts from the time of the request."
-	ivLive   = "Node asks for the members of each pool, and keeps them for a minute. Go takes the pools from the list of guests."
+	ivNarrow  = "Node shows more than the caller may see. Go shows only what their grants cover, see docs/security-fixes.md."
+	ivClock   = "It counts from the time of the request."
+	ivMissing = "Node leaves out what it could not read without a word. Go says that something is missing."
+	ivLive    = "Node asks for the members of each pool, and keeps them for a minute. Go takes the pools from the list of guests."
 )
 
 // ivPeople is what the list scenarios have in common: a vDC for acme, a cluster
@@ -182,9 +183,9 @@ func ivRunning() []Step {
 		tnGet("list as a tenant without a cluster", "mia", path, 200),
 		tnGet("list as an MSP tenant", "mia", path, 200).tnBefore(tnSQL(`INSERT INTO "Connection" (id, tenant_id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt")
 			SELECT 'c-mia', 'mia', 'theirs', type, "baseUrl", "insecureTLS", "apiTokenEnc", now() FROM "Connection" WHERE id = '{{conn}}'`)),
-		tnGet("list of a node without a cluster", "mia", path, 200).tnBefore(noCluster),
-		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
-		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("list of a node without a cluster", "mia", path, 200).tnBefore(noCluster).tnBut("body.meta", ivMissing),
+		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)).tnBut("body.meta", ivMissing),
+		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "body.meta", ivMissing),
 		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }
@@ -221,9 +222,9 @@ func ivEvents() []Step {
 		tnGet("list as a tenant without a vDC", "other", path, 200),
 		tnGet("list as an MSP tenant", "mia", path, 200),
 		tnGet("list of a node without a cluster", "mia", path, 200).tnBefore(guAnswers("GET /cluster/tasks", PVERefusal{501, "not implemented"}, "GET /cluster/log", PVERefusal{501, "not implemented"},
-			"GET /nodes", list{obj{"node": "pve1"}, obj{"node": "pve2"}}, "GET /nodes/pve1/tasks", list{ivTask("pve1", "6BCD0009", "qmclone", "100", "root@pam", "starttime", 1790010081, "endtime", 1790010082, "status", "OK")}, "GET /nodes/pve2/tasks", PVERefusal{500, "no"})),
-		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)),
-		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+			"GET /nodes", list{obj{"node": "pve1"}, obj{"node": "pve2"}}, "GET /nodes/pve1/tasks", list{ivTask("pve1", "6BCD0009", "qmclone", "100", "root@pam", "starttime", 1790010081, "endtime", 1790010082, "status", "OK")}, "GET /nodes/pve2/tasks", PVERefusal{500, "no"})).tnBut("body.meta.unavailable", ivMissing),
+		tnGet("list when the cluster refuses", "mia", path, 200).tnBefore(breakPVE(Unauthorized)).tnBut("body.meta.unavailable", ivMissing),
+		tnGet("list when the cluster is down", "mia", path, 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "body.meta.unavailable", ivMissing),
 		tnLost("the database is lost", "admin", path).tnBut("body.error", tnHidden),
 	)
 }

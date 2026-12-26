@@ -286,10 +286,14 @@ func upper(text string) string {
 	return string(runes)
 }
 
-// count writes a number with its word: "1 snapshot", "2 snapshots".
-func count[N int | float64](n N, one string) string {
-	if n == 1 {
+// count writes a number with its word: "1 snapshot", "2 snapshots". more is for several
+// when an s is not enough.
+func count[N int | float64](n N, one string, more ...string) string {
+	switch {
+	case n == 1:
 		return "1 " + one
+	case len(more) > 0:
+		return figure(float64(n)) + " " + more[0]
 	}
 	return figure(float64(n)) + " " + one + "s"
 }

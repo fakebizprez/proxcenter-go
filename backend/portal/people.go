@@ -70,7 +70,7 @@ var (
 	toInviting    = ui.Link{Word: "Invite somebody", To: address("people", "invites", "new")}
 	onlyProvider  = words{say: "Only the provider can do this.", sure: true, kind: asPage}
 	notForTenant  = words{field: "role", say: "This role is not there any more, or it is not for your tenant.", do: another, sure: true}
-	notHere       = words{say: "They are not in your tenant any more.", link: toPeople, sure: true, kind: asPage}
+	notAMember    = words{say: "They are not in your tenant any more.", link: toPeople, sure: true, kind: asPage}
 	notByOneself  = words{say: "Nobody changes their own roles.", do: "Ask another administrator.", link: toPeople, sure: true, kind: asPage}
 	mayNot        = words{say: "Your role does not allow this.", do: "Another administrator can give you the right “Manage roles and permissions” (admin.rbac).", sure: true, kind: asPage}
 	noSuchAddress = words{field: "email", say: "Type an address such as ann@example.com, in plain letters.", sure: true}
@@ -82,8 +82,8 @@ const another = "Choose another one."
 // peopleWords are for the routes of users, roles and assignments, and for those that
 // make and send invitations. Many of them have only a sentence.
 var peopleWords = map[string]words{
-	"User not found": notHere,
-	"The user is not a member of this tenant": notHere,
+	"User not found": notAMember,
+	"The user is not a member of this tenant": notAMember,
 	"SHARED_ACCOUNT":       {say: "This account is in other tenants too.", do: "So only its owner and the provider can change it. You can take away its roles here, or take it out of your tenant.", sure: true, kind: asPage},
 	"SERVICE_DESK_ACCOUNT": {say: "This is an account of the service desk of the provider.", do: "Only the provider can change it.", sure: true, kind: asPage},
 	"Forbidden":            onlyProvider,
@@ -392,7 +392,7 @@ func (v *visit) forMember(title, right string, show func(member) templ.Component
 	case no != nil:
 		return v.failed(no)
 	case !v.may(right):
-		return v.without(right)
+		return v.failed(v.lacks(right))
 	case m.ID == v.person.ID:
 		return v.failed(&problem{status: http.StatusForbidden, kind: asPage, sure: true, say: "This is your own account.", do: "What is yours to change is under “Account”. Another administrator can do the rest.", link: ui.Link{Word: "Account", To: address("account")}})
 	}

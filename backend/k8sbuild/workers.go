@@ -86,15 +86,19 @@ func showWorkers(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	first, last, has, err := k8sbricks.HandsOut(c.Context(), c.DB, &b.Row)
+	spans, err := k8sbricks.HandsOut(c.Context(), c.DB, &b.Row)
 	if err != nil {
 		return err
 	}
 	l := b.layout
 	out := map[string]any{"built": true, "connectionId": l.Connection, "machines": b.machines, "size": l.Workers, "cidr": l.CIDR, "gateway": l.Gateway, "vip": l.VIP, "storage": l.Storage, "bridge": l.Bridge, "vlan": l.VLAN,
 		"runId": run, "mostAtOnce": mostAtOnce, "canChange": k8s.Can(c, k8s.Manage, b.ID) == nil && provisions(c, l.Connection) == nil}
-	if has {
-		out["balancerRange"] = first.String() + "-" + last.String()
+	if len(spans) > 0 {
+		var all []string
+		for _, s := range spans {
+			all = append(all, s.String())
+		}
+		out["balancerRange"] = strings.Join(all, ", ")
 	}
 	return c.JSON(http.StatusOK, map[string]any{"data": out})
 }
@@ -137,13 +141,13 @@ func addWorkers(c *api.Call) error {
 	if err := l.places(in, p.Machines, addresses); err != nil {
 		return err
 	}
-	first, last, has, err := k8sbricks.HandsOut(c.Context(), c.DB, &b.Row)
+	spans, err := k8sbricks.HandsOut(c.Context(), c.DB, &b.Row)
 	if err != nil {
 		return err
 	}
 	for i := range p.Machines {
 		m := &p.Machines[i]
-		if a, err := netip.ParseAddr(m.Address); err == nil && has && !a.Less(first) && !last.Less(a) {
+		if a, err := netip.ParseAddr(m.Address); err == nil && slices.ContainsFunc(spans, func(s k8sbricks.Span) bool { return s.Has(a) }) {
 			return refuse(http.StatusConflict, "address_of_balancer", map[string]any{"address": m.Address})
 		}
 		m.Role, m.Name = worker, b.layout.Name+"-worker-"+strconv.Itoa(next+i)

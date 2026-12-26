@@ -81,6 +81,7 @@ func addresses(c *api.Call) error {
 	if err != nil {
 		c.Log.Warn("cannot read the guests of a cluster", "connection", p.connection, "error", err)
 	}
+	unread := err != nil
 	attach(list, guests, p.connection)
 	s := n.Subnet
 	return c.JSON(http.StatusOK, data{struct {
@@ -91,7 +92,10 @@ func addresses(c *api.Call) error {
 		Usable      int          `json:"usable"`
 		Used        int          `json:"used"`
 		Allocations []allocation `json:"allocations"`
-	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list}})
+		// Unread says that the cluster did not tell its guests, so that nobody takes the
+		// addresses for left over.
+		Unread bool `json:"guestsUnread,omitempty"`
+	}{p.connection, *n.pool, s.CIDR, s.Gateway, usable(s.CIDR, s.Gateway), len(list), list, unread}})
 }
 
 // attach shows the guests that have the addresses. A number alone is not

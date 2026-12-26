@@ -16,6 +16,7 @@ import (
 	"github.com/a-h/templ"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+	tenancy "github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
 // visit is one request to a page. It knows who is there and what was typed, and
@@ -211,14 +212,19 @@ func (v *visit) number(name string) any {
 }
 
 // sends is what a form or a button carries, besides what a person types. to is the
-// address of a page with send, and empty for this one. Each form names the
-// tenant it was made for, because another tab can change where a person works.
-// The names tenant, vdc, key, seen and again are taken.
+// address of a page with send, and empty for this one. Each form names the tenant
+// and, as "in", the virtual datacenter it was made for, because another tab can
+// change where a person works. The names tenant, in, vdc, key, seen and again are
+// taken.
 func (v *visit) sends(to string, hidden ...ui.Value) ui.Post {
 	if to == "" {
 		to = v.r.URL.EscapedPath()
 	}
-	return ui.Post{To: to, Hidden: append([]ui.Value{{Name: "tenant", Value: v.tenant.ID}}, hidden...)}
+	from := []ui.Value{{Name: "tenant", Value: v.tenant.ID}}
+	if v.vdc.ID != "" {
+		from = append(from, ui.Value{Name: "in", Value: v.vdc.ID})
+	}
+	return ui.Post{To: to, Hidden: append(from, hidden...)}
 }
 
 // makes is sends for what makes something. It has a key, so that a form that is
@@ -419,6 +425,9 @@ func (v *visit) withCookies() *http.Request {
 
 func (v *visit) sendCookies() {
 	for _, k := range v.cookies {
+		if k.Name == tenancy.ContextCookie && v.live() {
+			continue // it was for the routes of this page. Nobody opened anything.
+		}
 		v.w.Header().Add("Set-Cookie", k.line)
 	}
 }

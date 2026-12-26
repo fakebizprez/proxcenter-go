@@ -57,13 +57,14 @@ type guest struct {
 }
 
 type plan struct {
-	Op         string          `json:"op"` // install or uninstall
-	Brick      string          `json:"brick"`
-	CSI        *csiOptions     `json:"csi,omitempty"` // without the token
-	Connection string          `json:"connection,omitempty"`
-	Guests     []guest         `json:"guests,omitempty"`
-	MetalLB    *metallbOptions `json:"metallb,omitempty"`
-	Kyverno    *kyvernoOptions `json:"kyverno,omitempty"`
+	Op         string           `json:"op"` // install or uninstall
+	Brick      string           `json:"brick"`
+	CSI        *csiOptions      `json:"csi,omitempty"` // without the token
+	Connection string           `json:"connection,omitempty"`
+	Guests     []guest          `json:"guests,omitempty"`
+	MetalLB    *metallbOptions  `json:"metallb,omitempty"`
+	Kyverno    *kyvernoOptions  `json:"kyverno,omitempty"`
+	Databases  *DatabaseOptions `json:"databases,omitempty"`
 }
 
 func bad(code string) error { return api.Refuse(http.StatusBadRequest, code) }
@@ -83,6 +84,17 @@ var (
 	storageForm = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9._-]{0,99}$`)
 	tokenForm   = regexp.MustCompile(`^[A-Za-z0-9._-]+@[A-Za-z0-9._-]+![A-Za-z0-9_-]+$`)
 )
+
+// addresses is the range that MetalLB is to hand out, "" for a brick without one.
+func (p *plan) addresses() string {
+	switch {
+	case p.MetalLB != nil:
+		return p.MetalLB.Range
+	case p.Databases != nil:
+		return p.Databases.Range
+	}
+	return ""
+}
 
 const mostExcluded = 50
 
@@ -116,6 +128,10 @@ func (p *plan) read(raw json.RawMessage) (ok bool) {
 			return false
 		}
 		return (o.Replicas == 1 || o.Replicas == 3) && (o.Mirror == "" || k8spolicies.ValidRegistry(o.Mirror))
+	case "databases":
+		o := &DatabaseOptions{}
+		p.Databases = o
+		return json.Unmarshal(raw, o) == nil && o.formed()
 	}
 	return false
 }
@@ -127,6 +143,8 @@ type Request struct {
 	// Guests are the numbers of the machines that the caller confirmed: the ones
 	// behind the nodes that are only known by their name.
 	Guests []int `json:"guests"`
+	// Also is part of the transaction that stores the run. It may be nil.
+	Also func(pgx.Tx) error `json:"-"`
 }
 
 func install(c *api.Call) error {
@@ -155,6 +173,10 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 	if err != nil {
 		return "", err
 	}
+	// Its addresses and the databases on it are the provider's.
+	if p.Databases != nil && cl.Tenant != authz.DefaultTenant {
+		return "", api.Refuse(http.StatusForbidden, "provider_only")
+	}
 	infra, err := c.Infra()
 	if err != nil {
 		return "", err
@@ -172,8 +194,8 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 	if taken {
 		return "", conflict("namespace_in_project")
 	}
-	if p.MetalLB != nil {
-		if _, what := parseRange(p.MetalLB.Range); what != "" {
+	if text := p.addresses(); text != "" {
+		if _, what := parseRange(text); what != "" {
 			return "", refuse(http.StatusBadRequest, "invalid_range", map[string]any{"reason": what})
 		}
 	}
@@ -185,7 +207,7 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 	if err != nil {
 		return "", errUnreachable
 	}
-	if map[string]k8sinfra.Presence{"csi": d.CSI, "metallb": d.MetalLB, "kyverno": d.Kyverno}[p.Brick] == "foreign" {
+	if map[string]k8sinfra.Presence{"csi": d.CSI, "metallb": d.MetalLB, "kyverno": d.Kyverno, "databases": d.Databases}[p.Brick] == "foreign" {
 		return "", conflict("present_foreign")
 	}
 	var secret any
@@ -198,13 +220,18 @@ func Install(c *api.Call, cluster string, in Request) (run string, err error) {
 		}
 	case p.MetalLB != nil:
 		err = checkMetalLB(c, cl, d, bricks, &p, vdc)
+	case p.Databases != nil:
+		var wrong []error
+		if wrong, err = databaseProblems(c, cl, d, bricks, p.Databases); err == nil && len(wrong) > 0 {
+			err = wrong[0]
+		}
 	default:
 		err = checkKyverno(c, cl, d, &p)
 	}
 	if err != nil {
 		return "", err
 	}
-	return start(c, cl, p, secret)
+	return start(c, cl, p, secret, in.Also)
 }
 
 func checkCSI(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, p *plan, confirmed []int) error {
@@ -300,14 +327,9 @@ func checkMetalLB(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks []
 			}
 		}
 	}
-	reserved := []string{o.Gateway}
-	for _, n := range d.Nodes {
-		if n.Address != nil {
-			reserved = append(reserved, *n.Address)
-		}
-	}
-	if u, err := url.Parse(cl.Server); err == nil {
-		reserved = append(reserved, u.Hostname())
+	reserved := reservedIn(cl, d, o.Gateway)
+	if other, ok := rangeOf(bricks, "databases"); ok && other.meets(span) {
+		return errRangeInUse
 	}
 	if vdc {
 		rows, err := c.DB.Query(c.Context(), `SELECT s.cidr, coalesce(s.gateway, '') FROM vdc_subnets s JOIN vdc_vnets n ON n.id = s.vnet_id JOIN vdcs v ON v.id = n.vdc_id WHERE v.tenant_id = $1`, c.Caller.Tenant)
@@ -329,14 +351,37 @@ func checkMetalLB(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks []
 			return bad("outside_vdc")
 		}
 	}
-	if what, address := span.fits(o.CIDR, reserved); what != "" {
-		more := map[string]any{"reason": what}
-		if address != "" {
-			more["address"] = address
+	return span.refused(o.CIDR, reserved)
+}
+
+// reservedIn returns the addresses that MetalLB may not hand out in a cluster: those
+// of its nodes, of the API server and of the gateway.
+func reservedIn(cl *k8s.Cluster, d *k8sinfra.Detection, gateway string) []string {
+	out := []string{gateway}
+	for _, n := range d.Nodes {
+		if n.Address != nil {
+			out = append(out, *n.Address)
 		}
-		return refuse(http.StatusBadRequest, "range_conflict", more)
 	}
-	return nil
+	if u, err := url.Parse(cl.Server); err == nil {
+		out = append(out, u.Hostname())
+	}
+	return out
+}
+
+var errRangeInUse = refuse(http.StatusBadRequest, "range_conflict", map[string]any{"reason": "in_use"})
+
+// refused says why a range cannot be used in a network.
+func (s Span) refused(cidr string, reserved []string) error {
+	what, address := s.fits(cidr, reserved)
+	if what == "" {
+		return nil
+	}
+	more := map[string]any{"reason": what}
+	if address != "" {
+		more["address"] = address
+	}
+	return refuse(http.StatusBadRequest, "range_conflict", more)
 }
 
 func checkKyverno(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, p *plan) error {
@@ -376,7 +421,15 @@ func uninstall(c *api.Call) error {
 			return refuse(http.StatusConflict, "volumes_exist", map[string]any{"volumes": d.Volumes})
 		}
 	}
-	id, err := start(c, cl, plan{Op: "uninstall", Brick: name}, nil)
+	if name == "metallb" && slices.ContainsFunc(bricks, func(b k8sinfra.Brick) bool { return b.Brick == "databases" }) {
+		return conflict("needed_by_databases")
+	}
+	if name == "databases" {
+		if err := notNeeded(c, cl); err != nil {
+			return err
+		}
+	}
+	id, err := start(c, cl, plan{Op: "uninstall", Brick: name}, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -384,15 +437,18 @@ func uninstall(c *api.Call) error {
 }
 
 var steps = map[string][]k8sruns.Step{
-	"install csi":       {{Key: "identity", Title: "Give the driver a user in Proxmox"}, {Key: "labels", Title: "Tell the nodes where they run"}, {Key: "chart", Title: "Install the driver"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "finish", Title: "Set the default storage class"}},
-	"install metallb":   {{Key: "chart", Title: "Install MetalLB"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "pool", Title: "Give it the addresses"}},
-	"install kyverno":   {{Key: "chart", Title: "Install Kyverno"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "policies", Title: "Write the policies"}},
-	"uninstall csi":     {{Key: "remove", Title: "Uninstall the driver"}, {Key: "forget", Title: "Remove its user from Proxmox"}},
-	"uninstall metallb": {{Key: "remove", Title: "Uninstall MetalLB"}},
-	"uninstall kyverno": {{Key: "unrule", Title: "Take away the policies of ProxCenter"}, {Key: "remove", Title: "Uninstall Kyverno"}, {Key: "sweep", Title: "Take away what it leaves behind"}},
+	"install csi":     {{Key: "identity", Title: "Give the driver a user in Proxmox"}, {Key: "labels", Title: "Tell the nodes where they run"}, {Key: "chart", Title: "Install the driver"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "finish", Title: "Set the default storage class"}},
+	"install metallb": {{Key: "chart", Title: "Install MetalLB"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "pool", Title: "Give it the addresses"}},
+	"install kyverno": {{Key: "chart", Title: "Install Kyverno"}, {Key: "wait", Title: "Wait until it runs"}, {Key: "policies", Title: "Write the policies"}},
+	"install databases": {{Key: "certificates", Title: "Make the certificates of the backup plugin"}, {Key: "chart", Title: "Install the operator"}, {Key: "wait", Title: "Wait until it runs"},
+		{Key: "plugin", Title: "Install the backup plugin"}, {Key: "plugged", Title: "Wait until the plugin runs"}, {Key: "addresses", Title: "Give MetalLB the addresses"}},
+	"uninstall csi":       {{Key: "remove", Title: "Uninstall the driver"}, {Key: "forget", Title: "Remove its user from Proxmox"}},
+	"uninstall metallb":   {{Key: "remove", Title: "Uninstall MetalLB"}},
+	"uninstall kyverno":   {{Key: "unrule", Title: "Take away the policies of ProxCenter"}, {Key: "remove", Title: "Uninstall Kyverno"}, {Key: "sweep", Title: "Take away what it leaves behind"}},
+	"uninstall databases": {{Key: "unplug", Title: "Uninstall the backup plugin"}, {Key: "remove", Title: "Uninstall the operator"}, {Key: "clear", Title: "Take away its addresses and certificates"}},
 }
 
-func start(c *api.Call, cl *k8s.Cluster, p plan, secret any) (string, error) {
+func start(c *api.Call, cl *k8s.Cluster, p plan, secret any, also func(pgx.Tx) error) (string, error) {
 	var options any
 	switch {
 	case p.CSI != nil:
@@ -401,6 +457,8 @@ func start(c *api.Call, cl *k8s.Cluster, p plan, secret any) (string, error) {
 		options = p.MetalLB
 	case p.Kyverno != nil:
 		options = p.Kyverno
+	case p.Databases != nil:
+		options = p.Databases
 	}
 	id, a := ids.UUID(), addOns[p.Brick]
 	title := "Install " + a.title
@@ -409,6 +467,11 @@ func start(c *api.Call, cl *k8s.Cluster, p plan, secret any) (string, error) {
 	}
 	_, err := k8sruns.Of(c.Kit).Start(c, k8sruns.New{ID: id, Kind: "addon", Title: title, Target: cl.Name, Lock: "addon:" + cl.ID + "/" + p.Brick, Cluster: cl.ID, Plan: p, Secret: secret, Steps: steps[p.Op+" "+p.Brick]},
 		func(tx pgx.Tx) error {
+			if also != nil {
+				if err := also(tx); err != nil {
+					return err
+				}
+			}
 			if p.Op == "uninstall" {
 				_, err := tx.Exec(c.Context(), `UPDATE k8s_infra_bricks SET status = 'uninstalling', operation_id = $3, run_id = $3, error = NULL, updated_by = $4, updated_at = $5 WHERE cluster_id = $1 AND brick = $2`,
 					cl.ID, p.Brick, id, k8s.By(c), time.Now().UTC())

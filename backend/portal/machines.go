@@ -5,9 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
-	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -120,10 +118,10 @@ func (v *visit) mayOnNode(m machine, right string) bool {
 	return v.rights.Can(right, authz.Node(m.Connection, m.Node))
 }
 
-// without says what the route would say, on a page whose form is of no use to
+// lacks says what the route would say, on a page whose form is of no use to
 // somebody without a right.
-func (v *visit) without(right string) templ.Component {
-	return v.failed(&problem{status: http.StatusForbidden, kind: asPage, sure: true, say: "Your role does not allow this.", do: v.whoGives(right)})
+func (v *visit) lacks(right string) *problem {
+	return &problem{status: http.StatusForbidden, kind: asPage, sure: true, say: "Your role does not allow this.", do: v.whoGives(right)}
 }
 
 // list asks for the machines of the open virtual datacenter.
@@ -207,25 +205,9 @@ func showMachines(v *visit) templ.Component {
 // part cuts the page out of a list that the address names, and leads to the ones
 // beside it.
 func part[T any](v *visit, all []T, size int) ([]T, ui.Pages) {
-	last := max(0, (len(all)-1)/size)
-	n, _ := strconv.Atoi(v.query("page"))
-	at := min(max(n-1, 0), last)
-	to := func(page int) string {
-		q := url.Values{}
-		for name, values := range v.r.URL.Query() {
-			q[name] = values
-		}
-		q.Set("page", strconv.Itoa(page+1))
-		return v.r.URL.EscapedPath() + "?" + q.Encode()
-	}
-	p := ui.Pages{From: at*size + 1, To: min((at+1)*size, len(all)), Of: len(all)}
-	if at > 0 {
-		p.Before = to(at - 1)
-	}
-	if at < last {
-		p.After = to(at + 1)
-	}
-	return all[min(at*size, len(all)):p.To], p
+	at := min(v.pageAsked()-1, max(0, len(all)-1)/size)
+	few := all[at*size : min((at+1)*size, len(all))]
+	return few, v.pager("page", at+1, size, len(few), len(all))
 }
 
 // held reports whether something else is being done with a machine. One that
@@ -258,6 +240,8 @@ func (m machine) state() templ.Component {
 // inUnits writes MiB in the unit that reads best.
 func inUnits(mb float64, write func(float64) string) string {
 	switch {
+	case mb > 0 && mb < 1:
+		return write(mb*gib) + " KiB"
 	case mb >= gib*gib:
 		return write(mb/gib/gib) + " TiB"
 	case mb >= gib:

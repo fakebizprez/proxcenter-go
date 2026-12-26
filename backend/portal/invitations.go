@@ -135,7 +135,7 @@ func showInvites(v *visit) templ.Component {
 func (v *visit) forInviting(title string, show func() templ.Component) templ.Component {
 	for _, right := range []string{peopleRight, rolesRight} {
 		if !v.may(right) {
-			return v.without(right)
+			return v.failed(v.lacks(right))
 		}
 	}
 	v.title = title
@@ -274,7 +274,7 @@ func sendInviteAgain(v *visit) templ.Component {
 
 func askInviteGone(v *visit) templ.Component {
 	if !v.may(peopleRight) {
-		return v.without(peopleRight)
+		return v.failed(v.lacks(peopleRight))
 	}
 	return v.forInvite("Revoke an invitation", func(i invitation) templ.Component { return inviteGonePage(v, i) })
 }

@@ -132,6 +132,35 @@ func tried(asks []string, show, send func(*visit) templ.Component) area {
 	return area{path: "try", title: "Try", open: true, pages: []page{{at: "", show: show, send: send, asks: asks}}}
 }
 
+// TestCookies is about who gets to see a cookie of the portal: no script, no other
+// site with a form, and nobody on the way once the browser uses https.
+func TestCookies(t *testing.T) {
+	s := newStage(t, tried(nil, func(v *visit) templ.Component {
+		v.note(ui.Note{Title: "secret"})
+		return ui.Text("A page.")
+	}, nil))
+	https := func(r *http.Request) { r.Header.Set("X-Forwarded-Proto", "https") }
+	cookie := func(public string, change ...func(*http.Request)) *http.Cookie {
+		t.Helper()
+		s.portal.public = public
+		all := s.visits("/portal/try", nil, change...).Result().Cookies()
+		if len(all) != 1 {
+			t.Fatalf("the cookies are %v", all)
+		}
+		return all[0]
+	}
+	for what, c := range map[string]*http.Cookie{"a proxy with https": cookie("", https), "a public address with https": cookie("https://px.example")} {
+		if !c.Secure {
+			t.Errorf("behind %s it also goes over http: %s", what, c)
+		}
+	}
+	// Otherwise a browser that uses http would not keep it.
+	c := cookie("http://px.example")
+	if c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteLaxMode || c.Path != home || c.MaxAge != 60 || strings.Contains(c.Value, "secret") {
+		t.Errorf("the cookie is %s", c)
+	}
+}
+
 func TestAsk(t *testing.T) {
 	type got struct{ Got string }
 	quiet := func(*visit) templ.Component { return ui.Text("The form.") }

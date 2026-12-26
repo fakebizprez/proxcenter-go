@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 )
@@ -336,5 +337,24 @@ func TestRebuild(t *testing.T) {
 		if strings.Contains(text, k8stest.BucketKey) || strings.Contains(text, f.kept().Token) || strings.Contains(text, "open sesame") {
 			t.Errorf("%s have a secret", what)
 		}
+	}
+}
+
+// A worker gets no address that MetalLB hands out, neither to any Service nor to a
+// database.
+func TestAllRanges(t *testing.T) {
+	f := setUp(t)
+	f.works(build, wish(1, 1))
+	apitest.Exec(t, f.k, `INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) SELECT b, 'default', id, b, 'installed', o::jsonb, 'root', now()
+		FROM kubernetes_clusters, (VALUES ('metallb', '{"range": "10.0.0.50-10.0.0.60"}'), ('databases', '{"range": "10.0.0.64/28"}')) v (b, o)`)
+	for address, want := range map[string]string{"10.0.0.55": "address_of_balancer", "10.0.0.64": "address_of_balancer", "10.0.0.79": "address_of_balancer", "10.0.0.80": ""} {
+		_, _, err := f.ask("root", addWorkers, obj{"machines": []obj{{"node": "a", "address": address}}})
+		if want == "" && err != nil || want != "" && !strings.Contains(said(err), want) {
+			t.Errorf("%s: %s", address, said(err))
+		}
+	}
+	_, answer, err := f.ask("root", showWorkers, nil)
+	if err != nil || !strings.Contains(answer, `"balancerRange":"10.0.0.50-10.0.0.60, 10.0.0.64-10.0.0.79"`) {
+		t.Errorf("shown is %v %s", err, answer)
 	}
 }

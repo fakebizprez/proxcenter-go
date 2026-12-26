@@ -1,0 +1,108 @@
+[
+  {
+    "path": "/api/v1/namespaces/pxc-db-abcdefghij",
+    "object": {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "proxcenter",
+          "pod-security.kubernetes.io/audit": "restricted",
+          "pod-security.kubernetes.io/enforce": "restricted",
+          "pod-security.kubernetes.io/warn": "restricted"
+        },
+        "name": "pxc-db-abcdefghij"
+      }
+    }
+  },
+  {
+    "path": "/api/v1/namespaces/pxc-db-abcdefghij/resourcequotas/databases",
+    "object": {
+      "apiVersion": "v1",
+      "kind": "ResourceQuota",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "proxcenter"
+        },
+        "name": "databases",
+        "namespace": "pxc-db-abcdefghij"
+      },
+      "spec": {
+        "hard": {
+          "persistentvolumeclaims": "15",
+          "requests.cpu": "17500m",
+          "requests.memory": "69376Mi",
+          "requests.storage": "500Gi",
+          "services.loadbalancers": "5",
+          "services.nodeports": "0"
+        }
+      }
+    }
+  },
+  {
+    "path": "/api/v1/namespaces/pxc-db-abcdefghij/limitranges/databases",
+    "object": {
+      "apiVersion": "v1",
+      "kind": "LimitRange",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "proxcenter"
+        },
+        "name": "databases",
+        "namespace": "pxc-db-abcdefghij"
+      },
+      "spec": {
+        "limits": [
+          {
+            "defaultRequest": {
+              "cpu": "50m",
+              "memory": "64Mi"
+            },
+            "type": "Container"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": "/apis/networking.k8s.io/v1/namespaces/pxc-db-abcdefghij/networkpolicies/closed",
+    "object": {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "proxcenter"
+        },
+        "name": "closed",
+        "namespace": "pxc-db-abcdefghij"
+      },
+      "spec": {
+        "podSelector": {},
+        "policyTypes": [
+          "Ingress",
+          "Egress"
+        ]
+      }
+    }
+  },
+  {
+    "path": "/api/v1/namespaces/pxc-db-abcdefghij/secrets/store",
+    "object": {
+      "apiVersion": "v1",
+      "data": {
+        "ACCESS_KEY_ID": "dGhlLWtleQ==",
+        "REGION": "ZXUtMQ==",
+        "SECRET_ACCESS_KEY": "dGhlLXNlY3JldA=="
+      },
+      "kind": "Secret",
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/managed-by": "proxcenter"
+        },
+        "name": "store",
+        "namespace": "pxc-db-abcdefghij"
+      },
+      "type": "Opaque"
+    }
+  }
+]
