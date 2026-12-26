@@ -56,7 +56,7 @@ When somebody presses the button:
 | `removing` | the deletion went out | gone |
 
 - Going to `making` is one transaction with a lock for all DNS zones: it compares the name with all rows and all held names, counts zones and held names against the limit, and checks the grant again. PowerDNS is asked for its list just before that. A unique index on the name of all but `waiting` rows is the last guard.
-- **The mark.** Each row has a random mark, `pxc-` and 24 characters, which goes into the field `account` of the zone. Databases of PowerDNS keep only 40 characters there. Every write and every deletion first reads the zone, and goes on only when its name and its mark are those of the row.
+- **The mark.** Each row has a random mark, `pxc-` and 24 characters, which goes into the field `account` of the zone. In PostgreSQL and MySQL, PowerDNS keeps only 40 characters there. Every write and every deletion first reads the zone, and goes on only when its name and its mark are those of the row.
 
 ## What is sent to PowerDNS
 
@@ -66,8 +66,9 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 |---|---|
 | Test, list | GET of the server itself, and `/zones?dnssec=false`. The test then asks each name server over TCP for the SOA of one of our zones |
 | Make | POST `/zones`: name, `kind`, `account`, `nameservers`, `soa_edit_api: "DEFAULT"`, and the SOA. Without one, PowerDNS takes its own setting, which names `a.misconfigured.dns.server.invalid` until somebody changes it |
-| Read | GET `/zones/{name}`, before each change the whole of it. For one set with `rrset_name` and `rrset_type`. An older server ignores that and sends all |
-| Change | PATCH `/zones/{name}`, one set with `REPLACE` or `DELETE`. It names no comments, so those of others stay. Records that are switched off are sent along as they are |
+| Read | GET `/zones/{name}`, always the whole of it. PowerDNS can filter with `rrset_name`, but 4.8.3 then leaves out the records that are switched off, and the next change would delete them |
+| Change | PATCH `/zones/{name}`, one set with `REPLACE` or `DELETE`. It names no comments, so those of others stay, until the whole set is deleted. Records that are switched off are sent along as they are |
+| Mark | PUT `/zones/{name}` with `account` alone, for a zone that the provider gives to a vDC. The rest of the zone stays |
 | File, delete | GET `/zones/{name}/export`, DELETE `/zones/{name}` |
 
 `kind` is `Native` when the database copies the zones, or `Master` for transfers. The provider chooses. An answer without a list, or one that breaks off, is an error and never “no zones”. A zone variant such as `example.org..inside` counts as `example.org`.
@@ -81,7 +82,7 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 - Types: A, AAAA, CNAME, MX, TXT, SRV, CAA, and NS below the top of the zone. The SOA and the NS records at the top belong to the provider. Any other type is shown and cannot be changed here. `LUA` would run a program on the name server.
 - A set is all records of one name and type, and is written whole. The name is given without the domain, `@` for the top, and `*` only as the first label. A name that ends with the domain or a dot is refused, because `www.example.org.example.org` is the usual mistake. So is a backslash.
 - A, AAAA: an address, neither unspecified nor multicast. CNAME: one, not at the top, and alone at its name. MX, SRV: numbers from 0 to 65535, and a host name, not an address. CAA: 0 or 128, a tag and a text. TXT: the text itself, 4096 bytes at most. The server adds quotes and splits it. NS: not beside other records, and not where records below it would vanish.
-- `_` is allowed for TXT, CNAME and SRV. The TTL is between 60 seconds and a day, or what the provider sets. At most 50 records in a set, 2000 sets in a zone, and 1 MB in all, because PowerDNS answers with 2 MB at most unless told otherwise. When it refuses a record that passed these rules, the page shows its words.
+- `_` is allowed for TXT, CNAME and SRV. The TTL is between 60 seconds and a day, or what the provider sets. At most 50 records in a set, 2000 sets in a zone, and 1 MB in all, because each change reads the whole zone. When it refuses a record that passed these rules, the page shows its words.
 - **`seen`.** Reading a set gives a digest. A change must send it back. When the set has changed since, or `seen` is missing, the answer is 409 `LOOK_FIRST` with the set as it is now, as walls do. The audit row has the set before and after.
 - An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name.
 
@@ -178,7 +179,7 @@ Zones and grants go with their vDC. All tables go into the backup of the configu
 
 ## Not proven
 
-- It was read in the source and the documentation of PowerDNS, and is built against a stand-in. `TestRealPowerDNS` runs when `pdns_server` is on the computer. Which versions work has to be written down after that.
+- It is built against a stand-in. `TestRealPowerDNS` asks a real server the same when `pdns_server` is on the computer. It passes with 4.8.3 and SQLite. Other versions, and PostgreSQL and MySQL behind it, were never tried.
 - Whether the resolver of the installation tells the truth. It says who the name servers of a public suffix are, and gives the address of each name server that came without one. One that answers for whole domains from inside can only make a proof fail, but one that somebody else controls can make it succeed. `docs/install.md` gets a line about it, and that the server needs TCP port 53 to the internet.
 - The list of public suffixes is as old as the program. Between reading and writing a set there is a moment in which a change by hand is lost. PowerDNS has no write on a condition.
 - `docs/final-test.md` gets a domain that is proven, moved to the name servers, and answered from outside.
