@@ -228,12 +228,12 @@ func TestNewMachine(t *testing.T) {
 		page.Press("Make empty-01").Is(403).Has("This vDC does not allow blank VMs")
 		allowsBlank(s, true)
 
-		page.Press("Make empty-01").At("/portal/machines").Has("empty-01 is being made.", "It has the number 106 and is in the list in a moment.", "/24, with the gateway 10.20.0.1 and the DNS servers 192.0.2.53 and 192.0.2.54. Type them in")
+		page.Press("Make empty-01").At("/portal/machines").Has("empty-01 is being made.", "It has the number 106 and is in the list in a moment.", "/24, with the gateway 10.20.0.1 and the name servers 192.0.2.53 and 192.0.2.54. Type them in")
 		// The line shows once, and an installation takes longer. So the page of the machine
 		// says it for good, also to who may not make one.
 		const itsPage = "/portal/machines/lab/qemu/"
 		for _, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer} {
-			s.As(who).Open(itsPage+"106").Is(200).Has("Network Front", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "DNS servers 192.0.2.53 192.0.2.54")
+			s.As(who).Open(itsPage+"106").Is(200).Has("Network Front", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "Name servers 192.0.2.53 192.0.2.54")
 			s.As(who).Open(itsPage + "100").Is(200).Has("Stars of web-01.").Lacks("Gateway")
 		}
 		s.As(portaltest.OneVDC).Open(itsPage + "106").Is(200).Lacks("Gateway")
@@ -310,8 +310,8 @@ func TestNewMachine(t *testing.T) {
 		next := s.Lab.Next()
 
 		disc := page.Press("Review it", "image", "custom-setup", "name", "by-hand", "storage", "disks").Is(200).
-			Has("Make by-hand?", "Setup disc", "Address", "/24, with the gateway 10.20.0.1 and the DNS servers 192.0.2.53 and 192.0.2.54. Type them in", "It stays off").Lacks("SSH keys", "User")
-		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "DNS servers 192.0.2.53 192.0.2.54", "Type this in").Lacks("ssh ", "Sign in", "first start")
+			Has("Make by-hand?", "Setup disc", "Address", "/24, with the gateway 10.20.0.1 and the name servers 192.0.2.53 and 192.0.2.54. Type them in", "It stays off").Lacks("SSH keys", "User")
+		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "Name servers 192.0.2.53 192.0.2.54", "Type this in").Lacks("ssh ", "Sign in", "first start")
 		config(s, next, map[string]string{"ide2": "files:iso/setup.iso", "bios": "ovmf", "sata0": "disks:", "net0": "e1000e"})
 		if g := s.Lab.Guest(next); g.Status != "stopped" {
 			s.Errorf("the machine is %+v", g)
