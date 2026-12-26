@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/a-h/templ"
 )
@@ -160,6 +161,14 @@ func TestQuestion(t *testing.T) {
 	q.Mistyped = true
 	has(t, "another name", render(t, q.With()), "This is another name. Nothing was changed.", `aria-invalid="true"`)
 	has(t, "the usual button", render(t, Question{Do: Button{Word: "Block it"}}.With()), `<button class="main">Block it</button>`)
+}
+
+func TestTime(t *testing.T) {
+	at := time.Date(2026, 12, 24, 23, 5, 0, 0, time.FixedZone("CET", 3600))
+	if html := render(t, Time(at)); html != `<time datetime="2026-12-24T22:05:00Z">24 December 2026, 22:05 UTC</time>` {
+		t.Error(html)
+	}
+	has(t, "no time", render(t, Time{}), "not known")
 }
 
 func TestPages(t *testing.T) {

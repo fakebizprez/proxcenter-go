@@ -35,6 +35,7 @@ type problem struct {
 	link   ui.Link
 	fields map[string]string // what is wrong with a field, by its name in the route
 	used   bool              // the key of the form is of no use any more
+	said   string            // the words of the route, see read
 
 	keyed   bool // the question had a key, so it can be sent again
 	wait    time.Duration
@@ -138,7 +139,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
+	no := &problem{status: a.Status, retry: v.here(), keyed: q.key, said: said.Error}
 	known, found := v.wordsFor(said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 

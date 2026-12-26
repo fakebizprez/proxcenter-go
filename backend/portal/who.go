@@ -68,8 +68,14 @@ type vdc struct {
 	Pool       string `json:"pvePoolName"`
 	Nodes      []string
 	Enabled    bool
-	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage      *struct{ UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64 }
+	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs, MaxVNets, MaxBackups *float64 }
+	Usage      *struct{ UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs, UsedBackups float64 }
+
+	// What networks can be made, see networks.go.
+	Zone       string      `json:"sdnZoneName"`
+	SharedZone string      `json:"evpnZoneId"`
+	Edge       string      `json:"edgeModel"`
+	VLANs      []vlanRange `json:"vlanPools"`
 }
 
 // cookie is the value of the cookie from which the routes know the open one.
