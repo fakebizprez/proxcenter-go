@@ -129,8 +129,8 @@ func without(why string, entries ...string) {
 	}
 }
 
-// schema describes the arguments as JSON Schema.
-func (t *tool) schema() map[string]any {
+// known are all arguments a tool takes: its own, and those ProxCenter adds.
+func (t *tool) known() []arg {
 	args := slices.Clone(t.args)
 	if t.list != "" {
 		args = append(args,
@@ -143,8 +143,11 @@ func (t *tool) schema() map[string]any {
 	if !t.reads() {
 		args = append(args, arg{name: argConfirm, optional: true, about: "Leave it out at first. If the answer is a question, show it to the person you work for, and send the same call again with the \"confirm\" of the question once they agree."})
 	}
-	return fields(args)
+	return args
 }
+
+// schema describes the arguments as JSON Schema.
+func (t *tool) schema() map[string]any { return fields(t.known()) }
 
 func fields(args []arg) map[string]any {
 	properties, required := map[string]any{}, []string{}

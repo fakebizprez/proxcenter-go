@@ -142,9 +142,9 @@ const (
 	prefixLen = len(mark) + 8
 )
 
-// secretOf returns the token a request carries. Anything else in the header is
+// SecretOf returns the token a request carries. Anything else in the header is
 // not for this package.
-func secretOf(r *http.Request) (string, bool) {
+func SecretOf(r *http.Request) (string, bool) {
 	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), bearer)
 	return secret, ok && strings.HasPrefix(secret, mark)
 }

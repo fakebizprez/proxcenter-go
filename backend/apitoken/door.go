@@ -71,7 +71,7 @@ func AllEntries() iter.Seq[Entry] {
 // counts the requests to each door apart, against the limit for reading. The
 // error is a *Refusal, which is in the audit log then, unless something broke.
 func (t *Tokens) Identify(r *http.Request, door string) (principal.Principal, error) {
-	secret, ok := secretOf(r)
+	secret, ok := SecretOf(r)
 	if !ok {
 		none := invalid()
 		none.Message = "Not authenticated"

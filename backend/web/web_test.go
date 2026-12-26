@@ -109,3 +109,24 @@ func TestForeignSocket(t *testing.T) {
 		}
 	}
 }
+
+// TestForeignOrigin is for a door that no page of another site may use, also not
+// one whose name was turned to our address.
+func TestForeignOrigin(t *testing.T) {
+	for name, tt := range map[string]struct {
+		origin  []string
+		foreign bool
+	}{
+		"none": {nil, false}, "ours": {[]string{"https://pxc.example.test"}, false}, "ours with its port": {[]string{"https://pxc.example.test:443"}, false},
+		"the app": {[]string{"http://10.0.0.5:3000"}, false}, "another": {[]string{"https://evil.example"}, true}, "the name in Host": {[]string{"https://turned.example"}, true},
+		"another scheme": {[]string{"http://pxc.example.test"}, true}, "null": {[]string{"null"}, true}, "empty": {[]string{""}, true}, "two": {[]string{"https://pxc.example.test", "https://evil.example"}, true},
+	} {
+		r := httptest.NewRequest("POST", "https://turned.example/mcp", nil)
+		if tt.origin != nil {
+			r.Header["Origin"] = tt.origin
+		}
+		if got := ForeignOrigin(r, "https://pxc.example.test", "http://10.0.0.5:3000", ""); got != tt.foreign {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}

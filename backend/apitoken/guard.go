@@ -31,7 +31,7 @@ const (
 // A browser cannot send one from another site, so such a write needs no check
 // of its origin.
 func Allowed(r *http.Request) bool {
-	_, ok := secretOf(r)
+	_, ok := SecretOf(r)
 	return ok && allowed(r.URL.EscapedPath()) != ""
 }
 
@@ -45,7 +45,7 @@ type methodRefused struct {
 func Methods(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.EscapedPath()
-		_, token := secretOf(r)
+		_, token := SecretOf(r)
 		if r.Method == http.MethodOptions || token {
 			if allow := allowed(path); allow != "" {
 				message := ""
@@ -80,7 +80,7 @@ func (t *Tokens) Guard(entryID string, next, session http.Handler) http.Handler 
 
 func (t *Tokens) guard(e *entry, next, session http.Handler) http.Handler {
 	return Methods(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		secret, ok := secretOf(r)
+		secret, ok := SecretOf(r)
 		if !ok {
 			session.ServeHTTP(w, r)
 			return
