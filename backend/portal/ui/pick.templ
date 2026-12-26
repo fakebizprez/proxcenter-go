@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"io"
+	"slices"
 	"strconv"
 )
 
@@ -18,6 +19,8 @@ type Pick struct {
 	Error    string
 	Required bool // one has to be chosen
 	ID       string // the name, unless two forms of a page have the same one
+	Few      int    // how many show at once. The others open below Rest, when there are at least two.
+	Rest     string // "More images"
 }
 
 // Choice is one entry of a Pick.
@@ -27,6 +30,7 @@ type Choice struct {
 	Under  string // explains it
 	Right  string // a figure at the right, such as a price
 	Chosen bool
+	With   templ.Component // Fields that belong to it. They show only while it is chosen.
 }
 
 // Render implements templ.Component.
@@ -37,6 +41,19 @@ func (p Pick) id() string {
 		return p.ID
 	}
 	return p.Name
+}
+
+// first is how many entries show at once.
+func (p Pick) first() int {
+	if p.Few > 0 && len(p.Choices) > p.Few+1 {
+		return p.Few
+	}
+	return len(p.Choices)
+}
+
+// open reports whether one of the others is chosen.
+func (p Pick) open() bool {
+	return slices.ContainsFunc(p.Choices[p.first():], func(c Choice) bool { return c.Chosen })
 }
 
 func (p Pick) kind() string {
@@ -65,28 +82,45 @@ templ (p Pick) html() {
 templ (p Pick) choices(told string) {
 	{{ focus := takesFocus(ctx, p.Error) }}
 	<div class="pick">
-		for i, c := range p.Choices {
-			<label>
-				<input
-					type={ p.kind() }
-					id={ p.id() + "-" + strconv.Itoa(i+1) }
-					name={ p.Name }
-					value={ c.Value }
-					if told != "" {
-						aria-describedby={ told }
-					}
-					checked?={ c.Chosen }
-					required?={ p.Required && !p.Many }
-					autofocus?={ focus && i == 0 }
-				/>
-				<span>{ c.Word }</span>
-				if c.Right != "" {
-					<span class="num">{ c.Right }</span>
+		for i, c := range p.Choices[:p.first()] {
+			@p.choice(i, c, told, focus && i == 0)
+		}
+		if p.first() < len(p.Choices) {
+			<details class="more" open?={ p.open() }>
+				<summary>{ p.Rest } ({ strconv.Itoa(len(p.Choices) - p.first()) })</summary>
+				for i, c := range p.Choices[p.first():] {
+					@p.choice(p.first()+i, c, told, false)
 				}
-				if c.Under != "" {
-					<small>{ c.Under }</small>
-				}
-			</label>
+			</details>
 		}
 	</div>
+}
+
+templ (p Pick) choice(i int, c Choice, told string, focus bool) {
+	<label>
+		<input
+			type={ p.kind() }
+			id={ p.id() + "-" + strconv.Itoa(i+1) }
+			name={ p.Name }
+			value={ c.Value }
+			if told != "" {
+				aria-describedby={ told }
+			}
+			checked?={ c.Chosen }
+			required?={ p.Required && !p.Many }
+			autofocus?={ focus }
+		/>
+		<span>{ c.Word }</span>
+		if c.Right != "" {
+			<span class="num">{ c.Right }</span>
+		}
+		if c.Under != "" {
+			<small>{ c.Under }</small>
+		}
+	</label>
+	if c.With != nil {
+		<div class="with">
+			@c.With
+		</div>
+	}
 }

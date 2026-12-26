@@ -170,3 +170,37 @@ func TestPages(t *testing.T) {
 	has(t, "the first page", first, "1 to 50<", `href="/portal/a?page=2&amp;q=b">Next</a>`)
 	lacks(t, "the first page", first, "Previous")
 }
+
+// A long choice shows its first entries. The rest opens, and is open when what was
+// chosen is in there.
+func TestPick(t *testing.T) {
+	four := func(chosen int) Pick {
+		p := Pick{Name: "image", Label: "Image", Few: 2, Rest: "More images"}
+		for i, word := range []string{"One", "Two", "Three", "Four"} {
+			p.Choices = append(p.Choices, Choice{Value: fmt.Sprint(i), Word: word, Chosen: i == chosen})
+		}
+		return p
+	}
+	html := render(t, four(1))
+	has(t, "a long choice", html, `<details class="more"><summary>More images (2)</summary>`, `id="image-3"`)
+	if at := strings.Index(html, "<details"); at < strings.Index(html, "Two") || at > strings.Index(html, "Three") {
+		t.Errorf("the rest begins at the wrong place: %s", html)
+	}
+	has(t, "chosen among the rest", render(t, four(3)), `<details class="more" open>`)
+	p := four(0)
+	p.Few = 3 // one more entry needs no fold
+	lacks(t, "one more", render(t, p), "<details")
+	p.Few, p.Choices[1].With = 0, Field{Name: "cores", Label: "Cores"}
+	html = render(t, p)
+	lacks(t, "a short choice", html, "<details")
+	if at := strings.Index(html, `<div class="with">`); at < strings.Index(html, "Two</span>") || at > strings.Index(html, "Three") {
+		t.Errorf("what belongs to a choice does not follow it: %s", html)
+	}
+}
+
+// The parts of a page can be inside of one form.
+func TestLongForm(t *testing.T) {
+	html := render(t, Form{Long: true, Do: Button{Word: "Go on"}}.With())
+	has(t, "a long form", html, `<form class="form long"`)
+	lacks(t, "a usual form", render(t, Form{}.With()), "long")
+}

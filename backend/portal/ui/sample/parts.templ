@@ -92,6 +92,19 @@ templ parts(brand ui.Brand) {
 				@ui.Pick{Name: "backup", Many: true, Choices: []ui.Choice{{Value: "yes", Word: "Back it up every night", Under: "It costs €0.10 for each GiB and month."}}}
 			}
 		}
+		@ui.Form{Long: true, Post: post("long"), Do: ui.Button{Word: "Go on"}, Beside: ui.Link{Word: "Leave it", To: address + "machines"}}.With() {
+			@ui.Part{Title: "A long form", Under: "Its contents are parts, with a title for each."}.With() {
+				@ui.Pick{Name: "system", Label: "System", Few: 2, Rest: "More systems", Choices: []ui.Choice{
+					{Value: "1", Word: "Debian 13", Right: "2 cores, 1 GiB", Chosen: true}, {Value: "2", Word: "Ubuntu 26.04 LTS", Right: "2 cores, 2 GiB"},
+					{Value: "3", Word: "Alpine Linux 3.24", Right: "1 core, 512 MiB"}, {Value: "4", Word: "Rocky Linux 10", Right: "2 cores, 2 GiB"},
+				}}
+			}
+			@ui.Part{Title: "Another part"}.With() {
+				@ui.Pick{Name: "size", Label: "Size", Choices: []ui.Choice{
+					{Value: "small", Word: "Small", Right: "1 core, 2 GiB"}, {Value: "own", Word: "Another size", Chosen: true, With: ui.Field{Name: "cores", Label: "Cores", Digits: true}},
+				}}
+			}
+		}
 		@ui.Dialog{ID: "ask", Title: "Delete web-01?", Close: "Keep it"}.With() {
 			@ui.Changes{{Is: ui.Text("web-01 and its disk are deleted."), Sign: ui.Goes}, {Is: ui.Text("Its 3 backups stay.")}}
 			@ui.Form{Post: post("web-01/delete"), Do: ui.Button{Word: "Delete web-01", Look: ui.Danger}}.With() {
