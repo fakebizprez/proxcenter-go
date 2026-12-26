@@ -349,14 +349,23 @@ func spreadStatus(text string) int {
 }
 
 func (w networks) spread(zone sharedZone, n sharedNetwork, wanted []string) ([]string, error) {
+	// A vDC that is switched off is not in the zone. It cannot be added, but whoever names
+	// one that carries the network leaves it there.
+	var carriers, added []string
+	wanted = slices.DeleteFunc(slices.Clone(wanted), func(id string) bool {
+		stays := slices.Contains(n.VDCs, id) && !slices.ContainsFunc(zone.VDCs, func(v sharedVDC) bool { return v.ID == id })
+		if stays {
+			carriers = append(carriers, id)
+		}
+		return stays
+	})
 	targets, err := zone.pick(wanted)
 	if err != nil {
 		return nil, err
 	}
-	if len(targets) == 0 {
+	if len(targets)+len(carriers) == 0 {
 		return nil, problem("Tenant network: a network must stay on at least one vDC. Delete it instead.")
 	}
-	var carriers, added []string
 	for _, t := range targets {
 		carriers = append(carriers, t.ID)
 		if !slices.Contains(n.VDCs, t.ID) {

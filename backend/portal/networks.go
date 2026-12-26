@@ -55,7 +55,10 @@ type vnet struct {
 	Usage struct{ Used, Usable int } `json:"ipamUsage"`
 	Made  time.Time                  `json:"createdAt"`
 
-	in []place // where it is, when it is a shared one
+	// Where it is, when it is a shared one.
+	in     []place
+	hidden []string // ids of others, which are switched off
+	lost   *problem // nobody could look
 }
 
 // place is a virtual datacenter by its name.
@@ -87,12 +90,29 @@ func (n vnet) where(v *visit) string {
 	switch {
 	case n.ofProvider():
 		return "Made by the provider"
-	case len(n.in) > 1:
-		return "In " + listed(namesOf(n.in))
+	case len(n.in)+len(n.hidden) > 1:
+		return "In " + n.places()
 	case n.Type == "vlan":
 		return "On a VLAN of the provider (" + n.Bridge + ", " + strconv.Itoa(n.Tag) + ")"
 	}
 	return "Only in " + v.vdc.Name
+}
+
+// switchedOff stands for a virtual datacenter that is in no list.
+const switchedOff = "one that is switched off"
+
+// places are the names of all the places where a shared network is.
+func (n vnet) places() string { return listed(withHidden(namesOf(n.in), n.hidden)) }
+
+func withHidden(names, hidden []string) []string {
+	switch n := len(hidden); n {
+	case 0:
+		return names
+	case 1:
+		return append(names, switchedOff)
+	default:
+		return append(names, strconv.Itoa(n)+" that are switched off")
+	}
 }
 
 func (n vnet) addresses() templ.Component {
@@ -116,28 +136,32 @@ type sharedNets struct {
 }
 
 // vnets returns the networks of the open virtual datacenter, and where all of them
-// could be.
-func (v *visit) vnets() (list []vnet, zone sharedNets, no *problem) {
+// could be. noZone is why that is not known. The networks are there all the same.
+func (v *visit) vnets() (list []vnet, zone sharedNets, no, noZone *problem) {
 	var (
-		all      data[[]vnet]
-		wide     data[sharedNets]
-		noShared *problem
+		all  data[[]vnet]
+		wide data[sharedNets]
 	)
 	atOnce(
 		func() { all, no = ask[data[[]vnet]](v, get("/api/v1/vdcs/", v.vdc.ID, "/vnets")) },
 		func() {
 			if v.vdc.SharedZone != "" {
-				wide, noShared = ask[data[sharedNets]](v, get("/api/v1/vdcs/", v.vdc.ID, "/evpn-networks"))
+				wide, noZone = ask[data[sharedNets]](v, get("/api/v1/vdcs/", v.vdc.ID, "/evpn-networks"))
 			}
 		},
 	)
-	if no != nil || noShared != nil {
-		return nil, sharedNets{}, firstOf(no, noShared)
-	}
 	for i, n := range all.Data {
+		if n.shared() {
+			all.Data[i].lost = noZone
+		}
 		for _, s := range wide.Data.Networks {
 			if n.Spans == nil || s.ID != n.Spans.ID {
 				continue
+			}
+			for _, id := range s.Places {
+				if !slices.ContainsFunc(wide.Data.Places, func(p place) bool { return p.ID == id }) {
+					all.Data[i].hidden = append(all.Data[i].hidden, id)
+				}
 			}
 			for _, p := range wide.Data.Places {
 				if slices.Contains(s.Places, p.ID) {
@@ -146,12 +170,12 @@ func (v *visit) vnets() (list []vnet, zone sharedNets, no *problem) {
 			}
 		}
 	}
-	return all.Data, wide.Data, nil
+	return all.Data, wide.Data, no, noZone
 }
 
 // vnet returns the network that a page is about.
 func (v *visit) vnet() (vnet, sharedNets, *problem) {
-	list, zone, no := v.vnets()
+	list, zone, no, _ := v.vnets()
 	if no != nil {
 		return vnet{}, zone, no
 	}
@@ -173,8 +197,14 @@ func (v *visit) changeable(right string) (vnet, sharedNets, *problem) {
 	return n, zone, no
 }
 
+// movable is changeable for a page that has to know where the network is.
+func (v *visit) movable(right string) (vnet, sharedNets, *problem) {
+	n, zone, no := v.changeable(right)
+	return n, zone, firstOf(no, n.lost)
+}
+
 func networks(v *visit) templ.Component {
-	list, _, no := v.vnets()
+	list, _, no, _ := v.vnets()
 	if no != nil {
 		return v.failed(no)
 	}
@@ -198,6 +228,13 @@ type lease struct {
 	Machine *struct{ Name, Status, Type string } `json:"vm"`
 }
 
+// leases are all addresses that a network has given. Unread says that nobody knows which
+// of the machines are there.
+type leases struct {
+	Allocations []lease
+	Unread      bool `json:"guestsUnread"`
+}
+
 func (a lease) name() string {
 	switch {
 	case a.Machine != nil:
@@ -217,10 +254,10 @@ func oneNetwork(v *visit) templ.Component {
 	}
 	v.title = n.Name
 	if n.Subnet == nil || !n.Subnet.HandsOut {
-		return networkPage(v, n, nil, nil, nil)
+		return networkPage(v, n, leases{}, nil, nil)
 	}
 	var (
-		given     data[struct{ Allocations []lease }]
+		given     data[leases]
 		next      data[struct{ IP string }]
 		noLeases  *problem
 		noAddress *problem
@@ -228,7 +265,7 @@ func oneNetwork(v *visit) templ.Component {
 	)
 	atOnce(
 		func() {
-			given, noLeases = ask[data[struct{ Allocations []lease }]](v, get("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID, "/ipam"))
+			given, noLeases = ask[data[leases]](v, get("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID, "/ipam"))
 		},
 		func() {
 			next, noAddress = ask[data[struct{ IP string }]](v, get("/api/v1/vdcs/", v.vdc.ID, "/vnets/", n.ID, "/ipam/next-free"))
@@ -242,7 +279,7 @@ func oneNetwork(v *visit) templ.Component {
 	default:
 		free = ui.Unknown()
 	}
-	return networkPage(v, n, given.Data.Allocations, noLeases, free)
+	return networkPage(v, n, given.Data, noLeases, free)
 }
 
 // maxName is the most that a route takes as the name of a network.
@@ -259,7 +296,7 @@ var networkSentences = []reading{
 	{like: regexp.MustCompile(`define the subnet`), fields: []string{"cidr"}, say: "The provider connects this network to the internet, so it needs a subnet and a gateway."},
 	{like: regexp.MustCompile(`Quota exceeded on vDC "([^"]*)"`), say: "There are as many networks in $1 as there may be.", do: "Delete one there, or ask the provider for more."},
 	{like: regexp.MustCompile(`Quota exceeded`), say: "You have as many networks as you may have here.", do: "Delete one, or ask the provider for more."},
-	{like: regexp.MustCompile(`No free VLAN tag`), fields: []string{"kind"}, say: "All VLANs of the provider are in use."},
+	{like: regexp.MustCompile(`No free VLAN tag`), say: "All VLANs of the provider are in use."},
 	{like: regexp.MustCompile(`^Cannot (choose a number|tell whether the network)`), say: "Not possible at the moment, because a cluster does not answer.", do: "Try again later."},
 	{like: regexp.MustCompile(`must stay on at least one vDC`), fields: []string{"vdcIds"}, say: "It has to stay in one of them.", do: "To be rid of it, delete it."},
 	{like: regexp.MustCompile(`: 1 guest NIC\(s\) still use "[^"]*" on vDC "([^"]*)"`), say: "1 network card of a machine in $1 is still on it.", do: "Take it off or delete the machine first."},
@@ -295,8 +332,8 @@ func askNetwork(v *visit) templ.Component {
 	if !v.mayWide(right) {
 		return v.failed(v.lacks(right))
 	}
-	_, zone, no := v.vnets()
-	if no != nil {
+	_, zone, no, noZone := v.vnets()
+	if no := firstOf(no, noZone); no != nil {
 		return v.failed(no)
 	}
 	v.title = "New network"
@@ -384,7 +421,7 @@ func changeNetwork(v *visit) templ.Component {
 }
 
 func askPlaces(v *visit) templ.Component {
-	n, zone, no := v.changeable("sdn.vnet.edit")
+	n, zone, no := v.movable("sdn.vnet.edit")
 	if no != nil {
 		return v.failed(no)
 	}
@@ -396,18 +433,19 @@ func askPlaces(v *visit) templ.Component {
 }
 
 func placeNetwork(v *visit) templ.Component {
-	n, zone, no := v.changeable("sdn.vnet.edit")
+	n, zone, no := v.movable("sdn.vnet.edit")
 	if no != nil {
 		return v.failed(no)
 	}
 	if !n.shared() {
 		return v.goTo(n.at(v))
 	}
-	wanted := append([]string{}, v.chosen("vdcIds")...)
+	// Where nobody can look, it stays.
+	wanted := slices.Concat(v.chosen("vdcIds"), n.hidden)
 	if _, no := ask[none](v, put("/api/v1/vdcs/", v.vdc.ID, "/evpn-networks/", n.Spans.ID).with(map[string][]string{"vdcIds": wanted})); no != nil {
 		return v.again(v.notMade(no))
 	}
-	in := namesOf(slices.DeleteFunc(zone.Places, func(p place) bool { return !slices.Contains(wanted, p.ID) }))
+	in := withHidden(namesOf(slices.DeleteFunc(zone.Places, func(p place) bool { return !slices.Contains(wanted, p.ID) })), n.hidden)
 	said, to := "It is in "+listed(in)+" now.", n.at(v)
 	if len(in) == 1 {
 		said = "It is only in " + in[0] + " now."
@@ -419,7 +457,7 @@ func placeNetwork(v *visit) templ.Component {
 }
 
 func askNetworkGone(v *visit) templ.Component {
-	n, _, no := v.changeable("sdn.vnet.delete")
+	n, _, no := v.movable("sdn.vnet.delete")
 	if no != nil {
 		return v.failed(no)
 	}
@@ -429,7 +467,7 @@ func askNetworkGone(v *visit) templ.Component {
 
 // others are the places besides this one where a shared network is.
 func (n vnet) others(v *visit) []string {
-	return namesOf(slices.DeleteFunc(slices.Clone(n.in), func(p place) bool { return p.ID == v.vdc.ID }))
+	return withHidden(namesOf(slices.DeleteFunc(slices.Clone(n.in), func(p place) bool { return p.ID == v.vdc.ID })), n.hidden)
 }
 
 // goes is what a deletion takes. A network that is in other places too only goes from
@@ -457,7 +495,7 @@ func (n vnet) removal(v *visit) (lead, do string) {
 }
 
 func deleteNetwork(v *visit) templ.Component {
-	n, _, no := v.changeable("sdn.vnet.delete")
+	n, _, no := v.movable("sdn.vnet.delete")
 	if no != nil {
 		return v.failed(no)
 	}

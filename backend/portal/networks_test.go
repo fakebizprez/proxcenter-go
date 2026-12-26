@@ -104,9 +104,26 @@ func TestNetworksPage(t *testing.T) {
 		// The list is there without the cluster, and what is not known is not left out.
 		near.refuse("GET /cluster/resources", "pve1: no quorum")
 		near.refuse("GET /pools/production", "pve1: no quorum")
-		b.Open("/portal/networks/production/front").Is(200).Has("web-01", "Next free address not known").Lacks("pve1")
+		page = b.Open("/portal/networks/production/front").Is(200).Has("web-01", "Next free address not known").Lacks("pve1", "Not in Production", "Running")
+		if !strings.Contains(page.Text, "10.20.0.11 web-01 not known") {
+			s.Errorf("the page says something about machines that nobody could read: %s", page.Text)
+		}
 		near.refuse("GET /cluster/resources", "")
 		near.refuse("GET /pools/production", "")
+		near.taken()
+	})
+
+	s.Run("only a VLAN of the provider", func(s *portaltest.Stage) {
+		// There is nothing to choose, so the refusal stands on top of the form and not at a
+		// field that nobody sees.
+		s.Exec(`UPDATE vdcs SET sdn_zone_name = NULL WHERE id = 'production'`, `INSERT INTO vdc_vlan_pools (id, vdc_id, bridge, range_start, range_end) VALUES ('tiny', 'production', 'vmbr9', 300, 300)`)
+		form := s.As(portaltest.Admin).Open("/portal/networks/production/new")
+		form.Press("Make it", "displayName", "lan").Is(200).Has("On a VLAN of the provider")
+		page := form.Press("Make it", "displayName", "lan2").Is(409).Has("All VLANs of the provider are in use.").Lacks("kind:")
+		if !strings.Contains(page.HTML, `role="alert"`) {
+			s.Errorf("the refusal is not on top of the form: %s", page.HTML)
+		}
+		s.Exec(`UPDATE vdcs SET sdn_zone_name = 'zprod' WHERE id = 'production'`, `DELETE FROM vdc_vnets WHERE display_name = 'lan'`, `DELETE FROM vdc_vlan_pools WHERE id = 'tiny'`)
 		near.taken()
 	})
 
@@ -190,6 +207,60 @@ func TestNetworksPage(t *testing.T) {
 		if rows(s, "across") != 1 {
 			s.Errorf("%d networks", rows(s, "across"))
 		}
+	})
+
+	s.Run("one that is also where nobody can look", func(s *portaltest.Stage) {
+		// A virtual datacenter that is switched off is in no list. What is there stays
+		// there, unless somebody says otherwise.
+		b := s.As(portaltest.Admin)
+		at := b.Open("/portal/networks").Press("Go", "vdc", portaltest.Production).Follow("across").Address
+		b.Post(at+"/places", "tenant", "acme", "vdcIds", "production", "vdcIds", "staging").Is(200)
+		if rows(s, "across") != 2 {
+			s.Fatalf("%d networks", rows(s, "across"))
+		}
+		s.Exec(`UPDATE vdcs SET enabled = false WHERE id = 'staging'`)
+		b.Open("/portal/networks").Has("In Production and one that is switched off").Lacks("Staging")
+		page := b.Open(at).Has("In Production and one that is switched off", "Take across out of Production").Follow("Choose where it is").Has("It is also in a virtual datacenter that is switched off, and stays there.")
+		page.Press("Use these").Is(200).At(at).Has("It is in Production and one that is switched off now.")
+		if rows(s, "across") != 2 {
+			s.Fatal("the form took the network out of where nobody could see it")
+		}
+		page = b.Open(at).Follow("Take across out of Production").Has("It stays in one that is switched off, with its subnet and its addresses.").Lacks("Its subnet goes too")
+		page.Press("Take it out", "name", "across").Is(200).Has("across is not in Production any more.", "It stays in one that is switched off.").Lacks("is deleted")
+		if rows(s, "across") != 1 || s.Count(`SELECT count(*) FROM tenant_networks WHERE name = 'across'`) != 1 {
+			s.Error("the network is gone")
+		}
+		s.Exec(`UPDATE vdcs SET enabled = true WHERE id = 'staging'`)
+		page = b.Open("/portal/networks").Press("Go", "vdc", portaltest.Staging).Follow("across").Has("Only in Staging")
+		b.Post(page.Address+"/places", "tenant", "acme", "vdcIds", "production").Is(200)
+		// Nothing gets into one that is switched off.
+		s.Exec(`UPDATE vdcs SET enabled = false WHERE id = 'staging'`)
+		b.Post(b.Open("/portal/networks").Follow("across").Address+"/places", "tenant", "acme", "vdcIds", "production", "vdcIds", "staging").Is(400)
+		if rows(s, "across") != 1 {
+			s.Errorf("%d networks", rows(s, "across"))
+		}
+		s.Exec(`UPDATE vdcs SET enabled = true WHERE id = 'staging'`)
+	})
+
+	s.Run("where it is cannot be read", func(s *portaltest.Stage) {
+		b := s.As(portaltest.Admin)
+		at := b.Open("/portal/networks").Press("Go", "vdc", portaltest.Production).Follow("across").Address
+		s.Exec(`ALTER TABLE tenant_networks RENAME COLUMN tenant_id TO gone`) // only the list of shared ones reads it
+		list := b.Open("/portal/networks").Is(200).Has("across", "10.50.0.0/24", "of 253 not known", "On a VLAN of the provider")
+		if strings.Count(list.Text, "not known") != 1 {
+			s.Errorf("more is unknown than the shared one: %s", list.Text)
+		}
+		b.Open(at).Is(200).Has("10.50.0.0/24", "Where it is could not be read").Lacks("Take across", "Delete across", "Only in Production")
+		b.Open(at + "/change").Is(200).Has("The name servers change everywhere it is.")
+		for _, below := range []string{"/places", "/delete"} {
+			b.Open(at + below).Is(500).Has("This could not be read")
+			b.Post(at+below, "tenant", "acme", "vdcIds", "production", "name", "across").Is(500)
+		}
+		if rows(s, "across") != 1 {
+			s.Error("the network was changed")
+		}
+		s.Exec(`ALTER TABLE tenant_networks RENAME COLUMN gone TO tenant_id`)
+		b.Open(at).Has("Delete across")
 	})
 
 	s.Run("one of the provider", func(s *portaltest.Stage) {

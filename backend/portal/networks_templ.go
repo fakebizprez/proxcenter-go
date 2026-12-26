@@ -74,12 +74,28 @@ func networkRows(v *visit, list []vnet) (rows []ui.Row) {
 		if n.Subnet != nil {
 			cidr, gateway = ui.Text(n.Subnet.CIDR), ui.Text(n.Subnet.Gateway)
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(n.at(v), n.Name, n.Description), cidr, gateway, n.addresses(), ui.Text(n.where(v))}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(n.at(v), n.Name, n.Description), cidr, gateway, n.addresses(), n.placed(v)}})
 	}
 	return rows
 }
 
-func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.Component) templ.Component {
+// placed is where a network is, for a list.
+func (n vnet) placed(v *visit) templ.Component {
+	if n.lost != nil {
+		return ui.Unknown()
+	}
+	return ui.Text(n.where(v))
+}
+
+// told is the same below a heading.
+func (n vnet) told(v *visit) templ.Component {
+	if n.lost != nil {
+		return ui.Text("Where it is could not be read")
+	}
+	return ui.Text(n.where(v))
+}
+
+func networkPage(v *visit, n vnet, given leases, noLeases *problem, free templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -97,7 +113,7 @@ func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		mayChange := v.mayWide("sdn.vnet.edit") && !n.ofProvider()
-		templ_7745c5c3_Err = ui.Head{Title: n.Name, Back: v.back(), Under: []templ.Component{ui.Text(n.where(v))}}.Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Head{Title: n.Name, Back: v.back(), Under: []templ.Component{n.told(v)}}.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -146,7 +162,7 @@ func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if len(given) == 0 {
+				} else if len(given.Allocations) == 0 {
 					templ_7745c5c3_Err = ui.Empty{Title: "No machine has an address yet", Text: "A machine gets one when you make it with an image and choose this network."}.Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -181,17 +197,24 @@ func networkPage(v *visit, n vnet, given []lease, noLeases *problem, free templ.
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"quiet\">Every machine has to leave the network first.</p><p>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = ui.Button{Word: lead, Look: ui.Danger, To: n.at(v, "delete")}.Render(ctx, templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</p>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
+				if n.lost != nil {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"quiet\">Not possible at the moment, because nobody can say where else the network is.</p>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+				} else {
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p class=\"quiet\">Every machine has to leave the network first.</p><p>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = ui.Button{Word: lead, Look: ui.Danger, To: n.at(v, "delete")}.Render(ctx, templ_7745c5c3_Buffer)
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</p>")
+					if templ_7745c5c3_Err != nil {
+						return templ_7745c5c3_Err
+					}
 				}
 				return nil
 			})
@@ -222,7 +245,7 @@ func (n vnet) acts(v *visit, may bool) (acts []ui.Button) {
 	if may {
 		acts = append(acts, ui.Button{Word: "Change", To: n.at(v, "change")})
 	}
-	if may && n.shared() {
+	if may && n.shared() && n.lost == nil {
 		acts = append(acts, ui.Button{Word: "Choose where it is", To: n.at(v, "places")})
 	}
 	return acts
@@ -248,9 +271,12 @@ func (n vnet) facts(free templ.Component) (all ui.Facts) {
 	return append(all, ui.Fact{Name: "Name in the cluster", Is: ui.Mono(n.Inside)}, ui.Fact{Name: "Made", Is: ui.Time(n.Made)})
 }
 
-func leaseRows(v *visit, given []lease) (rows []ui.Row) {
-	for _, a := range given {
+func leaseRows(v *visit, given leases) (rows []ui.Row) {
+	for _, a := range given.Allocations {
 		var machine, state templ.Component = ui.Text(a.name()), notHere(v)
+		if given.Unread {
+			state = ui.Unknown()
+		}
 		if a.Machine != nil {
 			machine, state = ui.Name(toMachine(v.vdc.Connection, a.Machine.Type, strconv.Itoa(a.Number)), a.name(), ""), runState(a.Machine.Status)
 		}
@@ -276,20 +302,20 @@ func notHere(v *visit) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<span class=\"quiet\">Not in ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<span class=\"quiet\">Not in ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(v.vdc.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 135, Col: 40}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 158, Col: 40}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -362,25 +388,25 @@ func newNetworkPage(v *visit, kinds []ui.Choice, others []place) templ.Component
 							return templ_7745c5c3_Err
 						}
 					} else {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<input type=\"hidden\" name=\"kind\" value=\"")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<input type=\"hidden\" name=\"kind\" value=\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var11 string
 						templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(kinds[0].Value).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 150, Col: 60}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `networks.templ`, Line: 173, Col: 60}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " ")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " ")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -390,7 +416,7 @@ func newNetworkPage(v *visit, kinds []ui.Choice, others []place) templ.Component
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " <div class=\"pair\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, " <div class=\"pair\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -402,7 +428,7 @@ func newNetworkPage(v *visit, kinds []ui.Choice, others []place) templ.Component
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -504,7 +530,7 @@ func networkChangePage(v *visit, n vnet) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<p class=\"quiet small\">Machines that are there already keep their name servers.</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"quiet small\">Machines that are there already keep their name servers.</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -526,10 +552,24 @@ func networkChangePage(v *visit, n vnet) templ.Component {
 }
 
 func (n vnet) everywhere() string {
-	if len(n.in) > 1 {
-		return "The name servers change in " + listed(namesOf(n.in)) + "."
+	switch {
+	case n.lost != nil:
+		return "The name servers change everywhere it is."
+	case len(n.in)+len(n.hidden) > 1:
+		return "The name servers change in " + n.places() + "."
 	}
 	return ""
+}
+
+// elsewhere says where a shared network is besides, when no list has the place.
+func (n vnet) elsewhere() string {
+	switch len(n.hidden) {
+	case 0:
+		return ""
+	case 1:
+		return "It is also in a virtual datacenter that is switched off, and stays there."
+	}
+	return "It is also in " + strconv.Itoa(len(n.hidden)) + " virtual datacenters that are switched off, and stays there."
 }
 
 func placesPage(v *visit, n vnet, places []place) templ.Component {
@@ -577,7 +617,7 @@ func placesPage(v *visit, n vnet, places []place) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = v.pick(ui.Pick{Name: "vdcIds", Label: "It is in", Many: true, Choices: placesToPick(places, n.in)}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = v.pick(ui.Pick{Name: "vdcIds", Label: "It is in", Many: true, Choices: placesToPick(places, n.in), Hint: n.elsewhere()}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

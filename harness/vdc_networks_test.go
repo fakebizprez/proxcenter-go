@@ -225,7 +225,7 @@ func vdcNetworkAddresses() []Step {
 		tnGet("the next free address for another vDC", "admin", path+"/front"+next+"?targetVdcId=v-other", 404).tnBefore(tnSQL(`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v-other', 'globex', 'c-two', 'Other', 'other', 'other')`)),
 		tnGet("the next free address for an unknown vDC", "admin", path+"/front"+next+"?targetVdcId=nope", 404),
 		tnGet("a tenant asks for a vDC of a tenant", "acme", path+"/front"+next+"?targetVdcId=v-acme", 403),
-		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated),
+		tnGet("addresses while Proxmox is down", "acme", path+"/front/ipam", 200).tnBefore(breakPVE(Down)).tnBut("proxmox", tnRepeated, "body.data.guestsUnread", ivMissing),
 		tnLost("addresses without a database", "admin", path+"/front/ipam").tnBut("body.error", tnHidden),
 		tnLost("the next free address without a database", "admin", path+"/front"+next).tnBut("body.error", tnHidden),
 	)
