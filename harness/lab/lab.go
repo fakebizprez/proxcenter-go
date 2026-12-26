@@ -144,7 +144,8 @@ type Cluster struct {
 	bridges []any
 	pools   []string
 	images  []string
-	shared  bool // the storage "disks"
+	servers []string // name servers of the nodes
+	shared  bool     // the storage "disks"
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
@@ -223,6 +224,14 @@ func (c *Cluster) Images(volumes ...string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.images = append(c.images, volumes...)
+}
+
+// NameServers sets the name servers of all nodes, three at most. Proxmox gives them to
+// a guest that sets none.
+func (c *Cluster) NameServers(ips ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.servers = ips
 }
 
 // Shared lets all nodes reach the storage "disks".
@@ -597,6 +606,12 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
 	case call == "GET network":
 		return c.bridges
+	case call == "GET dns":
+		out := obj{"search": "lab.test"}
+		for i, ip := range c.servers {
+			out["dns"+strconv.Itoa(i+1)] = ip
+		}
+		return out
 	case call == "GET storage":
 		out := []any{}
 		for _, s := range c.stores() {

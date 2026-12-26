@@ -1,7 +1,8 @@
 -- Guests that may send only from their own addresses, see docs/guest-walls.md.
 -- All times are in UTC. A guest that is just being made has no identity yet.
 -- spoofing and blocked are the two switches. switched is what was switched on
--- in Proxmox, with the value before, and lists what each card was last allowed.
+-- in Proxmox, with the value before, lists what each card was last allowed, and
+-- servers the name servers that a blocked guest may ask.
 -- agreed is what else takes effect and a person has seen. up_at says since when
 -- all of it is there, and gone_at since when the number may be free.
 CREATE TABLE "guest_walls" (
@@ -17,6 +18,7 @@ CREATE TABLE "guest_walls" (
     "switched" JSONB NOT NULL DEFAULT '{}',
     "agreed" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
     "lists" JSONB NOT NULL DEFAULT '{}',
+    "servers" JSONB NOT NULL DEFAULT '[]',
     "state" TEXT NOT NULL,
     "problem" TEXT NOT NULL DEFAULT '',
     "up_at" TIMESTAMP(3),

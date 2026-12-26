@@ -191,7 +191,7 @@ func change(c *api.Call) error {
 		}
 	}
 	var wall *walls.Change
-	if e.changesAddresses() {
+	if e.changesNetwork() {
 		wall, err = walls.Begin(c.Context(), c.Kit, g.walled(), e.after(form))
 	}
 	if err != nil {
@@ -251,10 +251,11 @@ func (e *edit) keepWall(c *api.Call) (err error) {
 	return walls.CheckBox(c.Context(), c.Kit, e.walled(), e.now, e.after(e.form()))
 }
 
-// changesAddresses reports whether the change is about a card or its address.
-func (e *edit) changesAddresses() bool {
+// changesNetwork reports whether the change is about what a wall goes by: a card, its
+// address or the name servers.
+func (e *edit) changesNetwork() bool {
 	return slices.ContainsFunc(slices.Concat(pveform.Keys(e.body), listed(e.body["delete"]), listed(e.body["revert"])), func(key string) bool {
-		return isCard(key) || strings.HasPrefix(key, "ipconfig")
+		return isCard(key) || strings.HasPrefix(key, "ipconfig") || key == "nameserver"
 	})
 }
 

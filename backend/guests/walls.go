@@ -43,7 +43,7 @@ func MoveWall(ctx context.Context, db execer, from, vmid, to, landed, vdc string
 		return do(`INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, state, created_at, updated_at)
 			SELECT $3, $4::int, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, CASE WHEN state = 'held' THEN 'waiting' ELSE state END, $5, $5 FROM guest_walls WHERE connection_id = $1 AND vmid = $2::int`, from, vmid, to, landed, time.Now().UTC())
 	}
-	if err := do(`UPDATE guest_walls SET connection_id = $3, vmid = $4::int, state = CASE WHEN state = 'held' THEN 'waiting' ELSE state END, lists = '{}', up_at = NULL, gone_at = NULL, updated_at = $5 WHERE connection_id = $1 AND vmid = $2::int`, from, vmid, to, landed, time.Now().UTC()); err != nil {
+	if err := do(`UPDATE guest_walls SET connection_id = $3, vmid = $4::int, state = CASE WHEN state = 'held' THEN 'waiting' ELSE state END, lists = '{}', servers = '[]', up_at = NULL, gone_at = NULL, updated_at = $5 WHERE connection_id = $1 AND vmid = $2::int`, from, vmid, to, landed, time.Now().UTC()); err != nil {
 		return err
 	}
 	return do(`DELETE FROM guest_wall_addresses a WHERE connection_id = $1 AND vmid = $2::int AND who_kind IN ('person', 'container') AND NOT EXISTS (SELECT 1 FROM vdc_subnets s

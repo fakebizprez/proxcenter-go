@@ -59,7 +59,7 @@ func (w *work) write(ctx context.Context, set string, args ...any) error {
 // meantime is seen by one of the two, because both write first and look then.
 func (w *work) store(ctx context.Context, p plan, again func() plan) (plan, error) {
 	for range 10 {
-		if err := w.write(ctx, `lists = $4`, w.still(p)); err != nil {
+		if err := w.write(ctx, `lists = $4, servers = $5`, w.still(p), append([]server{}, p.Servers...)); err != nil {
 			return p, err
 		}
 		if err := w.stored(ctx); err != nil {
@@ -94,9 +94,13 @@ func (w *work) still(p plan) map[string]list {
 	return out
 }
 
-// put brings a guest to a plan. all also switches on what is off, and puts right
-// what somebody changed by hand.
-func (w *work) put(ctx context.Context, on, all bool) error {
+// put brings a guest to what is stored of it. all also switches options and cards,
+// gives back what is not needed any more, and puts right what somebody changed by
+// hand.
+//
+// The order is what keeps a guest from being cut off: what allows comes before what
+// refuses, and goes after it.
+func (w *work) put(ctx context.Context, all bool) error {
 	if name := w.foreign(); name != "" {
 		return inTheWay{name}
 	}
@@ -105,7 +109,7 @@ func (w *work) put(ctx context.Context, on, all bool) error {
 			firewall.Changed(w.k, w.g.Conn, w.g.Kind, w.g.number())
 		}
 	}()
-	again := func() plan { return w.plan(w.Config, w.Runs, on) }
+	again := func() plan { return w.plan(w.Config, w.Runs, w.has()) }
 	p, err := w.store(ctx, again(), again)
 	if err != nil {
 		return err
@@ -121,22 +125,41 @@ func (w *work) put(ctx context.Context, on, all bool) error {
 		}
 		w.row.Lists = p.Lists
 	}
+	if err := w.addRules(ctx, p); err != nil {
+		return err
+	}
 	if all {
-		if err := w.switchOn(ctx, p); err != nil {
+		if err := w.setOptions(ctx, p); err != nil {
 			return err
 		}
-		if err := w.filterCards(ctx, p); err != nil {
+		if err := w.setCards(ctx, p); err != nil {
 			return err
 		}
 	}
-	for _, card := range w.listed() {
-		if _, stays := p.Lists[card]; !stays {
-			if err := w.drop(ctx, card); err != nil {
-				return err
-			}
+	if err := w.dropRules(ctx, p); err != nil {
+		return err
+	}
+	for _, card := range w.leftovers(p, all) {
+		if err := w.drop(ctx, card); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// leftovers names the cards whose list a plan does not have. While the filter is on,
+// a card without a list has no address at all. So a list only goes when the filter is
+// off, or goes off before, or when the card is gone.
+func (w *work) leftovers(p plan, all bool) (out []string) {
+	if !p.Filters && !all && isOn(w.Options["ipfilter"]) {
+		return nil
+	}
+	for _, card := range w.listed() {
+		if _, stays := p.Lists[card]; !stays {
+			out = append(out, card)
+		}
+	}
+	return out
 }
 
 // listed names the cards that have a list, or one that is being made.
@@ -210,13 +233,7 @@ func (w *work) drop(ctx context.Context, card string) error {
 // agreed refuses to go on when something else would take effect that no person has
 // seen.
 func (w *work) agreed(p plan) error {
-	var fresh []string
-	for _, what := range w.wakes(p.unheld(w.Config)) {
-		if !slices.Contains(w.row.Agreed, what) {
-			fresh = append(fresh, what)
-		}
-	}
-	if len(fresh) > 0 {
+	if fresh := except(w.wakes(p), w.row.Agreed); len(fresh) > 0 {
 		return &Wakes{fresh}
 	}
 	return nil
@@ -242,126 +259,137 @@ func (w *work) remember(ctx context.Context, form proxmox.Form, cards ...string)
 	return w.write(ctx, `switched = $4`, s)
 }
 
-func (w *work) switchOn(ctx context.Context, p plan) error {
-	return w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
-		if err := w.readFirewall(ctx, w.g, w.sight); err != nil {
-			return nil, err
-		}
-		form := lacking(w.Options)
-		if len(form) == 0 {
-			return nil, nil
-		}
-		if err := w.agreed(p); err != nil {
-			return nil, err
-		}
-		if err := w.remember(ctx, form); err != nil {
-			return nil, err
-		}
-		digest, _ := w.Options["digest"].(string)
-		return firewall.Put(w.g.wall("/options"), form, digest), nil
-	})
-}
-
-func (w *work) filterCards(ctx context.Context, p plan) error {
-	return w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
-		if err := w.readConfig(ctx, w.g, w.sight); err != nil {
-			return nil, err
-		}
-		cards := p.unheld(w.Config)
-		if len(cards) == 0 {
-			return nil, nil
-		}
-		// What wakes up with a firewall that we switched on was agreed to before.
-		if _, ours := w.row.Switched.Options["enable"]; !ours {
-			if err := w.agreed(p); err != nil {
-				return nil, err
-			}
-		}
-		if err := w.remember(ctx, nil, cards...); err != nil {
-			return nil, err
-		}
-		return w.setCards(cards, true), nil
-	})
-}
-
-// setCards switches the firewall of some cards. Those that are gone are left out.
-func (w *work) setCards(cards []string, on bool) *firewall.Write {
-	form := proxmox.Form{}
-	for _, card := range cards {
-		if line := loose.Text(w.Config[card]); w.Config[card] != nil && firewall.HasFilter(line) != on {
-			form.Add(card, firewall.WithFilter(line, on))
-		}
-	}
-	if len(form) == 0 {
-		return nil
-	}
-	digest, _ := w.Config["digest"].(string)
-	return firewall.Put(w.g.path("/config"), form, digest)
-}
-
-// ours is what a wall sets the options of a guest to.
-var ours = map[string]string{"enable": "1", "ipfilter": "1", "macfilter": "1", "policy_in": "ACCEPT"}
-
-// keepsFirewall reports whether the firewall of a guest stays on without the wall
-// although the wall had switched it on: somebody has made rules since.
-func (w *work) keepsFirewall() bool {
-	_, switched := w.row.Switched.Options["enable"]
-	return switched && slices.ContainsFunc(w.Rules, func(r object) bool { return !marks(r["comment"]) })
-}
-
-// giveBack returns the change that gives the options of a guest the values they
-// had before the wall. What somebody changed since stays.
-func (w *work) giveBack() proxmox.Form {
-	form, unset := proxmox.Form{}, []string{}
-	for _, key := range slices.Sorted(maps.Keys(w.row.Switched.Options)) {
-		before := w.row.Switched.Options[key]
-		if w.keepsFirewall() && (key == "enable" || key == "policy_in") || loose.Text(w.Options[key]) != ours[key] {
-			continue
-		}
-		if before == nil {
-			unset = append(unset, key)
-		} else {
-			form.Add(key, loose.Text(before))
-		}
-	}
-	if len(unset) > 0 {
-		form.Add("delete", strings.Join(unset, ","))
-	}
-	return form
-}
-
-// takeAway takes the wall from a guest. The filter goes off before the lists go,
-// because a card without one has no address at all.
-func (w *work) takeAway(ctx context.Context) error {
-	if name := w.foreign(); name != "" {
-		return inTheWay{name}
-	}
-	defer firewall.Changed(w.k, w.g.Conn, w.g.Kind, w.g.number())
+// setOptions switches the options of the guest that a plan needs, and gives back the
+// others.
+func (w *work) setOptions(ctx context.Context, p plan) error {
 	err := w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
 		if err := w.readFirewall(ctx, w.g, w.sight); err != nil {
 			return nil, err
 		}
-		form := w.giveBack()
+		form := lacking(w.Options, p)
+		if len(form) > 0 {
+			if err := w.agreed(p); err != nil {
+				return nil, err
+			}
+			if err := w.remember(ctx, form); err != nil {
+				return nil, err
+			}
+		}
+		unset := []string{}
+		for _, option := range w.giveBack(p) {
+			if before := w.row.Switched.Options[option]; before != nil {
+				form.Add(option, loose.Text(before))
+			} else {
+				unset = append(unset, option)
+			}
+		}
+		if len(unset) > 0 {
+			form.Add("delete", strings.Join(unset, ","))
+		}
 		if len(form) == 0 {
 			return nil, nil
 		}
 		digest, _ := w.Options["digest"].(string)
 		return firewall.Put(w.g.wall("/options"), form, digest), nil
 	})
-	if err == nil && !w.keepsFirewall() {
-		err = w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
-			if err := w.readConfig(ctx, w.g, w.sight); err != nil {
+	if err != nil {
+		return err
+	}
+	return w.returned(ctx, func(s *switched) {
+		maps.DeleteFunc(s.Options, func(option string, _ any) bool { return !p.takes(option) })
+	})
+}
+
+// returned forgets what was given back. It is somebody else's from then on.
+func (w *work) returned(ctx context.Context, forget func(*switched)) error {
+	s := switched{Options: maps.Clone(w.row.Switched.Options), Cards: slices.Clone(w.row.Switched.Cards)}
+	forget(&s)
+	if len(s.Options) == len(w.row.Switched.Options) && len(s.Cards) == len(w.row.Switched.Cards) {
+		return nil
+	}
+	w.row.Switched = s
+	return w.write(ctx, `switched = $4`, s)
+}
+
+// setCards switches the firewall of the cards that a plan needs on, and that of
+// others off, if it was off before.
+func (w *work) setCards(ctx context.Context, p plan) error {
+	err := w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
+		if err := w.readConfig(ctx, w.g, w.sight); err != nil {
+			return nil, err
+		}
+		form := proxmox.Form{}
+		if cards := p.unheld(w.Config); len(cards) > 0 {
+			// What wakes up with a firewall that we switched on was agreed to before.
+			if _, ours := w.row.Switched.Options["enable"]; !ours {
+				if err := w.agreed(p); err != nil {
+					return nil, err
+				}
+			}
+			if err := w.remember(ctx, nil, cards...); err != nil {
 				return nil, err
 			}
-			return w.setCards(w.row.Switched.Cards, false), nil
-		})
+			for _, card := range cards {
+				form.Add(card, firewall.WithFilter(loose.Text(w.Config[card]), true))
+			}
+		}
+		for _, card := range w.unneeded(p) {
+			form.Add(card, firewall.WithFilter(loose.Text(w.Config[card]), false))
+		}
+		if len(form) == 0 {
+			return nil, nil
+		}
+		digest, _ := w.Config["digest"].(string)
+		return firewall.Put(w.g.path("/config"), form, digest), nil
+	})
+	if err != nil {
+		return err
 	}
-	for _, card := range w.listed() {
-		if err == nil {
-			err = w.drop(ctx, card)
+	return w.returned(ctx, func(s *switched) {
+		s.Cards = slices.DeleteFunc(s.Cards, func(card string) bool { return !p.filters(card) })
+	})
+}
+
+// unneeded names the cards whose firewall we had switched on and that do not need it
+// any more.
+func (w *work) unneeded(p plan) (out []string) {
+	if w.row == nil || !p.needed() && w.keepsFirewall() {
+		return nil
+	}
+	for _, card := range w.row.Switched.Cards {
+		if !p.filters(card) && firewall.HasFilter(loose.Text(w.Config[card])) {
+			out = append(out, card)
 		}
 	}
-	return err
+	return out
+}
+
+// ours is what a wall sets the options of a guest to.
+var ours = map[string]string{"enable": "1", "ipfilter": "1", "macfilter": "1", "policy_in": "ACCEPT", "policy_out": "DROP"}
+
+// keepsFirewall reports whether the firewall of a guest stays on without the wall
+// although the wall had switched it on: somebody has made rules since.
+func (w *work) keepsFirewall() bool {
+	if w.row == nil {
+		return false
+	}
+	_, switched := w.row.Switched.Options["enable"]
+	return switched && slices.ContainsFunc(w.Rules, func(r object) bool { return !marks(r["comment"]) })
+}
+
+// giveBack names the options that get the values they had before, because a plan does
+// not need them any more. What somebody changed since stays.
+func (w *work) giveBack(p plan) (out []string) {
+	if w.row == nil {
+		return nil
+	}
+	for _, option := range slices.Sorted(maps.Keys(w.row.Switched.Options)) {
+		stays := !p.needed() && w.keepsFirewall() && (option == "enable" || option == "policy_in")
+		if !p.takes(option) && !stays && loose.Text(w.Options[option]) == ours[option] {
+			out = append(out, option)
+		}
+	}
+	return out
 }
 
 // managed reports whether any card of a guest is on a network whose addresses are

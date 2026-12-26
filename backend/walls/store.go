@@ -27,9 +27,13 @@ const (
 
 // settings is what somebody wants of a wall.
 type settings struct {
-	Spoofing bool // it may send only from its own addresses
-	Blocked  bool // it may open no connection
+	Spoofing bool     // it may send only from its own addresses
+	Blocked  bool     // it may open no connection
+	DNS      []string // name servers that a person typed in, or nil for those of the guest
+	Allowed  []way    // what it may open nevertheless
 }
+
+func (s settings) any() bool { return s.Spoofing || s.Blocked }
 
 // row is what is stored of a guest. One that is just being made has no identity.
 type row struct {
@@ -40,6 +44,7 @@ type row struct {
 	Switched       switched
 	Agreed         []string // what else takes effect, as a person has seen it
 	Lists          map[string]list
+	Servers        []server
 	State, Problem string
 	Up, Gone       *time.Time
 	Created        time.Time
@@ -78,10 +83,10 @@ func (l list) in(subnet string) bool {
 	return l.Subnet == subnet || slices.ContainsFunc(l.Old, func(o old) bool { return o.Subnet == subnet })
 }
 
-const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, switched, agreed, lists, state, problem, up_at, gone_at, created_at FROM guest_walls `
+const rowColumns = `connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, lists, servers, state, problem, up_at, gone_at, created_at FROM guest_walls `
 
 func scanRow(r pgx.CollectableRow) (w row, err error) {
-	return w, r.Scan(&w.Connection, &w.VMID, &w.Kind, &w.Name, &w.Identity, &w.Spoofing, &w.Blocked, &w.Switched, &w.Agreed, &w.Lists, &w.State, &w.Problem, &w.Up, &w.Gone, &w.Created)
+	return w, r.Scan(&w.Connection, &w.VMID, &w.Kind, &w.Name, &w.Identity, &w.Spoofing, &w.Blocked, &w.DNS, &w.Allowed, &w.Switched, &w.Agreed, &w.Lists, &w.Servers, &w.State, &w.Problem, &w.Up, &w.Gone, &w.Created)
 }
 
 func rowsOf(ctx context.Context, db authz.Querier, where string, args ...any) ([]row, error) {

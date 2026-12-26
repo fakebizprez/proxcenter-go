@@ -153,19 +153,29 @@ func (d *desk) follow(ctx context.Context, g Guest) error {
 			return err
 		}
 	}
-	if w.row.State == paused || !w.row.Spoofing && !w.needed() || w.foreign() != "" || w.row.State == held && !w.marked() {
+	have := w.has()
+	idle := !have.any() && !w.featured()
+	all := w.row.State == waiting
+	p := w.plan(w.Config, w.Runs, have)
+	if w.row.State == paused || w.row.State == listed || w.foreign() != "" || !all && (idle || w.tornDown(p)) {
 		return nil
 	}
-	all := w.row.State == waiting
-	changes := w.changes(w.plan(w.Config, w.Runs, w.row.Spoofing), all)
-	if w.row.Spoofing {
+	changes := w.changes(p, all)
+	switch {
+	case idle:
+		free()
+		if err = w.lower(ctx); err != nil {
+			return err
+		}
+		return w.note(ctx, "walls.follow", changes)
+	case have.Spoofing:
 		err = w.claimOwn(ctx, w.Config)
 	}
 	if free(); err == nil {
 		err = w.forgetOwn(ctx, w.Config)
 	}
 	if err == nil {
-		err = w.put(ctx, w.row.Spoofing, all)
+		err = w.put(ctx, all)
 	}
 	switch {
 	case all:
@@ -179,4 +189,10 @@ func (d *desk) follow(ctx context.Context, g Guest) error {
 		return err
 	}
 	return w.note(ctx, "walls.follow", changes)
+}
+
+// tornDown reports whether somebody took away all that a plan would have at the
+// guest.
+func (s *sight) tornDown(p plan) bool {
+	return (p.Filters || len(p.Rules) > 0) && !s.marked()
 }

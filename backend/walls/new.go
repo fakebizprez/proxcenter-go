@@ -66,9 +66,9 @@ func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, fro
 		source = &row{}
 	}
 	// A copy has the firewall of its source, so what was switched on there was
-	// switched on here too.
-	tag, err := k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, switched, state, created_at, updated_at) VALUES ($1, $2, $3, false, $4, '`+waiting+`', $5, $5) ON CONFLICT DO NOTHING`,
-		g.Conn.ID, g.VMID, g.Kind, source.Switched, now())
+	// switched on here too, and what was blocked stays so.
+	tag, err := k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, blocked, dns, allowed, switched, state, created_at, updated_at) VALUES ($1, $2, $3, false, $4, $5, $6, $7, '`+waiting+`', $8, $8) ON CONFLICT DO NOTHING`,
+		g.Conn.ID, g.VMID, g.Kind, source.Blocked, source.DNS, append([]way{}, source.Allowed...), source.Switched, now())
 	if err != nil {
 		return nil, fmt.Errorf("store that a guest is being made: %w", err)
 	}
@@ -154,14 +154,25 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		}
 	}
 	_, automatic := w.managed(w.Config)
-	known := w.row != nil && w.row.Identity != "" && w.row.Spoofing
-	if !automatic && !known && !w.marked() {
-		if w.row != nil && w.row.Identity == "" && !w.needed() {
+	known := w.row != nil && w.row.Identity != ""
+	want := w.has()
+	// A copy or a restored guest that still has lists was held.
+	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == ""
+	if was, is := w.isBlocked(); is && !want.Blocked {
+		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
+	}
+	if !want.any() {
+		if w.row != nil && w.row.Identity == "" && !w.featured() {
 			return false, w.forget(ctx)
 		}
 		return false, nil
 	}
-	p := w.plan(w.Config, w.Runs, true)
+	if want.Blocked && want.DNS == nil {
+		if err := w.askNode(ctx); err != nil {
+			return false, err
+		}
+	}
+	p := w.plan(w.Config, w.Runs, want)
 	var agreed []string
 	if known {
 		agreed = w.row.Agreed
@@ -169,7 +180,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	why, all := "", true
 	if name := w.foreign(); name != "" {
 		why = inTheWay{name}.Error()
-	} else if fresh := except(w.wakes(p.unheld(w.Config)), agreed); len(fresh) > 0 {
+	} else if fresh := except(w.wakes(p), agreed); len(fresh) > 0 {
 		// A copy whose firewall is on is held to the lists of its source already.
 		// They have to be its own, and the rest is for a person.
 		if all = !w.marked() || !firewall.IsOn(w.Options); all {
@@ -180,7 +191,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		return false, w.list(ctx, why)
 	}
 	changes := w.changes(p, all)
-	if err := w.raise(ctx, agreed, nil, all, free); err != nil {
+	if err := w.raise(ctx, want, agreed, nil, all, free); err != nil {
 		return false, err
 	}
 	return true, w.note(ctx, "walls.protect", changes)
@@ -201,7 +212,7 @@ func (w *work) list(ctx context.Context, why string) error {
 		}
 	}
 	_, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, state, problem, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, false, '`+listed+`', $6, $7, $7)
-		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = excluded.identity, spoofing = false, state = excluded.state, problem = excluded.problem, updated_at = excluded.updated_at`,
+		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = excluded.identity, spoofing = false, blocked = false, state = excluded.state, problem = excluded.problem, updated_at = excluded.updated_at`,
 		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), marked.Identity(w.Config), why, now())
 	if err != nil {
 		return fmt.Errorf("put a guest in the list: %w", err)

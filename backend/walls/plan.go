@@ -33,6 +33,7 @@ type work struct {
 	*sight
 	nets    map[string]*network // by bridge
 	claims  []claim
+	nodes   []netip.Addr   // name servers of its node, when they matter
 	next    object         // a configuration that is about to be written, if there is one
 	changed bool           // something was sent to Proxmox
 	dropped []netip.Prefix // extra addresses that a person takes away now
@@ -52,7 +53,31 @@ func (d *desk) openFor(ctx context.Context, g Guest, next object) (*work, error)
 	if err := w.stored(ctx); err != nil {
 		return nil, err
 	}
+	if w.row != nil && w.row.Blocked && w.row.DNS == nil {
+		return w, w.askNode(ctx)
+	}
 	return w, nil
+}
+
+// has returns what is stored of the switches.
+func (w *work) has() settings {
+	if w.row == nil {
+		return settings{}
+	}
+	return w.row.settings
+}
+
+// held is how the guest would be with the first protection switched on.
+func (w *work) held() settings {
+	s := w.has()
+	s.Spoofing = true
+	return s
+}
+
+// featured reports whether a feature gave a card of the guest an address, or stopped
+// one. Such a card is held whatever the switches say.
+func (w *work) featured() bool {
+	return slices.ContainsFunc(w.claims, func(c claim) bool { return c.of(w.g) && c.Who.feature() })
 }
 
 // stored reads what the database says about the guest and its networks.
@@ -86,19 +111,47 @@ func bridgeOf(config object, card string) string {
 	return bridge
 }
 
-// plan is how the lists of a guest should be.
+// plan is how the firewall of a guest should be.
 type plan struct {
+	Filters bool // cards are held to lists, and then each card needs one
+	Blocked bool
 	Allowed map[string]Allowed
-	Lists   map[string]list
+	Lists   map[string]list // none without Filters
+	Servers []server
+	Rules   []rule   // ours
 	Notes   []string // what a person should know about them
+}
+
+func (p plan) needed() bool { return p.Filters || p.Blocked }
+
+// takes reports whether an option of the guest is needed.
+func (p plan) takes(option string) bool {
+	switch option {
+	case "ipfilter", "macfilter":
+		return p.Filters
+	case "policy_out":
+		return p.Blocked
+	}
+	return p.needed()
+}
+
+// filters reports whether a card needs its firewall. One that may send everything
+// needs none, unless its connections are blocked.
+func (p plan) filters(card string) bool {
+	return p.Blocked || p.Filters && p.Lists[card].How != Open
 }
 
 // plan works out the lists for a configuration, which may be one that is still
 // to be written. While a card is still what now says, a list that was held does
 // not open: a guest that leaves a network would have a moment to pass for
 // somebody there.
-func (w *work) plan(config, now object, on bool) plan {
-	p := plan{Allowed: w.g.cards(config, w.nets, w.claims, on), Lists: map[string]list{}}
+func (w *work) plan(config, now object, want settings) plan {
+	on, at := want.Spoofing, time.Now().UTC()
+	p := plan{Filters: on || w.featured(), Blocked: want.Blocked, Allowed: w.g.cards(config, w.nets, w.claims, on), Lists: map[string]list{}}
+	if p.Blocked {
+		p.Servers, p.Notes = w.servers(want, at, config, now)
+		p.Rules = rulesFor(want, p.Servers)
+	}
 	from := map[string]object{}
 	for name := range p.Allowed {
 		from[name] = config
@@ -121,7 +174,9 @@ func (w *work) plan(config, now object, on bool) plan {
 			}
 		}
 	}
-	at := time.Now().UTC()
+	if !p.Filters {
+		return p
+	}
 	for name, a := range p.Allowed {
 		bridge := bridgeOf(from[name], name)
 		l := list{Bridge: bridge, How: a.How, Entries: a.List}
@@ -153,11 +208,10 @@ func (w *work) plan(config, now object, on bool) plan {
 	return p
 }
 
-// unheld names the cards that the plan holds to a list and that have their
-// firewall off. One that may send everything needs none.
+// unheld names the cards that need their firewall and have it off.
 func (p plan) unheld(config object) (out []string) {
 	for _, card := range unfiltered(config) {
-		if p.Lists[card].How != Open {
+		if p.filters(card) {
 			out = append(out, card)
 		}
 	}
@@ -199,31 +253,41 @@ func (w *work) leaving(card string, a Allowed, at time.Time) (out []old) {
 	return out
 }
 
-// lacking returns what the options of a guest lack for its wall. One whose
-// firewall was off stays open for what comes in.
-func lacking(options object) proxmox.Form {
+// lacking returns what the options of a guest lack for a plan. One whose firewall
+// was off stays open for what comes in.
+func lacking(options object, p plan) proxmox.Form {
 	form := proxmox.Form{}
-	if !firewall.IsOn(options) {
+	if p.needed() && !firewall.IsOn(options) {
 		form.Add("enable", "1")
 		if options["policy_in"] != "ACCEPT" {
 			form.Add("policy_in", "ACCEPT")
 		}
 	}
-	if !isOn(options["ipfilter"]) {
+	if p.Filters && !isOn(options["ipfilter"]) {
 		form.Add("ipfilter", "1")
 	}
-	if v, set := options["macfilter"]; set && !isOn(v) {
+	if v, set := options["macfilter"]; p.Filters && set && !isOn(v) {
 		form.Add("macfilter", "1")
+	}
+	if p.Blocked && options["policy_out"] != ours["policy_out"] {
+		form.Add("policy_out", ours["policy_out"])
 	}
 	return form
 }
 
 func refuses(policy any) bool { return policy == "DROP" || policy == "REJECT" }
 
-// wakes says what else takes effect when the wall goes up and some cards get
-// their firewall. Nothing of it ever happens by itself.
-func (s *sight) wakes(cards []string) (out []string) {
+// wakes says what else takes effect when a plan is put into effect. Nothing of it
+// ever happens by itself.
+func (s *sight) wakes(p plan) (out []string) {
+	if !p.needed() {
+		return nil
+	}
 	var rules []string
+	cards, sent := p.unheld(s.Config), s.Options["policy_out"]
+	if p.Blocked {
+		sent = nil // what goes out is refused on purpose
+	}
 	for _, r := range s.Rules {
 		if isOn(r["enable"]) && !marks(r["comment"]) {
 			rules = append(rules, "The rule “"+ruleText(r)+"” takes effect.")
@@ -236,7 +300,7 @@ func (s *sight) wakes(cards []string) (out []string) {
 	if firewall.IsOn(s.Options) {
 		// Only cards without a filter are new to a firewall that is on.
 		in, _ := s.Options["policy_in"].(string)
-		if len(cards) > 0 && (len(rules) > 0 || in != "ACCEPT" || refuses(s.Options["policy_out"])) {
+		if len(cards) > 0 && (len(rules) > 0 || in != "ACCEPT" || refuses(sent)) {
 			out = append(out, fmt.Sprintf("The rules and policies of the guest count for %s too. What comes in there gets %s unless a rule says otherwise.", strings.Join(cards, " and "), cmp.Or(in, "DROP")))
 		}
 		return out
@@ -245,8 +309,8 @@ func (s *sight) wakes(cards []string) (out []string) {
 	if refuses(s.Options["policy_in"]) {
 		out = append(out, fmt.Sprintf("The policy for what comes in is %s, and becomes ACCEPT, so that the guest stays as open as it is.", s.Options["policy_in"]))
 	}
-	if refuses(s.Options["policy_out"]) {
-		out = append(out, fmt.Sprintf("What goes out gets %s unless a rule says otherwise.", s.Options["policy_out"]))
+	if refuses(sent) {
+		out = append(out, fmt.Sprintf("What goes out gets %s unless a rule says otherwise.", sent))
 	}
 	for option, what := range map[string]string{"dhcp": "Questions for an address (DHCP) are refused.", "ndp": "The neighbor discovery of IPv6 is refused."} {
 		if v, set := s.Options[option]; set && !isOn(v) {
@@ -280,7 +344,7 @@ func (w *work) stops(ctx context.Context) (out []string) {
 	if w.Runs == nil {
 		return nil
 	}
-	p := w.plan(w.Config, w.Runs, true)
+	p := w.plan(w.Config, w.Runs, settings{Spoofing: true})
 	cards, err := guests.Live(ctx, w.k, w.g.Conn, w.g.Kind, w.g.Node, w.g.number(), w.Runs)
 	if err != nil {
 		return nil // it says nothing
@@ -326,48 +390,82 @@ func (s *set) differs(want []netip.Prefix, all bool) (missing []netip.Prefix, ex
 	return missing, extra
 }
 
-// changes says in words what the wall changes in Proxmox. all is whether options,
-// cards and entries that somebody changed by hand are put right too.
+// changes says in words what a plan changes in Proxmox. all is whether options, cards
+// and entries that somebody changed by hand are put right too.
 func (w *work) changes(p plan, all bool) []string {
 	out := []string{}
+	add := func(format string, args ...any) {
+		if line := fmt.Sprintf(format, args...); !slices.Contains(out, line) {
+			out = append(out, line)
+		}
+	}
 	for _, card := range slices.Sorted(maps.Keys(p.Lists)) {
 		missing, extra := p.Lists[card].Entries, []entry(nil)
 		if one := w.Sets[setOf(card)]; one != nil {
 			missing, extra = one.differs(p.Lists[card].Entries, all)
 		}
 		if len(missing) > 0 {
-			out = append(out, card+" "+p.Allowed[card].words())
+			add("%s %s", card, p.Allowed[card].words())
 		}
 		if len(extra) > 0 {
 			var names []string
 			for _, e := range extra {
 				names = append(names, e.Name)
 			}
-			out = append(out, fmt.Sprintf("%s may not send from %s any more.", card, shortened(names)))
+			add("%s may not send from %s any more.", card, shortened(names))
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(w.Sets)) {
-		card, isList := strings.CutPrefix(name, "ipfilter-")
-		if _, stays := p.Lists[card]; isList && !stays && w.Sets[name].ours() {
-			out = append(out, "The list of "+card+" goes, because the guest does not have that card any more.")
+	for _, card := range w.leftovers(p, all) {
+		if p.Filters {
+			add("The list of %s goes, because the guest does not have that card any more.", card)
+		} else {
+			add("%s may send from every address again.", card)
+		}
+	}
+	for _, r := range p.Rules {
+		if !slices.ContainsFunc(w.Rules, r.same) {
+			add("The guest may %s.", r.words())
+		}
+	}
+	for _, i := range w.tooMuch(p) {
+		r := w.Rules[i]
+		old := rule{word(r["dest"]), word(r["proto"]), word(r["dport"]), word(r["comment"])}
+		if !slices.ContainsFunc(p.Rules, func(want rule) bool { return want.words() == old.words() }) && p.Blocked {
+			add("The guest may not %s any more.", old.words())
 		}
 	}
 	if !all {
 		return out
 	}
-	form := lacking(w.Options)
+	form := lacking(w.Options, p)
 	has := func(key string) bool { return slices.ContainsFunc(form, func(f [2]string) bool { return f[0] == key }) }
 	if has("enable") {
-		out = append(out, "The firewall of the guest goes on. What comes in stays as open as it is.")
+		add("The firewall of the guest goes on. What comes in stays as open as it is.")
 	}
 	if has("ipfilter") {
-		out = append(out, "The filter for addresses goes on.")
+		add("The filter for addresses goes on.")
 	}
 	if has("macfilter") {
-		out = append(out, "The filter for hardware addresses goes on. Somebody had switched it off.")
+		add("The filter for hardware addresses goes on. Somebody had switched it off.")
+	}
+	if has("policy_out") {
+		add("The guest opens no other connection by itself any more. What is open now stays open until it ends.")
 	}
 	for _, card := range p.unheld(w.Config) {
-		out = append(out, card+" gets its firewall. A running guest may lose this network for a moment.")
+		add("%s gets its firewall. A running guest may lose this network for a moment.", card)
+	}
+	back := w.giveBack(p)
+	if slices.Contains(back, "policy_out") {
+		add("What the guest sends is not blocked any more.")
+	}
+	if slices.Contains(back, "enable") {
+		add("The firewall of the guest goes off, as it was before.")
+	}
+	for _, card := range w.unneeded(p) {
+		add("%s loses its firewall, as it was before.", card)
+	}
+	if !p.needed() && w.keepsFirewall() {
+		add(staysOn)
 	}
 	return out
 }
@@ -424,7 +522,7 @@ func (w *work) seen(p plan, changes, wakes []string) string {
 			cards = append(cards, name+": "+loose.Text(config[name]))
 		}
 	}
-	raw, _ := json.Marshal([]any{w.Cluster, w.Options["digest"], rulesOnly(w.Rules), sets, lists, cards, changes, wakes})
+	raw, _ := json.Marshal([]any{w.Cluster, w.Options["digest"], rulesOnly(w.Rules), sets, lists, cards, p.Rules, changes, wakes})
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }

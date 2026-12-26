@@ -16,8 +16,8 @@ import (
 // Change is a change of the configuration of a guest with a wall. A nil one is of a
 // guest without.
 type Change struct {
-	w    *work           // nil when the wall does not follow
-	had  map[string]list // the lists before
+	w    *work // nil when the wall does not follow
+	had  row   // before
 	done func()
 }
 
@@ -43,7 +43,7 @@ func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Chan
 	c := &Change{done: done}
 	if err == nil && w.row != nil && !w.row.another(g.Kind, marked.Identity(w.Config)) && w.foreign() == "" {
 		// Otherwise it is of another guest, or a person has to look.
-		c.w, c.had = w, w.row.Lists
+		c.w, c.had = w, *w.row
 		if w.row.Spoofing {
 			err = w.claimOwn(ctx, next)
 		}
@@ -64,7 +64,7 @@ func (w *work) prepare(ctx context.Context, next object) error {
 		now = w.Config
 	}
 	again := func() plan {
-		p := w.plan(next, now, w.row.Spoofing)
+		p := w.plan(next, now, w.has())
 		for card, l := range p.Lists {
 			if one := w.Sets[setOf(card)]; one != nil && l.How != Stopped {
 				for _, e := range one.Entries {
@@ -90,6 +90,9 @@ func (w *work) prepare(ctx context.Context, next object) error {
 			return err
 		}
 	}
+	if err := w.addRules(ctx, p); err != nil {
+		return err
+	}
 	// A container is known by the addresses of its cards. Until it is read again it
 	// goes by both, the old and the new ones.
 	if id := marked.Identity(next); w.g.Kind == "lxc" && id != "" && w.row.Identity != "" {
@@ -98,11 +101,11 @@ func (w *work) prepare(ctx context.Context, next object) error {
 	return nil
 }
 
-// back gives the lists the state they had before the change that did not happen.
+// back stores what was there before the change that did not happen.
 func (c *Change) back(ctx context.Context) error {
 	w := c.w
 	w.next = nil
-	if err := w.write(ctx, `lists = $4`, c.had); err != nil {
+	if err := w.write(ctx, `lists = $4, servers = $5`, c.had.Lists, c.had.Servers); err != nil {
 		return err
 	}
 	return w.settle(ctx)
@@ -121,7 +124,7 @@ func (w *work) settle(ctx context.Context) error {
 	if err := w.forgetOwn(ctx, w.Config); err != nil {
 		return err
 	}
-	if err := w.put(ctx, w.row.Spoofing, false); err != nil {
+	if err := w.put(ctx, false); err != nil {
 		return err
 	}
 	return w.write(ctx, `name = $4, identity = coalesce(nullif($5, ''), identity)`, nameIn(w.g.Kind, w.Config), marked.Identity(w.Config))

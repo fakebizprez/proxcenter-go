@@ -138,7 +138,7 @@ func (d *desk) narrow(ctx context.Context, g Guest, subnet string, ip netip.Addr
 	if err != nil || w.row == nil {
 		return err
 	}
-	if err := w.put(ctx, w.row.Spoofing, false); err != nil {
+	if err := w.put(ctx, false); err != nil {
 		return err
 	}
 	if w.row.mayUse(subnet, ip) {
@@ -163,7 +163,7 @@ func (r row) mayUse(subnet string, ip netip.Addr) bool {
 // somebody else has them, so that nobody else gets them. The caller holds
 // d.rooms.
 func (w *work) claimOwn(ctx context.Context, config object) error {
-	for name, a := range w.plan(config, nil, true).Allowed {
+	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
 		n := w.nets[bridgeOf(config, name)]
 		for _, u := range a.Uses {
 			if u.Why != Configuration || n == nil || n.Subnet == "" {
@@ -196,7 +196,7 @@ func (w *work) unclaimed() bool {
 	if w.next != nil {
 		config = w.next
 	}
-	for name, a := range w.plan(config, nil, true).Allowed {
+	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
 		for _, u := range a.Uses {
 			if u.Why == Configuration && !slices.ContainsFunc(w.claims, func(c claim) bool { return c.of(w.g) && c.Card == name && c.Who.Kind == Itself && c.Net == u.Net }) {
 				return true
@@ -215,7 +215,7 @@ func (w *work) forgetOwn(ctx context.Context, config object) error {
 			keep = append(keep, c.Card+" "+c.Net.String())
 		}
 	}
-	for name, a := range w.plan(config, nil, true).Allowed {
+	for name, a := range w.plan(config, nil, settings{Spoofing: true}).Allowed {
 		for _, u := range a.Uses {
 			if u.Why == Configuration {
 				keep = append(keep, name+" "+u.Net.String())

@@ -38,8 +38,8 @@ func (w *work) would(card string, who For, addresses []netip.Prefix) (q question
 	for _, p := range addresses {
 		w.claims = append(w.claims, claim{Connection: w.g.Conn.ID, VMID: w.g.VMID, Card: card, Subnet: n.subnet(), Who: who, Net: p})
 	}
-	q.plan = w.plan(w.Config, w.Runs, w.row != nil && w.row.Spoofing)
-	q.Changes, q.Wakes = w.changes(q.plan, true), append([]string{}, w.wakes(q.unheld(w.Config))...)
+	q.plan = w.plan(w.Config, w.Runs, w.has())
+	q.Changes, q.Wakes = w.changes(q.plan, true), append([]string{}, w.wakes(q.plan)...)
 	q.Seen = w.seen(q.plan, q.Changes, q.Wakes)
 	return q, nil
 }
@@ -99,7 +99,10 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 		return &Wakes{q.Wakes}
 	}
 	n := w.nets[bridgeOf(w.Config, card)]
-	if err := w.enlist(ctx, q.Wakes); err != nil {
+	if w.row != nil {
+		q.Wakes = append(q.Wakes, w.row.Agreed...)
+	}
+	if err := w.adopt(ctx, w.has(), q.Wakes); err != nil {
 		return err
 	}
 	if err := w.claim(ctx, card, who, n.subnet(), addresses...); err != nil {
@@ -113,23 +116,7 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 		}
 	}
 	free()
-	return w.finish(ctx, w.put(ctx, w.row.Spoofing, true))
-}
-
-// enlist stores a guest without a wall of its own, or what a person has agreed to.
-func (w *work) enlist(ctx context.Context, agreed []string) error {
-	identity := marked.Identity(w.Config)
-	if w.row != nil && w.row.another(w.g.Kind, identity) {
-		if err := w.forget(ctx); err != nil {
-			return err
-		}
-	}
-	if _, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, agreed, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, false, $6, '`+waiting+`', $7, $7)
-		ON CONFLICT (connection_id, vmid) DO UPDATE SET name = excluded.name, identity = coalesce(nullif(excluded.identity, ''), guest_walls.identity), agreed = guest_walls.agreed || excluded.agreed, state = excluded.state, gone_at = NULL, updated_at = excluded.updated_at`,
-		w.g.Conn.ID, w.g.VMID, w.g.Kind, nameIn(w.g.Kind, w.Config), identity, append([]string{}, agreed...), now()); err != nil {
-		return fmt.Errorf("store the wall of a guest: %w", err)
-	}
-	return w.stored(ctx)
+	return w.finish(ctx, w.put(ctx, true))
 }
 
 // claim replaces what somebody needs at a card. Without an address the card is
@@ -199,11 +186,9 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 	if err := w.stored(ctx); err != nil {
 		return err
 	}
-	if !w.row.Spoofing && !w.needed() {
-		if err := w.takeAway(ctx); err != nil {
-			return err
-		}
-		return w.forget(ctx)
+	if !w.has().any() && !w.featured() {
+		return w.lower(ctx)
 	}
-	return w.put(ctx, w.row.Spoofing, false)
+	// When nothing needs lists any more, the filter goes off before they go.
+	return w.put(ctx, !w.has().Spoofing && !w.featured())
 }

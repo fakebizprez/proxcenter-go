@@ -23,7 +23,8 @@ type network struct {
 	Range     netip.Prefix
 	Gateway   netip.Addr
 	Given     []given
-	Public    bool // it belongs to a pool of public addresses, and has no Subnet
+	Servers   []netip.Addr // for names
+	Public    bool         // it belongs to a pool of public addresses, and has no Subnet
 }
 
 // given is an address that ProxCenter gave out. No guest number means that it is
@@ -62,13 +63,13 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 		return nil, nil
 	}
 	var n network
-	var cidr, gateway string
+	var cidr, gateway, servers string
 	// A network stretched over clusters keeps its addresses in one place.
-	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, v.tenant_id, coalesce(a.automatic, true)
+	err := db.QueryRow(ctx, `SELECT coalesce(shared.id, s.id), s.cidr, s.gateway, coalesce(s.dns_servers, ''), v.tenant_id, coalesce(a.automatic, true)
 		FROM vdc_vnets n JOIN vdcs v ON v.id = n.vdc_id JOIN vdc_subnets s ON s.vnet_id = n.id LEFT JOIN vdc_walls a ON a.vdc_id = v.id
 		LEFT JOIN tenant_network_members m ON m.vnet_id = n.id LEFT JOIN vdc_subnets shared ON shared.tenant_network_id = m.tenant_network_id
 		WHERE n.pve_name = $2 AND v.connection_id = $1 AND s.ipam_enabled AND coalesce(nullif(n.zone_name, ''), nullif(v.sdn_zone_name, '')) IS NOT NULL
-		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &n.Tenant, &n.Automatic)
+		ORDER BY v.enabled DESC, n.id LIMIT 1`, connection, bridge).Scan(&n.Subnet, &cidr, &gateway, &servers, &n.Tenant, &n.Automatic)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -78,7 +79,7 @@ func networkOf(ctx context.Context, db authz.Querier, connection, bridge string)
 	if n.Range, err = netip.ParsePrefix(cidr); err != nil || !n.Range.Addr().Is4() {
 		return nil, fmt.Errorf("subnet %s has an invalid range: %s", n.Subnet, cidr)
 	}
-	n.Range = n.Range.Masked()
+	n.Range, n.Servers = n.Range.Masked(), serversIn(servers)
 	if n.Gateway, err = netip.ParseAddr(gateway); err != nil {
 		return nil, fmt.Errorf("subnet %s has an invalid gateway: %s", n.Subnet, gateway)
 	}

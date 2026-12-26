@@ -1,6 +1,7 @@
 package walls
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -87,6 +88,13 @@ type answer struct {
 		On    bool    `json:"on"`
 		Extra []extra `json:"extra"`
 	} `json:"spoofing"`
+	Outbound struct {
+		Blocked bool     `json:"blocked"`
+		DNS     []string `json:"dns"`     // typed in, or null for those of the guest
+		Servers []string `json:"servers"` // it may ask these now
+		Allowed []way    `json:"allowed"`
+		Others  int      `json:"others"` // rules of people that also let something out
+	} `json:"outbound"`
 	State    string     `json:"state"` // held, wide, open, waiting, paused or changed
 	Problems []string   `json:"problems"`
 	Cards    []cardView `json:"cards"`
@@ -146,7 +154,7 @@ func (d *desk) show(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	a, err := w.answer(c, w.ask(true, w.stops(c.Context())))
+	a, err := w.answer(c, w.ask(w.held(), w.stops(c.Context())))
 	if err != nil {
 		return err
 	}
@@ -157,7 +165,8 @@ func (d *desk) show(c *api.Call) error {
 // nothing now, and its wall follows when it is back.
 func (r *row) unseen() answer {
 	a := answer{State: waiting, Problems: []string{"The node of the guest is off or does not answer. The wall follows when it is back."}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
-	if a.Spoofing.On = r.Spoofing; !r.Spoofing {
+	a.outbound(r.settings, r.Servers)
+	if a.Spoofing.On = r.Spoofing; !r.any() {
 		a.State = Open
 	}
 	for _, name := range slices.Sorted(maps.Keys(r.Lists)) {
@@ -171,18 +180,28 @@ func (r *row) unseen() answer {
 	return a
 }
 
+func (a *answer) outbound(s settings, servers []server) {
+	a.Outbound.Blocked, a.Outbound.DNS, a.Outbound.Allowed, a.Outbound.Servers = s.Blocked, s.DNS, append([]way{}, s.Allowed...), []string{}
+	for _, one := range servers {
+		a.Outbound.Servers = append(a.Outbound.Servers, one.IP.String())
+	}
+}
+
 func (w *work) answer(c *api.Call, q question) (answer, error) {
 	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen}
-	now := w.plan(w.Config, w.Runs, w.row != nil && w.row.Spoofing)
-	a.Spoofing.On, a.Spoofing.Extra = w.row != nil && w.row.Spoofing, shown(w.g, w.claims)
+	have := w.has()
+	now := w.plan(w.Config, w.Runs, have)
+	a.Spoofing.On, a.Spoofing.Extra = have.Spoofing, shown(w.g, w.claims)
+	a.outbound(have, now.Servers)
+	a.Outbound.Others = w.others()
 	a.State, a.Problems = w.state(now)
 	a.Problems = append(a.Problems, q.refused()...)
 	for i, p := range a.Problems {
 		a.Problems[i] = proxmox.HideHosts(p, w.g.Conn.HideHosts)
 	}
-	for _, name := range slices.Sorted(maps.Keys(now.Lists)) {
+	for _, name := range slices.Sorted(maps.Keys(now.Allowed)) {
 		l, allowed := now.Lists[name], now.Allowed[name]
-		v := cardView{Card: name, Network: l.Bridge, How: allowed.How, Uses: []useView{}, Refused: []refusalView{}, Filtered: firewall.HasFilter(loose.Text(w.Config[name]))}
+		v := cardView{Card: name, Network: cmp.Or(l.Bridge, bridgeOf(w.Config, name)), How: allowed.How, Uses: []useView{}, Refused: []refusalView{}, Filtered: firewall.HasFilter(loose.Text(w.Config[name]))}
 		for _, u := range allowed.Uses {
 			address := ""
 			if u.Net.IsValid() {
@@ -223,7 +242,7 @@ func (w *work) state(p plan) (state string, problems []string) {
 		problems = append(problems, "The cards of this container were changed outside of ProxCenter. Check that it is still the same one.")
 	}
 	switch {
-	case w.row == nil || !w.row.Spoofing:
+	case w.row == nil || w.row.State == listed || !p.needed() && w.row.State != waiting:
 		return Open, problems
 	case w.row.State == paused:
 		return paused, append(problems, "Walls rest since the configuration was imported.")
@@ -243,8 +262,11 @@ func (w *work) state(p plan) (state string, problems []string) {
 		problems = append(problems, card+" gets its firewall when the guest is started the next time.")
 		state = waiting
 	}
-	if state != "" {
+	switch {
+	case state != "":
 		return state, problems
+	case !w.row.Spoofing:
+		return Open, problems
 	}
 	for _, l := range p.Lists {
 		if l.How == Wide || slices.ContainsFunc(l.Old, func(o old) bool { return !o.Net.IsSingleIP() }) {
@@ -274,18 +296,21 @@ var because = map[string]string{
 // byHand says what somebody switched off after the wall was put up. It stays so
 // until a person puts it right.
 func (w *work) byHand(p plan) (out []string) {
-	if !w.marked() {
+	if w.tornDown(p) {
 		return []string{"Somebody took the wall away in Proxmox."}
 	}
-	for _, f := range lacking(w.Options) {
+	for _, f := range lacking(w.Options, p) {
 		if what := map[string]string{"enable": "the firewall of the guest", "ipfilter": "the filter for addresses", "macfilter": "the filter for hardware addresses"}[f[0]]; what != "" {
 			out = append(out, "Somebody switched off "+what+".")
+		}
+		if f[0] == "policy_out" {
+			out = append(out, "Somebody changed the policy for what goes out, so nothing is blocked.")
 		}
 	}
 	if open := p.unheld(w.Config); len(open) > 0 {
 		out = append(out, "The firewall of "+strings.Join(open, " and ")+" is off.")
 	}
-	for _, card := range marked.Cards(w.Config) {
+	for _, card := range slices.Sorted(maps.Keys(p.Lists)) {
 		if one := w.Sets[setOf(card)]; one != nil && slices.ContainsFunc(one.Entries, func(e entry) bool { return !e.ours() }) {
 			out = append(out, "Somebody added addresses to the list of "+card+".")
 		}
