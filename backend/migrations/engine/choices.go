@@ -194,14 +194,6 @@ func (p diskPlan) only() []string {
 	return out
 }
 
-func (p diskPlan) buses() []string {
-	out := make([]string, len(p.kept))
-	for i, k := range p.kept {
-		out[i] = k.bus
-	}
-	return out
-}
-
 // described words the choices for single disks, or "".
 func (p diskPlan) described(main string) string {
 	var parts, storages, buses, options, excluded, unknown []string
