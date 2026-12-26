@@ -394,8 +394,11 @@ func (w wish) text(name string) string { return strings.TrimSpace(w.typed(name))
 // settle works out everything about a machine: what the image says and what was
 // typed, the host and the number. What no machine can have is wrong at its field.
 // All else is up to the routes.
-func (v *visit) settle(from string) (o order, no *problem) {
+func (v *visit) settle(from, noKeys string) (o order, no *problem) {
 	w := wish{v, map[string]string{}}
+	if noKeys != "" {
+		w.refuse("keys", noKeys)
+	}
 	if o.name = w.text("name"); o.name == "" {
 		w.refuse("name", "Give it a name.")
 	} else if len(o.name) > 63 || !hostName.MatchString(o.name) {
@@ -420,6 +423,7 @@ func (v *visit) settle(from string) (o order, no *problem) {
 	)
 	for _, no := range []*problem{no, noHost, none} {
 		if no != nil {
+			no.fields = w.wrong
 			return o, no
 		}
 	}
@@ -723,23 +727,14 @@ func (o *order) signIn(w wish, b blueprint, m systemImage) map[string]any {
 	if password != "" {
 		cloud["cipassword"] = password
 	}
-	typed := w.text("keys")
-	if strings.Contains(typed, "PRIVATE KEY") {
-		w.form.Del("keys") // it must not come back in a page
-		w.refuse("keys", "This is a private key. It must never leave your computer. Paste the public one, from the file that ends in .pub.")
-		return nil
-	}
-	keys, prints, wrong := publicKeys(typed)
-	switch {
-	case wrong != "":
-		w.refuse("keys", wrong)
-	case typed != "":
+	keys, prints, _ := publicKeys(w.typed("keys"))
+	if keys != "" {
 		cloud["sshKeys"] = keys
-	default:
+	} else {
 		_, prints, _ = publicKeys(b.says("sshKeys"))
 	}
 	file := b.says("customFile") != ""
-	if len(prints) == 0 && password == "" && !file && wrong == "" {
+	if len(prints) == 0 && password == "" && !file {
 		w.refuse("keys", "Nobody could sign in. Paste a key, or give a password.")
 	}
 
@@ -763,21 +758,46 @@ func (o *order) signIn(w wish, b blueprint, m systemImage) map[string]any {
 	return cloud
 }
 
-// publicKeys reads one key from each line. prints is how people compare them.
-func publicKeys(text string) (keys string, prints []string, wrong string) {
-	if len(text) > longestKeys {
-		return "", nil, "These are too many keys for one machine."
+// privateKey finds the wrong half of a key, as OpenSSH, PuTTY and others write it,
+// also when only a part of the file was pasted.
+var privateKey = regexp.MustCompile(`(?i)private key|private-(lines|mac|hash)|putty-user-key-file`)
+
+// onlyPublicKeys takes all out of the keys that were typed but the public ones, and
+// returns what was wrong with the rest. It comes before anything else, because each
+// way to refuse a form shows it again, and a private key must never be in a page.
+func (v *visit) onlyPublicKeys() (wrong string) {
+	typed := v.typed("keys")
+	keys, _, others := publicKeys(typed)
+	if v.form.Has("keys") {
+		v.form.Set("keys", keys)
 	}
+	switch {
+	case privateKey.MatchString(typed):
+		return "This is a private key. It must never leave your computer. Paste the public one, from the file that ends in .pub."
+	case len(others) == 1:
+		return "Line " + strconv.Itoa(others[0]) + " was no public key, so it is gone. One begins with ssh-ed25519 or ssh-rsa."
+	case len(others) > 1:
+		return strconv.Itoa(len(others)) + " lines were no public keys, so they are gone. The first was line " + strconv.Itoa(others[0]) + ". A key begins with ssh-ed25519 or ssh-rsa, and stands in one line."
+	case len(keys) > longestKeys:
+		return "These are too many keys for one machine."
+	}
+	return ""
+}
+
+// publicKeys reads one key from each line. prints is how people compare them, and
+// others are the numbers of the lines without one.
+func publicKeys(text string) (keys string, prints []string, others []int) {
 	var lines []string
 	for i, line := range strings.Split(text, "\n") {
 		if line = strings.TrimSpace(line); line == "" {
 			continue
 		}
 		key, comment, options, _, err := ssh.ParseAuthorizedKey([]byte(line))
-		if err != nil || len(options) > 0 {
-			return "", nil, "Line " + strconv.Itoa(i+1) + " is no public key. One begins with ssh-ed25519 or ssh-rsa."
+		if err != nil || len(options) > 0 || privateKey.MatchString(line) {
+			others = append(others, i+1)
+			continue
 		}
 		lines, prints = append(lines, line), append(prints, strings.TrimSpace(ssh.FingerprintSHA256(key)+" "+comment))
 	}
-	return strings.Join(lines, "\n"), prints, ""
+	return strings.Join(lines, "\n"), prints, others
 }

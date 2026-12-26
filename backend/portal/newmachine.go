@@ -56,7 +56,7 @@ func askMachine(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if v.form.Has("plan") {
-		return review(v, from)
+		return review(v, from, "")
 	}
 	if len(v.vdc.networks()) == 0 && from != withNothing {
 		return noNetworkPage(v)
@@ -90,6 +90,7 @@ func (v *visit) mayMake(from string) *problem {
 // sendMachine takes the first page and answers with the second one, or takes that
 // one and makes the machine.
 func sendMachine(v *visit) templ.Component {
+	noKeys := v.onlyPublicKeys()
 	switch {
 	case v.form.Has("change"):
 		v.form.Del("change")
@@ -100,12 +101,12 @@ func sendMachine(v *visit) templ.Component {
 	if no := v.mayMake(v.param("from")); no != nil {
 		return v.failed(no)
 	}
-	return review(v, v.param("from"))
+	return review(v, v.param("from"), noKeys)
 }
 
-// review settles what was typed and shows it.
-func review(v *visit, from string) templ.Component {
-	o, no := v.settle(from)
+// review settles what was typed and shows it. noKeys is what was wrong with the keys.
+func review(v *visit, from, noKeys string) templ.Component {
+	o, no := v.settle(from, noKeys)
 	if no != nil {
 		v.form.Del("plan") // back to the first page
 		return v.again(no)

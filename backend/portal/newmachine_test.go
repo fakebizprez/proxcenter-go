@@ -103,17 +103,14 @@ func TestNewMachine(t *testing.T) {
 			s.Errorf("chosen before anybody chose: %v", f)
 		}
 
-		// What cannot be right is said at its field, and the rest stays as typed. A
-		// private key does not come back.
+		// What cannot be right is said at its field, and the rest stays as typed.
 		page = page.Press("Review it", "image", "custom-shop", "name", "web 02", "size", "own", "cores", "0", "memory", "much", "disk", "-1", "user", "Ann Example", "keys", annsKey+"\nnonsense").
-			Is(422).Has("Shop system", "This cannot be the name of a machine.", "A whole number from 1 to 128", "In GiB, such as 4 or 0.5", "A whole number of GiB", "Small letters", "Line 2 is no public key").
-			Lacks("Make web 02")
-		if f := page.Form("Review it"); f.Get("image") != "custom-shop" || f.Get("name") != "web 02" || f.Get("size") != "own" || f.Get("keys") != annsKey+"\nnonsense" {
+			Is(422).Has("Shop system", "This cannot be the name of a machine.", "A whole number from 1 to 128", "In GiB, such as 4 or 0.5", "A whole number of GiB", "Small letters", "Line 2 was no public key, so it is gone").
+			Lacks("Make web 02", "nonsense")
+		if f := page.Form("Review it"); f.Get("image") != "custom-shop" || f.Get("name") != "web 02" || f.Get("size") != "own" || f.Get("keys") != annsKey {
 			s.Errorf("what was typed is gone: %v", f)
 		}
-		const private = "-----BEGIN OPENSSH PRIVATE KEY-----\nc2VjcmV0\n-----END OPENSSH PRIVATE KEY-----"
-		page = page.Press("Review it", "name", "web-02", "size", "recommended", "disk", "", "user", "", "keys", private).Is(422).Has("This is a private key.").Lacks("c2VjcmV0")
-		page = page.Press("Review it", "keys", "").Is(422).Has("Nobody could sign in")
+		page = page.Press("Review it", "name", "web-02", "size", "recommended", "disk", "", "user", "", "keys", "").Is(422).Has("Nobody could sign in")
 
 		// The second page says all of it, but no host and no password.
 		page = page.Press("Review it", "keys", "\r\n"+annsKey+"\r\n", "password", "correct horse").Is(200).
@@ -367,6 +364,67 @@ func TestNewMachine(t *testing.T) {
 		s.Exec(`DELETE FROM vdc_subnets WHERE id = 'back'`, `DELETE FROM vdc_vnets WHERE id = 'back'`)
 		admin.Open(newMachine + "/staging/image").Is(200).Has("There is no network in Staging yet").Lacks("Review it")
 	})
+}
+
+// TestPrivateKey pastes the wrong half of a key. It never comes back in a page,
+// whatever else is wrong and whatever the machine starts with.
+func TestPrivateKey(t *testing.T) {
+	const secret = "c2VjcmV0c2VjcmV0"
+	s, _ := newStage(t)
+	allowsBlank(s, true)
+	s.Lab.Library("files", "import/shop.qcow2", "iso/debian.iso")
+	s.Exec(`INSERT INTO custom_images (id, tenant_id, slug, name, format, source_type, volume_id, source_connection_id, source_node, is_shared, updated_at) VALUES
+		('setup', 'default', 'custom-setup', 'Setup disc', 'iso', 'volume', 'files:iso/debian.iso', 'lab', 'pve1', true, now())`)
+	keys := map[string]string{
+		"of OpenSSH":      "-----BEGIN OPENSSH PRIVATE KEY-----\n" + secret + "\n-----END OPENSSH PRIVATE KEY-----",
+		"of PuTTY":        "PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\nComment: ann\nPublic-Lines: 1\nAAAA\nPrivate-Lines: 1\n" + secret + "\nPrivate-MAC: 00",
+		"the end of one":  "Private-Lines: 1\n" + secret,
+		"after a public":  annsKey + "\n-----BEGIN RSA PRIVATE KEY-----\n" + secret,
+		"in its comment":  annsKey + " -----BEGIN OPENSSH PRIVATE KEY----- " + secret,
+		"without a frame": secret,
+	}
+	s.Exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('gone', 'production', 'gone')`)
+	host := func(there bool) {
+		s.Exec(`DELETE FROM vdc_nodes WHERE id = 'production'`)
+		if there {
+			s.Exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('production', 'production', 'pve1')`)
+		}
+	}
+	for kind, private := range keys {
+		s.Run(kind, func(s *portaltest.Stage) {
+			admin := s.As(portaltest.Admin)
+			says := "This is a private key."
+			if kind == "without a frame" {
+				says = "Line 1 was no public key"
+			}
+			send := func(from string, values ...string) *portaltest.Page {
+				if !slices.Contains(values, "name") {
+					values = append(values, "name", "web-02")
+				}
+				if !slices.Contains(values, "size") {
+					values = append(values, "size", "recommended")
+				}
+				return admin.Post(newMachine+"/production/"+from, append(values, "tenant", "acme", "network", "front", "keys", private)...).Lacks(secret, "Private-Lines")
+			}
+			host(true)
+			page := send("image", "image", "custom-shop").Is(422).Has(says)
+			if got, want := page.Form("Review it").Get("keys"), map[string]string{"after a public": annsKey}[kind]; got != want {
+				s.Errorf("the page has the keys %q, want %q", got, want)
+			}
+			send("image", "image", "custom-gone").Is(422)
+			send("image", "image", "custom-setup", "name", "web 02").Is(422)
+			send("blueprint", "blueprint", "web").Is(422).Has(says)
+			send("blueprint", "blueprint", "gone").Is(422)
+			send("blank", "size", "small", "name", "web 02").Is(422)
+			send("nonsense")
+			send("image", "image", "custom-shop", "change", "yes")
+			admin.Post(newMachine+"/production/image", "tenant", "beta", "keys", private).Lacks(secret)
+			host(false)
+			send("image", "image", "custom-shop")
+			send("blank", "size", "small").Is(503)
+			host(true)
+		})
+	}
 }
 
 // TestNewMachineOnce sends the second page again after every way to lose an
