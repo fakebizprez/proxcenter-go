@@ -209,6 +209,7 @@ func TestBackupsPage(t *testing.T) {
 				s.Errorf("the cluster got %q", sent)
 			}
 		}
+		b.Open(list).Has("Keeps all of them").Lacks("Keeps All")
 		b.Open(job+"/change").Press("Change it", "keepLast", "5").Is(200).Has("Keeps of each machine 5 latest")
 		if got := near.jobs[2]["prune-backups"]; got != "keep-last=5" {
 			s.Errorf("the job keeps %v", got)

@@ -414,8 +414,11 @@ const (
 
 // inList is keeps for a line below the name of a job.
 func (j backupJob) inList() string {
-	if j.keeps() == asTheStorage {
+	switch j.keeps() {
+	case asTheStorage:
 		return "Keeps as many as the storage is set to"
+	case keepsAll:
+		return "Keeps all of them"
 	}
 	return "Keeps " + j.keeps()
 }
