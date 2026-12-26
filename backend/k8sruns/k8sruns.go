@@ -36,6 +36,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
+	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -65,7 +66,9 @@ type Kind struct {
 	// finds them. It returns the audit row for the end of a run, which goes to the
 	// tenant of the run with the status that fits. It must not repeat err, which has
 	// the words of Proxmox or Kubernetes. Those are in the lines of the run and in the
-	// log of the server.
+	// log of the server. err is nil when the run is done or undone. When the server
+	// crashed, the next one asks for the row. Then r has only what is stored of the run:
+	// no request, no secret and no Held.
 	Row func(r *Run, status string, err error) audit.Entry
 	// Hides says that the runs hide what is secret in New.Secret themselves.
 	// Otherwise every text in it is kept out of the log.
@@ -178,6 +181,9 @@ func (e *Engine) sweep(ctx context.Context, mine time.Time) {
 	if err == nil && len(left) > 0 {
 		e.kit.Log.Warn("a stopped server left Kubernetes runs", "runs", len(left))
 		_, err = e.kit.DB.Exec(ctx, `UPDATE k8s_run_steps SET status = 'interrupted', finished_at = $2 WHERE run_id = ANY($1) AND status = 'running'`, left, now)
+		for _, id := range left {
+			err = cmp.Or(err, e.lost(ctx, id))
+		}
 	}
 	if err == nil {
 		_, err = e.kit.DB.Exec(ctx, `DELETE FROM k8s_runs WHERE status <> 'running' AND finished_at < $1
@@ -186,6 +192,25 @@ func (e *Engine) sweep(ctx context.Context, mine time.Time) {
 	if err != nil && ctx.Err() == nil {
 		e.kit.Log.Error("cannot look after the Kubernetes runs", "error", err)
 	}
+}
+
+// lost writes the audit row of a run that ended with its server, when its kind has Row.
+func (e *Engine) lost(ctx context.Context, id string) error {
+	var kind, by, name string
+	r := &Run{Call: &api.Call{Kit: e.kit, R: (&http.Request{}).WithContext(ctx)}, ID: id, engine: e, ctx: ctx, through: ctx, halt: make(chan struct{})}
+	err := e.kit.DB.QueryRow(ctx, `SELECT kind, undoing, coalesce(started_by, ''), coalesce(started_name, '') FROM k8s_runs WHERE id = $1`, id).Scan(&kind, &r.undo, &by, &name)
+	if r.kind = e.kinds[kind]; err != nil || r.kind.Row == nil {
+		return err
+	}
+	if _, err := r.read(); err != nil {
+		return err
+	}
+	r.Caller = principal.Principal{UserID: by, Email: name}
+	if name == byToken {
+		r.Caller = principal.Principal{TokenID: by}
+	}
+	r.tell(ctx, Interrupted, r.row(Interrupted, errors.New(interruptedText)))
+	return nil
 }
 
 const interruptedText = "The server stopped while this was at work. Look at the log, then continue it or undo it."
@@ -254,11 +279,13 @@ func (e *Engine) Start(c *api.Call, n New, before func(pgx.Tx) error) (id string
 	return n.ID, e.launch(c, n.ID, kind, false)
 }
 
+const byToken = "API token" // the name of who started a run without a user
+
 func person(c *api.Call) (id, name string) {
 	if c.Caller.UserID != "" {
 		return c.Caller.UserID, c.Caller.Email
 	}
-	return c.Caller.TokenID, "API token"
+	return c.Caller.TokenID, byToken
 }
 
 // again lets a run go on, or undoes it.
@@ -344,14 +371,16 @@ type Run struct {
 // ErrStopped ends a run that someone stopped.
 var ErrStopped = errors.New("It was stopped")
 
+// read takes what is stored of the run, and returns its secrets as they are stored.
+func (r *Run) read() (sealed *string, err error) {
+	err = r.DB.QueryRow(r.through, `SELECT tenant_id, coalesce(cluster_id, ''), target, plan, kept, secret_enc FROM k8s_runs WHERE id = $1`, r.ID).Scan(&r.tenant, &r.Cluster, &r.Target, &r.plan, &r.kept, &sealed)
+	return sealed, err
+}
+
 func (r *Run) load() error {
-	var cluster, sealed *string
-	err := r.DB.QueryRow(r.through, `SELECT tenant_id, cluster_id, target, plan, kept, secret_enc FROM k8s_runs WHERE id = $1`, r.ID).Scan(&r.tenant, &cluster, &r.Target, &r.plan, &r.kept, &sealed)
+	sealed, err := r.read()
 	if err != nil {
 		return err
-	}
-	if cluster != nil {
-		r.Cluster = *cluster
 	}
 	if sealed != nil {
 		if r.secret, err = r.Keys.Decrypt(*sealed); err != nil {
@@ -652,6 +681,42 @@ func (r *Run) guard(do func(*Run, string) error, key string) (err error) {
 	return do(r, key)
 }
 
+// safely calls a function of the kind at the end of a run. A panic there must not end the
+// server.
+func (r *Run) safely(f func()) {
+	defer func() {
+		if p := recover(); p != nil {
+			r.Log.Error("the end of a Kubernetes run broke off", "run", r.ID, "panic", p, "stack", string(debug.Stack()))
+		}
+	}()
+	f()
+}
+
+// row returns the audit row for the end of a run of a kind with Row, or a plain one when
+// the kind cannot say it.
+func (r *Run) row(status string, err error) audit.Entry {
+	e := audit.Entry{Action: "run_" + status, Category: "k8s", ResourceType: "k8s_run", ResourceID: r.ID}
+	r.safely(func() { e = r.kind.Row(r, status, err) })
+	e.Tenant = r.tenant
+	return e
+}
+
+// tell writes the audit row for the end of a run. When the provider worked for a tenant,
+// the row says who it was, and not from which address and with which browser.
+func (r *Run) tell(ctx context.Context, status string, e audit.Entry) {
+	e.Status = audit.Failure
+	if status == Done || status == Undone {
+		e.Status = audit.Success
+	}
+	if r.Caller.Tenant != r.tenant {
+		ctx = context.Background() // knows no request
+		e.UserID, e.Email, e.TokenID = r.Caller.UserID, r.Caller.Email, r.Caller.TokenID
+	}
+	if _, err := r.Audit.Record(ctx, e); err != nil {
+		r.Log.Error("cannot write the audit row of a Kubernetes run", "run", r.ID, "error", err)
+	}
+}
+
 func (r *Run) end(status string, err error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.through), 10*time.Second)
 	defer cancel()
@@ -683,18 +748,11 @@ func (r *Run) end(status string, err error) {
 		if text != nil {
 			r.Log.Warn("a run ended early", "run", r.ID, "tenant", r.tenant, "target", r.Target, "status", status, "error", *text)
 		}
-		e = r.kind.Row(r, status, err)
-		e.Tenant = r.tenant
+		e = r.row(status, err)
 	}
-	e.Status = audit.Success
-	if text != nil {
-		e.Status = audit.Failure
-	}
-	if _, err := r.Audit.Record(r.R.WithContext(ctx).Context(), e); err != nil {
-		r.Log.Error("cannot write the audit row of a Kubernetes run", "run", r.ID, "error", err)
-	}
+	r.tell(ctx, status, e)
 	if r.kind.Ended != nil {
-		r.kind.Ended(r, status)
+		r.safely(func() { r.kind.Ended(r, status) })
 	}
 }
 

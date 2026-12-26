@@ -516,3 +516,93 @@ func TestStopOwn(t *testing.T) {
 		t.Errorf("its row says %q, %v", status, err)
 	}
 }
+
+// What the audit log of a tenant says about the end of a run that the provider started,
+// or the tenant itself, also when the package of the kind or the whole server breaks off.
+func TestOwnRows(t *testing.T) {
+	f := setUp(t)
+	apitest.Exec(t, f.k, `INSERT INTO tenants (id, slug, name, operating_model, created_at, updated_at) VALUES ('acme', 'acme', 'Acme', 'iaas', now(), now())`)
+	var kept string
+	f.e.Add("own", Kind{Resumes: true,
+		Do: func(r *Run, _ string) error { return r.Keep("size", "small") },
+		Row: func(r *Run, status string, err error) audit.Entry {
+			if r.Target == "broken" {
+				_ = err.Error() // nil after a success
+			}
+			r.Kept("size", &kept)
+			return audit.Entry{Action: "it_" + status, Category: "x", ResourceID: r.Target}
+		},
+		Ended: func(r *Run, _ string) {
+			if r.Target == "broken" {
+				panic("ended")
+			}
+		}})
+	begin := func(caller principal.Principal, target string) string {
+		t.Helper()
+		c := apitest.Call(t, f.k, "")
+		c.Caller = caller
+		c.R.RemoteAddr = "10.9.8.7:1234"
+		c.R.Header.Set("User-Agent", "a browser")
+		c.R = audit.Attach(c.R)
+		audit.SetActor(c.Context(), audit.Actor{UserID: caller.UserID, Email: caller.Email, TokenID: caller.TokenID, Tenant: caller.Tenant})
+		id, err := f.e.Start(c, New{Kind: "own", Tenant: "acme", Target: target, Lock: ids.UUID(), Steps: []Step{{"a", "First"}}}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.e.Wait()
+		return id
+	}
+	last := func() (out string) {
+		t.Helper()
+		if err := f.k.DB.QueryRow(t.Context(), `WITH gone AS (DELETE FROM audit_logs RETURNING *)
+			SELECT coalesce(string_agg(concat_ws(' | ', tenant_id, action, status, coalesce(resource_id, '-'), coalesce(user_id, '-'), coalesce(user_email, '-'), coalesce(api_token_id, '-'), coalesce(ip_address, '-'), coalesce(user_agent, '-'), coalesce(details::text, '-')), E'\n'), '') FROM gone`).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	expect := func(what, want string) {
+		t.Helper()
+		if got := last(); got != want {
+			t.Errorf("%s: the log has %q", what, got)
+		}
+	}
+	provider := principal.Principal{Kind: principal.Session, UserID: "root", Email: "boss@provider.test", Tenant: "default"}
+	token := principal.Principal{Kind: principal.Token, TokenID: "tok", Tenant: "default"}
+	tenant := principal.Principal{Kind: principal.Session, UserID: "ada", Email: "ada@example.test", Tenant: "acme"}
+
+	// The tenant learns who of the provider it was, and not from which machine.
+	byProvider := begin(provider, "b1")
+	expect("the provider", "acme | it_done | success | b1 | root | boss@provider.test | - | - | - | -")
+	byToken := begin(token, "b1")
+	expect("a token of the provider", "acme | it_done | success | b1 | - | - | tok | - | - | -")
+	byTenant := begin(tenant, "b1")
+	expect("the tenant", "acme | it_done | success | b1 | ada | ada@example.test | - | 10.9.8.7 | a browser | -")
+
+	broken := begin(provider, "broken")
+	expect("a package that breaks off", "acme | run_done | success | "+broken+" | root | boss@provider.test | - | - | - | -")
+	if v, err := f.e.Read(t.Context(), broken, 0); err != nil || v.Status != Done {
+		t.Errorf("its run is %+v, %v", v, err)
+	}
+
+	// The server crashed while they were at work. The next one tells of each once, and
+	// says nothing about a run of a usual kind.
+	usual := f.start()
+	f.e.Wait()
+	last()
+	for id, want := range map[string]string{
+		byProvider: "acme | it_interrupted | failure | b1 | root | boss@provider.test | - | - | - | -",
+		byToken:    "acme | it_interrupted | failure | b1 | - | - | tok | - | - | -",
+		byTenant:   "acme | it_interrupted | failure | b1 | ada | ada@example.test | - | - | - | -",
+		usual:      "",
+	} {
+		kept = ""
+		apitest.Exec(t, f.k, `UPDATE k8s_runs SET status = 'running', finished_at = NULL, started_at = now() AT TIME ZONE 'UTC' - interval '1 hour' WHERE id = '`+id+`'`)
+		for range 2 {
+			f.e.sweep(t.Context(), time.Now())
+		}
+		expect("after a crash", want)
+		if v, err := f.e.one(t.Context(), runs+`true`, id); err != nil || v.Status != Interrupted || want != "" && kept != "small" {
+			t.Errorf("after a crash the run is %+v with %q, %v", v, kept, err)
+		}
+	}
+}
