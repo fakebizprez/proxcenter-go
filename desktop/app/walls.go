@@ -87,6 +87,9 @@ func (a *App) wallQuestions(after func()) (propose func(wallQuestion)) {
 						next.look, next.again = other.Walls, true
 						a.post(func() { asked.Set(&next) })
 					}
+					if err != nil {
+						a.post(after) // a part may be done
+					}
 					return err
 				}, after)
 			})
