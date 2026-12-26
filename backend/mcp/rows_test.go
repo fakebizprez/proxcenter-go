@@ -78,6 +78,8 @@ func (t *tool) wrong(others []*tool) (found []string) {
 	// What it does.
 	say(reads && (t.asks != nil || t.harmless != "" || t.new), "it only reads, and asks or makes something")
 	say(!reads && t.list != "", "it changes something and shows a list")
+	say(t.pages != "" && t.list == "", "it has pages and no list")
+	say(t.fixed["page"] != nil || t.fixed["pageSize"] != nil, "it always asks for the same part of a list")
 	say(!reads && t.asks == nil && t.harmless == "", "it says neither how it asks nor why it need not")
 	say(t.asks != nil && t.harmless != "", "it says both how it asks and why it need not")
 	say(e.Method == http.MethodDelete && t.asks == nil, "it deletes and does not ask")
@@ -220,6 +222,8 @@ func TestRows(t *testing.T) {
 		"it opens something and does not ask":             func() tool { r := add(); r.asks, r.harmless = nil, "x"; return r },
 		"it only reads, and asks or makes something":      func() tool { r := start(); r.entry, r.fixed, r.new = "vm-status", nil, true; return r },
 		"it changes something and shows a list":           func() tool { r := start(); r.list = "data"; return r },
+		"it has pages and no list":                        func() tool { r := start(); r.pages = "data.total"; return r },
+		"it always asks for the same part of a list":      func() tool { r := start(); r.fixed["pageSize"] = "100000"; return r },
 		"it makes something and does not add":             func() tool { r := remove(); r.new = true; return r },
 		"there is no entry to look with":                  func() tool { r := remove(); r.asks.look = "nothing"; return r },
 		"it looks with a change":                          func() tool { r := remove(); r.asks.look = "vm-delete"; return r },

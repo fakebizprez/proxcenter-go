@@ -158,6 +158,7 @@ The row says the rest in fields:
 | `optional`, `only`, `secret` of an argument | `missing` is what a question says when an optional one is not given or empty. A secret one can only go into a body |
 | `fixed` | parts of the path and fields that are always the same |
 | `list` | where the list is in the answer, such as `data.vms`. The tool then has `start` and `limit` |
+| `pages` | for a route that cuts its list itself, by `page` and `pageSize`: where it says how many entries there are. The route is then asked for little more than the part that is shown |
 | `drop` | fields to leave out, such as `data.clusters.nodes.guests` |
 | `foreign` | the answer has text of others. Almost every tool that reads has it |
 | `asks` | the question: `look` is the entry that reads the target, `with` the arguments for its query, `same` what must stay the same, and `says` the text. `{data.a}` comes from the target, `{data.a\|data.b}` takes the first that is there, `{data.a\|none}` says none when nothing is, and `{args.a}` is an argument. `send` are fields of the request that come from the target: the name to type again, or `seen` |

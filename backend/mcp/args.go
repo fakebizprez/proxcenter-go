@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -53,7 +55,7 @@ func (t *tool) read(raw json.RawMessage) (given, error) {
 	g.confirm, _ = take(argConfirm).(string)
 	g.key, _ = take(argOnce).(string)
 	if n, ok := take(argStart).(int64); ok {
-		g.start = int(max(n, 0))
+		g.start = int(min(max(n, 0), math.MaxInt32))
 	}
 	if n, ok := take(argLimit).(int64); ok {
 		g.limit = int(min(max(n, 1), mostLimit))
@@ -301,6 +303,11 @@ func (t *tool) request(g given) (*request, error) {
 		if err := r.set(place, v); err != nil {
 			return nil, err
 		}
+	}
+	if t.pages != "" {
+		page, size := window(g.start, g.limit)
+		r.query.Set("page", strconv.Itoa(page))
+		r.query.Set("pageSize", strconv.Itoa(size))
 	}
 	return r, nil
 }

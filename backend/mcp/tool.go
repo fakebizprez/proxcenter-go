@@ -18,6 +18,7 @@ type tool struct {
 	args    []arg
 	fixed   map[string]any // parts of the path and fields that are always the same
 	list    string         // where the list is in the answer, such as "data.vms"
+	pages   string         // for a route that cuts its list itself, by page and pageSize: where it says how many entries there are
 	drop    []string       // what to leave out of the answer, such as "data.clusters.nodes.guests"
 	foreign bool           // the answer has text that others wrote
 	new     bool           // it makes something
