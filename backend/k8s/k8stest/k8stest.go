@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"maps"
 	"math/big"
 	"net"
 	"net/http"
@@ -43,12 +44,16 @@ type Server struct {
 	live    bool
 	stuck   map[string]bool
 	users   map[string]string
+	// number is that of the last change, for versions and identifiers.
+	number   int
+	applied  map[string]object // what was applied, by path and by who did it
+	operator *Postgres
 }
 
 // New starts a server.
 func New(t *testing.T) *Server {
 	t.Helper()
-	s := &Server{objects: map[string]object{}, refuse: map[string]int{}, answers: map[string]http.HandlerFunc{}}
+	s := &Server{objects: map[string]object{}, refuse: map[string]int{}, answers: map[string]http.HandlerFunc{}, applied: map[string]object{}}
 	l, err := net.Listen("tcp", net.JoinHostPort(address(t), "0"))
 	if err != nil {
 		t.Fatal(err)
@@ -125,6 +130,14 @@ func (s *Server) Put(t *testing.T, pairs ...string) {
 			t.Fatal(err)
 		}
 		s.keep(pairs[i], o)
+	}
+	s.after()
+}
+
+// after lets the operator do its work.
+func (s *Server) after() {
+	if s.operator != nil {
+		s.operator.work()
 	}
 }
 
@@ -243,7 +256,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	var body object
 	if r.Method != http.MethodGet {
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		defer s.after()
 	}
+	applies := strings.HasPrefix(r.Header.Get("Content-Type"), "application/apply-patch+yaml")
 	switch {
 	case r.Method == http.MethodGet && has:
 		answer(http.StatusOK, was)
@@ -266,22 +281,87 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		s.keep(path+"/"+name, body)
 		answer(http.StatusCreated, body)
-	case !has && !strings.HasPrefix(r.Header.Get("Content-Type"), "application/apply-patch+yaml"):
+	case !has && !applies:
 		answer(http.StatusNotFound, object{"reason": "NotFound"})
 	case r.Method == http.MethodDelete:
-		for p := range s.objects {
-			if p == path || strings.HasPrefix(p, path+"/") {
-				delete(s.objects, p)
+		if only := text(body, "preconditions", "uid"); only != "" && only != text(was, "metadata", "uid") {
+			answer(http.StatusConflict, object{"reason": "Conflict", "message": "the UID in the precondition does not match"})
+			return
+		}
+		s.drop(path)
+		answer(http.StatusOK, object{"kind": "Status", "apiVersion": "v1", "status": "Success"})
+	case r.Method == http.MethodPut, r.Method == http.MethodPatch:
+		now := body
+		if r.Method == http.MethodPatch {
+			if applies {
+				by := path + " " + r.URL.Query().Get("fieldManager")
+				was = without(was, s.applied[by], body)
+				s.applied[by] = body
+			}
+			now = merge(was, body)
+		} else if version := text(body, "metadata", "resourceVersion"); s.live && version != "" && version != text(was, "metadata", "resourceVersion") {
+			answer(http.StatusConflict, object{"reason": "Conflict", "message": "the object has been modified"})
+			return
+		}
+		if s.operator != nil {
+			if why := s.operator.refuses(path, was, now); why != "" {
+				answer(invalid(why))
+				return
 			}
 		}
-		answer(http.StatusOK, object{"kind": "Status", "apiVersion": "v1", "status": "Success"})
-	case r.Method == http.MethodPut:
-		s.keep(path, body)
-		answer(http.StatusOK, body)
-	case r.Method == http.MethodPatch:
-		s.keep(path, merge(was, body))
-		answer(http.StatusOK, s.objects[path])
+		s.keep(path, now)
+		answer(http.StatusOK, now)
 	}
+}
+
+// drop deletes an object with all that is in it and, in a live cluster, all that
+// belonged to it.
+func (s *Server) drop(path string) {
+	inside := path + "/"
+	if name, ok := strings.CutPrefix(path, "/api/v1/namespaces/"); ok && s.live && !strings.Contains(name, "/") {
+		inside = "/namespaces/" + name + "/"
+	}
+	gone := map[string]bool{}
+	for p, o := range s.objects {
+		if p == path || strings.HasPrefix(p, path+"/") || strings.Contains(p, inside) {
+			gone[text(o, "metadata", "uid")] = true
+			delete(s.objects, p)
+		}
+	}
+	delete(gone, "")
+	if !s.live || len(gone) == 0 {
+		return
+	}
+	var orphans []string
+	for p, o := range s.objects {
+		owners := items(o, "metadata", "ownerReferences")
+		if len(owners) > 0 && !slices.ContainsFunc(owners, func(by any) bool { return !gone[text(by, "uid")] }) {
+			orphans = append(orphans, p)
+		}
+	}
+	for _, p := range orphans {
+		s.drop(p)
+	}
+}
+
+// without takes away what somebody applied before and does not apply any more.
+func without(was, before, now object) object {
+	out := maps.Clone(was)
+	for key, old := range before {
+		older, isObject := old.(object)
+		have, _ := out[key].(object)
+		wanted, still := now[key]
+		switch {
+		case isObject && have != nil:
+			newer, _ := wanted.(object)
+			if out[key] = without(have, older, newer); !still && len(out[key].(object)) == 0 {
+				delete(out, key)
+			}
+		case !still:
+			delete(out, key)
+		}
+	}
+	return out
 }
 
 // isList tells a list from an object: after the group and version, a list has
