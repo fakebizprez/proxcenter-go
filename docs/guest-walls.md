@@ -176,6 +176,8 @@ A program looks with a `GET` that has any order in its query, such as `?outbound
 - A tenant of vDCs can switch the first protection on, but not off (403), because it protects the others. The provider can switch it off for one guest, such as a router. A card with a public address stays held.
 - API tokens: the scope `walls:write`, and reading with the scopes that read a guest. The entries are in `backend/apitoken/ours_walls.go`, as `docs/mcp.md` says. The lists have no token.
 - Audit: category `firewall`, `walls.update` for the route, `walls.protect` for a new guest, `walls.follow` when the job changed something, `walls.automatic` for the switch of a vDC, `walls.resume` after an import.
+- Whose log it is: what a person does is in that person's log, as for every route of a guest. What the job did is in the log of the tenant whose vDC has the guest in its pool, whatever networks the guest is on. For any other guest, such as the machine of a balancer, it is in the log of the provider.
+- `GET /api/v1/vdcs/{id}/walls` gives a vDC of somebody else the answer of one that does not exist (404). When the cluster does not answer, a tenant gets 503 `CLUSTER_AWAY` and nothing of its words, also for one guest, as long as nothing was changed.
 - The account of the connection needs `VM.Config.Network` in Proxmox.
 
 ## What is stored

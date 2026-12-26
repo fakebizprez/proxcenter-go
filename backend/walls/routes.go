@@ -34,7 +34,7 @@ func Register(k *api.Kit) {
 		"GET": {Do: d.show, Token: "vm-walls-get"},
 		"PUT": {Do: d.update, Token: "vm-walls-update", Audit: &audit.Route{Category: "firewall", Action: "walls.update", ResourceType: "guest", ResourceTypeParam: "type", ResourceParam: "vmid"}},
 	})
-	k.Path(ownList, map[string]api.Route{"GET": {Do: d.ownList}})
+	k.Path(ownList, map[string]api.Route{"GET": {Do: func(c *api.Call) error { return c.Quiet(d.ownList(c)) }}})
 	k.Path(anyList, map[string]api.Route{
 		"GET": {Do: d.anyList},
 		"PUT": {Do: d.changeList, Audit: &audit.Route{Category: "firewall", ResourceType: "vdc", ResourceParam: "id"}},
@@ -45,7 +45,8 @@ func Register(k *api.Kit) {
 // guestOf finds the guest of a path for a caller who holds a permission on it. It
 // may have moved to another node since the caller looked.
 func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
-	return d.allowed(c, permission, c.Param("id"), c.Param("type"), c.Param("node"), c.Param("vmid"))
+	g, err = d.allowed(c, permission, c.Param("id"), c.Param("type"), c.Param("node"), c.Param("vmid"))
+	return g, c.Quiet(err)
 }
 
 func (d *desk) allowed(c *api.Call, permission, connection, kind, node, number string) (g Guest, err error) {
