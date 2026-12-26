@@ -479,7 +479,7 @@ func (a *App) planSite(opened *ui.Signal[*client.RecoveryPlan], done func()) {
 					})
 				})
 				ui.Row().Children(func() { ui.Button("Add a group").OnClick(func() { addGroup(client.RecoveryGroup{}) }) })
-				ui.Text("Networks that have another name on the other side. The others stay as they are.").Style(muted)
+				ui.Text("Networks that have another name on the other side. The others stay as they are. A public address stays with its cluster, so the copy of a guest has none.").Style(muted)
 				ui.DynamicOn(way.Get, func(v string) {
 					_, target, _ := strings.Cut(v, " ")
 					bridges := load(a, 0, func(ctx context.Context, c *client.Client) ([]string, error) {

@@ -178,6 +178,8 @@ For each fix, the harness records the Node behavior, marks the Go result as an i
 | Whoever applied the network of a cluster did not see what else that would take. | Closed in `backend/sdn`: it answers with the list, and applies once the digest of that list comes back. |
 | When its apply failed, a network over several virtual datacenters went live later without its firewall, which keeps tenants apart. | Closed in `backend/netguard`: the database remembers which networks need it, and it is turned on right after the apply that takes them, or a minute after somebody applied in Proxmox. |
 | The sync of a zone finished its deletion when it waited to be deleted, and the sync of an EVPN zone applied a change that parted it from the database. | Closed in `backend/vdcadmin` and `backend/vdcnet`. |
+| A client that sent the beginning of a form and stopped kept its connection for good, without an account. Enough of them, and nobody got in. | Closed in `backend/edge/body.go`: a body has 30 seconds of waiting, and each KiB that arrives buys one more. This holds for every route, and an upload that is faster than that goes on as long as it takes. |
+| Anybody could give their account a name so long that its session fits into no browser, and never sign in again. | Closed in `backend/users` and `backend/signin`: a name has 200 characters at most, as in an invitation, and the session keeps no more of one that an identity provider sends. |
 
 ## Invitations and passwords
 
@@ -231,6 +233,7 @@ The original has none. These are the ways in which one tenant could get at the a
 | The address is taken off between the check of a rollback or a restore and the end of its task, and the card comes back for an address that somebody else gets. | The card is claimed for that time (`backend/publicips/held/claim.go`), and the guest is read again afterwards. |
 | Who gets the number of a deleted guest reads the address of the tenant before, or is held back by it. | The kind and the identity count beside the number, and an address is named only to its own tenant (`backend/publicips/held/cards.go`). |
 | A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
+| Two providers have the same pool open. Who saves last undoes a reservation of the other one, and a tenant gets the address of a router. | A change names the state it was made from, and anything else is refused with `CHANGED` (`backend/publicips/pools.go`). |
 | The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
 
 ## Load balancers
@@ -282,6 +285,9 @@ Its pages are our own, so no recording shows a difference. It has no rights of i
 | Somebody takes a machine off a network, reads that it is done, and it is still connected. | A page says what has come of a change: done, still going on, or waiting for the next start. Until then the card stays in its table. |
 | A page has a password or a secret that the browser keeps. | No page and no cookie has what was typed as a secret. A form that can be sent once more is sealed, for one person and 30 minutes. Recovery codes come once, and no page may be stored. |
 | An address leads from the sign-in to another site. | Only addresses below `/portal` count. |
+| A prepared link signs somebody in as somebody else, in the tenant of a customer who runs an identity provider. What they type then belongs to that customer. | Only a page of the portal starts a sign-in there, and never while somebody is signed in. Every other link shows a page that asks first. |
+| A link chooses for a year where this browser signs in, and the portal then leads to the server of a customer by itself. | The browser remembers a tenant only after a sign-in through its provider has worked, and the page can forget it. |
+| Somebody uses a tab that another person left open at the same computer. | Each form names the person it was made for, and does nothing for anybody else. |
 | Errors name hosts of the provider. | They go into the log with a number, and the page has the number. |
 | Somebody else opens the screen of a machine with the address in a page. | It works once, for half a minute, and only in the session that asked for it. |
 | The lock after wrong passwords and the audit log see the server itself instead of the visitor. | The address of the visitor goes along with each request inside the program. |
