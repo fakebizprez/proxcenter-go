@@ -149,7 +149,10 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		switch {
 		case !may:
 		case d.Off:
-			row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}, {Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true}}
+			if !m.container() { // see diskBack
+				row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}}
+			}
+			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true})
 		default:
 			row.Acts = []ui.Button{{Word: "Make larger", To: m.page("disks", d.Key, "grow")}}
 			if !m.container() {

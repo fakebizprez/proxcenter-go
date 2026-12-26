@@ -90,9 +90,12 @@ func (m machine) memory() float64 {
 	return n
 }
 
-// cpus are the cores of one processor, and how many of these there are.
+// cpus are the cores of one processor, and how many of these there are. Without a
+// number a machine has one core. A container has all of the host then, which is 0 here.
 func (m machine) cpus() (cores, sockets float64) {
-	cores, _ = m.config.number("cores")
+	if cores, _ = m.config.number("cores"); cores == 0 && !m.container() {
+		cores = 1
+	}
 	sockets, _ = m.config.number("sockets")
 	return cores, max(1, sockets)
 }
@@ -107,7 +110,7 @@ func sizeFacts(m machine) ui.Facts {
 	}
 	n, sockets := m.cpus()
 	processors := cores(n * sockets)
-	if n == 0 { // a container without a number
+	if n == 0 {
 		processors = "All of the host"
 	}
 	out := ui.Facts{{Name: "Processors", Is: later(processors, "cores", "sockets")}, {Name: "Memory", Is: later(memory(m.memory()), "memory")}}
@@ -143,7 +146,7 @@ func changeSize(v *visit) templ.Component {
 	values := map[string]any{}
 	for _, name := range []string{"cores", "sockets", "memory"} {
 		was, asked := now[name]
-		if !asked {
+		if !asked || was == 0 && v.typed(name) == "" { // it had no number, and gets none
 			continue
 		}
 		n, no := v.sized(name)

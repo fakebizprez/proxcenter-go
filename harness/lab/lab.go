@@ -550,7 +550,7 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 		vmid, _ := strconv.Atoi(path[1])
 		return c.guestWall(method, vmid, path[3:], form)
 	case call == "GET status":
-		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "uptime": 864000}
+		return obj{"memory": obj{"total": 64 << 30, "used": 16 << 30, "free": 48 << 30, "available": 48 << 30}, "cpuinfo": obj{"cpus": 16}, "uptime": 864000}
 	case call == "GET network":
 		return c.bridges
 	case call == "GET storage":

@@ -281,3 +281,77 @@ func TestChangeThatGoesOn(t *testing.T) {
 		b.Open(web+tt.page).Press(tt.press, tt.typed...).At(web).Has(tt.says, "This page follows it.", "unused0", "Plugged in", "2 cores").Lacks("now.", " is added.", "is removed", "is deleted", "is taken off")
 	}
 }
+
+// TestSizeWithoutANumber is about guests whose configuration does not name what
+// everybody has: a machine has one core then, and a container all of the host.
+func TestSizeWithoutANumber(t *testing.T) {
+	s := portaltest.New(t)
+	for _, vmid := range []int{100, 102} {
+		s.Lab.Change(vmid, func(g *lab.Guest) { delete(g.Config, "cores") })
+	}
+	b := s.As(portaltest.Operator)
+	page := b.Open(web).Has("Processors 1 core").Lacks("All of the host").Follow("Change the size")
+	if form := page.Form("Change it"); form.Get("cores") != "1" {
+		t.Errorf("the form of a machine has %v", form)
+	}
+	page.Press("Change it", "memory", "3").At(web).Has("1 core", "3 GiB")
+	has(s, 100, "cores", "<nil>")
+
+	page = b.Open(box).Has("Processors All of the host").Follow("Change the size").Has("Empty means all of the host.")
+	if form := page.Form("Change it"); form.Get("cores") != "" {
+		t.Errorf("the form of a container has %v", form)
+	}
+	page.Press("Change it", "memory", "").Is(422).Has("Type a number, such as 4 or 0.5.")
+	page.Press("Change it").Is(422).Has("This is the size it has.")
+	page.Press("Change it", "memory", "1").At(box).Has("All of the host", "1 GiB")
+	has(s, 102, "cores", "<nil>")
+	b.Open(box+"/size").Press("Change it", "cores", "2").At(box).Has("2 cores")
+	has(s, 102, "cores", "2")
+	// Once there is a number, it cannot be left out by mistake.
+	b.Open(box+"/size").Lacks("Empty means").Press("Change it", "cores", "").Is(422).Has("Type a number, such as 4 or 0.5.")
+	has(s, 102, "cores", "2")
+}
+
+// TestDiskSizes is about disks that are not a whole number of GiB, as those from
+// images are.
+func TestDiskSizes(t *testing.T) {
+	s := portaltest.New(t)
+	b := s.As(portaltest.Operator)
+	for size, want := range map[string]string{"2252M": "3", "20G": "20", "2T": "2048", "1.5G": "2", "528K": "1", "4194304": "1", "": "", "large": ""} {
+		s.Lab.Change(100, func(g *lab.Guest) { g.Config["scsi0"] = "disks:vm-100-disk-0,size=" + size })
+		if got := b.Open(web + "/disks/scsi0/grow").Form("Make it larger").Get("size"); got != want {
+			t.Errorf("for a disk of %q the form has %q, want %q", size, got, want)
+		}
+	}
+}
+
+// TestDiskThatCannotComeBack is about buttons that would do nothing.
+func TestDiskThatCannotComeBack(t *testing.T) {
+	s := portaltest.New(t)
+	b := s.As(portaltest.Operator)
+	nothing := func() {
+		t.Helper()
+		if got := s.Lab.Changes(); len(got) > 0 {
+			t.Errorf("the cluster was asked for %q", got)
+		}
+	}
+	s.Lab.Change(102, func(g *lab.Guest) { g.Config["unused0"] = "disks:vm-102-disk-1" })
+	b.Open(box).Has("Taken off").Offers("Delete of unused0").Withholds("Put back of unused0")
+	b.Post(box+"/disks/unused0/back", "tenant", "acme").Is(409).Has("A disk cannot be put back into a container here", "Ask the provider", "Nothing was changed.")
+
+	// One that is taken off already stays: a second time would delete it, without
+	// its name.
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["unused0"] = "disks:vm-100-disk-9" })
+	b.Open(web + "/disks/unused0/off").Is(409).Has("unused0 is taken off already")
+	b.Post(web+"/disks/unused0/off", "tenant", "acme").Is(409).Has("unused0 is taken off already", "Nothing was changed.")
+	has(s, 100, "unused0", "disks:vm-100-disk-9")
+	b.Post(web+"/disks/scsi0/back", "tenant", "acme").Is(409).Has("scsi0 is in use already")
+
+	s.Lab.Change(100, func(g *lab.Guest) {
+		for n := range 31 {
+			g.Config[fmt.Sprint("scsi", n)] = fmt.Sprintf("disks:vm-100-disk-%d,size=1G", 100+n)
+		}
+	})
+	b.Open(web).Press("Put back of unused0").Is(409).Has("This machine has no place for another disk", "Nothing was changed.")
+	nothing()
+}

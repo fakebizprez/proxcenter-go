@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
@@ -69,14 +70,15 @@ func (d disk) words() string {
 	return number + " " + unit + "iB"
 }
 
-// gigabytes is the size as a number, or 0 when it is not a whole one.
-func (d disk) gigabytes() int {
-	n, _ := strconv.Atoi(strings.TrimSuffix(d.Size, "G"))
-	if number, isT := strings.CutSuffix(d.Size, "T"); isT {
-		n, _ = strconv.Atoi(number)
-		n *= 1024
+// gigabytes is the size in whole GiB for a form, rounded up because a disk cannot
+// shrink. It is empty when nobody knows the size.
+func (d disk) gigabytes() string {
+	unit := map[string]float64{"": 1 << 30, "K": 1 << 20, "M": 1 << 10, "G": 1, "T": 1. / (1 << 10)}[strings.TrimLeft(d.Size, "0123456789.")]
+	n, err := strconv.ParseFloat(strings.TrimRight(d.Size, "KMGT"), 64)
+	if err != nil || unit == 0 {
+		return ""
 	}
-	return n
+	return strconv.FormatFloat(math.Ceil(n/unit), 'f', -1, 64)
 }
 
 // starts reports whether the machine starts from this disk.
@@ -168,8 +170,18 @@ func grow(v *visit) templ.Component {
 	return v.done(m.page(), "The disk "+d.Key+" is being made larger.", follows+" Inside the machine, the system may have to make its partition larger too.")
 }
 
+// cannot answers a button that does not fit what is there.
+func (v *visit) cannot(m machine, say, do string) templ.Component {
+	return v.failed(&problem{status: http.StatusConflict, kind: asPage, sure: true, say: say, do: do, link: m.link(m.Name)})
+}
+
 func askDiskOff(v *visit) templ.Component {
-	return v.onDisk("Take off a disk", func(m machine, d disk) templ.Component { return diskOffPage(v, m, d) })
+	return v.onDisk("Take off a disk", func(m machine, d disk) templ.Component {
+		if d.Off {
+			return v.cannot(m, "The disk "+d.Key+" is taken off already.", "")
+		}
+		return diskOffPage(v, m, d)
+	})
 }
 
 func diskOff(v *visit) templ.Component {
@@ -178,7 +190,7 @@ func diskOff(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	if d.Off { // that would delete it
-		return v.goTo(m.page())
+		return v.cannot(m, "The disk "+d.Key+" is taken off already.", "")
 	}
 	name := "The disk " + d.Key
 	return v.change(m, map[string]any{"delete": d.Key}, saying{done: name + " is taken off.", more: "It still takes room. Put it back, or delete it.",
@@ -191,8 +203,13 @@ func diskBack(v *visit) templ.Component {
 		return v.failed(no)
 	}
 	key := m.config.free("scsi", buses["scsi"])
-	if !d.Off || key == "" || m.container() {
-		return v.goTo(m.page())
+	switch {
+	case !d.Off:
+		return v.cannot(m, "The disk "+d.Key+" is in use already.", "")
+	case m.container(): // the route takes no disk for one
+		return v.cannot(m, "A disk cannot be put back into a container here.", "Ask the provider to do it.")
+	case key == "":
+		return v.cannot(m, "This machine has no place for another disk.", "Take one off first.")
 	}
 	return v.change(m, map[string]any{key: d.Volume}, saying{done: "The disk is back as " + key + ".", going: "The disk is being put back as " + key + ".", later: "The disk is back as " + key + m.next()})
 }

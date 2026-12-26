@@ -601,7 +601,10 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 		switch {
 		case !may:
 		case d.Off:
-			row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}, {Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true}}
+			if !m.container() { // see diskBack
+				row.Acts = []ui.Button{{Word: "Put back", Post: v.seen(m, m.page("disks", d.Key, "back"))}}
+			}
+			row.Acts = append(row.Acts, ui.Button{Word: "Delete", To: m.page("disks", d.Key, "delete"), Asks: true})
 		default:
 			row.Acts = []ui.Button{{Word: "Make larger", To: m.page("disks", d.Key, "grow")}}
 			if !m.container() {
@@ -700,7 +703,7 @@ func notesPart(v *visit, m machine, n notes, no *problem) templ.Component {
 					var templ_7745c5c3_Var25 string
 					templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(n.Content)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 213, Col: 32}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 216, Col: 32}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 					if templ_7745c5c3_Err != nil {
