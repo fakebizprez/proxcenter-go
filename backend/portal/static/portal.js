@@ -135,7 +135,7 @@ addEventListener("click", async (event) => {
 // with one request for the page they are on.
 const idle = 10 * 60_000; // each request counts as a use of the session
 const served = new WeakMap(); // a part as the server sent it
-let used = Date.now(), next = 0, reading = false, over = false;
+let used = Date.now(), next = 0, reading = false, over = ""; // why it is not read any more
 for (const kind of ["keydown", "pointerdown"]) addEventListener(kind, () => { used = Date.now(); }, { capture: true, passive: true });
 
 const seconds = (parts) => Math.min(...parts.map((p) => Number(p.dataset.live)));
@@ -146,8 +146,9 @@ const states = (part) => every(".state", part).map((s) => s.textContent.trim()).
 const old = document.createElement("p");
 old.className = "stale";
 function stale(was) {
-  if (old.isConnected) return;
-  old.textContent = `This is how it was at ${clock.format(was)}. ${over ? "You are signed out. Load the page again." : "The server does not answer."}`;
+  const text = `This is how it was at ${clock.format(was)}. ${over || "The server does not answer."}`;
+  if (old.isConnected && old.textContent === text) return;
+  old.textContent = text;
   document.querySelector("main").prepend(old);
   says(old.textContent);
 }
@@ -161,7 +162,8 @@ async function refresh() {
   const busy = seconds(parts) < 15;
   try {
     const answer = await fetch(location.href, quiet);
-    over = answer.redirected;
+    if (answer.redirected) over = "You are signed out. Load the page again.";
+    else if (answer.status === 404) over = "It is not there any more.";
     if (!answer.ok || over) throw new Error("another page came");
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
     old.remove();

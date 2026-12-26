@@ -35,8 +35,11 @@ func TestLive(t *testing.T) {
 			t.Errorf("%s is read every %s seconds while something goes on", id, seconds)
 		}
 	}
-	if got := parts(b.Refresh("/portal/machines")); got["list"] != "15" {
-		t.Errorf("the list has %v", got)
+	// The first machine appears too, and how many there are changes with them.
+	for _, address := range []string{"/portal/machines", "/portal/machines?q=nothing"} {
+		if got := parts(b.Refresh(address)); got["list"] != "15" || got["count"] != "15" {
+			t.Errorf("%s has %v", address, got)
+		}
 	}
 
 	// The same parts come again, without those that take long.
