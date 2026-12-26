@@ -1,6 +1,7 @@
 package lab
 
 import (
+	"fmt"
 	"maps"
 	"net/url"
 	"slices"
@@ -34,7 +35,9 @@ func (c *Cluster) added(name string) obj {
 	return nil
 }
 
-// Denied takes rights from the account of the connection.
+// Denied takes rights from the account of the connection, such as “VM.Clone”, or
+// “SDN.Use /sdn/zones/front” for what is there and below. Only the list of rights and the
+// cards of guests look at this.
 func (c *Cluster) Denied(rights ...string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -53,9 +56,45 @@ func (c *Cluster) access(method string, path []string, form url.Values) any {
 	}
 	has := obj{}
 	for _, r := range rights {
-		if !slices.Contains(c.denied, r) {
+		if c.may(r, form.Get("path")) {
 			has[r] = 1
 		}
 	}
 	return obj{form.Get("path"): has}
+}
+
+func (c *Cluster) may(right, path string) bool {
+	return !slices.ContainsFunc(c.denied, func(d string) bool {
+		name, at, below := strings.Cut(d, " ")
+		return name == right && (!below || path == at || strings.HasPrefix(path, at+"/"))
+	})
+}
+
+// mayPlug refuses cards on networks that the account may not use, as check_vnet_access in
+// PVE::GuestHelpers does.
+func (c *Cluster) mayPlug(configs ...obj) any {
+	for _, config := range configs {
+		for _, key := range slices.Sorted(maps.Keys(config)) {
+			line, _ := config[key].(string)
+			if !isCard(key) {
+				continue
+			}
+			bridge, tag, zone := "", "", "localnetwork"
+			for part := range strings.SplitSeq(line, ",") {
+				switch name, value, _ := strings.Cut(part, "="); name {
+				case "bridge":
+					bridge = value
+				case "tag":
+					tag = "/" + value
+				}
+			}
+			if v := c.sdn().running["vnets"][bridge]; v != nil {
+				zone = fmt.Sprint(v["zone"])
+			}
+			if path := "/sdn/zones/" + zone + "/" + bridge + tag; bridge != "" && !c.may("SDN.Use", path) {
+				return refuse(403, "Permission check failed (%s, SDN.Use)", path)
+			}
+		}
+	}
+	return nil
 }

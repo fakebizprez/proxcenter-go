@@ -67,6 +67,9 @@ func (c *Cluster) create(node, kind string, vmid int, form url.Values, trouble T
 	if kind == "qemu" && config["vmgenid"] == nil {
 		config["vmgenid"] = uuid()
 	}
+	if no := c.mayPlug(config); no != nil {
+		return no
+	}
 	g := &Guest{Kind: kind, Node: node, Status: "stopped", Config: obj{"lock": "create"}}
 	c.guests[vmid] = g
 	return c.task(node, map[string]string{"qemu": "qmcreate", "lxc": "vzcreate"}[kind], vmid, trouble, func() {

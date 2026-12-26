@@ -886,6 +886,15 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 			return refuse(500, "detected modified configuration - file changed by other user? Try again.")
 		}
 		form.Del("digest")
+		cards, had := obj{}, obj{}
+		for _, key := range slices.Concat(slices.Collect(maps.Keys(form)), strings.Split(form.Get("delete"), ",")) {
+			if isCard(key) {
+				cards[key], had[key] = form.Get(key), g.Config[key]
+			}
+		}
+		if no := c.mayPlug(had, cards); no != nil {
+			return no
+		}
 		if method == "POST" && (trouble.Until != nil || trouble.Exit != "") {
 			// Then it is a task, and Proxmox answers without one only when that ends soon.
 			return still(prefix+"config", func() { c.guest("PUT", path, vmid, g, form, Trouble{}) })
@@ -953,6 +962,9 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		}
 		onto, store := cmp.Or(form.Get("target"), g.Node), form.Get("storage")
 		if no := c.reaches(onto, store, g); no != nil {
+			return no
+		}
+		if no := c.mayPlug(g.Config); no != nil {
 			return no
 		}
 		n := &Guest{Kind: g.Kind, Node: onto, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies, Inside: g.Inside.copy()}

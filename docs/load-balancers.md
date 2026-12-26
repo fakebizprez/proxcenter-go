@@ -62,7 +62,7 @@ The Ubuntu 24.04 image that `backend/k8sbuild` uses has neither HAProxy nor the 
 
 **Prepare** is a run of `backend/k8sruns` that a person of the provider starts. A clone stays on the node of its template unless the storage is shared, so it makes one template for each node, or one for all:
 
-1. **Check**: SSH to the node, a storage for snippets, the bridges, the pool, the firewall of the cluster, and the rights of the account. For the agent Proxmox VE 9 asks for `VM.GuestAgent.Unrestricted`. The pool is made when it is not there.
+1. **Check**: SSH to the node, a storage for snippets, the bridges, the pool, the firewall of the cluster, and the rights of the account (`install.md`). They include `SDN.Use` on the network of the template, the storages for images and snippets, and what a node needs to download the image, unless it is there. For the agent Proxmox VE 9 asks for `VM.GuestAgent.Unrestricted`. The pool is made when it is not there.
 2. **Image**: the node downloads the same image, with the same fixed SHA-256.
 3. **Machine**: with a stored identifier and a mark, on a network of the provider with internet. A snippet for cloud-init installs `qemu-guest-agent`, `haproxy`, `keepalived` and `socat` from Ubuntu. A proxy for apt can be set.
 4. **Try**: HAProxy and keepalived read one configuration of every kind this program writes. The versions are stored.
