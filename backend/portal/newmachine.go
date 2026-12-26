@@ -180,10 +180,10 @@ func (v *visit) stillUnsure() []ui.Value {
 	return nil
 }
 
-// machineNotMade is again for a machine. Once nobody knew whether the one with this number
-// was made, a number that is taken is most likely that of this machine. Then the page
-// offers no other number, because that would make a second one. settle keeps to the
-// number until then.
+// machineNotMade is again for a machine. Once nobody knew whether the one with this
+// number was made, a number that is taken is most likely that of this machine. Then
+// the page offers no other number, because that would make a second one. settle keeps
+// to the number until then.
 func (v *visit) machineNotMade(p plan, no *problem) templ.Component {
 	number := strconv.Itoa(p.Number)
 	if no.taken && v.typed(unsure) == number {
