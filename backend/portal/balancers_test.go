@@ -55,8 +55,8 @@ func offersBalancers(s *portaltest.Stage) {
 	s.Helper()
 	s.Exec(`INSERT INTO balancer_platforms (connection_id, offered, nodes, storage, images, snippets, pool, first_number, most, network, created_at, updated_at) VALUES ('lab', true, '{pve1,pve2}', 'disks', 'local', 'local', 'pxc-balancers', 9000, 3, '{"bridge": "vmbr0"}', now(), now())`,
 		`INSERT INTO balancer_templates (id, connection_id, node, vmid, name, ours, uuid, state, made_at, created_at) VALUES ('pve1', 'lab', 'pve1', 9000, 'x', true, 't9000', 'ready', now(), now()), ('pve2', 'lab', 'pve2', 9001, 'x', true, 't9001', 'ready', now(), now())`,
-		`INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, looked_at, created_at, updated_at) VALUES ('main', 'Main', 'lab', 'vmbr1', 'vmbr1', 200, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.30', 24, now() AT TIME ZONE 'UTC', now(), now())`,
-		`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'production', 4, now(), now())`,
+		`INSERT INTO public_ip_pools (id, name, connection_id, network, bridge, tag, cidr, gateway, first, last, rest_hours, looked_at, created_at, updated_at) VALUES ('main', 'Main', 'lab', 'vmbr1', 'vmbr1', 200, '203.0.113.0/24', '203.0.113.1', '203.0.113.10', '203.0.113.30', 24, now() AT TIME ZONE 'UTC', now(), now()) ON CONFLICT DO NOTHING`, // or the pool of TestServe
+		`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) SELECT id, 'production', 4, now(), now() FROM public_ip_pools WHERE name = 'Main' ON CONFLICT DO NOTHING`,
 		`INSERT INTO vdc_ipam_allocations (id, subnet_id, vnet_id, connection_id, vdc_id, ip, ip_int, mac, vmid, hostname, created_at) VALUES ('web', 'front', 'front', 'lab', 'production', '10.20.0.11', 169082891, 'BC:24:11:00:00:00', 100, 'web-01', now()) ON CONFLICT DO NOTHING`)
 }
 

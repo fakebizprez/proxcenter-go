@@ -21,13 +21,11 @@ var serve = flag.Duration("serve", 0, "how long TestServe keeps the portal runni
 //
 //	go test ./backend/portal -v -timeout 2h -run TestServe -serve 1h
 //
-// It writes down the address. It has to be opened as it stands there, because the
+// Without -serve it only makes what is to be seen, so that this goes on working. It
+// writes down the address. It has to be opened as it stands there, because the
 // cookies belong to it. The cluster with the databases needs a private address of this
 // computer, and without one the test is skipped.
 func TestServe(t *testing.T) {
-	if *serve == 0 {
-		t.Skip("only with -serve")
-	}
 	s := filtering(t)
 	s.Lab.Replaces = true
 	const day = 24 * time.Hour
@@ -86,7 +84,7 @@ func servesDatabases(s *portaltest.Stage) {
 	o.lets(portaltest.Production, 8)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('database-vcpu', '', 0.0123, false, now()), ('database-ram', '', 0.00217, false, now()), ('database-storage', '', 0.0973, true, now())`,
 		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`, `UPDATE database_platforms SET lets_addresses = true`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.99', 'pool', 'Pool', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) SELECT 'way-out', '203.0.113.99', id, name, 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true FROM public_ip_pools WHERE name = 'Main'`)
 	b := s.As(portaltest.Admin)
 	o.made(b, portaltest.Production, "shop", "allowed", "network:front")
 	for i := range 3 {
@@ -189,7 +187,7 @@ func servesCosts(s *portaltest.Stage) {
 func servesBalancers(s *portaltest.Stage) {
 	openBalancers(s)
 	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('balancer', '', 0.01, false, now()), ('public-ip', '', 0.002, false, now())`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('kept', '203.0.113.30', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:02', 'for the old shop', now(), true)`)
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) SELECT 'kept', '203.0.113.30', id, name, 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:02', 'for the old shop', now(), true FROM public_ip_pools WHERE name = 'Main'`)
 	b := s.As(portaltest.Admin)
 	for name, until := range map[string]time.Time{"shop": time.Now().AddDate(0, 6, 0), "old-shop": time.Now().AddDate(0, 0, 12), "spare": time.Now().AddDate(1, 0, 0)} {
 		cert, key := paper(s.T, until, "www."+name+".example.test", name+".example.test")
