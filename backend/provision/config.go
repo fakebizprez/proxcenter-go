@@ -22,6 +22,8 @@ import (
 
 // show answers GET config. The configuration has what the guest will use after
 // its next start, and "pending" the part of it that it does not use yet.
+// "pendingDelete" is what the configuration has no more and the guest uses until
+// then, such as a card that is still connected.
 func (p *progress) show(c *api.Call) error {
 	if err := tenant.CheckGuestPath(c.Param("type"), c.Param("node"), c.Param("vmid")); err != nil {
 		return err
@@ -78,9 +80,18 @@ func (p *progress) show(c *api.Call) error {
 			pending[key] = v
 		}
 	}
+	goes := object{}
+	for key, v := range running {
+		if _, stays := config[key]; !stays && key != "digest" && key != "pending" {
+			goes[key] = v
+		}
+	}
 	delete(out, "pending")
 	if len(pending) > 0 {
 		out["pending"] = pending
+	}
+	if len(goes) > 0 {
+		out["pendingDelete"] = goes
 	}
 	return c.JSON(http.StatusOK, struct {
 		Data  object  `json:"data"`
