@@ -6,7 +6,10 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
@@ -451,6 +454,22 @@ func TestTenantRulesRace(t *testing.T) {
 			same(t, "the rules", s.lab.Rules(100), want)
 		})
 	}
+	t.Run("the options", func(t *testing.T) {
+		s := s.on(t)
+		s.reset()
+		s.lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+			if method != "GET" {
+				s.lab.Trouble = nil
+				s.lab.Wall(100, object{"enable": 0, "policy_in": "ACCEPT", "policy_out": "DROP"})
+			}
+			return nil
+		}
+		defer func() { s.lab.Trouble = nil }()
+		if status, text := s.try("admin", ownWeb, attempt{"PUT", "", `{"enable":1,"policy_in":"DROP"}`}); status != http.StatusConflict || !strings.Contains(text, "RULES_CHANGED") {
+			t.Errorf("%d %s", status, text)
+		}
+		same(t, "the options", s.lab.WallOptions(100), object{"enable": 0, "policy_in": "ACCEPT", "policy_out": "DROP"})
+	})
 	t.Run("Proxmox does not take a value", func(t *testing.T) {
 		s := s.on(t)
 		s.reset()
@@ -462,6 +481,91 @@ func TestTenantRulesRace(t *testing.T) {
 			t.Errorf("%d %s", status, text)
 		}
 	})
+}
+
+// A rule that says exactly what another one says does nothing, and its deletion would
+// leave the other one. So it is refused, also when both come at once.
+func TestTenantRuleOnce(t *testing.T) {
+	s := owning(t)
+	const there = "RULE_THERE"
+	try := func(body string, want int, code string) {
+		t.Helper()
+		if status, text := s.try("admin", ownWeb, rule(body)); status != want || !strings.Contains(text, code) {
+			t.Errorf("%s: %d %s, want %d %s", body, status, text, want, code)
+		}
+	}
+	try(`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":"web"}`, http.StatusConflict, there)
+	try(`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":" web ","log":"nolog","source":""}`, http.StatusConflict, there)
+	if changed := s.lab.Changes(); len(changed) != 0 {
+		t.Errorf("changed: %q", changed)
+	}
+	for _, other := range []string{
+		`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":"another"}`,
+		`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":"web","enable":0}`,
+		`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":"web","iface":"net0"}`,
+		`{"type":"in","action":"ACCEPT","proto":"tcp","dport":"80","comment":"web","log":"info"}`,
+		`{"type":"out","action":"ACCEPT","dest":"192.0.2.53"}`, // as ours, but it is not ours
+	} {
+		try(other, http.StatusCreated, "")
+		try(other, http.StatusConflict, there)
+	}
+
+	s.reset()
+	s.lab.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+		if method == "POST" {
+			time.Sleep(50 * time.Millisecond) // the others have looked meanwhile
+		}
+		return nil
+	}
+	defer func() { s.lab.Trouble = nil }()
+	var made, refused atomic.Int32
+	var work sync.WaitGroup
+	for range 6 {
+		work.Go(func() {
+			switch w := apitest.Ask(t, s.k, "admin", "POST", ownWeb, newRule); {
+			case w.Code == http.StatusCreated:
+				made.Add(1)
+			case w.Code == http.StatusConflict && strings.Contains(w.Body.String(), there):
+				refused.Add(1)
+			default:
+				t.Errorf("%d %s", w.Code, w.Body)
+			}
+		})
+	}
+	work.Wait()
+	if made.Load() != 1 || refused.Load() != 5 || len(s.lab.Rules(100)) != 5 {
+		t.Errorf("%d were made and %d refused, and there are %q", made.Load(), refused.Load(), s.lab.Rules(100))
+	}
+}
+
+// All nodes read the file with the rules, so a tenant cannot fill it without end. Rules
+// of ours do not count.
+func TestTenantRulesEnd(t *testing.T) {
+	s := owning(t)
+	var all []map[string]any
+	for i := range mostRules - 1 {
+		all = append(all, object{"type": "in", "action": "DROP", "enable": 1, "comment": fmt.Sprint("own ", i)})
+	}
+	for i := range 20 {
+		all = append(all, object{"type": "out", "action": "ACCEPT", "enable": 1, "dest": "192.0.2.53", "comment": fmt.Sprint(WallMark, " allowed: ", i)})
+	}
+	s.lab.Wall(100, object{}, all...)
+	if status, text := s.try("admin", ownWeb, rule(newRule)); status != http.StatusCreated {
+		t.Fatalf("the last one: %d %s", status, text)
+	}
+	const more = `{"type":"in","action":"DROP","comment":"one more"}`
+	if status, text := s.try("admin", ownWeb, rule(more)); status != http.StatusConflict || !strings.Contains(text, "TOO_MANY_RULES") || !strings.Contains(text, "200") {
+		t.Errorf("one more: %d %s", status, text)
+	}
+	if n := len(s.lab.Rules(100)); n != mostRules+20 {
+		t.Errorf("there are %d rules", n)
+	}
+	if status, text := s.try("admin", ownWeb, attempt{"DELETE", "/rules/5?digest=" + s.digest(ownWeb), ""}); status != http.StatusOK {
+		t.Fatalf("%d %s", status, text)
+	}
+	if status, text := s.try("admin", ownWeb, rule(more)); status != http.StatusCreated {
+		t.Errorf("after one is gone: %d %s", status, text)
+	}
 }
 
 // What it may do beside our rules: a new rule comes on top, those below ours change
@@ -480,6 +584,8 @@ func TestTenantRulesBesideOurs(t *testing.T) {
 		"a new one":                        {rule(`{"type":"in","action":"REJECT","source":"192.0.2.0/28,198.51.100.7","proto":"udp","sport":"53","dport":"1000:2000,ntp","iface":"net0","log":"info","comment":" a note "}`), []string{"in REJECT 192.0.2.0/28,198.51.100.7 udp 1000:2000,ntp info  a note ", ssh, ours, web, rest}},
 		"a new one that is off":            {rule(`{"type":"out","action":"DROP","enable":0,"dest":"dc/office"}`), []string{"off out DROP dc/office", ssh, ours, web, rest}},
 		"a range":                          {rule(`{"type":"in","action":"DROP","source":"2001:db8::1-2001:db8::9"}`), []string{"in DROP 2001:db8::1-2001:db8::9", ssh, ours, web, rest}},
+		"lists with spaces":                {rule(`{"type":"in","action":"DROP","source":" 192.0.2.0/28, 198.51.100.7","dest":"192.0.2.99 ,192.0.2.98","proto":"tcp","dport":"80, 443 ","sport":"53, 54"}`), []string{"in DROP 192.0.2.0/28,198.51.100.7 192.0.2.99,192.0.2.98 tcp 80,443", ssh, ours, web, rest}},
+		"a list with spaces in a change":   {attempt{"PUT", "/rules/2", `{"dport":"80, 8080","digest":"DIGEST"}`}, []string{ssh, ours, "in ACCEPT tcp 80,8080 web", rest}},
 		"a group":                          {rule(`{"type":"group","action":"webserver"}`), []string{"group webserver", ssh, ours, web, rest}},
 		"a macro":                          {rule(`{"type":"in","action":"ACCEPT","macro":"SSH","pos":0}`), []string{"in ACCEPT", ssh, ours, web, rest}},
 		"fields that are emptied":          {attempt{"PUT", "/rules/2", `{"proto":"","dport":"","comment":"","digest":"DIGEST"}`}, []string{ssh, ours, "in ACCEPT", rest}},

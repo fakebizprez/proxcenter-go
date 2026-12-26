@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
@@ -173,6 +174,14 @@ func (r *request) theirBody() (object, error) {
 	return object(in), nil
 }
 
+// mostRules is how many rules of its own a guest can have when a tenant adds one. All
+// nodes read them from a file system that they share.
+const mostRules = 200
+
+// adding lets rules come to a guest one after another. Proxmox takes no digest with a new
+// one, so of two equal ones that come at once the second one would not be seen.
+var adding [64]sync.Mutex
+
 func addTheirRule(r *request) error {
 	in, err := r.theirBody()
 	if err != nil {
@@ -186,10 +195,38 @@ func addTheirRule(r *request) error {
 	if err != nil {
 		return err
 	}
-	if _, _, err := r.theirRules(); err != nil {
+	vmid, _ := strconv.Atoi(r.Param("vmid"))
+	turn := &adding[vmid%len(adding)]
+	turn.Lock()
+	defer turn.Unlock()
+	rules, _, err := r.theirRules()
+	if err != nil {
 		return err
 	}
+	theirs := 0
+	for i, other := range rules {
+		if saysTheSame(other, rule) {
+			return conflict("RULE_THERE", fmt.Sprintf("There is such a rule already, in place %d", i+1))
+		}
+		if !isOurs(field(other, "comment")) {
+			theirs++
+		}
+	}
+	if theirs >= mostRules {
+		return conflict("TOO_MANY_RULES", fmt.Sprintf("A guest has at most %d rules besides those of ProxCenter. Delete one that nobody needs any more", mostRules))
+	}
 	return r.writes(Post(guestPath(r)+"/rules", createForm(rule), ""), http.StatusCreated, created)
+}
+
+// saysTheSame reports whether a rule that is there says exactly what a new one does.
+func saysTheSame(there object, rule map[string]string) bool {
+	level := func(s string) string { return strings.TrimPrefix(s, "nolog") }
+	for _, key := range append([]string{"type", "action"}, ruleTexts...) {
+		if now, next := text(there, key), trimmed(rule[key]); now != next && (key != "log" || level(now) != level(next)) {
+			return false
+		}
+	}
+	return IsOn(there) == (rule["enable"] == "1")
 }
 
 func changeTheirRule(r *request) error {
@@ -300,6 +337,11 @@ func theirRule(in, now object) (map[string]string, error) {
 			return nil, wrongField(key, "This has to be a text")
 		}
 	}
+	for _, key := range []string{"source", "dest", "dport", "sport"} {
+		if list, given := in[key].(string); given {
+			in[key] = tight(list)
+		}
+	}
 	comment := field(in, "comment")
 	switch {
 	case strings.ContainsFunc(comment, func(c rune) bool { return unicode.IsControl(c) || c == '\u2028' || c == '\u2029' }):
@@ -340,6 +382,16 @@ func theirRule(in, now object) (map[string]string, error) {
 		}
 	}
 	return rule, nil
+}
+
+// tight takes the spaces beside the commas out of a list, which people type and Proxmox
+// refuses. Any other space stays, and is wrong.
+func tight(list string) string {
+	parts := strings.Split(list, ",")
+	for i, part := range parts {
+		parts[i] = strings.TrimSpace(part)
+	}
+	return strings.Join(parts, ",")
 }
 
 var (
