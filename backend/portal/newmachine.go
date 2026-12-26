@@ -40,7 +40,7 @@ func init() {
 			"GET /api/v1/templates/hardware-hints", "GET /api/v1/vdcs/{id}/vnets/{vnet}/ipam/next-free",
 			"POST /api/v1/templates/deploy", "POST " + connection + "/guests/{type}/{node}",
 		}, lists...)},
-		{at: "made/{deployment}", show: showMade, asks: []string{"GET /api/v1/templates/deployments/{id}", "GET /api/v1/vdcs/{id}/vnets/{vnet}/ipam"}},
+		{at: "made/{deployment}", show: showMade, asks: []string{"GET /api/v1/templates/deployments/{id}", addressesOf}},
 	}, words: map[string]words{
 		"VDC_PLACEMENT_UNAVAILABLE": {say: "No host can take a new machine right now.", do: "Try again in a moment.", sure: true},
 		"NUMBER_TAKEN":              {say: numberTaken.say, do: numberTaken.do, sure: true, taken: true},
@@ -122,7 +122,7 @@ type plan struct {
 	Connection, Node string
 	Number           int
 	Name             string
-	Gateway          string // of a network where somebody has to type the address in
+	Network          string // of a machine without an image
 	Body             json.RawMessage
 }
 
@@ -162,8 +162,8 @@ func makeMachine(v *visit) templ.Component {
 		return v.machineNotMade(p, no)
 	}
 	more := "It takes a few seconds."
-	if len(made.AllocatedIPs) > 0 {
-		more = "Its address is " + strings.Join(made.AllocatedIPs, ", ") + ", with the gateway " + p.Gateway + ". Type them in while you install the system, because this network gives out none by itself."
+	if n, managed := v.vdc.managed(p.Network); managed && len(made.AllocatedIPs) > 0 {
+		more = "Its address is " + n.toType(made.AllocatedIPs[0]) + ". Type them in while you install the system, because this network gives out none by itself. The page of the machine has them too."
 	}
 	return v.done(address("machines", p.Connection, "qemu", strconv.Itoa(p.Number)), p.Name+" is being made.", more)
 }
@@ -216,6 +216,7 @@ type making struct {
 
 	// Once it is there.
 	address, user string
+	network       vdcNetwork
 	// After a failure.
 	why, now string
 }
@@ -239,7 +240,7 @@ func showMade(v *visit) templ.Component {
 		m.Name = "Machine " + strconv.Itoa(m.Number)
 	}
 	if m.Status == "completed" {
-		m.address = v.addressOf(m)
+		m.address, m.network = v.addressOf(m)
 		if m.Config.CloudInit != nil {
 			if m.user = m.Config.CloudInit.User; m.user == "" {
 				m.user = usualUser(m.Image)
@@ -264,35 +265,6 @@ func (m making) heading() string {
 		return m.Name + " was not finished"
 	}
 	return m.Name + " is being made"
-}
-
-// addressOf is the address that a machine got in a network where the server gives
-// them out. It is "" when that is not known.
-func (v *visit) addressOf(m making) string {
-	i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == m.Connection })
-	if i < 0 {
-		return ""
-	}
-	n := slices.IndexFunc(v.vdcs[i].Networks, func(n vdcNetwork) bool { return n.Key == m.Config.Hardware.NetworkBridge && n.managed() })
-	if n < 0 {
-		return ""
-	}
-	given, no := ask[data[struct {
-		Allocations []struct {
-			IP   string
-			VMID int
-			VM   *struct{ Name string } // only of this cluster and pool
-		}
-	}]](v, get("/api/v1/vdcs/", v.vdcs[i].ID, "/vnets/", v.vdcs[i].Networks[n].ID, "/ipam"))
-	if no != nil {
-		return ""
-	}
-	for _, a := range given.Data.Allocations {
-		if a.VMID == m.Number && a.VM != nil {
-			return a.IP
-		}
-	}
-	return ""
 }
 
 // steps are what happens to a machine that is copied from an image.

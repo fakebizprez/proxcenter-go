@@ -41,9 +41,10 @@ type area struct {
 	words map[string]words
 
 	// These are parts on pages of others: on that of one machine, and on the
-	// first one. They may ask what any page of the area asks.
+	// first one. They may ask what any page of the area asks, and asks besides.
 	machine  func(*visit, guest) templ.Component
 	overview func(*visit) templ.Component
+	asks     []string
 }
 
 // page is one address of an area.
@@ -114,19 +115,23 @@ func (a area) ready() *area {
 	if a.menu != "" && !slices.ContainsFunc(a.pages, func(g page) bool { return g.at == "" && g.show != nil }) {
 		wrong("is in the menu and has no page at its own address")
 	}
+	routes := func(all []string) []string {
+		asks := make([]string, len(all))
+		for i, route := range all {
+			if method, path, _ := strings.Cut(route, " "); method == "" || !strings.HasPrefix(path, "/api/") {
+				wrong("asks %q, which is no route", route)
+			}
+			asks[i] = value.ReplaceAllString(route, "{}")
+		}
+		return asks
+	}
+	a.asks = routes(a.asks)
 	a.pages = slices.Clone(a.pages)
 	for i, g := range a.pages {
 		if g.show == nil && g.send == nil {
 			wrong("has the page %q, which does nothing", g.at)
 		}
-		asks := make([]string, len(g.asks))
-		for j, route := range g.asks {
-			if method, path, _ := strings.Cut(route, " "); method == "" || !strings.HasPrefix(path, "/api/") {
-				wrong("asks %q, which is no route", route)
-			}
-			asks[j] = value.ReplaceAllString(route, "{}")
-		}
-		a.pages[i].asks = asks
+		a.pages[i].asks = routes(g.asks)
 	}
 	return &a
 }
@@ -146,8 +151,9 @@ func (a *area) pattern(g *page) string {
 	return a.address() + "/" + g.at
 }
 
-// everything are the routes that any of its pages may ask.
+// everything are the routes that any of its pages may ask, and its parts.
 func (a *area) everything() (asks []string) {
+	asks = slices.Clone(a.asks)
 	for _, g := range a.pages {
 		asks = append(asks, g.asks...)
 	}

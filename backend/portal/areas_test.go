@@ -1,7 +1,9 @@
 package portal
 
 import (
+	"cmp"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/a-h/templ"
@@ -59,7 +61,7 @@ func init() {
 	add(area{path: "test-keys", title: "Keys", menu: account, order: 992, needs: "admin.apitokens", in: customers, pages: []page{{show: says("Keys")}},
 		when: func(v *visit) bool { return v.tenant.APISelfService }})
 	add(area{path: "test-machine", title: "Machine", pages: []page{{show: func(v *visit) templ.Component {
-		return templ.Join(ui.Head{Title: "web-01"}, v.partsOfMachine(guest{Name: "web-01"}))
+		return templ.Join(ui.Head{Title: "web-01"}, v.partsOfMachine(guest{Name: "web-01", Connection: "lab", Kind: "qemu", ID: cmp.Or(v.query("number"), "100")}))
 	}}}})
 }
 
@@ -67,9 +69,11 @@ func init() {
 // nobody finds it on a page.
 func TestRegister(t *testing.T) {
 	show := func(*visit) templ.Component { return nil }
-	good := area{path: "a", title: "A", menu: network, pages: []page{{show: show, asks: []string{"GET /api/v1/vdcs/{id}/public-ips/{ipId}"}}, {at: "{b}/c", send: show}}}
+	good := area{path: "a", title: "A", menu: network, asks: []string{"GET /api/v1/vms/{id}"}, pages: []page{{show: show, asks: []string{"GET /api/v1/vdcs/{id}/public-ips/{ipId}"}}, {at: "{b}/c", send: show}}}
 	if a := good.ready(); a.pages[0].asks[0] != "GET /api/v1/vdcs/{}/public-ips/{}" || good.pages[0].asks[0] != "GET /api/v1/vdcs/{id}/public-ips/{ipId}" {
 		t.Errorf("the routes are %q, and were %q", a.pages[0].asks, good.pages[0].asks)
+	} else if want := []string{"GET /api/v1/vms/{}", "GET /api/v1/vdcs/{}/public-ips/{}"}; !slices.Equal(a.everything(), want) {
+		t.Errorf("its parts may ask %q, want %q", a.everything(), want)
 	}
 	for what, change := range map[string]func(*area){
 		"no title":          func(a *area) { a.title = "" },
@@ -78,6 +82,7 @@ func TestRegister(t *testing.T) {
 		"a page of nothing": func(a *area) { a.pages = append(a.pages[:2:2], page{at: "x"}) },
 		"no route":          func(a *area) { a.pages = []page{{show: show, asks: []string{"/api/v1/vdcs"}}} },
 		"a relative route":  func(a *area) { a.pages = []page{{show: show, asks: []string{"GET vdcs"}}} },
+		"no route of parts": func(a *area) { a.asks = []string{"GET vdcs"} },
 	} {
 		a := good
 		change(&a)

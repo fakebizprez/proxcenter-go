@@ -62,7 +62,8 @@ func newStage(t *testing.T) (*portaltest.Stage, *makings) {
 				'{"ciuser": "deploy", "sshKeys": "`+annsKey+`", "ipconfig0": "ip=192.0.2.1/24", "searchdomain": "shop.example.test"}', true, now()),
 			('bare', 'default', 'Bare', NULL, 'custom-shop', '{}', NULL, true, now()),
 			('hidden', 'default', 'Hidden blueprint', NULL, 'custom-shop', '{}', NULL, false, now())`,
-		`INSERT INTO vdc_iso_libraries (id, vdc_id, storage_id, allow_uploads) VALUES ('files', 'production', 'files', false)`)
+		`INSERT INTO vdc_iso_libraries (id, vdc_id, storage_id, allow_uploads) VALUES ('files', 'production', 'files', false)`,
+		`UPDATE vdc_subnets SET dns_servers = '192.0.2.53, 192.0.2.54' WHERE id = 'front'`)
 	return s, m
 }
 
@@ -151,7 +152,7 @@ func TestNewMachine(t *testing.T) {
 		}
 		page = ready(s, page).Has("web-02 is ready", "10.20.0.2").Lacks("pve1", "correct horse")
 		config(s, 102, map[string]string{"name": "web-02", "cores": "3", "sockets": "1", "memory": "3072", "scsi0": "size=30G", "net0": "bridge=front", "cpu": "x86-64-v2-AES",
-			"cipassword": "correct horse", "sshkeys": "ann%40laptop", "ipconfig0": "ip=10.20.0.2/24,gw=10.20.0.1", "ciuser": "", "agent": "1"})
+			"cipassword": "correct horse", "sshkeys": "ann%40laptop", "ipconfig0": "ip=10.20.0.2/24,gw=10.20.0.1", "nameserver": "192.0.2.53 192.0.2.54", "ciuser": "", "agent": "1"})
 		if g := s.Lab.Guest(102); g.Pool != portaltest.Production || g.Status != "running" {
 			s.Errorf("the machine is %+v", g)
 		}
@@ -207,7 +208,18 @@ func TestNewMachine(t *testing.T) {
 		page.Press("Make empty-01").Is(403).Has("This vDC does not allow blank VMs")
 		allowsBlank(s, true)
 
-		page.Press("Make empty-01").At("/portal/machines/lab/qemu/105").Has("empty-01 is being made.", "Its address is 10.20.0.", "the gateway 10.20.0.1", "Type them in")
+		page.Press("Make empty-01").At("/portal/machines/lab/qemu/105").Has("empty-01 is being made.", "/24, with the gateway 10.20.0.1 and the DNS servers 192.0.2.53 and 192.0.2.54. Type them in")
+		// The line shows once, and an installation takes longer. So the page of the machine
+		// says it for good, also to who may not make one.
+		const itsPage = "/portal/test-machine?number="
+		for _, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer} {
+			s.As(who).Open(itsPage+"105").Has("Network Front", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "DNS servers 192.0.2.53 192.0.2.54")
+			s.As(who).Open(itsPage + "100").Has("Stars of web-01.").Lacks("Gateway")
+		}
+		s.As(portaltest.OneVDC).Open(itsPage + "105").Lacks("Gateway")
+		s.Lab.Change(105, func(g *lab.Guest) { g.Pool = portaltest.Beta })
+		admin.Open(itsPage+"105").Has("Stars of web-01.").Lacks("Gateway", "10.20.0.")
+		s.Lab.Change(105, func(g *lab.Guest) { g.Pool = portaltest.Production })
 		want := blank.Plan{Kind: "qemu", Name: "empty-01", Cores: 2, Memory: 4096, Disk: 32, Storage: "disks", Source: "files:iso/debian.iso", Bridge: "front"}.Settings()
 		for key, v := range want {
 			switch got := fmt.Sprint(s.Lab.Guest(105).Config[key]); key {
@@ -277,8 +289,8 @@ func TestNewMachine(t *testing.T) {
 		next := s.Lab.Next()
 
 		disc := page.Press("Review it", "image", "custom-setup", "name", "by-hand", "storage", "disks").Is(200).
-			Has("Make by-hand?", "Setup disc", "Address", "/24, with the gateway 10.20.0.1", "Type them in", "It stays off").Lacks("SSH keys", "User")
-		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "10.20.0.", "Type it in while you install the system.").Lacks("ssh ", "Sign in", "first start")
+			Has("Make by-hand?", "Setup disc", "Address", "/24, with the gateway 10.20.0.1 and the DNS servers 192.0.2.53 and 192.0.2.54. Type them in", "It stays off").Lacks("SSH keys", "User")
+		ready(s, disc.Press("Make by-hand")).Has("by-hand is ready", "Address 10.20.0.", "/24", "Gateway 10.20.0.1", "DNS servers 192.0.2.53 192.0.2.54", "Type this in").Lacks("ssh ", "Sign in", "first start")
 		config(s, next, map[string]string{"ide2": "files:iso/setup.iso", "bios": "ovmf", "sata0": "disks:", "net0": "e1000e"})
 		if g := s.Lab.Guest(next); g.Status != "stopped" {
 			s.Errorf("the machine is %+v", g)

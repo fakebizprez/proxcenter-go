@@ -40,10 +40,6 @@ type room struct {
 	ComputePolicy struct{ CPUModelMode string }
 }
 
-// managed reports whether the server gives out the addresses of a network. There is
-// no DHCP in it then.
-func (n vdcNetwork) managed() bool { return n.Subnet != nil && n.Subnet.IPAMEnabled }
-
 // joinable are the networks for a new machine: the own ones, and those that the
 // provider shares.
 func (d vdc) joinable() []vdcNetwork {
@@ -619,9 +615,7 @@ func (o *order) disc(w wish, storage diskPlace, network vdcNetwork) {
 	mode := w.vdc.ComputePolicy.CPUModelMode
 	p.AnyCPU = mode != "" && mode != "unrestricted"
 	p.Start = p.Source != "" && w.mayWide("vm.start")
-	if network.managed() {
-		o.plan.Gateway = network.Subnet.Gateway
-	}
+	o.plan.Network = network.Key
 
 	disc := "None, so nothing starts yet"
 	if p.Source != "" {
@@ -680,17 +674,14 @@ func (o *order) typedIn(w wish, n vdcNetwork, body map[string]any) {
 		o.where(n)
 		return
 	}
-	free, no := ask[data[struct {
-		IP, Gateway string
-		Prefix      int
-	}]](w.visit, get("/api/v1/vdcs/", w.vdc.ID, "/vnets/", n.ID, "/ipam/next-free"))
+	free, no := ask[data[struct{ IP string }]](w.visit, get("/api/v1/vdcs/", w.vdc.ID, "/vnets/", n.ID, "/ipam/next-free"))
 	if no != nil {
 		w.refuse("network", "There is no free address in this network. Choose another one.")
 		return
 	}
 	body["staticIp"] = free.Data.IP
 	o.fact("Network", ui.Text(n.Name))
-	o.fact("Address", ui.Text(free.Data.IP+"/"+strconv.Itoa(free.Data.Prefix)+", with the gateway "+free.Data.Gateway+". Type them in while you install the system."))
+	o.fact("Address", ui.Text(n.toType(free.Data.IP)+". Type them in while you install the system."))
 }
 
 // usualUser is whom the images of the catalog let in when nobody is named.

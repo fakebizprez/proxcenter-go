@@ -85,6 +85,7 @@ type vdcNetwork struct {
 	Name   string `json:"displayName"`
 	Subnet *struct {
 		CIDR, Gateway string
+		DNSServers    []string
 		IPAMEnabled   bool
 	}
 }

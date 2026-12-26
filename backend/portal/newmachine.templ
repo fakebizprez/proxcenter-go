@@ -271,8 +271,8 @@ templ madePage(v *visit, m making) {
 					@ui.Facts{{Name: "Address", Is: ui.Mono(m.address)}, {Name: "Sign in", Is: signInLine(m)}}
 				}
 			} else {
-				@ui.Part{Title: "Install it", Under: "Start it, and open its screen."}.With() {
-					@ui.Facts{{Name: "Address", Is: ui.Text(m.address + ". Type it in while you install the system.")}}
+				@ui.Part{Title: "Install it", Under: "Start it, and open its screen. Type this in while you install the system."}.With() {
+					@m.network.facts(m.address)
 				}
 			}
 		}
@@ -308,5 +308,13 @@ templ signInLine(m making) {
 			@ui.Mono(line)
 			@ui.Copy{Text: line, Of: "the command"}
 		</span>
+	}
+}
+
+templ addressesPart(kept []templ.Component) {
+	@ui.Part{Title: "Address", Under: "The server keeps it for this machine. The network does not hand it out, so its system has to know it."}.With() {
+		for _, facts := range kept {
+			@facts
+		}
 	}
 }

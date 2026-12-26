@@ -83,8 +83,8 @@ It is an area of its own below the machines, `/portal/machines/new`, and shows a
 **The second page** shows all of it once more, and what the limits look like with the machine. It names no host. It carries the finished request, sealed with everything that was typed, because that can hold a password. “Change something” leads back to the first page as it was typed, but the password has to be typed again.
 
 - **From an image or a blueprint** the machine goes through `templates/deploy`. With a key, that route refuses a number that is taken at once (`docs/safe-retries.md`). Then `/portal/machines/new/made/{deployment}` follows it, and says the address and the command to sign in when it is ready. When it was not finished, the page says what is left: nothing, a machine that is not set up, one that only has to be started, or that nobody knows. The record has that from the server, because only the server knows how Proxmox answered (`guestMade` in `docs/safe-retries.md`). Why it failed is in words where a person can do something about it. The rest is behind a number, as for every other answer. A blueprint keeps its settings, but not its network, VLAN and address.
-- **Without an image** the values come from `backend/blank`, which the app uses too. Where the vDC allows only some processors, the server chooses one. The machine starts at once when there is a disc to install from. In a network without DHCP the answer has the address that somebody has to type in.
-- **An image that is a disc** is offered when it is on a storage. The second page takes the address from `ipam/next-free`, because the route wants to know it before the installation.
+- **Without an image** the values come from `backend/blank`, which the app uses too. Where the vDC allows only some processors, the server chooses one. The machine starts at once when there is a disc to install from. In a network without DHCP the answer has the address that somebody has to type in, with its prefix, the gateway and the DNS servers. That line shows once. The same stands for good on the page of the machine, as a part for whoever may see networks.
+- **An image that is a disc** is offered when it is on a storage. The second page takes the address from `ipam/next-free`, because the route wants to know it before the installation. The last page has it once more, with all that has to be typed in.
 - **An answer that got lost** ends at “Nobody knows whether this was done”. If a person makes it again and the number is taken, it is most likely the machine from before. So the page then leads to the machines. Until then it keeps to that number, also when something else was refused in between, because another number would make a second machine.
 - **Networks, storages and limits come from `GET vdcs`**, which every page has already. `C/storage` would lack most storages: it leaves out all that vDCs can share, and the usual storage of a vDC is always such a one.
 
@@ -125,6 +125,7 @@ A, O and V are Tenant Admin, Tenant Operator and Tenant Viewer. `C` is `/api/v1/
 | Tenants | `auth/switch-tenant` | own |
 | Overview | `vdcs` `D/usage/history` `backups/coverage`; `tasks/running`; `D/costs` | `vm.view`, `connection.view`, `costs.view`: AOV |
 | Machines, a machine | `vms` `G/status` GET `G/config` `G/guest` `K/tasks` `C/rrd` | `vm.view` AOV |
+| its reserved addresses | `D/vnets/{vnet}/ipam` for each managed network | `sdn.vnet.view` AOV, on the connection |
 | Power | POST `G/{action}` | `vm.start` `vm.stop` `vm.restart` `vm.suspend` AO |
 | Screen | `G/screenshot` POST `G/console` `/ws/console/{session}` | `vm.console` AOV |
 | Snapshots | GET `K/snapshots`; POST, PUT, DELETE | `vm.view` AOV; `vm.snapshot` AO |
