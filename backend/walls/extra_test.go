@@ -169,6 +169,12 @@ func TestExtraNeedsTheWall(t *testing.T) {
 		t.Errorf("both at once: %+v", a)
 	}
 	s.out("10.0.0.8", 100, lab.All)
+	// One that only this guest has goes at once as well, although the guest runs on.
+	if a := s.must(100, extras("10.0.0.9")); fmt.Sprint(a.Cards[0].Uses) != "[{10.0.0.3 configuration} {10.0.0.9 person} {"+linkOf(t, webMAC)+" link-local}]" {
+		t.Errorf("another extra address: %+v", a.Cards)
+	}
+	s.out("10.0.0.8", 100, lab.None)
+	s.out("10.0.0.9", 100, lab.All)
 	if r := s.put("root", 100, strings.Replace(both, "true", "false", 1)); r.status != http.StatusBadRequest {
 		t.Errorf("an extra address without the wall: %d %s", r.status, r.text)
 	}
