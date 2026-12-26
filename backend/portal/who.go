@@ -163,14 +163,16 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 // to it.
 func (v *visit) place() (instead templ.Component, stop bool) {
 	named, onCluster := strings.Contains(v.page.at, "{vdc}"), strings.Contains(v.page.at, "{connection}")
-	wanted := v.param("vdc")
+	find := func(id string) int { return slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == id }) }
+	i := find(v.param("vdc"))
 	if made := v.madeFor(); !named && made != "" {
 		// Nothing takes the place of one that is gone, except where a form is about none.
-		wanted, named = made, v.form == nil || v.area.in == withVDCs
-	} else if !named {
-		wanted, _ = url.PathUnescape(v.cookie(tenancy.ContextCookie))
+		i, named = find(made), v.form == nil || v.area.in == withVDCs
 	}
-	i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == wanted })
+	if !named && i < 0 {
+		chosen, _ := url.PathUnescape(v.cookie(tenancy.ContextCookie))
+		i = find(chosen)
+	}
 	if onCluster { // a tenant has one virtual datacenter on a cluster at most
 		named = true
 		i = slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == v.param("connection") })
