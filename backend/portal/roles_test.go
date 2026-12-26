@@ -220,8 +220,8 @@ const (
 	picture = web + "/screen/picture"
 )
 
-// aBalancer is the page of a load balancer, aViewer that about the
-// Tenant Viewer, and anAddress that of a public address.
+// aBalancer is the page of a load balancer, aViewer the one about the Tenant Viewer, and
+// anAddress that of a public address.
 const (
 	aBalancer = balancers + "/production/balancers/shop"
 	aViewer   = people + "/members/viewer"
@@ -278,14 +278,14 @@ func TestEveryPageEveryRole(t *testing.T) {
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
 	ruled(s)
 	offersBalancers(s)
-	s.Exec(`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'beta', 4, now(), now())`,
-		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy, note) VALUES ('mine', '203.0.113.10', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', now(), true, ''),
-			('theirs', '203.0.113.11', 'main', 'Main', 'beta', 'Secret plans', 'beta', 'Beta AG', 'BC:24:11:00:0A:02', now(), true, 'for secret-01')`)
 	for _, one := range [][3]string{{"shop", "production", "front"}, {"theirs", "beta", "hidden"}} {
 		s.Exec(fmt.Sprintf(`INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, size, machines, listeners, state, served_at, created_at, updated_at) VALUES ('%s', '%s', '%s', 'ip-%[1]s', '%[1]s', 'small', 1,
 				'[{"id": "door", "port": 443, "protocol": "https", "certificates": ["paper"], "sources": ["0.0.0.0/0"], "idleSeconds": 60, "method": "roundrobin", "check": {"type": "tcp", "every": 5, "fall": 3, "rise": 2}, "targets": [], "next": 1}]', 'serving', now(), now(), now())`, one[0], one[1], one[2]),
 			fmt.Sprintf(`INSERT INTO balancer_certificates (id, vdc_id, name, chain, key_enc, names, ends_at, created_at, updated_at) VALUES ('%s', '%s', 'secret-01', '', '', '{x.test}', now(), now(), now())`, map[string]string{"shop": "paper", "theirs": "theirs"}[one[0]], one[1]))
 	}
+	s.Exec(`INSERT INTO public_ip_grants (pool_id, vdc_id, most, created_at, updated_at) VALUES ('main', 'beta', 4, now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy, note) VALUES ('mine', '203.0.113.10', 'main', 'Main', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', now(), true, ''),
+			('theirs', '203.0.113.11', 'main', 'Main', 'beta', 'Secret plans', 'beta', 'Beta AG', 'BC:24:11:00:0A:02', now(), true, 'for secret-01')`)
 	showsCosts(s, "acme", thisMonth(), "")
 	showsCosts(s, "beta", thisMonth(), "")
 	for i, who := range []string{portaltest.Admin, portaltest.Operator, portaltest.Viewer, portaltest.OneVDC, portaltest.Neighbor} {
