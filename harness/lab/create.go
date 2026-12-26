@@ -7,24 +7,27 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
 // notConfig are the parameters of a creation that say how, and not what.
 var notConfig = []string{"vmid", "archive", "ostemplate", "restore", "storage", "unique", "start", "pool"}
 
-var newDisk = regexp.MustCompile(`^([a-z][\w.-]*):(cloudinit|[0-9.]+)((?:,.*)?)$`)
+var (
+	newDisk   = regexp.MustCompile(`^([a-z][\w.-]*):(cloudinit|[0-9.]+)((?:,.*)?)$`)
+	fromImage = regexp.MustCompile(`,import-from=([^,]+)`)
+)
 
-// create makes a machine with empty disks, as create_vm in PVE::API2::Qemu does:
-// its cards get an address, and it gets an identity of its own.
+// create makes a machine as create_vm in PVE::API2::Qemu does: its disks are empty
+// or start as a copy of an image, its cards get an address, and it gets an
+// identity of its own.
 func (c *Cluster) create(node string, vmid int, form url.Values, trouble Trouble) any {
 	switch {
 	case c.guests[vmid] != nil:
 		return refuse(500, "unable to create VM %d - VM %d already exists on node '%s'", vmid, vmid, c.guests[vmid].Node)
-	case form.Get("pool") != "":
+	case form.Get("pool") != "" && !slices.Contains(c.pools, form.Get("pool")):
 		return refuse(500, "pool '%s' does not exist", form.Get("pool"))
-	case strings.Contains(form.Encode(), "import-from"):
-		return refuse(501, "this stand-in only makes empty disks")
 	}
 	config, disks := obj{}, 0
 	for key := range form {
@@ -43,6 +46,12 @@ func (c *Cluster) create(node string, vmid int, form url.Values, trouble Trouble
 				config[key] = fmt.Sprintf("%s:vm-%d-cloudinit,media=cdrom", m[1], vmid)
 				continue
 			}
+			if image := fromImage.FindStringSubmatch(m[3]); image != nil {
+				if !c.hasFile(image[1]) {
+					return refuse(500, "volume '%s' does not exist", image[1])
+				}
+				m[2], m[3] = strconv.Itoa(imageSize), fromImage.ReplaceAllString(m[3], "")
+			}
 			options := strings.FieldsFunc(m[3]+",size="+m[2]+"G", func(r rune) bool { return r == ',' })
 			slices.Sort(options)
 			config[key] = fmt.Sprintf("%s:vm-%d-disk-%d,%s", m[1], vmid, disks, strings.Join(options, ","))
@@ -58,6 +67,7 @@ func (c *Cluster) create(node string, vmid int, form url.Values, trouble Trouble
 	g := &Guest{Kind: "qemu", Node: node, Status: "stopped", Config: obj{"lock": "create"}}
 	c.guests[vmid] = g
 	return c.task(node, "qmcreate", vmid, trouble, func() {
+		g.Pool = form.Get("pool")
 		if g.Config = config; on(form.Get("start")) {
 			g.boot()
 		}
