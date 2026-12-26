@@ -60,13 +60,25 @@ type invitation struct {
 	Inviter   string
 	ByHand    bool
 	Problem   string // why nobody could join with it
-	Created   time.Time
 	Sent      time.Time
 	Expires   time.Time
 }
 
 // waits reports whether something can still come of it.
 func (i invitation) waits() bool { return i.State == "open" || i.State == "expired" }
+
+// trouble is what somebody has to know who waits for an answer.
+func (i invitation) trouble() string {
+	switch {
+	case i.Problem != "":
+		return sentence(i.Problem) + " Send it again."
+	case i.ByHand:
+		return "Passed on by hand."
+	case i.Sent.IsZero():
+		return "No letter went out. Send it again."
+	}
+	return ""
+}
 
 func (i invitation) at(below string) string { return address("people", "invites", i.ID, below) }
 

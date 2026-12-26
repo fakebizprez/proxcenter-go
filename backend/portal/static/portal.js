@@ -44,6 +44,24 @@ addEventListener("click", async (event) => {
   } catch { /* the text stands beside the button */ }
 });
 
+// The link of an invitation, or for a new password, has its secret behind the #, which
+// a browser sends to nobody. It leaves the address bar and goes into a form.
+function follow() {
+  const link = location.hash.slice(1);
+  if (!link || !["/portal/invite", "/portal/password"].includes(location.pathname)) return;
+  history.replaceState(null, "", location.pathname);
+  const form = document.createElement("form"), field = document.createElement("input");
+  form.method = "post";
+  form.hidden = true;
+  field.name = "link";
+  field.value = link;
+  form.append(field);
+  document.body.append(form);
+  form.submit();
+}
+addEventListener("hashchange", follow);
+follow();
+
 // The menu of a phone. Without a script its address opens it.
 const opener = document.querySelector(".menu-button"), menu = document.getElementById("menu");
 if (opener && menu) {

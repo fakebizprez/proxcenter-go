@@ -275,7 +275,7 @@ func (v *visit) failure(no *problem, q question, status int, text string) {
 		return
 	}
 	no.kind, no.say = asLost, "Nobody knows whether this was done."
-	no.do = "Look at the tasks before you try again. If you ask the provider, name the number " + number + "."
+	no.do = cmp.Or(v.area.lost, "Look at the tasks before you try again.") + " If you ask the provider, name the number " + number + "."
 	if no.keyed {
 		no.do = "Look what became of it. It is not made twice. If you ask the provider, name the number " + number + "."
 	}

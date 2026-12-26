@@ -36,6 +36,9 @@ type area struct {
 
 	pages []page
 	words map[string]words
+	// lost says what to do when nobody knows whether a change was made. Without it,
+	// that is to look at the tasks.
+	lost string
 
 	// These are parts on pages of others: on that of one machine, and on the
 	// first one. They may ask what any page of the area asks.

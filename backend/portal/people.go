@@ -34,22 +34,23 @@ const (
 
 func init() {
 	maps.Copy(peopleWords, inviteWords)
-	add(area{path: "people", title: "People", menu: account, order: 10, needs: "admin.users.view", in: customers, words: peopleWords, pages: slices.Concat([]page{
-		{show: showPeople, asks: []string{accountsRoute, givenRoute, rolesRoute, invitesRoute}},
-		{at: "roles/{role}", show: showRole, asks: []string{"GET /api/v1/rbac/roles/{id}"}},
+	add(area{path: "people", title: "People", menu: account, order: 10, needs: "admin.users.view", in: customers, words: peopleWords,
+		lost: "Look what it says under “People” before you try again.", pages: slices.Concat([]page{
+			{show: showPeople, asks: []string{accountsRoute, givenRoute, rolesRoute, invitesRoute}},
+			{at: "roles/{role}", show: showRole, asks: []string{"GET /api/v1/rbac/roles/{id}"}},
 
-		onMember(page{show: showMember}),
-		onMember(page{at: "roles/new", show: askRole, send: giveRole, asks: []string{rolesRoute, "POST /api/v1/rbac/assignments"}}),
-		onMember(page{at: "roles/{given}/delete", show: askRoleGone, send: takeRole, asks: []string{"DELETE /api/v1/rbac/assignments/{id}"}}),
-		onMember(page{at: "sign-out", show: askOut, send: signOutEverywhere, asks: []string{"DELETE /api/v1/admin/users/{id}/sessions"}}),
-		onMember(page{at: "password", show: askTheirPassword, send: setTheirPassword, asks: []string{"PATCH " + accountRoute}}),
-		onMember(page{at: "off", show: askOff, send: switchOff, asks: []string{theirKeysRoute, "PATCH " + accountRoute}}),
-		onMember(page{at: "on", send: switchOn, asks: []string{"PATCH " + accountRoute}}),
-		onMember(page{at: "delete", show: askMemberGone, send: takeOut, asks: []string{theirKeysRoute, "DELETE " + accountRoute}}),
-		onMember(page{at: "second-factor/ask", show: askForFactor, send: demandFactor, asks: []string{"POST " + theirFactor + "/require"}}),
-		onMember(page{at: "second-factor/free", send: freeFactor, asks: []string{"POST " + theirFactor + "/clear-requirement"}}),
-		onMember(page{at: "second-factor/off", show: askTheirFactorOff, send: theirFactorOff, asks: []string{"POST " + theirFactor + "/disable"}}),
-	}, invitePages)})
+			onMember(page{show: showMember}),
+			onMember(page{at: "roles/new", show: askRole, send: giveRole, asks: []string{rolesRoute, "POST /api/v1/rbac/assignments"}}),
+			onMember(page{at: "roles/{given}/delete", show: askRoleGone, send: takeRole, asks: []string{"DELETE /api/v1/rbac/assignments/{id}"}}),
+			onMember(page{at: "sign-out", show: askOut, send: signOutEverywhere, asks: []string{"DELETE /api/v1/admin/users/{id}/sessions"}}),
+			onMember(page{at: "password", show: askTheirPassword, send: setTheirPassword, asks: []string{"PATCH " + accountRoute}}),
+			onMember(page{at: "off", show: askOff, send: switchOff, asks: []string{theirKeysRoute, "PATCH " + accountRoute}}),
+			onMember(page{at: "on", send: switchOn, asks: []string{"PATCH " + accountRoute}}),
+			onMember(page{at: "delete", show: askMemberGone, send: takeOut, asks: []string{theirKeysRoute, "DELETE " + accountRoute}}),
+			onMember(page{at: "second-factor/ask", show: askForFactor, send: demandFactor, asks: []string{"POST " + theirFactor + "/require"}}),
+			onMember(page{at: "second-factor/free", send: freeFactor, asks: []string{"POST " + theirFactor + "/clear-requirement"}}),
+			onMember(page{at: "second-factor/off", show: askTheirFactorOff, send: theirFactorOff, asks: []string{"POST " + theirFactor + "/disable"}}),
+		}, invitePages)})
 }
 
 const (
@@ -271,7 +272,7 @@ type knownRole struct {
 	ID, Name, Description string
 	Audience              string
 	Defaults              json.RawMessage `json:"default_scopes"`
-	Permissions           []struct{ Name, Category, Description string }
+	Permissions           []struct{ Name string }
 	Holders               int `json:"user_count"`
 }
 

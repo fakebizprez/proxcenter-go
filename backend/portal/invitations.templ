@@ -38,26 +38,20 @@ templ invitesPage(v *visit, list []invitation, pages ui.Pages, more bool) {
 }
 
 templ inviteTable(v *visit, list []invitation) {
-	@ui.Table{Columns: []ui.Column{{Name: "Invited"}, {Name: "State"}, {Name: "Letter"}, {Name: "Works until"}, {Name: "Invited by"}}, Rows: inviteRows(v, list)}
+	@ui.Table{Columns: []ui.Column{{Name: "Invited"}, {Name: "State"}, {Name: "Works until"}, {Name: "Invited by"}}, Rows: inviteRows(v, list)}
 }
 
 func inviteRows(v *visit, list []invitation) (rows []ui.Row) {
 	for _, i := range list {
-		letter, until := ui.State(ui.Care, "Not sent"), templ.Component(nil)
-		switch {
-		case i.ByHand:
-			letter = ui.Text("By hand")
-		case !i.Sent.IsZero():
-			letter = ui.Time(i.Sent)
-		}
+		var until templ.Component
+		under := v.promises(i)
 		if i.waits() {
 			until = ui.Time(i.Expires)
+			if more := i.trouble(); more != "" {
+				under += ". " + more
+			}
 		}
-		under := v.promises(i)
-		if i.Problem != "" && i.waits() {
-			under += ". " + sentence(i.Problem) + " Send it again."
-		}
-		row := ui.Row{Of: i.Email, Cells: []templ.Component{ui.Name("", i.Email, under), inviteState(i), letter, until, ui.Text(i.Inviter)}}
+		row := ui.Row{Of: i.Email, Cells: []templ.Component{ui.Name("", i.Email, under), inviteState(i), until, ui.Text(i.Inviter)}}
 		if i.waits() && v.mayInvite() {
 			row.Acts = append(row.Acts, ui.Button{Word: "Send again", To: i.at("again"), Asks: true})
 		}

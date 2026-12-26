@@ -39,7 +39,7 @@ func TestPeoplePage(t *testing.T) {
 
 		// The roles that somebody can have here, and what they allow.
 		page.Has("Read-only access with console to assigned VMs", "Tenant Viewer").Lacks("Super Admin", "Provider Admin", "VM Admin", "Kubernetes Project Owner")
-		page = page.Follow("Tenant Viewer").Is(200).At(people+"/roles/role_tenant_viewer").Has("View VMs and their details", "viewer@example.test").Lacks("Create a VM", "operator@")
+		page = page.Follow("Tenant Viewer").Is(200).At(people+"/roles/role_tenant_viewer").Has("View VMs and their details", "viewer@example.test").Lacks("Create a VM", "operator@", "“View VMs")
 		page.Follow("viewer@example.test").At(people + "/members/viewer")
 
 		s.As(portaltest.Neighbor).Open(people).Has("1 person in Beta AG").Lacks("Acme", "admin@example.test")

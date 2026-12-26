@@ -1,0 +1,62 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ pasteInvitePage(v *visit) {
+	<p>Open the link of your invitation once more, or paste it here.</p>
+	@ui.Form{Post: ui.Post{To: address("invite")}, Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}}.With() {
+		@linkField(v, "Link")
+	}
+}
+
+// ownInvitePage always shows both ways, so that nobody hears from it whether the
+// address has an account. who is signed in, and right says that the invitation is
+// for them.
+templ ownInvitePage(v *visit, of ownInvite, who string, right bool) {
+	@ui.Facts{
+		{Name: "For", Is: ui.Text(of.Email)},
+		{Name: "As", Is: ui.Text(of.Role)},
+		{Name: "Invited by", Is: ui.Text(orAdministrator(of.Inviter))},
+		{Name: "Until", Is: ui.Time(of.Expires)},
+	}
+	if right {
+		<p>You are signed in as { who }. When you join, you are signed out everywhere else, and your own access to Kubernetes clusters ends. Here you go on working in the tenant where you are.</p>
+		@ui.Form{Post: ui.Post{To: address("invite", "join")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With()
+	} else {
+		if who != "" {
+			@ui.Note{Kind: ui.Care, Title: "You are signed in as " + who + ".", Text: "This invitation is for " + of.Email + "."}
+		}
+		<h2>I am new here</h2>
+		if of.Provider != nil {
+			<p>{ of.Tenant } knows its people through { of.Provider.Name }. Sign in there first. Then you come back here and join.</p>
+			<p>
+				@ui.Button{Word: "Sign in with " + of.Provider.Name, Look: ui.Main, To: v.publicly(v.signOnAddress(of.Provider.ID, address("invite")))}
+			</p>
+		}
+		if of.Password {
+			@ui.Form{Post: ui.Post{To: address("invite", "new")}, Wrong: v.wrong(), Do: ui.Button{Word: "Join " + of.Tenant}}.With() {
+				@v.field(ui.Field{Name: "name", Label: "Your name", Complete: "name", Longest: 200, Hint: "Others in the tenant see it."})
+				@v.field(ui.Field{Name: "password", Label: "Password", Secret: true, Complete: "new-password", Hint: "You sign in with it and with " + of.Email + "."})
+				@v.field(ui.Field{Name: "repeat", Label: "Password once more", Secret: true, Complete: "new-password"})
+			}
+		}
+		<p class="or">or</p>
+		<h2>I have an account</h2>
+		if who == "" {
+			<p>Sign in with { of.Email } first. Then you come back here and join.</p>
+			<p>
+				@ui.Button{Word: "Sign in", To: signInAndBack}
+			</p>
+		} else {
+			<p>Sign in with { of.Email } instead. Then you come back here and join.</p>
+			@ui.Button{Word: "Sign out first", Post: ui.Post{To: address("sign-out"), Hidden: []ui.Value{{Name: "to", Value: address("invite")}}}}
+		}
+	}
+}
+
+func orAdministrator(inviter string) string {
+	if inviter == "" {
+		return "An administrator"
+	}
+	return inviter
+}

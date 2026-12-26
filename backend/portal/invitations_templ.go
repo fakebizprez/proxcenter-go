@@ -171,7 +171,7 @@ func inviteTable(v *visit, list []invitation) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Invited"}, {Name: "State"}, {Name: "Letter"}, {Name: "Works until"}, {Name: "Invited by"}}, Rows: inviteRows(v, list)}.Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ui.Table{Columns: []ui.Column{{Name: "Invited"}, {Name: "State"}, {Name: "Works until"}, {Name: "Invited by"}}, Rows: inviteRows(v, list)}.Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -181,21 +181,15 @@ func inviteTable(v *visit, list []invitation) templ.Component {
 
 func inviteRows(v *visit, list []invitation) (rows []ui.Row) {
 	for _, i := range list {
-		letter, until := ui.State(ui.Care, "Not sent"), templ.Component(nil)
-		switch {
-		case i.ByHand:
-			letter = ui.Text("By hand")
-		case !i.Sent.IsZero():
-			letter = ui.Time(i.Sent)
-		}
+		var until templ.Component
+		under := v.promises(i)
 		if i.waits() {
 			until = ui.Time(i.Expires)
+			if more := i.trouble(); more != "" {
+				under += ". " + more
+			}
 		}
-		under := v.promises(i)
-		if i.Problem != "" && i.waits() {
-			under += ". " + sentence(i.Problem) + " Send it again."
-		}
-		row := ui.Row{Of: i.Email, Cells: []templ.Component{ui.Name("", i.Email, under), inviteState(i), letter, until, ui.Text(i.Inviter)}}
+		row := ui.Row{Of: i.Email, Cells: []templ.Component{ui.Name("", i.Email, under), inviteState(i), until, ui.Text(i.Inviter)}}
 		if i.waits() && v.mayInvite() {
 			row.Acts = append(row.Acts, ui.Button{Word: "Send again", To: i.at("again"), Asks: true})
 		}
@@ -374,7 +368,7 @@ func linkPage(v *visit, out handedOver) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs("It works once, until " + ui.Time(out.Data.Expires).String() + ". Whoever has it can use it, so give it only to this person.")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `invitations.templ`, Line: 102, Col: 132}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `invitations.templ`, Line: 96, Col: 132}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {
@@ -392,7 +386,7 @@ func linkPage(v *visit, out handedOver) templ.Component {
 				var templ_7745c5c3_Var14 string
 				templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(sentence(out.Warning))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `invitations.templ`, Line: 104, Col: 29}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `invitations.templ`, Line: 98, Col: 29}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 				if templ_7745c5c3_Err != nil {

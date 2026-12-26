@@ -139,7 +139,7 @@ func changePassword(v *visit) templ.Component {
 	if n := done.Data.SessionsEnded; n > 0 {
 		more = "You are signed out everywhere else."
 	}
-	return v.done(address("account"), "Your password is changed.", more)
+	return v.done(v.afterPassword(address("account")), "Your password is changed.", more)
 }
 
 // code is one of a second factor as the routes want it. People type it with a

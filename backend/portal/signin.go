@@ -259,5 +259,8 @@ func signOut(v *visit) templ.Component {
 		return signedOutPage(u.String())
 	}
 	v.note(ui.Note{Kind: ui.On, Title: "You are signed out."})
+	if v.form.Has("to") { // an invitation that is for another account
+		return v.goTo(v.typed("to"))
+	}
 	return v.goTo(address("sign-in"))
 }

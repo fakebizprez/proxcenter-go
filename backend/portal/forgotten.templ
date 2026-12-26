@@ -1,0 +1,22 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+templ letterPage(v *visit, email string) {
+	<p>We send you a letter with a link. With it you set a new password.</p>
+	@ui.Form{Post: ui.Post{To: address("password", "letter")}, Wrong: v.wrong(), Do: ui.Button{Word: "Send me a link"}, Beside: ui.Link{Word: "Back to the sign-in", To: address("sign-in")}}.With() {
+		@v.field(ui.Field{Name: "email", Label: "E-mail", Type: "email", Value: email, Complete: "username"})
+	}
+	<p class="or">or</p>
+	@ui.Form{Post: ui.Post{To: address("password")}, Do: ui.Button{Word: "Go on", Look: ui.Plain}}.With() {
+		@linkField(v, "Link of a letter that you have")
+	}
+}
+
+templ newPasswordPage(v *visit) {
+	<p>You are signed out everywhere then, and sign in with the new one. Your second factor stays as it is.</p>
+	@ui.Form{Post: ui.Post{To: address("password", "new")}, Wrong: v.wrong(), Do: ui.Button{Word: "Set it"}}.With() {
+		@v.field(ui.Field{Name: "password", Label: "New password", Secret: true, Complete: "new-password"})
+		@v.field(ui.Field{Name: "repeat", Label: "New password once more", Secret: true, Complete: "new-password"})
+	}
+}

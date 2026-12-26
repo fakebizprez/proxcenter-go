@@ -1,10 +1,12 @@
 package portal
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+	"github.com/fakebizprez/proxcenter-go/backend/seed"
 )
 
 templ peoplePage(v *visit, c crowd) {
@@ -106,9 +108,9 @@ templ rolePage(v *visit, r knownRole, holders []holder) {
 		if len(r.Permissions) == 0 {
 			<p>Nothing at all.</p>
 		} else {
-			<ul class="list">
+			<ul>
 				for _, p := range r.Permissions {
-					<li>{ rights([]string{p.Name})[0] }</li>
+					<li>{ cmp.Or(seed.Says(p.Name), p.Name) }</li>
 				}
 			</ul>
 		}

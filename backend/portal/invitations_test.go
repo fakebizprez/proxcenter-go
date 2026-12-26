@@ -111,7 +111,7 @@ func TestInvitationsPage(t *testing.T) {
 		if opens(s, first) != 200 {
 			s.Error("the link does not work")
 		}
-		page = page.Follow("Done").At(people).Has("ann@example.com", "Tenant Operator in Production", "Open", "By hand", portaltest.Mail(portaltest.Admin)).Lacks(first, "Pass this link on")
+		page = page.Follow("Done").At(people).Has("ann@example.com", "Tenant Operator in Production", "Open", "Passed on by hand.", portaltest.Mail(portaltest.Admin)).Lacks(first, "Pass this link on")
 
 		// The same form once more makes no second one, and leads to the way on.
 		again := b.Open(people+"/invites/new").Press("Invite", "email", "ann@example.com", "role", "role_tenant_viewer").Is(409).Has("This address has an open invitation already", "Nothing was changed.").Lacks("/portal/invite#")
@@ -140,7 +140,7 @@ func TestInvitationsPage(t *testing.T) {
 			('late', 'acme', 'cid@example.com', 'role_tenant_viewer', 'Tenant Viewer', '', 'inherit', 'admin', 'admin@example.test', 'acme', 'b', now(), now(), now() - interval '1 day', ''),
 			('cut', 'acme', 'dee@example.com', 'role_tenant_viewer', 'Tenant Viewer', '', 'inherit', 'admin', 'admin@example.test', 'acme', 'c', now(), NULL, now() + interval '1 day', ''),
 			('hidden', 'beta', 'secret@example.com', 'role_tenant_viewer', 'Tenant Viewer', '', 'inherit', 'neighbor', 'neighbor@example.test', 'beta', 'd', now(), now(), now() + interval '1 day', '')`)
-		b.Open(people).Has("Does not work", "The inviter has no account in their tenant any more. Send it again.", "Expired", "Not sent").Lacks("secret@example.com").
+		b.Open(people).Has("Does not work", "The inviter has no account in their tenant any more. Send it again.", "Expired", "No letter went out. Send it again.").Lacks("secret@example.com").
 			Offers("Send again of bea@example.com", "Revoke of bea@example.com", "Send again of cid@example.com").Withholds("Revoke of cid@example.com")
 		for _, path := range []string{"/again", "/revoke"} {
 			b.Open(people + "/invites/hidden" + path).Is(404).Lacks("secret@example.com")
@@ -196,7 +196,7 @@ func TestInvitationsByMail(t *testing.T) {
 	if to != "ann@example.com" || opens(s, token) != 200 {
 		s.Errorf("the letter goes to %s, or its link does not work: %s", to, text)
 	}
-	page.Lacks(token, "By hand", "Not sent")
+	page.Lacks(token, "by hand", "No letter")
 
 	// One that the mail server does not take is passed on by hand.
 	b.Open(people+"/invites/new").Press("Invite", "email", "nobody@example.com", "role", "role_tenant_viewer").Is(200).Has("The letter to nobody@example.com could not be sent.", "Pass this link on").Lacks("127.0.0.1", "550")
