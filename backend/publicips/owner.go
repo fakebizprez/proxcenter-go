@@ -396,3 +396,21 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error {
 	}
 	return by.told(ctx, tx, action, a, nil)
 }
+
+// InWords says which address a Wish comes to, for a person who is asked before it: the name
+// of a pool that the virtual datacenter may use, or an address that it has.
+func InWords(ctx context.Context, db authz.Querier, w Wish) (string, error) {
+	var text string
+	if w.ID != "" {
+		err := db.QueryRow(ctx, `SELECT address FROM public_ips WHERE id = $1 AND vdc_id = $2 AND given_back_at IS NULL`, w.ID, w.VDC).Scan(&text)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = errNoAddress
+		}
+		return text + ", which the virtual datacenter has already", err
+	}
+	err := db.QueryRow(ctx, `SELECT p.name FROM public_ip_pools p JOIN public_ip_grants g ON g.pool_id = p.id WHERE p.id = $1 AND g.vdc_id = $2`, w.Pool, w.VDC).Scan(&text)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = errNoPool
+	}
+	return "a new one of the pool “" + text + "”", err
+}

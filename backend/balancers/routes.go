@@ -106,6 +106,9 @@ type shown struct {
 	CheckedAt        *web.Time `json:"checkedAt"`
 	Work             *labor    `json:"work"`
 	Listeners        []port    `json:"listeners"`
+
+	// Change is there when somebody asks what other listeners would do, see lookAtChange.
+	Change *changeAhead `json:"change,omitempty"`
 }
 
 // The states that the last work on a balancer brings with it.
@@ -291,7 +294,20 @@ func answer(c *api.Call, status int, home vdc.Place, id string) error {
 }
 
 func showBalancer(c *api.Call, home vdc.Place) error {
-	return answer(c, http.StatusOK, home, c.Param("balancer"))
+	b, err := balancerIn(c.Context(), c.DB, home.ID, c.Param("balancer"), "")
+	if err != nil {
+		return err
+	}
+	change, err := lookAtChange(c, home, &b)
+	if err != nil {
+		return err
+	}
+	all, err := show(c.Context(), c.Kit, []balancer{b}, home.Connection, namesFor(c, home, []balancer{b}))
+	if err != nil {
+		return err
+	}
+	all[0].Change = change
+	return c.JSON(http.StatusOK, data{all[0]})
 }
 
 func listBalancers(c *api.Call, home vdc.Place) error {
@@ -324,7 +340,13 @@ func listBalancers(c *api.Call, home vdc.Place) error {
 	if no := p.offers(templates); no != nil {
 		why = no.Error()
 	}
-	return c.JSON(http.StatusOK, data{object{"balancers": out, "limit": most, "sizes": sizes, "networks": networks, "offered": why == "", "why": why}})
+	answer := object{"balancers": out, "limit": most, "sizes": sizes, "networks": networks, "offered": why == "", "why": why}
+	if ahead, err := lookAtOrder(c, home); err != nil {
+		return err
+	} else if ahead != nil {
+		answer["order"] = ahead
+	}
+	return c.JSON(http.StatusOK, data{answer})
 }
 
 // offers says why a tenant cannot make a balancer now, or nil. It names no node.
@@ -415,6 +437,8 @@ func wished(c *api.Call, f *field, before []listener, asked []port) ([]listener,
 	return all, nil
 }
 
+var errCertificateOfNobody = wrong("certificates", "There is no such certificate in this virtual datacenter")
+
 // certified locks the certificates that listeners name, so that nobody deletes them
 // meanwhile. One of another virtual datacenter is not there.
 func certified(ctx context.Context, tx pgx.Tx, vdc string, all []listener) error {
@@ -425,7 +449,7 @@ func certified(ctx context.Context, tx pgx.Tx, vdc string, all []listener) error
 	}
 	there, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err == nil && len(there) < len(want) {
-		err = wrong("certificates", "There is no such certificate in this virtual datacenter")
+		err = errCertificateOfNobody
 	}
 	return err
 }
@@ -441,66 +465,74 @@ func shaped(size string, machines int) error {
 	return nil
 }
 
-func createBalancer(c *api.Call, home vdc.Place) error {
-	var in struct {
-		Name      string `json:"name"`
-		Note      string `json:"note"`
-		Network   string `json:"networkId"`
-		Pool      string `json:"publicPool"`
-		Address   string `json:"publicAddressId"`
-		Machines  int    `json:"machines"`
-		Size      string `json:"size"`
-		Listeners []port `json:"listeners"`
+// order is what a tenant asks for.
+type order struct {
+	Name      string `json:"name"`
+	Note      string `json:"note"`
+	Network   string `json:"networkId"`
+	Pool      string `json:"publicPool"`
+	Address   string `json:"publicAddressId"`
+	Machines  int    `json:"machines"`
+	Size      string `json:"size"`
+	Listeners []port `json:"listeners"`
+}
+
+// check says what is wrong with an order, except for what only its transaction can know. It
+// returns the network, the listeners to store, and the nodes where a machine could stand.
+func (in *order) check(c *api.Call, home vdc.Place) (f *field, listeners []listener, nodes []string, err error) {
+	ctx := c.Context()
+	p, _, err := platformOf(ctx, c.DB, home.Connection)
+	if err != nil {
+		return nil, nil, nil, err
 	}
+	templates, err := templatesOf(ctx, c.DB, `WHERE connection_id = $1`, home.Connection)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if err := p.offers(templates); err != nil {
+		return nil, nil, nil, err
+	}
+	in.Name, in.Note = strings.TrimSpace(in.Name), strings.TrimSpace(in.Note)
+	if err := called(in.Name, in.Note); err != nil {
+		return nil, nil, nil, err
+	}
+	if (in.Pool == "") == (in.Address == "") {
+		return nil, nil, nil, wrong("publicPool", "Name a pool of public addresses, or an address that you have already")
+	}
+	if err := shaped(in.Size, in.Machines); err != nil {
+		return nil, nil, nil, err
+	}
+	if f, err = fieldOf(ctx, c.Kit, home.ID, in.Network); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := f.fits(netip.Prefix{}); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := f.room(); err != nil {
+		return nil, nil, nil, err
+	}
+	if listeners, err = wished(c, f, nil, in.Listeners); err != nil {
+		return nil, nil, nil, err
+	}
+	if on, err := firewallOn(ctx, c.Kit, f.conn); err != nil {
+		return nil, nil, nil, err
+	} else if !on {
+		return nil, nil, nil, errFirewallOff
+	}
+	nodes, err = p.standing(ctx, c.Kit, f.conn, templates, f.Bridge)
+	return f, listeners, nodes, err
+}
+
+func createBalancer(c *api.Call, home vdc.Place) error {
+	var in order
 	if err := read(c, &in); err != nil {
 		return err
 	}
 	ctx := c.Context()
-	p, _, err := platformOf(ctx, c.DB, home.Connection)
+	f, listeners, nodes, err := in.check(c, home)
 	if err != nil {
 		return err
 	}
-	templates, err := templatesOf(ctx, c.DB, `WHERE connection_id = $1`, home.Connection)
-	if err != nil {
-		return err
-	}
-	if err := p.offers(templates); err != nil {
-		return err
-	}
-	in.Name, in.Note = strings.TrimSpace(in.Name), strings.TrimSpace(in.Note)
-	if err := called(in.Name, in.Note); err != nil {
-		return err
-	}
-	if (in.Pool == "") == (in.Address == "") {
-		return wrong("publicPool", "Name a pool of public addresses, or an address that you have already")
-	}
-	if err := shaped(in.Size, in.Machines); err != nil {
-		return err
-	}
-	f, err := fieldOf(ctx, c.Kit, home.ID, in.Network)
-	if err != nil {
-		return err
-	}
-	if err := f.fits(netip.Prefix{}); err != nil {
-		return err
-	}
-	if err := f.room(); err != nil {
-		return err
-	}
-	listeners, err := wished(c, f, nil, in.Listeners)
-	if err != nil {
-		return err
-	}
-	if on, err := firewallOn(ctx, c.Kit, f.conn); err != nil {
-		return err
-	} else if !on {
-		return errFirewallOff
-	}
-	nodes, err := p.standing(ctx, c.Kit, f.conn, templates, f.Bridge)
-	if err != nil {
-		return err
-	}
-
 	b := balancer{ID: ids.UUID(), VDC: home.ID, Network: f.ID, Name: in.Name, Note: in.Note, Size: in.Size, Machines: in.Machines, Listeners: listeners, Run: ids.UUID()}
 	_, err = k8sruns.Of(c.Kit).Start(c, k8sruns.New{ID: b.Run, Kind: makeRun, Title: "Make the balancer", Target: b.Name, Tenant: home.Tenant, Lock: lockOf(b.ID), Plan: b.ID, Steps: makeSteps}, func(tx pgx.Tx) error {
 		if err := oneMore(ctx, tx, home); err != nil {

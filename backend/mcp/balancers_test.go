@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/showback"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -25,7 +26,7 @@ func init() {
 // An agent makes a load balancer, changes it and deletes it, through the real routes. Each
 // argument reaches its field. What it opens, and to whom, is in the question.
 func TestBalancerTools(t *testing.T) {
-	w := newWorld(t, publicips.Register, balancers.Register)
+	w := newWorld(t, publicips.Register, balancers.Register, showback.Register)
 	w.one.Firewall(true)
 	w.one.Wire("a", map[string]any{"iface": "vmbr1", "type": "bridge", "bridge_ports": "eno2"})
 	w.one.Stage("zones", "z1", map[string]any{"type": "vxlan"})
@@ -86,8 +87,9 @@ func TestBalancerTools(t *testing.T) {
 	}
 
 	first := listener(map[string]any{"check": check, "method": "leastconn", "limit": 100, "idleSeconds": 90})
+	const opensFirst = `"port 80 (http) for 198.51.100.0/24, to web 100 at port 8080 with the weight 3; with 100 connections at most, 90 idle seconds, the method leastconn, a check of www.example.test /health every 10 seconds, down after 2 and up after 4"`
 	made := try("create_balancer", map[string]any{"vdc": "v", "name": "web", "note": "the shop", "network": "front", "pool": pool, "machines": 1, "size": "small", "listeners": []any{first}, "request_id": "r"},
-		`Make the load balancer "web" in the network front, machines: 1, size: small. An address that the virtual datacenter has: none. Or a new one from the pool: `+pool+`. What the internet can reach there, from the networks in "sources", and to which targets: [{"check":{"every":10,"fall":2,"host":"www.example.test","path":"/health","rise":4,"type":"http"},"idleSeconds":90,"limit":100,"method":"leastconn","port":80,"protocol":"http","sources":["198.51.100.0/24"],"targets":[{"port":8080,"vmid":100,"weight":3}]}]. Note: the shop.`)
+		`Make the load balancer "web" in the network Front (10.0.0.0/24), machines: 1, size: small. Its public address: a new one of the pool “Main”. What it opens there: [`+opensFirst+`]. Note: the shop. What it costs, from the moment it serves until it is deleted: no price is shown here.`)
 	b := show(made["id"])
 	if b["state"] != "serving" || b["note"] != "the shop" || !strings.Contains(fmt.Sprint(b["listeners"]), "idleSeconds:90 limit:100 method:leastconn") || !strings.Contains(fmt.Sprint(b["listeners"]), "path:/health rise:4") {
 		var log string
@@ -101,10 +103,16 @@ func TestBalancerTools(t *testing.T) {
 		t.Errorf("the list is %v", list)
 	}
 
-	// One with an address that the virtual datacenter has already.
+	// One with an address that the virtual datacenter has already, and with a price.
+	if r := apitest.Ask(t, w.Kit, "root", "PUT", "/api/v1/admin/showback/meters", `{"meters": [{"name": "balancer", "price": 0.004}]}`); r.Code != 200 {
+		t.Fatalf("%d %s", r.Code, r.Body)
+	}
+	if r := apitest.Ask(t, w.Kit, "root", "PUT", "/api/v1/admin/showback/tenants/acme", `{"shown": true, "since": "2020-01"}`); r.Code != 200 {
+		t.Fatalf("%d %s", r.Code, r.Body)
+	}
 	own := jsonOf(t, w.use(a, "reserve_public_ip", map[string]any{"vdc": "v", "pool": pool, "request_id": "s"}))["data"].(map[string]any)["id"]
 	other := try("create_balancer", map[string]any{"vdc": "v", "name": "two", "network": "front", "public_address": own, "machines": 1, "size": "small", "listeners": []any{}, "request_id": "t"},
-		`Make the load balancer "two" in the network front, machines: 1, size: small. An address that the virtual datacenter has: `+fmt.Sprint(own)+`. Or a new one from the pool: none. What the internet can reach there, from the networks in "sources", and to which targets: []. Note: none.`)
+		`Make the load balancer "two" in the network Front (10.0.0.0/24), machines: 1, size: small. Its public address: 203.0.113.11, which the virtual datacenter has already. What it opens there: ["nothing"]. Note: none. What it costs, from the moment it serves until it is deleted: 2.92 EUR for a month of 730 hours.`)
 	if show(other["id"])["publicAddress"].(map[string]any)["id"] != own {
 		t.Errorf("the second one is %v", other)
 	}
@@ -119,17 +127,17 @@ func TestBalancerTools(t *testing.T) {
 	usedOf(map[string]any{"listeners": []any{secure}}, "change_balancer", left)
 	usedOf(map[string]any{"listeners": []any{secure, second, third, first}}, "create_balancer", left)
 	usedOf(map[string]any{"listeners": []any{first}}, "change_balancer", left)
-	if r = w.use(a, "change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "listeners": []any{secure}, "confirm": question(t, r).Confirm}); !r.IsError || !strings.Contains(textOf(r), "no such certificate") {
+	if !r.IsError || !strings.Contains(textOf(r), "no such certificate") { // a person is not even asked
 		t.Errorf("a certificate that is not there: %s", textOf(r))
 	}
-	raw, _ := json.Marshal([]any{second, third})
-	try("change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "listeners": []any{second, third}}, `Change the load balancer "web" at 203.0.113.10. Its name from then on: as it is. Its note: as it is. What the internet can reach there from then on, from the networks in "sources", and to which targets: `+string(raw)+`.`)
+	try("change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "listeners": []any{second, third}},
+		`Change the load balancer "web" at 203.0.113.10. Its name: as it is. Its note: as it is. What is open there now: [`+opensFirst+`]. What is open from then on: ["port 443 (tcp) for 198.51.100.0/24, to web 100 at port 8443, 10.0.0.20 at port 443; with a PROXY header for the targets","port 80 (http) for everybody, which sends them to HTTPS"].`)
 	b = show(made["id"])
 	if text := fmt.Sprint(b["listeners"]); b["name"] != "web" || b["note"] != "the shop" || b["state"] != "serving" || !strings.Contains(text, "proxyProtocol:true") || !strings.Contains(text, "redirect:true") || !strings.Contains(text, "address:10.0.0.20") {
 		t.Errorf("then it is %v", b)
 	}
 	// And a new name keeps the listeners.
-	try("change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "name": "shop", "note": ""}, `Change the load balancer "web" at 203.0.113.10. Its name from then on: shop. Its note: as it is. What the internet can reach there from then on, from the networks in "sources", and to which targets: as it is.`)
+	try("change_balancer", map[string]any{"vdc": "v", "balancer": made["id"], "name": "shop", "note": ""}, `Change the load balancer "web" at 203.0.113.10. Its name: shop. Its note: as it is. What is open there now: as it stays. What is open from then on: as it is.`)
 	if b = show(made["id"]); b["name"] != "shop" || b["note"] != "" || len(b["listeners"].([]any)) != 2 {
 		t.Errorf("with a new name it is %v", b)
 	}

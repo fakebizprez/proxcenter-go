@@ -31,6 +31,8 @@ func init() {
 			{name: "rise", is: number, optional: true, about: "Answers until it counts as up again."},
 		}},
 	}}
+	// The target is read together with what is wanted, and says in words what that opens and
+	// closes, who the ids are, and what it costs.
 	making, changing := listeners, listeners
 	making.about = "The ports that it opens on its public address."
 	changing.optional, changing.missing = true, "as it is"
@@ -52,15 +54,17 @@ func init() {
 				{name: "machines", is: number, about: "2, so that it goes on when a host fails, or 1."},
 				{name: "size", about: "The size of each machine: about 5000, 15000 or 40000 connections.", only: []string{"small", "medium", "large"}},
 				making},
-			asks: &asks{says: `Make the load balancer "{args.name}" in the network {args.network}, machines: {args.machines}, size: {args.size}. An address that the virtual datacenter has: {args.public_address}. Or a new one from the pool: {args.pool}. What the internet can reach there, from the networks in "sources", and to which targets: {args.listeners}. Note: {args.note}.`}},
+			asks: &asks{look: "vdc-balancers", with: []string{"name", "note", "network", "pool", "public_address", "machines", "size", "listeners"}, same: []string{"data.order"},
+				says: `Make the load balancer "{args.name}" in the network {data.order.network|args.network}, machines: {args.machines}, size: {args.size}. Its public address: {data.order.publicAddress|args.pool|args.public_address}. What it opens there: {data.order.opens|args.listeners}. Note: {args.note}. ` +
+					`What it costs, from the moment it serves until it is deleted: {data.order.costs|no price is shown here}.`}},
 		tool{name: "change_balancer", entry: "vdc-balancer-update", foreign: true,
 			about: "Change the name, the note or the listeners of a load balancer. What is missing stays as it is. It goes on after the answer, so look with get_balancer.",
 			args: []arg{aVDC, aBalancer,
 				{name: "name", optional: true, missing: "as it is", about: "Another name."},
 				{name: "note", optional: true, missing: "as it is", about: "What it is for."},
 				changing},
-			asks: &asks{look: "vdc-balancer-get", same: same, send: map[string]string{"version": "data.version"},
-				says: `Change the load balancer "{data.name}" at {data.publicAddress.address}. Its name from then on: {args.name}. Its note: {args.note}. What the internet can reach there from then on, from the networks in "sources", and to which targets: {args.listeners}.`}},
+			asks: &asks{look: "vdc-balancer-get", with: []string{"listeners"}, same: append([]string{"data.change"}, same...), send: map[string]string{"version": "data.version"},
+				says: `Change the load balancer "{data.name}" at {data.publicAddress.address}. Its name: {args.name}. Its note: {args.note}. What is open there now: {data.change.before|as it stays}. What is open from then on: {data.change.after|args.listeners}.`}},
 		tool{name: "delete_balancer", entry: "vdc-balancer-delete", foreign: true, args: []arg{aVDC, aBalancer},
 			about: "Delete a load balancer with its machines. Nobody reaches the guests through it any more. The guests stay as they are. It goes on after the answer: get_balancer answers 404 once it is gone.",
 			asks: &asks{look: "vdc-balancer-get", same: same, send: map[string]string{"name": "data.name"},
