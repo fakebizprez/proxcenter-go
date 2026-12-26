@@ -109,6 +109,10 @@ func (q question) reads() bool { return q.method == http.MethodGet }
 // none is for an answer that does not matter.
 type none struct{}
 
+// accepted says whether a route began something. It answers 202 then, and 200 when all
+// was already as somebody wants it.
+type accepted bool
+
 // data is the form that most routes answer in.
 type data[T any] struct {
 	Data T `json:"data"`
@@ -132,11 +136,18 @@ func ask[T any](v *visit, q question) (out T, no *problem) {
 	if !q.reads() {
 		v.changes()
 	}
-	if _, no := any(out).(none); no || len(a.Body) == 0 {
+	if _, no := any(out).(none); no {
+		return out, nil
+	}
+	if began, ok := any(&out).(*accepted); ok {
+		*began = a.Status == http.StatusAccepted
 		return out, nil
 	}
 	if file, ok := any(&out).(*[]byte); ok {
 		*file = a.Body
+		return out, nil
+	}
+	if len(a.Body) == 0 {
 		return out, nil
 	}
 	if err := json.Unmarshal(a.Body, &out); err != nil {

@@ -226,7 +226,7 @@ func listRecords(d desk, z zone) error {
 		top := func(s set) int { return cmp.Compare(strings.Count(s.Name, "@"), 0) }
 		return cmp.Or(top(b)-top(a), strings.Compare(a.Name, b.Name), strings.Compare(a.Type, b.Type))
 	})
-	return d.JSON(http.StatusOK, map[string]any{"zone": shownZone(z, s.NameServers), "sets": sets})
+	return d.JSON(http.StatusOK, map[string]any{"zone": shownZone(z, s), "sets": sets})
 }
 
 func fileOf(d desk, z zone) error {

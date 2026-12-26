@@ -12,6 +12,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
@@ -132,6 +133,34 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error) {
 		return Address{}, fmt.Errorf("store who has a public address: %w", err)
 	}
 	return out, by.told(ctx, tx, "take", a, nil)
+}
+
+// Site is where an address is used.
+type Site struct {
+	IP        netip.Addr
+	VDC       string
+	Owner     Owner // empty for one that only its tenant has
+	Network   netip.Prefix
+	Gateway   netip.Addr
+	MissingOn []string // the nodes that do not have the network
+}
+
+// SiteOf reads it for an address.
+func SiteOf(ctx context.Context, db authz.Querier, id string) (Site, error) {
+	var pool, ip string
+	var s Site
+	if err := db.QueryRow(ctx, `SELECT pool_id, address, vdc_id, owner_kind, owner_id FROM public_ips WHERE id = $1`, id).Scan(&pool, &ip, &s.VDC, &s.Owner.Kind, &s.Owner.ID); errors.Is(err, pgx.ErrNoRows) {
+		return Site{}, errNoAddress
+	} else if err != nil {
+		return Site{}, fmt.Errorf("read a public address: %w", err)
+	}
+	p, err := poolByID(ctx, db, pool, "")
+	if err != nil {
+		return Site{}, err
+	}
+	s.Network, s.Gateway, s.MissingOn = p.CIDR, p.Gateway, p.MissingOn
+	s.IP, err = netip.ParseAddr(ip)
+	return s, err
 }
 
 // owned reads an address of an owner, whatever virtual datacenter it is of.
@@ -319,6 +348,19 @@ func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) 
 	return e.run(ctx, card, (*work).detach)
 }
 
+// Needed refuses while something else relies on an address that goes back with its owner, as
+// Release does. Ask it before the machines go.
+func Needed(ctx context.Context, db authz.Querier, id string, by Owner) error {
+	var picked bool
+	if err := db.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ips WHERE id = $1 AND owner_kind = $2 AND owner_id = $3 AND picked AND given_back_at IS NULL)`, id, by.Kind, by.ID).Scan(&picked); err != nil {
+		return fmt.Errorf("read who has a public address: %w", err)
+	}
+	if !picked {
+		return nil
+	}
+	return vdc.Free(ctx, db, "address", id)
+}
+
 // Release ends that an owner has an address. One that the tenant had before is its own
 // again, and one that was taken for the owner rests. It does nothing to one that was
 // released already.
@@ -359,4 +401,22 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error {
 		return fmt.Errorf("release a public address: %w", err)
 	}
 	return by.told(ctx, tx, action, a, nil)
+}
+
+// InWords says which address a Wish comes to, for a person who is asked before it: the name
+// of a pool that the virtual datacenter may use, or an address that it has.
+func InWords(ctx context.Context, db authz.Querier, w Wish) (string, error) {
+	var text string
+	if w.ID != "" {
+		err := db.QueryRow(ctx, `SELECT address FROM public_ips WHERE id = $1 AND vdc_id = $2 AND given_back_at IS NULL`, w.ID, w.VDC).Scan(&text)
+		if errors.Is(err, pgx.ErrNoRows) {
+			err = errNoAddress
+		}
+		return text + ", which the virtual datacenter has already", err
+	}
+	err := db.QueryRow(ctx, `SELECT p.name FROM public_ip_pools p JOIN public_ip_grants g ON g.pool_id = p.id WHERE p.id = $1 AND g.vdc_id = $2`, w.Pool, w.VDC).Scan(&text)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = errNoPool
+	}
+	return "a new one of the pool “" + text + "”", err
 }

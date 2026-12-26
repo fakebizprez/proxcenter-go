@@ -39,6 +39,8 @@ type Machine struct {
 	Kind, Node string
 	Number     int
 	Mark       Mark
+	// Name and Identity are compared as well when they are known, see Own.
+	Name, Identity string
 }
 
 func (m Machine) path(rest string) string {
@@ -59,7 +61,7 @@ func (m Machine) Config(ctx context.Context, p *proxmox.Client) (map[string]any,
 }
 
 // Own reads the configuration of the machine and makes sure that it carries the
-// mark. The machine may have moved to another node: then m.Node is set.
+// mark, and that it has the name and the identity that are known of it. The machine may have moved to another node: then m.Node is set.
 func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string]any, err error) {
 	if config, err = m.Config(ctx, p); err != nil {
 		return nil, err
@@ -75,6 +77,9 @@ func (m *Machine) Own(ctx context.Context, p *proxmox.Client) (config map[string
 		}
 	}
 	if m.Mark.On(config["description"]) {
+		if m.Name != "" && loose.Text(config[nameKey(m.Kind)]) != m.Name || m.Identity != "" && !Same(strings.ToLower(m.Identity), Identity(config)) {
+			return nil, ErrForeign
+		}
 		return config, nil
 	}
 	if lock := config["lock"]; loose.Truthy(lock) {
@@ -460,6 +465,16 @@ func (m Machine) Start(ctx context.Context, p *proxmox.Client) error {
 // ShutDown asks the system of the machine to stop, and never forces it.
 func (m Machine) ShutDown(ctx context.Context, p *proxmox.Client, patience time.Duration) error {
 	return m.power(ctx, p, "shutdown", "stopped", proxmox.Form{{"timeout", strconv.Itoa(int(patience.Seconds()))}, {"forceStop", "0"}}, patience+time.Minute)
+}
+
+// Stop switches the machine off at once, if it carries the mark. It is for one that keeps
+// nothing, and that is about to go.
+func (m *Machine) Stop(ctx context.Context, p *proxmox.Client) error {
+	config, err := m.Own(ctx, p)
+	if err != nil || config == nil {
+		return err
+	}
+	return m.power(ctx, p, "stop", "stopped", proxmox.Form{}, shortTask)
 }
 
 // How a machine showed that it runs.

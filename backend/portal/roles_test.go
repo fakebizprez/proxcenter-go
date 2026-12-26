@@ -134,6 +134,32 @@ var everyPage = []struct {
 	{"/portal/networks/production/front/delete", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/networks/production/hidden", [5]int{404, 404, 404, 403, 404}},
 	{"/portal/networks/beta/hidden", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/dns", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/dns/production/new", [5]int{200, 403, 403, 200, 404}},
+	{shop, [5]int{200, 200, 200, 200, 404}},
+	{shop + "/file", [5]int{200, 200, 200, 200, 404}},
+	{shop + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/new", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/A/www", [5]int{200, 403, 403, 200, 404}},
+	{shop + "/records/A/www/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/dns/production/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/dns/beta/theirs", [5]int{404, 404, 404, 404, 200}},
+	{"/portal/databases", [5]int{200, 200, 200, 200, 200}},
+	{"/portal/databases/production/new", [5]int{200, 403, 403, 200, 404}},
+	{stock, [5]int{200, 200, 200, 200, 404}},
+	{stock + "/certificate", [5]int{200, 200, 200, 200, 404}},
+	{stock + "/password/new", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/access", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/size", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/storage", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/instances", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/update", [5]int{200, 403, 403, 200, 404}},
+	{stock + "/backups", [5]int{503, 503, 503, 503, 404}},        // only the cluster knows them, and it is away
+	{stock + "/backups/delete", [5]int{200, 403, 403, 200, 404}}, // it leads to the database, while that is there
+	{stock + "/restore", [5]int{503, 403, 403, 503, 404}},
+	{stock + "/delete", [5]int{200, 403, 403, 200, 404}},
+	{"/portal/databases/production/theirs", [5]int{404, 404, 404, 404, 404}},
+	{"/portal/databases/beta/theirs", [5]int{404, 404, 404, 404, 200}},
 	{"/portal/backups", [5]int{200, 200, 200, 200, 200}},
 	{"/portal/backups/production/jobs/new", [5]int{200, 403, 403, 403, 404}},
 	{"/portal/backups/production/jobs/nightly", [5]int{200, 403, 403, 403, 404}},
@@ -159,8 +185,11 @@ var everyPage = []struct {
 }
 
 // web is the page of web-01, old that of a backup of it, and picture its screen.
-// Pages about what is on the Backup Server begin with stored.
+// Pages about what is on the Backup Server begin with stored. shop is the page of a
+// domain, and stock that of a database.
 const (
+	stock   = "/portal/databases/production/stock"
+	shop    = "/portal/dns/production/shop"
 	stored  = "/portal/backups/production/stored/backups/"
 	web     = "/portal/machines/lab/qemu/100"
 	old     = web + "/backups/main%2Fproduction%2Fvm%2F100%2F1790000000"
@@ -195,6 +224,25 @@ func TestEveryPageEveryRole(t *testing.T) {
 	s.Lab.Backups(map[string]any{"id": "nightly", "enabled": 1, "schedule": "02:00", "storage": "vault-production", "pool": portaltest.Production},
 		map[string]any{"id": "theirs", "enabled": 1, "schedule": "03:00", "storage": "vault-beta", "pool": portaltest.Beta, "comment": "secret-01"})
 	selfService(s, "acme", "beta")
+	names := openDNS(s)
+	names.lets(portaltest.Production, 5)
+	names.lets(portaltest.Beta, 5)
+	names.has(portaltest.Production, "shop", "shop.cust.net", records("www.shop.cust.net", "A", "203.0.113.10"))
+	names.has(portaltest.Beta, "theirs", "secret-01.cust.net")
+	// Their cluster does not answer. With one that does, this test would be skipped on every
+	// computer without a private address, see k8stest.
+	token, err := s.Kit.Keys.Encrypt("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Exec(`INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('kube-of-provider', 'default', 'kube-of-provider', 'https://127.0.0.1:1', '`+token+`', 'token', now())`,
+		`INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('bucket-of-provider', 'default', 'bucket-of-provider', 'x', 'x', 'x', 'x', now())`,
+		`INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) VALUES ('d', 'default', 'kube-of-provider', 'databases', 'installed', '{}', 'root', now())`,
+		`INSERT INTO database_platforms (id, cluster_id, name, storage_class, target_id, versions, instances, days, keep_days, lets_networks, created_at, updated_at) VALUES ('main', 'kube-of-provider', 'Main', 'x', 'bucket-of-provider', '{18}', '{1,3}', 7, 14, true, now(), now())`,
+		`INSERT INTO database_sizes VALUES ('main', 'small', 1, 2048)`, `INSERT INTO database_grants VALUES ('main', 'production', 5, 40, 100000, 1000), ('main', 'beta', 5, 40, 100000, 1000)`,
+		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, address, ca, created_at, ready_at) VALUES
+			('stock', 'production', 'acme', 'main', 'kube-of-provider', 'pxc-db-a', 'stock', 'db-a', 'x/postgresql:18.6-x', 'small', 1, 2048, 20, 'x', 1, '10.60.0.1', 'x', now(), now()),
+			('theirs', 'beta', 'beta', 'main', 'kube-of-provider', 'pxc-db-b', 'secret-02', 'db-b', 'x/postgresql:18.7-x', 'small', 1, 2048, 20, 'x', 1, '10.60.0.2', 'x', now(), now())`)
 	s.Exec(`INSERT INTO users (id, tenant_id, email, name, role, auth_provider, service_account, enabled, created_at, updated_at) VALUES ('bot', 'acme', 'bot@service-account.invalid', 'bot', 'viewer', 'service_account', true, true, now(), now())`,
 		`INSERT INTO user_tenants (user_id, tenant_id, is_default, joined_at) VALUES ('bot', 'acme', true, now())`,
 		`INSERT INTO api_tokens (id, tenant_id, name, token_hash, token_prefix, service_account_id, scopes, updated_at) VALUES ('deploy', 'acme', 'deploy', 'x', 'pxc_x', 'bot', '["vms:read"]', now())`)
@@ -225,9 +273,9 @@ func TestEveryPageEveryRole(t *testing.T) {
 		for _, who := range []string{"norole", portaltest.Owner, portaltest.Provider} {
 			b := s.As(who)
 			for _, page := range everyPage {
-				got := b.Open(page.path).Lacks("web-01", "secret-01", "test-01")
+				got := b.Open(page.path).Lacks("web-01", "secret-01", "secret-02", "test-01")
 				area, _, _ := strings.Cut(strings.TrimPrefix(page.path, "/portal/"), "/")
-				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
+				hidden := slices.Contains([]string{"machines", "networks", "public-ips", "dns", "databases", "backups", "costs"}, area) || area == "people" && who != portaltest.Owner
 				if hidden && got.Status == 200 && got.Address != "/portal" {
 					s.Errorf("%s sees %s", who, got)
 				}

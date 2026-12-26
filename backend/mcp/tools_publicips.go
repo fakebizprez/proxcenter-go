@@ -1,7 +1,6 @@
 package mcp
 
 func init() {
-	aVDC := arg{name: "vdc", at: "id", about: "The id of the virtual datacenter, from list_vdcs."}
 	anAddress := arg{name: "address", at: "ipId", about: "The \"id\" of the address, from list_public_ips. It is not the address itself."}
 	same := []string{"data.address", "data.state", "data.on"}
 	add(

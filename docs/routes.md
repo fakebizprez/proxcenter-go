@@ -33,6 +33,14 @@ Node has nothing like these:
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, which with `look` only says what it would change, see `docs/guest-walls.md`
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`. The GET takes an order in its query, such as `?outbound.blocked=true`, and says what that would do. Like the PUT it needs `vm.walls` then, but for the short `?outbound=blocked` and `?outbound=open`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/balancer-platforms`: GET, what the provider set for load balancers on each cluster, see `docs/load-balancers.md`
+- `admin/balancer-platforms/{connection}`: PUT
+- `admin/balancer-platforms/{connection}/prepare`: GET, POST, the template that the machines of load balancers are cloned from
+- `admin/balancer-platforms/{connection}/prepare/{action}`: POST, with `continue`, `undo` or `stop`
+- `admin/balancer-platforms/{connection}/compare`: GET, the rows beside the machines, after an import. `admin/balancer-platforms/{connection}/resume`: POST, `{"seen"}` ends the pause
+- `admin/balancers` and `admin/balancers/{balancer}`: GET, all load balancers with their machines, and the log of the last work, `?after=` a line
+- `admin/balancers/{balancer}/start`: POST, starts its machines that are off
+- `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
 - `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
@@ -63,6 +71,11 @@ AI agents use `/mcp` with an API token. It is no route of the API either: each o
 
 - `vdcs/{id}/costs` and `vdcs/{id}/costs/export`: GET, with `costs.view` over the whole vDC. The provider needs `admin.settings.view` and `reports.view`. `vdcs/{id}/costs/budget`: PUT, for a tenant with `costs.manage`. See `docs/tenant-costs.md`
 - `admin/showback/tenants`: GET, `admin/showback/tenants/{tenantId}`: PUT, `admin/showback/tenants/{tenantId}/months/{month}/rework`: POST, and `admin/showback/meters`: GET, PUT. The provider with `admin.settings`. See `docs/tenant-costs.md`
+- `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
+- `vdcs/{id}/balancer-certificates`: GET, POST, and `vdcs/{id}/balancer-certificates/{certificate}`: PUT, DELETE. With the same two permissions
+- `vdcs/{id}/balancers`: GET, POST, and `vdcs/{id}/balancers/{balancer}`: GET, PUT, DELETE with `?name=`. `vdcs/{id}/balancers/{balancer}/health`: GET. `vdcs/{id}/balancers/{balancer}/continue` and `vdcs/{id}/balancers/{balancer}/renew`: POST. With `balancer.view` to look and `balancer.manage` to change, see `docs/load-balancers.md`
+- `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. See `docs/public-addresses.md`
+For the portal, three routes do more than those of Node:
 - `admin/public-ip-pools`: GET, POST, and `admin/public-ip-pools/{id}`: GET, PUT, DELETE. `admin/public-ip-pools/{id}/grants/{vdcId}`: PUT, DELETE. `admin/public-ip-pools/{id}/addresses`: GET. `admin/public-ip-pools/{id}/look`: POST, and `admin/public-ip-pools/{id}/addresses/{ipId}/settle`: POST. The provider with `admin.settings.view` to look and `admin.settings.vdcs` to change. See `docs/public-addresses.md`
 - `vdcs/{id}/public-ips`: GET, POST, and `vdcs/{id}/public-ips/{ipId}`: GET, PUT, DELETE. `vdcs/{id}/public-ips/{ipId}/plan`: GET, and `/attach` and `/detach`: POST, which also need `vm.config.nic` on the guest. With `publicip.view` to look and `publicip.manage` to change over the whole vDC, also as a role for its pool alone. API tokens reach all of them with `publicips:read` and `publicips:write`. See `docs/public-addresses.md`
 
@@ -76,7 +89,7 @@ For the portal, some routes do more than those of Node:
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
-- GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `public-ips`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
+- GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `public-ips`, `dns` and `databases`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
 
 ## Requests that can be sent again
 
@@ -91,6 +104,7 @@ These POST routes take a key in the header `Idempotency-Key`. The same request s
 - `connections/{id}/nodes/{node}/restore`
 - `templates/deploy`
 - `vdcs/{id}/public-ips`
+- `vdcs/{id}/balancers` and `vdcs/{id}/balancer-certificates`
 - `vdcs/{id}/databases`
 
 ## What Go says besides

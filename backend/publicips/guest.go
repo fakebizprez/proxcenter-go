@@ -241,7 +241,7 @@ func (w *work) fits(ctx context.Context) error {
 	case slices.Contains(w.pool.MissingOn, w.Node):
 		return refuse(http.StatusConflict, "PUBLIC_IP_NODE", "The host of this guest does not have the public network. Ask the provider.")
 	}
-	if err := w.unused(); err != nil {
+	if err := w.unused(ctx); err != nil {
 		return err
 	}
 	options, err := proxmox.Get[object](ctx, w.Proxmox, w.conn, "/cluster/firewall/options")
@@ -255,9 +255,18 @@ func (w *work) fits(ctx context.Context) error {
 }
 
 // unused refuses an address that somebody else uses, as far as the last look knows.
-func (w *work) unused() error {
+func (w *work) unused(ctx context.Context) error {
 	if !w.pool.fresh() {
-		return refuse(http.StatusServiceUnavailable, "PUBLIC_IP_PAUSED", "No public address can be put on a guest at the moment. Ask the provider.")
+		// A machine that takes over from one on a node that is off has to get it all the same.
+		var beside bool
+		if w.Way == byShared {
+			if err := w.DB.QueryRow(ctx, `SELECT EXISTS (SELECT FROM public_ip_cards WHERE ip_id = $1 AND way = $2 AND NOT (connection_id = $3 AND vmid = $4))`, w.IP, byShared, w.Connection, w.VMID).Scan(&beside); err != nil {
+				return fmt.Errorf("look for the other machine with a public address: %w", err)
+			}
+		}
+		if !beside {
+			return refuse(http.StatusServiceUnavailable, "PUBLIC_IP_PAUSED", "No public address can be put on a guest at the moment. Ask the provider.")
+		}
 	}
 	if slices.ContainsFunc(w.pool.Found, func(f finding) bool { return f.Address == w.Address }) {
 		return refuse(http.StatusConflict, "PUBLIC_IP_ELSEWHERE", "Something else in the network uses this address. Ask the provider.")

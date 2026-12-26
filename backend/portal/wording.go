@@ -51,7 +51,7 @@ func (no *problem) read(list []reading) *problem {
 			continue
 		}
 		if no.kind, no.say, no.do = asForm, say, r.do; len(r.fields) > 0 {
-			no.say, no.fields = "", map[string]string{}
+			no.say, no.do, no.fields = "", "", map[string]string{}
 			for _, name := range r.fields {
 				no.fields[name] = strings.TrimSpace(say + " " + r.do)
 			}

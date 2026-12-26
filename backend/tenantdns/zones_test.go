@@ -170,8 +170,14 @@ func TestMakeZone(t *testing.T) {
 	})
 	t.Run("a server that is paused or gone", func(t *testing.T) {
 		id := s.proven("ann", "v3", "paused.org")
+		if r := s.want(200, "ann", "GET", under("v3")+"/"+id, nil); r.body["paused"] != false {
+			t.Errorf("%s", r.Body)
+		}
 		s.exec(`UPDATE dns_servers SET paused = true`)
 		s.dns.Calls()
+		if r := s.want(200, "ann", "GET", under("v3")+"/"+id, nil); r.body["paused"] != true {
+			t.Errorf("%s", r.Body)
+		}
 		if r := s.want(409, "ann", "POST", under("v3")+"/"+id+"/prove", nil); code(r) != "DNS_PAUSED" {
 			t.Errorf("%s", r.Body)
 		}

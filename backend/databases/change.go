@@ -131,7 +131,7 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	}
 	// The same once more is no work, unless it stopped on the way there.
 	if now.equals(d) && d.Leaving.empty() && (last == nil || last.Status == k8sruns.Done) {
-		_, err := showDatabase(c, http.StatusOK, inVDC(v.ID), d.ID)
+		_, err := inVDC(v.ID).show(c, http.StatusOK, d.ID)
 		return nil, err
 	}
 	if err := choice.alone(c, func() error {
@@ -169,7 +169,7 @@ func changeDatabase(c *api.Call, v vdc.Place) (*database, error) {
 	}); err != nil {
 		return nil, err
 	}
-	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+	return inVDC(v.ID).show(c, http.StatusAccepted, d.ID)
 }
 
 // filters waits until the Service lets in who is on the list. The policy was written

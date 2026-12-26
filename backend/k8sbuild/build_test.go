@@ -13,6 +13,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
+	"github.com/fakebizprez/proxcenter-go/backend/cloudimage"
 	"github.com/fakebizprez/proxcenter-go/backend/gateway"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s/k8stest"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sbricks"
@@ -183,13 +184,13 @@ func TestBuild(t *testing.T) {
 	}
 	vm := f.pve.VMs[104].Config
 	for key, value := range map[string]string{"tags": "proxcenter;one", "net0": "virtio,bridge=vmbr0,tag=20", "ipconfig0": "ip=10.0.0.14/24,gw=10.0.0.1", "cores": "2", "memory": "4096", "scsihw": "virtio-scsi-single",
-		"scsi0": "fast:0,import-from=local:import/" + imageFile + ",discard=on,iothread=1", "ciuser": "proxcenter", "cicustom": ""} {
+		"scsi0": "fast:0,import-from=local:import/" + cloudimage.File + ",discard=on,iothread=1", "ciuser": "proxcenter", "cicustom": ""} {
 		if vm[key] != value {
 			t.Errorf("%s is %q", key, vm[key])
 		}
 	}
 	calls := strings.Join(f.pve.Calls(), "\n")
-	if strings.Count(calls, "download-url checksum="+imageSum+" checksum-algorithm=sha256") != 2 {
+	if strings.Count(calls, "download-url checksum="+cloudimage.Sum+" checksum-algorithm=sha256") != 2 {
 		t.Errorf("the image was not fetched once for each node:\n%s", calls)
 	}
 	if f.lab.Snippets() != 0 {

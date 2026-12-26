@@ -129,7 +129,7 @@ func Prices(ctx context.Context, db authz.Querier, vdc string, meters ...string)
 - The prices are in `meter_prices`: a general one and one for a vDC. They are not in the settings of the other prices, because an older app that saves those would delete them. For the same reason PUT changes only the meters that it names. A price is stored with whether it is for a month, because `Prices` knows no meters.
 - `Prices` is for a page that offers something, such as the sizes of a database. It takes the price of the vDC before the general one, and divides a monthly one by 730. The currency is that of the other prices. It does not say whether a price was agreed.
 - Meters show in the provider's report and files too, or the sums would differ. A server where nothing is metered answers as today.
-- **What runs as a guest in the pool of a vDC is counted already**, with its processors, memory and disk. A balancer or a database that is such a guest must not have a meter for the same things. It may have one for the service, or its guests stay outside the pool. Planned names are `public-ip`, `balancer`, `database-vcpu`, `database-ram` and `database-storage`.
+- **What runs as a guest in the pool of a vDC is counted already**, with its processors, memory and disk. A balancer or a database that is such a guest must not have a meter for the same things. It may have one for the service, or its guests stay outside the pool. The names are `public-ip`, `balancer`, `database-vcpu`, `database-ram` and `database-storage`.
 
 ## Budget
 

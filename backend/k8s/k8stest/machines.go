@@ -87,6 +87,13 @@ func NewMachines(p *PVE, kube *Server) *Machines {
 // in there.
 func (m *Machines) Nodes(t *testing.T, k *api.Kit, connection string) {
 	t.Helper()
+	NodeShells(t, k, connection, m.PVE.Nodes, m.onNode)
+}
+
+// NodeShells gives nodes an SSH server each, lets a connection sign in there, and lets
+// answer play the commands.
+func NodeShells(t *testing.T, k *api.Kit, connection string, nodes []string, answer func(node, line, input string) (out, problem string, code uint32)) {
+	t.Helper()
 	password, err := k.Keys.Encrypt("pw")
 	if err != nil {
 		t.Fatal(err)
@@ -94,12 +101,12 @@ func (m *Machines) Nodes(t *testing.T, k *api.Kit, connection string) {
 	if _, err := k.DB.Exec(t.Context(), `UPDATE "Connection" SET "sshEnabled" = true, "sshPassEnc" = $2, "sshAuthMethod" = 'password' WHERE id = $1`, connection, password); err != nil {
 		t.Fatal(err)
 	}
-	for _, node := range m.PVE.Nodes {
+	for _, node := range nodes {
 		signer := newSigner(t)
 		config := &ssh.ServerConfig{PasswordCallback: func(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, nil }}
 		config.AddHostKey(signer)
 		l := listen(t)
-		go serve(l, config, func(line, input string) (string, string, uint32) { return m.onNode(node, line, input) })
+		go serve(l, config, func(line, input string) (string, string, uint32) { return answer(node, line, input) })
 		port := l.Addr().(*net.TCPAddr).Port
 		if _, err := k.DB.Exec(t.Context(), `INSERT INTO "ManagedHost" (id, "connectionId", node, ip, "sshPort", enabled, "updatedAt") VALUES ($1::text || $2::text, $1, $2, '127.0.0.1', $3, true, now())`, connection, node, port); err != nil {
 			t.Fatal(err)
