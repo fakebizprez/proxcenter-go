@@ -13,8 +13,9 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
-// settling is firewall.Settling. Tests make it shorter.
-var settling = firewall.Settling
+// Settling is how long a change with a lost answer may still go on, see firewall.Settling.
+// Tests make it shorter, also those of who uses this package.
+var Settling = firewall.Settling
 
 // patience is how long work at one guest waits for work at another one. Tests make it
 // shorter.

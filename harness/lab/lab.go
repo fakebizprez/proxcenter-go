@@ -91,7 +91,8 @@ type Guest struct {
 	// Inside is what the guest agent reaches, for a machine that runs commands.
 	Inside *Inside
 
-	runs obj // the configuration it runs with, when that is another one
+	runs   obj    // the configuration it runs with, when that is another one
+	parent string // the last snapshot
 }
 
 func (g *Guest) copy() *Guest {
@@ -174,6 +175,7 @@ type Cluster struct {
 	held    map[string]int // who has a public address, see inside.go
 	more    []obj          // storages, see storages.go
 	denied  []string       // rights the account lacks
+	split   bool           // it has no quorum
 	tb      testing.TB
 }
 
@@ -347,6 +349,8 @@ func (c *Cluster) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var answer any
 	if trouble.Status != 0 {
 		answer = refusal{trouble.Status, trouble.Message}
+	} else if r.Method != http.MethodGet && c.lost() {
+		answer = refuse(500, "cluster not ready - no quorum?")
 	} else {
 		c.mu.Lock()
 		if r.Method != http.MethodGet {
@@ -573,9 +577,10 @@ func (c *Cluster) cluster(method string, path []string, form url.Values) any {
 	case call == "GET resources":
 		return c.resources(form.Get("type"))
 	case call == "GET status":
-		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": 1, "version": 3}}
+		number := map[bool]int{true: 1}
+		out := []any{obj{"type": "cluster", "id": "cluster", "name": "lab", "nodes": len(c.nodes), "quorate": number[!c.split], "version": 3}}
 		for i, n := range c.nodes {
-			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": 1, "local": 1})
+			out = append(out, obj{"type": "node", "id": "node/" + n, "name": n, "nodeid": i + 1, "ip": "127.0.0.1", "online": number[!c.down[n]], "local": 1})
 		}
 		return out
 	case call == "GET nextid" && form.Get("vmid") == "":

@@ -63,11 +63,17 @@ func setBridges(c *api.Call) error {
 		}
 		w.bridges = append(w.bridges, b)
 	}
-	if _, err := find(c); err != nil {
+	v, err := find(c)
+	if err != nil {
 		return err
 	}
 	ctx := context.WithoutCancel(c.Context())
-	if err := tx(ctx, c.Kit, func(tx pgx.Tx) error { return w.replace(ctx, tx, c.Param("id"), nil) }); err != nil {
+	if err := vdcnet.Alone(ctx, c.Kit, func() error {
+		if err := w.checkPublic(ctx, c.Kit, v.Connection); err != nil {
+			return err
+		}
+		return tx(ctx, c.Kit, func(tx pgx.Tx) error { return w.replace(ctx, tx, v.ID, nil) })
+	}); err != nil {
 		return err
 	}
 	return c.JSON(http.StatusOK, map[string]any{"success": true, "count": len(w.bridges)})

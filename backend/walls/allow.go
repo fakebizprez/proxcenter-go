@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 )
@@ -169,6 +170,16 @@ func (w *work) require(ctx context.Context, card string, who For, all []claim) e
 	return w.stored(ctx)
 }
 
+// Given reports whether somebody still needs an address at a card of a guest, or has not
+// cleared up after it: Revoke still has something to do then.
+func Given(ctx context.Context, db authz.Querier, g Guest, who For) (is bool, err error) {
+	err = db.QueryRow(ctx, `SELECT EXISTS (SELECT FROM guest_wall_addresses WHERE connection_id = $1 AND vmid = $2 AND who_kind = $3 AND who_id = $4)`, g.Conn.ID, g.VMID, who.Kind, who.ID).Scan(&is)
+	if err != nil {
+		return false, fmt.Errorf("look up who needs an address: %w", err)
+	}
+	return is, nil
+}
+
 // Revoke takes back what somebody needed at the cards of a guest. A card of a
 // feature may send nothing from then on. Called again when the card is gone, it also
 // takes its list away, and the firewall if nobody else needs it. It can be called
@@ -190,7 +201,9 @@ func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error {
 			cards[c.Card] = c.Subnet
 		}
 	}
-	if len(cards) == 0 || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+	// Without a card there is only something left to do when an earlier call failed.
+	begun := w.row != nil && w.row.State != listed && w.row.State != paused && !w.has().any() && !w.featured()
+	if len(cards) == 0 && !begun || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
 		return nil
 	}
 	for card, subnet := range cards {

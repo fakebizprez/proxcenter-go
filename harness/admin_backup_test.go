@@ -24,7 +24,7 @@ const (
 	cbRandom = "Encryption is random. TestConfigBackupExchange compares what is inside."
 	cbForged = "Node crashes on numbers scrypt cannot take. Go calls the file invalid."
 	cbClock  = "The name of the file has the time of the export."
-	cbOurs   = "Go also exports replication_plans, replication_guests, site_plans, drill_plans, api_token_mcp, tenant_cost_settings, vdc_budgets, meter_prices, vdc_walls, guest_walls, guest_wall_addresses, dns_servers, dns_grants, dns_zones, dns_freed, balancer_platforms, balancer_templates, balancer_limits, balancers, balancer_machines and balancer_certificates, which belong to features Node does not have."
+	cbOurs   = "Go also exports replication_plans, replication_guests, site_plans, drill_plans, api_token_mcp, tenant_cost_settings, vdc_budgets, meter_prices, public_ip_pools, public_ip_grants, public_ips, public_ip_cards, vdc_walls, guest_walls, guest_wall_addresses, dns_servers, dns_grants, dns_zones, dns_freed, balancer_platforms, balancer_templates, balancer_limits, balancers, balancer_machines and balancer_certificates, which belong to features Node does not have."
 	cbMore   = "The roles have 59 more rows, because Go has 12 permissions that Node does not have. 47 are in the system roles, and 12 in the role of this scenario that has all."
 	cbCrash  = "Node answers a crash without a body. Go says that it failed."
 )

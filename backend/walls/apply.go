@@ -3,6 +3,7 @@ package walls
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/netip"
@@ -35,8 +36,15 @@ func (e inTheWay) Error() string {
 	return fmt.Sprintf("Somebody made the list %s of this guest by hand. Take it away in Proxmox first", e.name)
 }
 
+// ByHand reports whether an error says that a list which somebody made by hand is in the
+// way. Its text is for people.
+func ByHand(err error) bool {
+	var e inTheWay
+	return errors.As(err, &e)
+}
+
 func (w *work) change(ctx context.Context, next func(context.Context) (*firewall.Write, error)) error {
-	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, settling, func(ctx context.Context) (*firewall.Write, error) {
+	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
 		one, err := next(ctx)
 		if one != nil {
 			w.changed = true
