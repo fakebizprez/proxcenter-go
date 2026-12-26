@@ -102,6 +102,8 @@ type Guest struct {
 	Paused bool
 	// Snapshots are its snapshots, the oldest first.
 	Snapshots []Snapshot
+	// Inside is what the guest agent reaches, for a machine that runs commands.
+	Inside *Inside
 
 	runs   obj      // the configuration it runs with, when that is another one
 	parent string   // the last snapshot
@@ -112,6 +114,7 @@ func (g *Guest) copy() *Guest {
 	own := *g
 	own.Config, own.runs = maps.Clone(g.Config), maps.Clone(g.runs)
 	own.Snapshots, own.off = slices.Clone(g.Snapshots), slices.Clone(g.off)
+	own.Inside = g.Inside.copy()
 	return &own
 }
 
@@ -127,7 +130,7 @@ func (g *Guest) now() obj {
 func (g *Guest) boot() {
 	g.settle()
 	g.Status, g.Since, g.Paused = "running", time.Now(), false
-	if g.Dies {
+	if g.Inside.boot(); g.Dies {
 		g.Status = "stopped"
 	}
 }
@@ -160,6 +163,9 @@ type Cluster struct {
 	Trouble func(method, path string, form url.Values) *Trouble
 	// Changed is called after each change that was not refused.
 	Changed func(call string)
+	// Fresh returns the system of a machine that is made from an image, once its first
+	// start is over. Without one, its guest agent never answers.
+	Fresh func(vmid int, config map[string]any) *Inside
 	// Replaces lets a restore take the place of a guest. Otherwise asking for that
 	// fails the test.
 	Replaces bool
@@ -183,7 +189,10 @@ type Cluster struct {
 	pools   map[string][]int
 	typed   map[int][]uint32
 	down    map[string]bool
-	split   bool // it has no quorum
+	held    map[string]int // who has a public address, see inside.go
+	more    []obj          // storages, see storages.go
+	denied  []string       // rights the account lacks
+	split   bool           // it has no quorum
 	tb      testing.TB
 }
 
@@ -413,6 +422,12 @@ func asForm(body []byte) url.Values {
 		case false:
 			v = 0
 		}
+		if list, several := v.([]any); several {
+			for _, one := range list {
+				form.Add(key, fmt.Sprint(one))
+			}
+			continue
+		}
 		form.Set(key, fmt.Sprint(v))
 	}
 	return form
@@ -512,9 +527,11 @@ func (c *Cluster) stores() []obj {
 		out = append(out, s)
 	}
 	for _, name := range slices.Sorted(maps.Keys(c.files)) {
-		out = append(out, obj{"storage": name, "type": "dir", "content": "iso,import,vztmpl", "path": "/files", "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30})
+		if c.added(name) == nil {
+			out = append(out, obj{"storage": name, "type": "dir", "content": "iso,import,vztmpl", "path": "/files", "shared": 0, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30})
+		}
 	}
-	return out
+	return append(out, c.more...)
 }
 
 func (c *Cluster) do(method string, path []string, form url.Values, trouble Trouble) any {
@@ -528,7 +545,7 @@ func (c *Cluster) do(method string, path []string, form url.Values, trouble Trou
 	case "pools":
 		return c.pool(method, path[1:], form)
 	case "access":
-		return rights(form.Get("path"))
+		return c.access(method, path[1:], form)
 	case "version":
 		return obj{"version": "9.1.2", "release": "9.1", "repoid": "0123456789abcdef"}
 	case "storage":
@@ -648,7 +665,7 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 	case call == "GET storage":
 		out := []any{}
 		for _, s := range c.stores() {
-			if want := form.Get("content"); want == "" || slices.Contains(strings.Split(s["content"].(string), ","), want) {
+			if want := form.Get("content"); at(s, node) && (want == "" || slices.Contains(strings.Split(s["content"].(string), ","), want)) {
 				out = append(out, s)
 			}
 		}
@@ -839,6 +856,9 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 	if answer, known := c.machine(method, path, vmid, g, form, still); known {
 		return answer
 	}
+	if answer, known := c.agent(method, path, vmid, g, form); known {
+		return answer
+	}
 	switch method + " " + path {
 	case "GET config":
 		config := maps.Clone(g.Config)
@@ -920,14 +940,22 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		if no := c.noPool(form.Get("pool")); no != nil {
 			return no
 		}
-		n := &Guest{Kind: g.Kind, Node: g.Node, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies}
+		onto, store := cmp.Or(form.Get("target"), g.Node), form.Get("storage")
+		if no := c.reaches(onto, store, g); no != nil {
+			return no
+		}
+		n := &Guest{Kind: g.Kind, Node: onto, Status: "stopped", Pool: form.Get("pool"), Config: obj{"lock": "clone"}, Silent: g.Silent, Dies: g.Dies, Inside: g.Inside.copy()}
 		c.guests[to] = n
 		return c.task(g.Node, prefix+"clone", vmid, trouble, func() {
 			n.Config = maps.Clone(g.Config)
+			delete(n.Config, "template")
 			renew(g.Kind, n.Config)
 			c.fire.put(to, c.fire.guests[vmid].copy())
+			if store != "" || onto != g.Node {
+				copyDisks(n.Config, to, store)
+			}
 			for key := range form {
-				if key != "newid" && key != "full" && key != "pool" {
+				if !slices.Contains([]string{"newid", "full", "pool", "target", "storage"}, key) {
 					n.Config[key] = form.Get(key)
 				}
 			}

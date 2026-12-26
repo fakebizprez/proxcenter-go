@@ -233,6 +233,21 @@ The original has none. These are the ways in which one tenant could get at the a
 | A balancer puts an address on a machine that it has given back, or on a guest that got the number of its machine. | Both are refused right before the first change (`backend/publicips/owner.go` and `engine.go`). |
 | The provider settles an address by mistake while a guest that nobody can reach still has it. | It types the address, and is refused while the guest surely has the card. A guest that comes back can send nothing there (`walls.Abandon`). |
 
+## Load balancers
+
+The original has none. A balancer stands in the network of a tenant and on the internet, on a machine of the provider. `docs/load-balancers.md` closes these ways:
+
+| Way | Closed |
+|---|---|
+| A tenant reaches the network of the provider, or that of another tenant, through a target. | A target is a guest of the same virtual datacenter or an address of that one network, checked when it is saved and each time the file is built. The firewall of the machine is the second wall. |
+| A name, a path or a host adds a line to the file of HAProxy. | `backend/balancers/words.go`: a line is a constant with places for typed words. |
+| A tenant serves TLS with the certificate of another one, or reads a key. | Certificates are looked up with the virtual datacenter. No answer, log, command or audit row has a key. |
+| The machines show in a list, a console or an error of a tenant. | They are in a pool of the provider. `TestNothingShows` asks every route that reads. |
+| Another machine has the number of one of ours by now, and gets a command or is deleted. | Its name, mark and identifier are compared before each command, and once more before it is deleted. |
+| An address goes to somebody else while a machine still has it. | The machine loses its cards before it goes, and the addresses go back only when every machine is gone. |
+| An old file of the configuration, or a copy of the server, changes the machines that serve. | Everything rests after an import until the provider has compared the rows with the machines. |
+| A change that forgets the listeners closes all ports, or a listener without networks is open to everybody. | What is left out of a change stays, and a listener without networks is refused. |
+
 ## Phase 3
 
 These routes are replaced by our own designs. The new designs must not repeat these gaps.

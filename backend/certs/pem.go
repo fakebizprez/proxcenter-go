@@ -271,3 +271,41 @@ func altNameExtension(names []string) (pkix.Extension, error) {
 	raw, err := asn1.Marshal(all)
 	return pkix.Extension{Id: subjectAltName, Value: raw}, err
 }
+
+// Brought is a certificate that somebody brings for something else than ProxCenter's own
+// address, with its key. It has been checked: the key fits, each one of the chain signed
+// the one before it, and it has not ended.
+type Brought struct {
+	Leaf  *x509.Certificate
+	Chain []*x509.Certificate // what follows it
+	Key   crypto.Signer
+}
+
+// Read reads one. The certificate may bring its chain along. An error is a *Problem, and
+// never has a part of what was brought.
+func Read(cert, chain, key string) (b Brought, err error) {
+	text, err := clean(cert, "certificate")
+	if err != nil {
+		return b, err
+	}
+	if strings.TrimSpace(chain) != "" {
+		more, err := clean(chain, "chain")
+		if err != nil {
+			return b, err
+		}
+		text += more
+	}
+	blocks := certificateBlock.FindAllString(text, -1)
+	if b.Leaf, err = check(blocks[0], strings.Join(blocks[1:], "\n"), key); err != nil {
+		return b, err
+	}
+	for _, block := range blocks[1:] {
+		c, err := parse(block)
+		if err != nil {
+			return b, err
+		}
+		b.Chain = append(b.Chain, c)
+	}
+	b.Key, err = readKey(key)
+	return b, err
+}

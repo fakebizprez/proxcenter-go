@@ -6,7 +6,13 @@ import (
 )
 
 func TestSnippetCommands(t *testing.T) {
-	const file = "pxc-k8s-0123456789abcdef0123456789abcdef.yaml"
+	for _, prefix := range []string{"pxc-k8s-", "pxc-balancer-"} {
+		testSnippet(t, prefix)
+	}
+}
+
+func testSnippet(t *testing.T, prefix string) {
+	file := prefix + "0123456789abcdef0123456789abcdef.yaml"
 	write, remove, err := SnippetCommands("/var/lib/vz/snippets/", file)
 	if err != nil {
 		t.Fatal(err)
@@ -18,7 +24,7 @@ func TestSnippetCommands(t *testing.T) {
 		if judge(OpTest, line) == "" {
 			t.Errorf("another operation runs %s", line)
 		}
-		for _, more := range []string{line + "; id", line + "\nid", "id; " + line, strings.Replace(line, "/vz/", "/v z/", 1), strings.Replace(line, "pxc-k8s-", "", 1)} {
+		for _, more := range []string{line + "; id", line + "\nid", "id; " + line, strings.Replace(line, "/vz/", "/v z/", 1), strings.Replace(line, prefix, "", 1), strings.Replace(line, prefix, "pxc-other-", 1)} {
 			if judge(OpSnippet, more) == "" {
 				t.Errorf("it runs %q", more)
 			}

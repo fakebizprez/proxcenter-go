@@ -5,6 +5,7 @@
 - **Phase 1:** a Go server does everything this repository's backend does today.
 - **Phase 2:** a MyGo desktop app replaces the web interface, screen by screen.
 - **Phase 3:** we design and build the orchestrator features we want, since their source is closed.
+- **Self-service:** the people of a tenant do more themselves, in a web portal, over the API and with AI agents. `docs/self-service.md` is the plan.
 - The product is for internal use. The Go server runs all the time, and desktop apps connect to it.
 
 ## Locations
@@ -33,6 +34,7 @@ This strategy stays at the root of the project.
 - **Security gaps:** Go fixes them instead of copying them. `docs/security-fixes.md` is the list.
 - **Proxmox versions:** Proxmox VE 9, with the matching Proxmox Backup Server 4.
 - **Desktop system:** macOS only.
+- **Pages for tenants:** the app is for the provider. The people of a tenant get web pages at `/portal`, made by the Go server with templ, because a tenant cannot be asked to install a program. There is no Node in it. What tenants can do themselves, and in which order it was built, is in `docs/self-service.md`.
 - **Test cluster:** the hardware for a full cluster exists but is not set up. Real-cluster testing happens after everything is built and does not hold up earlier work.
 - **No live install** means no customer rollout, no data migration and no production traffic to compare against.
 - We replaced Node piece by piece, because that kept a working app to compare with at every step.
