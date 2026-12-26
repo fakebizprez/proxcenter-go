@@ -227,7 +227,11 @@ func TestWhatWaits(t *testing.T) {
 	page := b.Open(web).Press("Unplug of net0").At(web).Has("The card net0 is unplugged "+next, "Until then it stays connected.", "Unplugged from the next start").Lacks("is unplugged. ")
 	page.Press("Plug in of net0").At(web).Has("The card net0 is plugged in.", "Plugged in")
 	page = b.Open(web+"/cards/net0").Press("Move it", "network", "store").At(web).Has("The card net0 comes into Depot "+next, "Until then it stays in Front.", "From the next start").Lacks("is in Depot now")
-	page = page.Follow("Remove of net0").Press("Remove the card").At(web).Has("The card net0 is removed "+next, "Until then web-01 stays connected with it.", "Front", "Until the next start").
+	page = page.Follow("Remove of net0").Press("Remove the card")
+	if !strings.Contains(page.HTML, `<div class="note care"`) {
+		t.Errorf("a change that waits looks as if it was done: %s", page.HTML)
+	}
+	page.At(web).Has("The card net0 is removed "+next, "Until then web-01 stays connected with it.", "Front", "Until the next start").
 		Lacks("is removed. ", "in no network", "Depot").Withholds("Remove of net0", "Unplug of net0", "Change of net0")
 	b.Open(web + "/cards/net0/delete").Is(404)
 	// The new card does not take the name of the one that is still there.

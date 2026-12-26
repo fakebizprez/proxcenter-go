@@ -59,7 +59,8 @@ func (v *visit) change(m machine, values map[string]any, says saying) templ.Comp
 		case no != nil: // nobody knows more than that it was started
 			return v.done(m.page(), says.going, follows)
 		case now.Data.waits(slices.Concat(slices.Collect(maps.Keys(values)), strings.Split(loose.Text(values["delete"]), ","))...):
-			return v.done(m.page(), says.later, says.until)
+			v.note(ui.Note{Kind: ui.Care, Title: says.later, Text: says.until}) // it is not so yet
+			return v.goTo(m.page())
 		}
 	}
 	return v.done(m.page(), says.done, says.more)
