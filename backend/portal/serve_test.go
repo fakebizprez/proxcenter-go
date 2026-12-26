@@ -81,6 +81,8 @@ func servesWalls(s *portaltest.Stage) {
 func servesPublicIPs(s *portaltest.Stage) {
 	pool := opensIPs(s, "Main", "203.0.113.10", "203.0.113.40", map[string]int{portaltest.Production: 9, portaltest.Beta: 2})
 	opensIPs(s, "A second one with a rather long name", "203.0.113.100", "203.0.113.110", map[string]int{portaltest.Production: 1})
+	s.Lab.Put(103, lab.Guest{Kind: "qemu", Status: "running", Pool: portaltest.Production, Config: map[string]any{"name": "mail-01", "smbios1": "uuid=00000000-0000-4000-8000-000000000103", "memory": "1024",
+		"net0": "virtio=BC:24:11:00:00:03,bridge=front,firewall=1", "ide2": "disks:vm-103-cloudinit,media=cdrom", "ipconfig0": "ip=10.20.0.14/24,gw=10.20.0.1"}})
 	b := s.As(portaltest.Admin)
 	open := func(at string, all ...entry) {
 		asked[any](s, portaltest.Admin, "PUT", allIPs+"/"+at[len(ours)+1:], entry{"open": all})

@@ -293,7 +293,7 @@ func (a publicIP) state() templ.Component {
 	case a.has("RESTART"):
 		return ui.State(ui.Busy, "Waits for a restart")
 	}
-	return ui.State(ui.On, "On a machine")
+	return ui.State(ui.On, "In use")
 }
 
 // who may come in by an opening, and what is what they reach.
@@ -321,8 +321,12 @@ func (o opening) short() string {
 // openWords is what is open, in a line.
 func (a publicIP) openWords() string {
 	const most = 4
+	more := ""
+	if len(a.AlsoOpen) > 0 {
+		more = ". Rules of the machine let in more"
+	}
 	if len(a.Open) == 0 {
-		return "Nothing is open"
+		return "Nothing is open" + more
 	}
 	var out []string
 	for _, o := range a.Open[:min(len(a.Open), most)] {
@@ -331,7 +335,7 @@ func (a publicIP) openWords() string {
 	if n := len(a.Open) - most; n > 0 {
 		out = append(out, strconv.Itoa(n)+" more")
 	}
-	return strings.Join(out, ", ")
+	return strings.Join(out, ", ") + more
 }
 
 // opens says what is open to whom at a machine, for the question before.

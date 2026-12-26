@@ -152,6 +152,10 @@ func TestPublicAddressesPage(t *testing.T) {
 	open := page.Follow("Change what is open").At(at + "/open").Has("Empty means the whole internet.")
 	open.Press("Change it", "open.0.proto", "tcp", "open.0.ports", "70000").Is(400).Has("“70000” is no port")
 	open.Press("Change it", "open.0.from", "198.51.100.7").Is(422).Has("Name the ports, such as 80,443 or 8000:8100. To close this, choose “Nothing” as the protocol.")
+	// The empty lines come back ready to be filled in, and not closed.
+	if form := open.Press("Change it", "open.0.ports", "70000").Form("Change it"); form.Get("open.1.proto") != "tcp" || form.Get("open.2.proto") != "tcp" || form.Has("open.3.proto") {
+		t.Errorf("after a refusal the form is %v", form)
+	}
 	page = open.Press("Change it", "open.0.proto", "tcp", "open.0.ports", "80, 443", "open.0.note", "the website", "open.1.proto", "tcp", "open.1.ports", "22", "open.1.from", "198.51.100.0/24").At(at).
 		Has("What is open is changed.", "The whole internet TCP 80,443 the website", "198.51.100.0/24 TCP 22")
 	if rules := strings.Join(s.Lab.Rules(100), "\n"); !strings.Contains(rules, "80,443") || !strings.Contains(rules, "198.51.100.0/24") {
@@ -298,6 +302,7 @@ func TestPublicAddressByHand(t *testing.T) {
 	// Openings of others above ours are named.
 	s.Lab.Wall(101, s.Lab.WallOptions(101), append([]entry{{"type": "in", "action": "ACCEPT", "enable": 1, "proto": "tcp", "dport": "25", "comment": "mail"}}, rulesOf(s, 101)...)...)
 	b.Open(at).Has("Somebody made rules in the firewall of db-01 that let in more here", "“in ACCEPT tcp port 25 mail”")
+	b.Open(publicIPs).Has("Rules of the machine let in more")
 	b.Open(at + "/off").Press("Take it off")
 	settled(b, s, at)
 
@@ -365,6 +370,7 @@ func TestPublicAddressInTrouble(t *testing.T) {
 
 	// The card is gone after a rollback, as the job finds it.
 	s.Exec(`UPDATE public_ip_cards SET problem = 'The guest does not have the card net1 any more, such as after going back to a snapshot. Put the address on the guest again, or take it off.', alerts = '{missing}'`)
+	b.Open(at + "/machine/qemu/100").Has("What is missing of 203.0.113.10 at web-01 is put back").Lacks("gets another network card")
 	b.Open(publicIPs).Has("Look at it")
 	b.Open("/portal").Has("203.0.113.10: The machine does not have the card net1 any more").Follow("203.0.113.10").At(at)
 	b.Open(web).Has("The machine does not have the card net1 any more")

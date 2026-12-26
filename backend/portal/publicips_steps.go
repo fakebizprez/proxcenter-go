@@ -17,7 +17,11 @@ import (
 // This file has what people do with a public address: take it, put it on a machine, open
 // something, take it off, and give it back.
 
-const mostOpenings = 20
+// mostOpenings are for an address, and moreOpenings the empty lines of the form.
+const (
+	mostOpenings = 20
+	moreOpenings = 2
+)
 
 func askPublicIP(v *visit) templ.Component {
 	if no := v.lacksIPs(); no != nil {
@@ -105,9 +109,14 @@ var openingNames = []string{"proto", "ports", "from", "note"}
 // nobody has filled in does not count.
 func (v *visit) openings() ([]opening, *problem) {
 	out := []opening{}
-	for i, line := range v.several(openList, mostOpenings, openingNames, func(line map[string]string) bool {
+	lines := v.several(openList, mostOpenings, openingNames, func(line map[string]string) bool {
 		return line["proto"] == "icmp" || line["proto"] != "" && line["ports"]+line["from"]+line["note"] != ""
-	}) {
+	})
+	// When the form comes back, a port in an empty line must count.
+	for i := len(lines); i < min(len(lines)+moreOpenings, mostOpenings); i++ {
+		v.form.Set(numbered(openList, i, "proto"), "tcp")
+	}
+	for i, line := range lines {
 		if line["proto"] != "icmp" && line["ports"] == "" {
 			return nil, wrongField(numbered(openList, i, "ports"), "Name the ports, such as 80,443 or 8000:8100. To close this, choose “Nothing” as the protocol.")
 		}
@@ -301,6 +310,9 @@ func putOn(v *visit) templ.Component {
 // changes are what a plan says, for the page before.
 func (p ipPlan) changes(a publicIP, m machine, way string) ui.Changes {
 	out := ui.Changes{{Is: ui.Text(m.Name + " gets another network card, with " + a.Address + ".")}}
+	if a.isOn(m.Kind, m.ID) {
+		out = ui.Changes{{Is: ui.Text("What is missing of " + a.Address + " at " + m.Name + " is put back, such as its card and its rules.")}}
+	}
 	add := func(sign ui.Sign, text string) { out = append(out, ui.Change{Is: ui.Text(text), Sign: sign}) }
 	for _, effect := range p.Effects {
 		switch effect {

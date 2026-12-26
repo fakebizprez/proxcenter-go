@@ -194,12 +194,11 @@ templ ipTroubles(v *visit, a publicIP) {
 templ ipMachinePart(v *visit, a publicIP, m *machine) {
 	@ui.Part{Title: "Machine"}.With() {
 		if a.State == "attached" && a.has("RESTART") {
-			@ui.Note{Kind: ui.Busy, Title: a.nameOf(m) + " uses it after a restart from here.", Text: a.afterRestart()}.With() {
-				if m != nil && m.Status == "running" && v.mayTo(*m, reboot.right) {
-					<div class="acts">
-						@ui.Button{Word: "Restart " + m.Name, Post: v.sends(m.page(reboot.name))}
-					</div>
-				}
+			@ui.Note{Kind: ui.Busy, Title: a.nameOf(m) + " uses it after a restart from here.", Text: a.afterRestart()}
+			if m != nil && m.Status == "running" && v.mayTo(*m, reboot.right) {
+				<div class="acts">
+					@ui.Button{Word: "Restart " + m.Name, Post: v.sends(m.page(reboot.name))}
+				</div>
 			}
 		}
 		if a.State == "attached" && a.has("PRIVATE_DHCP") {
@@ -273,11 +272,17 @@ func (a publicIP) typedIn() ui.Facts {
 
 // openPart is what comes in by an address.
 templ openPart(a publicIP, name string, acts []ui.Button) {
-	@ui.Part{Title: "What is open", Under: "Everything else is refused.", Acts: acts}.With() {
+	{{
+		under := "Everything else is refused."
+		if len(a.AlsoOpen) > 0 {
+			under = ""
+		}
+	}}
+	@ui.Part{Title: "What is open", Under: under, Acts: acts}.With() {
 		if len(a.Open) == 0 {
 			<p>
 				{ "Nothing is open. " }
-				if name != "" {
+				if name != "" && len(a.AlsoOpen) == 0 {
 					<span class="quiet">Nobody reaches { name } by this address.</span>
 				}
 			</p>
@@ -289,11 +294,9 @@ templ openPart(a publicIP, name string, acts []ui.Button) {
 		}
 		if len(a.AlsoOpen) > 0 {
 			@ui.Note{Kind: ui.Care, Title: "Somebody made rules in the firewall of " + name + " that let in more here.", Text: "Change them on the page of the machine."}.With() {
-				<ul>
-					for _, line := range a.AlsoOpen {
-						<li>{ "“" + line + "”" }</li>
-					}
-				</ul>
+				for _, line := range a.AlsoOpen {
+					<p>{ "“" + line + "”" }</p>
+				}
 			}
 		}
 	}
@@ -364,7 +367,7 @@ templ openingsPage(v *visit, a publicIP) {
 	} else {
 		@ui.Part{Title: "What comes in", Under: "Up to 20 openings. Everything else is refused. It counts at once, also on the next machine that gets the address."}.With() {
 			@ui.Form{Post: v.sends("", a.openings()), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at(v)}}.With() {
-				for i := range v.room(openList, "proto", len(a.Open), 2, mostOpenings) {
+				for i := range v.room(openList, "ports", len(a.Open), moreOpenings, mostOpenings) {
 					@openingFields(v, a, i)
 				}
 			}
@@ -417,7 +420,7 @@ templ machineForPage(v *visit, a publicIP, list []machine, partial bool) {
 		@ui.Note{Kind: ui.Care, Title: "Not all machines could be read.", Text: "Try again in a moment if yours is not in the list."}
 	}
 	if len(list) == 0 {
-		@ui.Empty{Title: "No machine can get it", Text: "A machine of " + v.vdc.Name + " can have one public address. Those that have none yet would be here."}
+		@ui.Empty{Title: "No machine can get it", Text: "A machine can have one public address, and every one in " + v.vdc.Name + " that you may change has one already."}
 	} else {
 		@ui.Part{Title: "The machine", Under: "The next page shows what happens. Nothing is changed before that."}.With() {
 			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Go on"}, Beside: ui.Link{Word: "Leave it where it is", To: a.at(v)}}.With() {
