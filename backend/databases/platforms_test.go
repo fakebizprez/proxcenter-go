@@ -178,8 +178,12 @@ func TestPlatformCheck(t *testing.T) {
 			f.kube.Put(f.T, "/apis/metallb.io/v1beta1/namespaces/metallb-system/ipaddresspools/public", `{"kind":"IPAddressPool"}`)
 		}, wish: []func(obj){set("addresses", obj{"pool": "public"})}, warnings: plain},
 		"addresses of MetalLB": {wish: []func(obj){set("addresses", obj{"range": "10.0.0.55-10.0.0.70", "cidr": "10.0.0.0/24"})}, problems: []string{"RANGE_CONFLICT"}, warnings: plain},
-		"no range":             {wish: []func(obj){set("addresses", obj{"range": "x", "cidr": "10.0.0.0/24"})}, problems: []string{"INVALID_RANGE"}, warnings: plain},
-		"an unknown class":     {wish: []func(obj){set("storageClass", "none")}, problems: []string{"NO_STORAGE_CLASS"}, warnings: plain},
+		"addresses of another cluster": {before: func(f *fixture) {
+			apitest.Exec(f.T, f.k, `INSERT INTO kubernetes_clusters (id, tenant_id, name, api_server_url, credential_enc, credential_type, updated_at) VALUES ('two', 'default', 'Second', 'https://x', 'x', 'token', now()), ('far', 'acme', 'Far', 'https://x', 'x', 'token', now())`,
+				`INSERT INTO k8s_infra_bricks (id, tenant_id, cluster_id, brick, status, options, updated_by, updated_at) VALUES ('d2', 'default', 'two', 'databases', 'installed', '{"range": "10.0.0.72-10.0.0.90"}', 'root', now()), ('m2', 'acme', 'far', 'metallb', 'installed', '{"range": "10.0.0.64/28"}', 'root', now())`)
+		}, problems: []string{"RANGE_CONFLICT"}, warnings: plain},
+		"no range":         {wish: []func(obj){set("addresses", obj{"range": "x", "cidr": "10.0.0.0/24"})}, problems: []string{"INVALID_RANGE"}, warnings: plain},
+		"an unknown class": {wish: []func(obj){set("storageClass", "none")}, problems: []string{"NO_STORAGE_CLASS"}, warnings: plain},
 		"a class that cannot grow": {before: func(f *fixture) {
 			f.kube.Put(f.T, classes+"proxmox-fast", strings.Replace(class, `"allowVolumeExpansion":true`, `"allowVolumeExpansion":false`, 1))
 		}, problems: []string{"STORAGE_CANNOT_GROW"}, warnings: plain},
@@ -248,6 +252,22 @@ func TestPlatformCheck(t *testing.T) {
 				t.Errorf("making it: %d %v", status, out)
 			}
 		})
+	}
+}
+
+// The words say what stands in the way.
+func TestWordsOfTheCheck(t *testing.T) {
+	f := setUp(t)
+	for want, addresses := range map[string]obj{
+		"10.0.0.12 belongs to a node, the API server, the gateway or the network itself": {"range": "10.0.0.12-10.0.0.20", "cidr": "10.0.0.0/24"},
+		"MetalLB gives some of these addresses to other Services":                        {"range": "10.0.0.60-10.0.0.70", "cidr": "10.0.0.0/24"},
+		"The addresses are not in their network":                                         {"range": "10.0.0.70-10.0.0.80", "cidr": "10.9.0.0/24"},
+		"This is no range of up to 256 IPv4 addresses, such as 10.20.0.0/26":             {"range": "10.0.0.0/16", "cidr": "10.0.0.0/8"},
+		"Name the addresses that databases get":                                          {"pool": "x"},
+	} {
+		if _, _, all := f.check(set("addresses", addresses)); len(all["problems"].([]any)) != 1 || all["problems"].([]any)[0].(obj)["text"] != want {
+			t.Errorf("%v: %v", addresses, all["problems"])
+		}
 	}
 }
 
@@ -452,7 +472,9 @@ func TestGrants(t *testing.T) {
 	}
 	f.kube.Put(t, "/apis/postgresql.cnpg.io/v1/namespaces/pxc-db-shop/clusters/db-x", `{"kind":"Cluster"}`)
 	left("a database that nobody knows")
-	f.kube.Put(t, "/apis/postgresql.cnpg.io/v1/namespaces/pxc-db-shop/clusters/db-x", "", space, "", space, `{"kind":"Namespace","apiVersion":"v1","metadata":{"uid":"u2","labels":{"app.kubernetes.io/managed-by":"proxcenter"}}}`)
+	f.kube.Put(t, "/apis/postgresql.cnpg.io/v1/namespaces/pxc-db-shop/clusters/db-x", "", space+"/persistentvolumeclaims/old", `{"kind":"PersistentVolumeClaim"}`)
+	left("a volume that somebody may miss")
+	f.kube.Put(t, space+"/persistentvolumeclaims/old", "", space, "", space, `{"kind":"Namespace","apiVersion":"v1","metadata":{"uid":"u2","labels":{"app.kubernetes.io/managed-by":"proxcenter"}}}`)
 	left("another uid")
 	f.kube.Put(t, space, "", space, `{"kind":"Namespace","apiVersion":"v1","metadata":{"uid":"u1"}}`)
 	left("no label of ours")

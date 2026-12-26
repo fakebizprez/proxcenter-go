@@ -143,8 +143,8 @@ func (p *platform) inCluster(c *api.Call, cl *k8s.Cluster, client *k8s.Client, r
 		return err
 	}
 	for _, w := range wrong {
-		code, detail := k8sbricks.Said(w)
-		r.problem(strings.ToUpper(code), "%s%s", cmp.Or(addOnWords[code], "The cluster cannot take what databases need: "+code), detail)
+		code, reason, what := k8sbricks.Said(w)
+		r.problem(strings.ToUpper(code), "%s", strings.ReplaceAll(cmp.Or(addOnWords[reason], addOnWords[code], "The cluster cannot take what databases need: "+code), "{}", what))
 	}
 
 	if err := p.inStorage(c, cl, client, r); err != nil {
@@ -181,15 +181,22 @@ func (p *platform) inCluster(c *api.Call, cl *k8s.Cluster, client *k8s.Client, r
 	return nil
 }
 
-// addOnWords says in words what keeps the add-on for databases out of a cluster.
+// addOnWords says in words what keeps the add-on for databases out of a cluster, by the
+// code or its reason. {} is what stands in the way.
 var addOnWords = map[string]string{
 	"no_metallb":      "MetalLB is not in the cluster. Install it from the page of the add-ons first",
 	"present_foreign": "Somebody else installed CloudNativePG, or the cluster has databases that ProxCenter did not make",
 	"pool_required":   "Others installed MetalLB. Name one of its pools",
 	"unknown_pool":    "MetalLB has no such pool",
 	"range_required":  "Name the addresses that databases get",
-	"invalid_range":   "This is no range of up to 256 addresses",
+	"invalid_range":   "This is no range of up to 256 IPv4 addresses, such as 10.20.0.0/26",
 	"range_conflict":  "These addresses cannot be used",
+	"invalid_subnet":  "This is no network of the addresses, such as 10.20.0.0/24",
+	"outside_subnet":  "The addresses are not in their network",
+	"reserved":        "{} belongs to a node, the API server, the gateway or the network itself",
+	"in_use":          "MetalLB gives some of these addresses to other Services",
+	"in_use_by":       "These clusters hand out some of the addresses already: {}",
+	"address_in_use":  "A database has the address {}, which is not in this range",
 }
 
 // takesPods reports whether a node is there for any pod.
@@ -263,8 +270,8 @@ func takeSpaces(ctx context.Context, tx pgx.Tx, platform, vdc string) ([]space, 
 }
 
 // sweep deletes empty namespaces, and names those that stay. One goes only with our
-// label and the identifier that was stored for it, and when it has no database: a
-// restored configuration can have forgotten one.
+// label and the identifier that was stored for it, and when it has no database and no
+// volume: a restored database of ProxCenter can have forgotten one.
 func sweep(c *api.Call, spaces []space) (left []string) {
 	left = []string{}
 	ctx := context.WithoutCancel(c.Context()) // the rows are gone, so nobody would come back
@@ -294,12 +301,14 @@ func (s space) remove(ctx context.Context, c *api.Call) error {
 	if !k8s.Ours(have) || s.UID == "" || k8s.Text(have, "metadata", "uid") != s.UID {
 		return k8s.ErrNotOurs
 	}
-	databases, err := client.List(ctx, k8s.Path("/apis/postgresql.cnpg.io/v1/namespaces", s.Namespace, "clusters"), nil)
-	if err != nil && !k8s.IsNotFound(err) {
-		return err
-	}
-	if len(databases.Items) > 0 {
-		return fmt.Errorf("it has the database %s, which nobody knows", k8s.Name(databases.Items[0]))
+	for _, held := range []string{k8s.Path(cnpg, s.Namespace, "clusters"), path + "/persistentvolumeclaims"} {
+		all, err := client.List(ctx, held, nil)
+		if err != nil && !k8s.IsNotFound(err) {
+			return err
+		}
+		if len(all.Items) > 0 {
+			return fmt.Errorf("it still has %s, which nobody knows", k8s.Name(all.Items[0]))
+		}
 	}
 	_, err = client.Send(ctx, http.MethodDelete, path, k8s.Object{"preconditions": k8s.Object{"uid": s.UID}}, "")
 	return err

@@ -19,7 +19,7 @@ A platform is a cluster of the provider that is there for databases only. It is 
 Making one first checks, and names all that is wrong at once. What is wrong is a **problem** and refuses it, what the provider should know is a **warning**. `GET A/{id}` runs the same check again:
 
 - Kubernetes is 1.33 or newer. The operator is supported on 1.35 to 1.37 and tested on 1.33 and 1.34, so older than 1.35 or newer than 1.37 gives a warning.
-- MetalLB is there: ours, or a foreign one of which the provider names a pool. For ours, the provider gives a range that nothing else uses.
+- MetalLB is there: ours, or a foreign one of which the provider names a pool. For ours, the provider gives a range that nothing else uses: no node, not MetalLB itself, and no other cluster of the provider.
 - The storage class can grow its volumes and deletes them with their claim. On a storage that only one Proxmox node has, a database stands still while that node is off. The page says so.
 - The bucket is one of `backend/k8stargets`, it answers, no Velero and no etcd use it, and its certificate can be checked, because the backup tool has no way around that. Plain HTTP gives a warning. Velero and etcd are refused a bucket that a platform has.
 - Rules of ProxCenter for Kyverno that refuse, and do not only report, give a warning with their names, because they can keep a pod of a database out.
@@ -38,7 +38,7 @@ Then it installs a new add-on, `databases`, with `backend/k8sbricks`, as a run: 
 
 **Sizes** have a name, processors and memory, and belong to one platform. A database keeps the figures it was made with when its size is changed or removed. What they cost comes from the three prices of `docs/tenant-costs.md`, for processors, memory and storage, which the provider sets on the page “Costs”. So there is one price and not two. Three instances cost three times as much. The form of a tenant asks `showback.Prices` for the three meters. It returns nothing while the tenant does not see costs. A size shows no price when that for processors or for memory is missing, because half a price misleads.
 
-**A grant** lets a vDC use a platform, with a limit for databases, processors, memory and storage. The last three count times the instances. The request locks the grant and counts the rows in PostgreSQL, so two requests cannot both take the last place. The limits of the vDC itself do not count databases, because nothing of them is in its pool. A lower limit takes nothing away: it only holds back what grows, so a database can still be made smaller above it. Taking a grant away deletes the namespace only when it has our label, the stored `uid` and no database in it. Otherwise it stays and is named.
+**A grant** lets a vDC use a platform, with a limit for databases, processors, memory and storage. The last three count times the instances. The request locks the grant and counts the rows in PostgreSQL, so two requests cannot both take the last place. The limits of the vDC itself do not count databases, because nothing of them is in its pool. A lower limit takes nothing away: it only holds back what grows, so a database can still be made smaller above it. Taking a grant away deletes the namespace only when it has our label, the stored `uid`, and no database and no volume in it. Otherwise it stays and is named.
 
 ## How a machine reaches its database
 

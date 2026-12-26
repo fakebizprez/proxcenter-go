@@ -22,6 +22,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/k8s"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sinfra"
@@ -72,28 +74,19 @@ func DatabaseProblems(c *api.Call, cl *k8s.Cluster, o DatabaseOptions) ([]error,
 	return wrong, err
 }
 
-// Said returns the code of a refusal of this package, and what else it says as
-// text that can follow a sentence.
-func Said(err error) (code, detail string) {
+// Said reads a refusal of this package: its code, its reason if it has one, and what
+// stands in the way, such as an address or the name of a cluster.
+func Said(err error) (code, reason, what string) {
 	var refused *api.Refusal
 	if !errors.As(err, &refused) {
-		return "failed", ""
+		return "failed", "", ""
 	}
 	if e, ok := refused.Body.(web.Error); ok {
-		return e.Error, ""
+		return e.Error, "", ""
 	}
 	body, _ := refused.Body.(map[string]any)
-	code, _ = body["error"].(string)
-	var more []string
-	for _, key := range []string{"reason", "address"} {
-		if s, ok := body[key].(string); ok {
-			more = append(more, s)
-		}
-	}
-	if len(more) > 0 {
-		detail = " (" + strings.Join(more, " ") + ")"
-	}
-	return code, detail
+	text := func(key string) string { s, _ := body[key].(string); return s }
+	return text("error"), text("reason"), text("address") + text("cluster")
 }
 
 func databaseProblems(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, bricks []k8sinfra.Brick, o *DatabaseOptions) ([]error, error) {
@@ -126,6 +119,13 @@ func databaseProblems(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, brick
 	if other, ok := rangeOf(bricks, "metallb"); ok && other.meets(span) {
 		wrong = append(wrong, errRangeInUse)
 	}
+	others, err := handedOutElsewhere(c, cl, span)
+	if err != nil {
+		return nil, err
+	}
+	if len(others) > 0 {
+		wrong = append(wrong, refuse(http.StatusBadRequest, "range_conflict", map[string]any{"reason": "in_use_by", "cluster": strings.Join(others, ", ")}))
+	}
 	if err := span.refused(o.CIDR, reservedIn(cl, d, o.Gateway)); err != nil {
 		wrong = append(wrong, err)
 	}
@@ -145,6 +145,26 @@ func databaseProblems(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, brick
 		}
 	}
 	return wrong, nil
+}
+
+// handedOutElsewhere names the other clusters of the tenant that hand out some of these
+// addresses. The machines of tenants reach databases through routers, so an address is
+// one database everywhere.
+func handedOutElsewhere(c *api.Call, cl *k8s.Cluster, span Span) ([]string, error) {
+	rows, err := c.DB.Query(c.Context(), `SELECT k.name, b.options->>'range' FROM k8s_infra_bricks b JOIN kubernetes_clusters k ON k.id = b.cluster_id
+		WHERE b.tenant_id = $1 AND b.cluster_id <> $2 AND b.brick IN ('metallb', 'databases') AND b.options->>'range' <> '' ORDER BY k.name, k.id`, cl.Tenant, cl.ID)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	var name, text string
+	_, err = pgx.ForEachRow(rows, []any{&name, &text}, func() error {
+		if other, what := parseRange(text); what == "" && other.meets(span) && !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+		return nil
+	})
+	return names, err
 }
 
 // databasesOf names all databases of a cluster, also those that ProxCenter did not
