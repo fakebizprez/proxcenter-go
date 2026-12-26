@@ -310,7 +310,7 @@ func createZone(d desk) error {
 	}
 	z := d.newZone(p, name, basis)
 	if parent != "" {
-		if err := d.make(&z, true); err != nil {
+		if _, err := d.make(&z, true); err != nil {
 			return err
 		}
 		d.note("create", z, nil)
@@ -446,21 +446,22 @@ func (d desk) claim(p *permit, z zone) claim {
 }
 
 // make puts a zone on the DNS server. Its row waits, or is new and not stored yet.
-func (d desk) make(z *zone, fresh bool) error {
+// existed says that the zone was there already and only got the mark of the row.
+func (d desk) make(z *zone, fresh bool) (existed bool, err error) {
 	p, err := d.permit()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if p.Paused {
-		return errPaused
+		return false, errPaused
 	}
 	c, err := p.client(d.Kit)
 	if err != nil {
-		return err
+		return false, err
 	}
 	there, adopt, err := d.onServer(c, p, *z)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if err := d.Tx(func(tx pgx.Tx) error {
 		if err := alone(d.Context(), tx); err != nil {
@@ -513,44 +514,49 @@ func (d desk) make(z *zone, fresh bool) error {
 		if isTaken(err) {
 			err = d.taken(*z, "somebody else was faster")
 		}
-		return err
+		return false, err
 	}
 	once.Changed(d.Context())
-	if adopt {
-		return d.made(c, *z, c.mark(d.Context(), z.Name, z.Mark))
+	if adopt != nil {
+		return true, d.made(c, *z, c.mark(d.Context(), *adopt, z.Mark))
 	}
-	return d.made(c, *z, c.create(d.Context(), p.server, *z))
+	return false, d.made(c, *z, c.create(d.Context(), p.server, *z))
 }
 
 // onServer asks for the zones of the DNS server. A name below a parent domain is
-// also taken when the provider has a record there. adopt says that the zone is on
-// the server already, and that the provider gives it to the vDC at this moment. It
-// is not in the list then. A tenant who repeats an attempt of the provider never
-// gets a zone that is there: the provider may have made it for itself since.
-func (d desk) onServer(c *client, p *permit, z zone) (there []remote, adopt bool, err error) {
+// also taken when the provider has a record there. adopt is the zone when it is on
+// the server already, and the provider gives it to the vDC at this moment. It is
+// not in the list then. A tenant who repeats an attempt of the provider never gets
+// a zone that is there: the provider may have made it for itself since.
+func (d desk) onServer(c *client, p *permit, z zone) (there []remote, adopt *remote, err error) {
 	if there, err = c.zones(d.Context()); err != nil {
-		return nil, false, d.away(p.server, err)
+		return nil, nil, d.away(p.server, err)
 	}
 	if i := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name && r.Account != z.Mark }); i >= 0 && z.Basis == byProvider && d.tells {
 		rows, err := zones(d.Context(), d.DB, `state <> 'waiting'`)
 		if err != nil {
-			return nil, false, err
+			return nil, nil, err
 		}
-		if why := adoptable(there[i], rows); why != "" {
-			return nil, false, d.taken(z, why)
+		if adopt, err = c.zone(d.Context(), z.Name); err != nil {
+			return nil, nil, d.away(p.server, err)
 		}
-		return slices.Delete(there, i, i+1), true, nil
+		if there = slices.Delete(there, i, i+1); adopt != nil {
+			if why := adoptable(*adopt, rows); why != "" {
+				return nil, nil, d.taken(z, why)
+			}
+			return there, adopt, nil
+		}
 	}
 	for _, name := range (book{zones: there}).above(d.claim(p, z)) {
 		above, err := c.zone(d.Context(), name)
 		if err != nil {
-			return nil, false, d.away(p.server, err)
+			return nil, nil, d.away(p.server, err)
 		}
 		if above != nil && above.occupied(z.Name) {
-			return nil, false, d.taken(z, "there is a record at or below it in "+name)
+			return nil, nil, d.taken(z, "there is a record at or below it in "+name)
 		}
 	}
-	return there, false, nil
+	return there, nil, nil
 }
 
 // away is the answer when nothing was changed because the DNS server cannot be
@@ -571,7 +577,7 @@ func (c *client) create(ctx context.Context, s server, z zone) error {
 	contact := strings.ReplaceAll(user, ".", `\.`) + "." + host + "."
 	content := fmt.Sprintf("%s %s 0 %d %d %d %d", hosts[0], contact, s.SOA.Refresh, s.SOA.Retry, s.SOA.Expire, s.SOA.Minimum)
 	return c.send(ctx, http.MethodPost, "/zones", map[string]any{
-		"name": z.Name + ".", "kind": s.Kind, "account": z.Mark, "nameservers": hosts, "soa_edit_api": "DEFAULT",
+		"name": z.Name + ".", "kind": s.Kind, "account": z.Mark, "nameservers": hosts, "soa_edit_api": usualSOAEdit,
 		"rrsets": []rrset{{Name: z.Name + ".", Type: "SOA", TTL: usualRecordTTL, Records: []record{{Content: content}}}},
 	}, nil)
 }
@@ -673,7 +679,7 @@ func proveZone(d desk, z zone) error {
 			return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": v.text, "code": "DNS_NOT_PROVEN", "asked": append([]asked{}, v.asked...)}}
 		}
 	}
-	if err := d.make(&z, false); err != nil {
+	if _, err := d.make(&z, false); err != nil {
 		return err
 	}
 	d.note("prove", z, nil)

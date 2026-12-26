@@ -45,7 +45,7 @@ func vouchZone(c *api.Call) error {
 	if p == nil || p.server.ID != s.ID {
 		return conflict("This virtual datacenter does not use this DNS server. Allow it that first.")
 	}
-	z := d.newZone(p, name, byProvider)
+	z, existed := d.newZone(p, name, byProvider), true
 	mine, err := zones(c.Context(), c.DB, `vdc_id = $1 AND name = $2 AND state = 'active'`, place.ID, name)
 	if err != nil {
 		return err
@@ -53,12 +53,13 @@ func vouchZone(c *api.Call) error {
 	if len(mine) > 0 {
 		z, err = mine[0], d.markAgain(p, mine[0])
 	} else {
-		err = d.make(&z, true)
+		existed, err = d.make(&z, true)
 	}
 	if err != nil {
 		return err
 	}
-	d.note("vouch", z, map[string]any{"reason": in.Reason})
+	// One that was there before was given away with its records.
+	d.note("vouch", z, map[string]any{"reason": in.Reason, "existed": existed})
 	return d.answer(http.StatusCreated, z.ID)
 }
 
@@ -90,7 +91,7 @@ func (d desk) markAgain(p *permit, z zone) error {
 		return d.taken(z, why)
 	}
 	once.Changed(d.Context())
-	if err := c.mark(d.Context(), z.Name, z.Mark); err != nil {
+	if err := c.mark(d.Context(), *there, z.Mark); err != nil {
 		if again, looked := c.zone(d.Context(), z.Name); looked != nil || again == nil || again.Account != z.Mark {
 			d.Log.Warn("a DNS zone may not have its mark", "name", z.Name, "error", err)
 			if maybeDone(err) {

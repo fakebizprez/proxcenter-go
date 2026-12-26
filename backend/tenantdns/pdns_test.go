@@ -118,7 +118,7 @@ func TestClient(t *testing.T) {
 	s.Broken(false)
 
 	// What may have been done.
-	change := func() error { return c.mark(t.Context(), "example.org", "pxc-2") }
+	change := func() error { return c.mark(t.Context(), remote{Name: "example.org"}, "pxc-2") }
 	s.LoseAnswer()
 	if err := change(); !maybeDone(err) {
 		t.Errorf("a lost answer: %v", err)

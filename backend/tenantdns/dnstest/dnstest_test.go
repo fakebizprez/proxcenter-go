@@ -54,7 +54,7 @@ var exchanges = []struct {
 	{"a name server without its dot", "POST", "/zones", `{"name":"example.com.","kind":"Native","nameservers":["ns1.prov.net"]}`, 422, []string{`is not canonical`}, nil},
 	{"a zone without an SOA", "POST", "/zones", `{"name":"plain.org.","kind":"Master","nameservers":["ns1.prov.net."]}`, 201, []string{`a.misconfigured.dns.server.invalid.`, `"account":""`, `"kind":"Master"`}, nil},
 	{"a zone below another", "POST", "/zones", `{"name":"below.example.org.","kind":"Native","nameservers":["ns1.prov.net."]}`, 201, nil, nil},
-	{"the list", "GET", "/zones?dnssec=false", "", 200, []string{`"name":"below.example.org."`, `"name":"plain.org."`, `"account":"` + mark + `"`}, []string{`"rrsets"`}},
+	{"the list", "GET", "/zones?dnssec=false", "", 200, []string{`"name":"below.example.org."`, `"name":"plain.org."`, `"kind":"Master"`, `"account":"` + mark + `"`}, []string{`"rrsets"`, `"dnssec"`, `"soa_edit_api"`}},
 	{"an answer to another key", "GET-", "/zones", "", 401, []string{"Unauthorized"}, nil},
 
 	{"a set", "PATCH", "/zones/example.org.", set("www.example.org.", "A", "192.0.2.1", "off 192.0.2.2"), 204, nil, nil},
@@ -165,9 +165,62 @@ func talk(t *testing.T, at, key string) {
 	}
 }
 
+// serials looks at the number by which other name servers see that a zone has
+// changed. PowerDNS only raises it when the zone has a setting for that. One that
+// pdnsutil makes has none.
+func serials(t *testing.T, at, key string) {
+	t.Helper()
+	send := func(want int, method, path, body string) string {
+		t.Helper()
+		status, answer := ask(t, at, key, method, path, body)
+		if status != want {
+			t.Fatalf("%s %s: %d %s", method, path, status, answer)
+		}
+		return answer
+	}
+	serial := func() int {
+		t.Helper()
+		r, err := http.NewRequestWithContext(t.Context(), "GET", at+"/api/v1/servers/localhost/zones/still.org.", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Header.Set("X-API-Key", key)
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var z Zone
+		if err := json.NewDecoder(res.Body).Decode(&z); err != nil {
+			t.Fatal(err)
+		}
+		return z.Serial()
+	}
+	if answer := send(201, "POST", "/zones", `{"name":"still.org.","kind":"Master","nameservers":["ns1.prov.net."],"soa_edit_api":""}`); !strings.Contains(answer, `"soa_edit_api":""`) {
+		t.Errorf("the zone is %s", answer)
+	}
+	before := serial()
+	send(204, "PATCH", "/zones/still.org.", set("a.still.org.", "A", "192.0.2.1"))
+	if now := serial(); now != before {
+		t.Errorf("without the setting the serial went from %d to %d", before, now)
+	}
+	send(204, "PUT", "/zones/still.org.", `{"account":"`+mark+`","soa_edit_api":"DEFAULT"}`)
+	if answer := send(200, "GET", "/zones/still.org.", ""); !strings.Contains(answer, `"soa_edit_api":"DEFAULT"`) || !strings.Contains(answer, mark) || !strings.Contains(answer, "192.0.2.1") {
+		t.Errorf("the zone is %s", answer)
+	}
+	for _, address := range []string{"192.0.2.2", "192.0.2.3"} {
+		before = serial()
+		send(204, "PATCH", "/zones/still.org.", set("a.still.org.", "A", address))
+		if now := serial(); now <= before {
+			t.Errorf("the serial went from %d to %d", before, now)
+		}
+	}
+}
+
 func TestStandIn(t *testing.T) {
 	s := New(t)
 	talk(t, s.URL, s.Key)
+	serials(t, s.URL, s.Key)
 
 	t.Run("a mark that is too long", func(t *testing.T) {
 		// SQLite takes it. PostgreSQL and MySQL do not.
@@ -216,6 +269,11 @@ func TestStandIn(t *testing.T) {
 func TestRealPowerDNS(t *testing.T) {
 	s := Real(t)
 	talk(t, s.URL, s.Key)
+	serials(t, s.URL, s.Key)
+	s.Util("create-zone", "tool.org", "ns1.prov.net")
+	if status, answer := ask(t, s.URL, s.Key, "GET", "/zones/tool.org.", ""); status != 200 || !strings.Contains(answer, `"soa_edit_api":""`) {
+		t.Errorf("a zone made with pdnsutil: %d %s", status, answer)
+	}
 }
 
 // question asks a name server over TCP.

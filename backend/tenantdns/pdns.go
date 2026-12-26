@@ -189,10 +189,12 @@ func (c *client) version(ctx context.Context) (string, error) {
 
 // remote is a zone as PowerDNS has it, with its name in our form.
 type remote struct {
-	Name    string  `json:"name"`
-	Kind    string  `json:"kind"`
-	Account string  `json:"account"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Account string `json:"account"`
+	// Only the answer about one zone has these.
 	Signed  bool    `json:"dnssec"`
+	SOAEdit string  `json:"soa_edit_api"` // how the serial grows with a change
 	Sets    []rrset `json:"rrsets"`
 }
 
@@ -256,7 +258,15 @@ func (c *client) zone(ctx context.Context, name string) (*remote, error) {
 	return &z, nil
 }
 
-// mark writes the mark of a zone and leaves the rest of it as it is.
-func (c *client) mark(ctx context.Context, name, mark string) error {
-	return c.send(ctx, http.MethodPut, c.at(name), map[string]string{"account": mark}, nil)
+// mark writes the mark of a zone that was read whole, and leaves the rest of it as
+// it is. Only a zone whose serial does not grow gets the usual setting for that.
+// Other name servers would never fetch what a tenant writes there.
+func (c *client) mark(ctx context.Context, z remote, mark string) error {
+	body := map[string]string{"account": mark}
+	if z.SOAEdit == "" {
+		body["soa_edit_api"] = usualSOAEdit
+	}
+	return c.send(ctx, http.MethodPut, c.at(z.Name), body, nil)
 }
+
+const usualSOAEdit = "DEFAULT"

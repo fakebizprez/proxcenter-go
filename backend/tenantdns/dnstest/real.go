@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -18,11 +19,31 @@ type RealServer struct {
 	URL, Key string
 	// DNS is where it answers questions, over TCP too.
 	DNS netip.AddrPort
+
+	t   *testing.T
+	dir string
 }
 
-// Real starts pdns_server with an empty database in a file. It skips the test
-// when the program is not installed.
-func Real(t *testing.T) RealServer {
+// Util runs pdnsutil, as somebody does who works on the server itself.
+func (s RealServer) Util(args ...string) {
+	s.t.Helper()
+	if out, err := exec.CommandContext(s.t.Context(), "pdnsutil", append([]string{"--config-dir=" + s.dir}, args...)...).CombinedOutput(); err != nil {
+		s.t.Fatalf("pdnsutil %q: %v %s", args, err, out)
+	}
+}
+
+// Control speaks to the running server, as pdns_control does.
+func (s RealServer) Control(args ...string) {
+	s.t.Helper()
+	if out, err := exec.CommandContext(s.t.Context(), "pdns_control", append([]string{"--config-dir=" + s.dir}, args...)...).CombinedOutput(); err != nil {
+		s.t.Fatalf("pdns_control %q: %v %s", args, err, out)
+	}
+}
+
+// Real starts pdns_server with an empty database in a file, and with more
+// settings if there are any. It answers for zones that pdnsutil makes at once, and
+// not only after some minutes. It skips the test when the program is not installed.
+func Real(t *testing.T, more ...string) RealServer {
 	t.Helper()
 	server, err := exec.LookPath("pdns_server")
 	if err != nil {
@@ -44,7 +65,7 @@ func Real(t *testing.T) RealServer {
 	if out, err := make.CombinedOutput(); err != nil {
 		t.Fatalf("make the database: %v %s", err, out)
 	}
-	s := RealServer{Key: "pdns-secret", DNS: free(t)}
+	s := RealServer{Key: "pdns-secret", DNS: free(t), t: t, dir: dir}
 	api := free(t)
 	s.URL = "http://" + api.String()
 	settings := fmt.Sprintf(`launch=gsqlite3
@@ -60,7 +81,9 @@ local-port=%d
 socket-dir=%s
 disable-syslog=yes
 security-poll-suffix=
-`, database, s.Key, api.Addr(), api.Port(), s.DNS.Addr(), s.DNS.Port(), dir)
+zone-cache-refresh-interval=0
+%s
+`, database, s.Key, api.Addr(), api.Port(), s.DNS.Addr(), s.DNS.Port(), dir, strings.Join(more, "\n"))
 	if err := os.WriteFile(filepath.Join(dir, "pdns.conf"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}

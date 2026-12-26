@@ -221,13 +221,13 @@ func (s server) findings(before, after []zone, there []remote) []finding {
 			out = append(out, finding{Kind: isLost, Name: r.Name})
 		}
 	}
-	still := map[string]zone{}
+	still := map[string]bool{} // the marks of those that are active after the list too
 	for _, z := range after {
-		still[z.ID] = z
+		still[z.Mark] = z.State == active
 	}
 	for _, z := range before {
 		// What its tenant deletes at this moment is neither missing nor in the way.
-		if last := still[z.ID]; z.State != active || last.State != active || last.Mark != z.Mark {
+		if z.State != active || !still[z.Mark] {
 			continue
 		}
 		same := slices.IndexFunc(there, func(r remote) bool { return r.Name == z.Name })

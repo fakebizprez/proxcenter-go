@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -92,13 +93,41 @@ func (s *Server) Zone(name string) *Zone {
 	return &out
 }
 
+// Serial returns the number by which other name servers see that a zone has
+// changed.
+func (z Zone) Serial() int {
+	if i := z.soa(); i >= 0 {
+		n, _ := strconv.Atoi(strings.Fields(z.Sets[i].Records[0].Content)[2])
+		return n
+	}
+	return 0
+}
+
+func (z Zone) soa() int {
+	return slices.IndexFunc(z.Sets, func(s Set) bool { return s.Name == z.Name && s.Type == "SOA" && len(s.Records) > 0 })
+}
+
+// raise gives a zone the next serial, unless its setting for that is empty.
+func (z *Zone) raise() {
+	i := z.soa()
+	if z.SOAEdit == "" || i < 0 {
+		return
+	}
+	record := z.Sets[i].Records[0]
+	fields := strings.Fields(record.Content)
+	fields[2] = strconv.Itoa(z.Serial() + 1)
+	record.Content = strings.Join(fields, " ")
+	z.Sets[i].Records = []Record{record} // others may hold the old ones
+}
+
 // Put stores a zone as somebody does who works on the server itself. It has an
-// SOA and a name server, unless it brings its own.
+// SOA and a name server, unless it brings its own. As after pdnsutil, nothing
+// raises its serial.
 func (s *Server) Put(name, account string, sets ...Set) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	name = dotted(name)
-	z := &Zone{Name: name, Kind: "Native", Account: account, SOAEdit: "DEFAULT"}
+	z := &Zone{Name: name, Kind: "Native", Account: account}
 	for _, r := range sets {
 		r.Name = dotted(r.Name)
 		z.Sets = append(z.Sets, r)
@@ -107,12 +136,15 @@ func (s *Server) Put(name, account string, sets ...Set) {
 	s.zones[name] = z
 }
 
-// Sign marks a zone as signed.
-func (s *Server) Sign(name string) {
+// Alter changes the settings of a zone by hand.
+func (s *Server) Alter(name string, how func(*Zone)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.zones[dotted(name)].Signed = true
+	how(s.zones[dotted(name)])
 }
+
+// Sign marks a zone as signed.
+func (s *Server) Sign(name string) { s.Alter(name, func(z *Zone) { z.Signed = true }) }
 
 // Change replaces a set by hand. Without records it deletes it.
 func (s *Server) Change(zone, name, kind string, contents ...string) {
@@ -295,13 +327,19 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request, path string, raw
 	case r.Method == http.MethodPatch:
 		patch(w, z, raw)
 	case r.Method == http.MethodPut:
-		var body struct{ Account *string }
+		var body struct {
+			Account *string
+			SOAEdit *string `json:"soa_edit_api"`
+		}
 		if json.Unmarshal(raw, &body) != nil {
 			plain(w, http.StatusBadRequest)
 			return
 		}
 		if body.Account != nil {
 			z.Account = *body.Account
+		}
+		if body.SOAEdit != nil {
+			z.SOAEdit = *body.SOAEdit
 		}
 		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodDelete:
@@ -313,13 +351,18 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request, path string, raw
 }
 
 func (s *Server) list(w http.ResponseWriter) {
-	out := []Zone{}
-	for _, z := range s.zones {
-		z := *z
-		z.Sets = nil
-		out = append(out, z)
+	// The list has less about a zone than the answer about it alone.
+	type brief struct {
+		Name    string `json:"name"`
+		Kind    string `json:"kind"`
+		Account string `json:"account"`
+		Serial  int    `json:"serial"`
 	}
-	slices.SortFunc(out, func(a, b Zone) int { return strings.Compare(a.Name, b.Name) })
+	out := []brief{}
+	for _, z := range s.zones {
+		out = append(out, brief{z.Name, z.Kind, z.Account, z.Serial()})
+	}
+	slices.SortFunc(out, func(a, b brief) int { return strings.Compare(a.Name, b.Name) })
 	if s.broken {
 		raw, _ := json.Marshal(out)
 		_, _ = w.Write(raw[:len(raw)*2/3])
@@ -332,10 +375,10 @@ func (s *Server) list(w http.ResponseWriter) {
 const longestAccount = 40
 
 func (s *Server) create(w http.ResponseWriter, raw []byte) {
-	var body struct {
+	body := struct {
 		Zone
 		NameServers []string
-	}
+	}{Zone: Zone{SOAEdit: "DEFAULT"}} // unless the request has another one, also an empty one
 	if json.Unmarshal(raw, &body) != nil {
 		plain(w, http.StatusBadRequest)
 		return
@@ -356,7 +399,6 @@ func (s *Server) create(w http.ResponseWriter, raw []byte) {
 		answer(w, http.StatusInternalServerError, map[string]string{"error": "value too long for type character varying(40)"})
 		return
 	}
-	z.SOAEdit = cmp.Or(z.SOAEdit, "DEFAULT")
 	for i := range z.Sets {
 		z.Sets[i].Name = dotted(z.Sets[i].Name)
 	}
@@ -449,6 +491,7 @@ func patch(w http.ResponseWriter, z *Zone, raw []byte) {
 		next = append(next, set)
 	}
 	z.Sets = next
+	z.raise()
 	w.WriteHeader(http.StatusNoContent)
 }
 

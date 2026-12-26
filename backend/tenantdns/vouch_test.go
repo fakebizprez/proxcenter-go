@@ -1,14 +1,58 @@
 package tenantdns
 
 import (
+	"context"
+	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"golang.org/x/net/dns/dnsmessage"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 )
+
+// With the kind Master, a second real server fetches what a tenant writes. It only
+// does so when the serial grew, and a zone made with pdnsutil has no setting for
+// that.
+func TestRealPowerDNSSecond(t *testing.T) {
+	first, second := dnstest.Real(t, "primary=yes"), dnstest.Real(t, "secondary=yes")
+	s := newStage(t)
+	server := s.server(object{"apiUrl": first.URL, "apiKey": first.Key, "kind": "Master"})
+	first.Util("create-zone", "old.org", "ns1.provider.com")
+	first.Util("add-record", "old.org", "www", "A", "50.0.0.1")
+	first.Util("set-kind", "old.org", "primary")
+	names := &Names{Dial: func(ctx context.Context, _ netip.AddrPort) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "tcp", second.DNS.String())
+	}}
+	has := func(name, address string) bool {
+		m, err := names.ask(t.Context(), second.DNS.Addr(), name, dnsmessage.TypeA)
+		return err == nil && slices.Equal(addressesIn(m.Answers, name), []netip.Addr{netip.MustParseAddr(address)})
+	}
+	for name, id := range map[string]string{
+		"made.org": s.zone("ann", "v1", "made.org"),
+		"old.org":  s.want(201, "root", "POST", "/admin/dns-servers/"+server+"/zones", object{"name": "old.org", "vdcId": "v1", "reason": "x"}).text("id"),
+	} {
+		second.Util("create-secondary-zone", name, first.DNS.String())
+		for _, address := range []string{"50.0.0.2", "50.0.0.3"} {
+			if got := s.records("v1", id).put("new", "A", 300, address); got.Code != 200 {
+				t.Fatal(got.Body)
+			}
+			first.Control("notify-host", name, second.DNS.String())
+			for until := time.Now().Add(10 * time.Second); !has("new."+name, address); time.Sleep(50 * time.Millisecond) {
+				if time.Now().After(until) {
+					t.Fatalf("%s: the second server never fetched %s", name, address)
+				}
+			}
+		}
+	}
+	if !has("www.old.org", "50.0.0.1") {
+		t.Error("the records of the zone that was given away are gone")
+	}
+}
 
 func TestVouch(t *testing.T) {
 	s := newStage(t)
@@ -35,7 +79,7 @@ func TestVouch(t *testing.T) {
 		if r := give(201, "points.org", "v1"); r.text("state") != "active" || r.text("basis") != "provider" || s.dns.Zone("points.org") == nil {
 			t.Errorf("%s", r.Body)
 		}
-		if got := one[string](s, `SELECT resource_name || ' ' || (details->>'reason') || ' ' || (details->>'vdcId') || ' ' || user_id FROM audit_logs WHERE action = 'vouch' AND resource_name = 'points.org'`); got != "points.org They called v1 root" {
+		if got := one[string](s, `SELECT resource_name || ' ' || (details->>'reason') || ' ' || (details->>'vdcId') || ' ' || (details->>'existed') || ' ' || user_id FROM audit_logs WHERE action = 'vouch' AND resource_name = 'points.org'`); got != "points.org They called v1 false root" {
 			t.Errorf("the log has %q", got)
 		}
 	})
@@ -62,6 +106,60 @@ func TestVouch(t *testing.T) {
 		}
 		s.dns.Put("lost.org", "pxc-lost")
 		give(201, "lost.org", "v1")
+		if got := one[string](s, `SELECT string_agg(resource_name || ' ' || (details->>'existed'), ', ' ORDER BY resource_name) FROM audit_logs WHERE action = 'vouch' AND resource_name IN ('old.org', 'lost.org')`); got != "lost.org true, old.org true" {
+			t.Errorf("the log does not say that the zones were there: %q", got)
+		}
+	})
+	t.Run("other name servers see what a tenant writes", func(t *testing.T) {
+		check := func(name, id, setting string) {
+			t.Helper()
+			before := s.dns.Zone(name).Serial()
+			if got := s.records("v3", id).put("new", "A", 300, "50.0.0.2"); got.Code != 200 {
+				t.Fatal(got.Body)
+			}
+			if z := s.dns.Zone(name); z.Serial() <= before || z.SOAEdit != setting || z.Kind != "Master" {
+				t.Errorf("%s: the serial went from %d to %d, with %q", name, before, z.Serial(), z.SOAEdit)
+			}
+		}
+		master := func(z *dnstest.Zone) { z.Kind = "Master" }
+		s.dns.Put("quiet.org", "")
+		s.dns.Alter("quiet.org", master)
+		id := give(201, "quiet.org", "v3").text("id")
+		check("quiet.org", id, "DEFAULT")
+		// One that somebody put in its place has no setting again.
+		s.dns.Put("quiet.org", "")
+		s.dns.Alter("quiet.org", master)
+		give(201, "quiet.org", "v3")
+		check("quiet.org", id, "DEFAULT")
+		// What the provider chose stays.
+		s.dns.Put("chosen.org", "")
+		s.dns.Alter("chosen.org", func(z *dnstest.Zone) { z.Kind, z.SOAEdit = "Master", "INCREASE" })
+		check("chosen.org", give(201, "chosen.org", "v3").text("id"), "INCREASE")
+		for _, id := range []string{id, one[string](s, `SELECT id FROM dns_zones WHERE name = 'chosen.org'`)} {
+			s.drop(200, "ann", "v3", id, one[string](s, `SELECT name FROM dns_zones WHERE id = $1`, id))
+		}
+	})
+	// unchanged checks that nothing but questions went to PowerDNS.
+	unchanged := func(what string) {
+		t.Helper()
+		if calls := s.dns.Calls(); slices.ContainsFunc(calls, func(c string) bool { return !strings.HasPrefix(c, "GET ") }) {
+			t.Errorf("%s: PowerDNS was asked %q", what, calls)
+		}
+	}
+	t.Run("a copy of a zone elsewhere", func(t *testing.T) {
+		for _, kind := range []string{"Slave", "Secondary", "Consumer"} {
+			s.dns.Put("copy.org", "")
+			s.dns.Alter("copy.org", func(z *dnstest.Zone) { z.Kind = kind })
+			s.dns.Calls()
+			if r := give(409, "copy.org", "v1"); code(r) != nameTaken || !strings.Contains(r.text("error"), "copy of a zone") || s.dns.Zone("copy.org").Account != "" {
+				t.Errorf("%s: %s", kind, r.Body)
+			}
+			unchanged(kind)
+		}
+		if n := one[int](s, `SELECT count(*) FROM dns_zones WHERE name = 'copy.org'`); n != 0 {
+			t.Error("a row is left")
+		}
+		s.dns.Drop("copy.org")
 	})
 	t.Run("a foreign mark", func(t *testing.T) {
 		s.dns.Put("theirs.org", "customer 42")
@@ -79,6 +177,56 @@ func TestVouch(t *testing.T) {
 		if r := give(409, "swap.org", "v1"); code(r) != nameTaken {
 			t.Errorf("another virtual datacenter: %s", r.Body)
 		}
+
+		// Its row does not make the zone of somebody else ours.
+		for _, tt := range []struct {
+			what, account, kind, why string
+		}{
+			{"one of another program", "customer 42", "Native", "customer 42"},
+			{"a copy", "", "Slave", "copy of a zone"},
+			{"one of another row", one[string](s, `SELECT mark FROM dns_zones WHERE name = 'old.org'`), "Native", "belongs to a virtual datacenter"},
+		} {
+			s.dns.Put("swap.org", tt.account)
+			s.dns.Alter("swap.org", func(z *dnstest.Zone) { z.Kind = tt.kind })
+			s.dns.Calls()
+			if r := give(409, "swap.org", "v3"); code(r) != nameTaken || !strings.Contains(r.text("error"), tt.why) || s.dns.Zone("swap.org").Account != tt.account {
+				t.Errorf("%s: %s", tt.what, r.Body)
+			}
+			unchanged(tt.what)
+			if r := s.drop(409, "ann", "v3", id, "swap.org"); code(r) != zoneForeign || s.dns.Zone("swap.org") == nil {
+				t.Errorf("%s: a tenant deleted it: %s", tt.what, r.Body)
+			}
+		}
+		s.dns.Put("swap.org", "")
+		s.exec(`UPDATE dns_servers SET paused = true`)
+		s.dns.Calls()
+		if r := give(409, "swap.org", "v3"); code(r) != "DNS_PAUSED" || s.dns.Zone("swap.org").Account != "" {
+			t.Errorf("a server that is paused: %s", r.Body)
+		}
+		if r := give(409, "paused.org", "v3"); code(r) != "DNS_PAUSED" {
+			t.Errorf("a server that is paused: %s", r.Body)
+		}
+		unchanged("a server that is paused")
+		s.exec(`UPDATE dns_servers SET paused = false`)
+		give(201, "swap.org", "v3")
+	})
+	t.Run("a virtual datacenter that uses another DNS server", func(t *testing.T) {
+		body := s.settings()
+		body["name"], body["parents"] = "Second", []string{}
+		second := s.want(201, "root", "POST", "/admin/dns-servers", body).text("id")
+		s.dns.Calls()
+		if r := s.want(409, "root", "POST", "/admin/dns-servers/"+second+"/zones", object{"name": "elsewhere.org", "vdcId": "v1", "reason": "x"}); !strings.Contains(r.text("error"), "does not use this DNS server") || s.dns.Zone("elsewhere.org") != nil {
+			t.Errorf("%s", r.Body)
+		}
+		unchanged("another server")
+		s.want(200, "root", "DELETE", "/admin/dns-servers/"+second, nil)
+	})
+	t.Run("a name that is held for another tenant", func(t *testing.T) {
+		s.exec(`INSERT INTO dns_freed (name, server_id, tenant_id, vdc_id, until, created_at) VALUES ('kept.cust.net', '` + server + `', 'beta', 'v2', now() + interval '9 days', now())`)
+		if r := give(409, "kept.cust.net", "v3"); code(r) != nameTaken || !strings.Contains(r.text("error"), "held for the tenant beta") || s.dns.Zone("kept.cust.net") != nil {
+			t.Errorf("%s", r.Body)
+		}
+		s.exec(`DELETE FROM dns_freed`)
 	})
 	t.Run("what is refused all the same", func(t *testing.T) {
 		s.zone("bob", "v2", "taken.org")
