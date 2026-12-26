@@ -6,6 +6,8 @@ A tenant takes a public address, puts it on one of its guests, takes it off agai
 
 **The provider** makes a pool: a cluster, a bridge or VNet with an optional VLAN, a network such as `203.0.113.0/24` with its gateway, the first and the last address for tenants, reserved addresses, and DNS servers. Then it lets vDCs use the pool, each with a limit. It sees who has which address, and who had it at any time before. A report of abuse asks for that.
 
+In the app this is the page “Public addresses”, see “The page of the app”.
+
 **The tenant** sees how many addresses it may have and those it has. It never sees how many the provider has left, only whether there is one.
 
 - **Take.** It gets the address it asked for. Without a wish it gets one of its own that rests, or else the lowest free one. The address is its own from then on and costs from then on, also while no guest uses it.
@@ -229,6 +231,18 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `PUBLIC_IP_RULES` (502) | the openings are stored, and the firewall of the guest does not have them all |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
 
+## The page of the app
+
+The provider's page “Public addresses” calls the routes above and nothing else. Whoever has `admin.settings.view` without `admin.settings.vdcs` sees all of it, and its buttons for changes are off.
+
+- **The pools**, each with its network, its range, what is taken and free, and why nobody can take an address, or soon will not. The form of a pool stays open until the server takes it, because a network can be refused for many reasons. It makes a pool with the key of `docs/safe-retries.md`.
+- **Who has which**, and since when. “Settle” asks for the address typed. It shows where the address was seen last and what does not fit, and says what settling is for. It is off for an address that is on no guest.
+- **Who had one:** everybody who had an address, only who had it at one moment, or who had those of the pool then.
+- **Who may take some**, with the limit of each vDC. Only vDCs on the cluster of the pool can be chosen.
+- **Used without ProxCenter:** the addresses that the last good look found in use without having been taken, and the strays. Nothing can be changed there.
+
+Elsewhere the app says that a guest with an address cannot move to another vDC, that a copy gets no address, also one that site recovery makes, and after the deletion of a guest the `notice` of the server. The other refusals with `PUBLIC_ADDRESS` show in the words of the server, which name the card or the address. The app has no dialog that restores a guest.
+
 ## Who
 
 - Two permissions in the category `sdn`: `publicip.view` and `publicip.manage`. Tenant Admin has both, Tenant Operator and Tenant Viewer the first. Attaching and detaching also need `vm.config.nic` on the guest, which `vm.config` includes. They do not need `vm.walls`.
@@ -268,7 +282,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Build order
 
-**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages are not there yet: `docs/self-service.md` has that of the portal in its stage 4 and that of the app in stage 5.
+**State:** steps 1 to 9 are built, and of step 10 the meter, what tokens and AI agents can do, and the page of the app, against the stand-in only. That of the portal is not there yet: `docs/self-service.md` has it in its stage 4.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 
@@ -281,4 +295,4 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 7. **Trouble.** `TestLostAnswer` at each write, `TestStoppedServer` after each step, and `TestDetachWaits` for a machine that cannot unplug. Then `TestOwner`, with a balancer machine outside the pool of the vDC, `TestOwnerAfterRelease`, and `TestShared`: balancers can start after this step.
 8. **No other way in.** One test for each line of that table, in its own package, for a tenant and the provider: `TestConfigKeepsPublicCard` with `smbios1`, `TestCloneLosesAddress`, where `ha` stays out when the card could not be taken out, `TestCloneWhilePutOn`, `TestRestoreLosesAddress` with a guest that had `way=public`, `TestRestoreKeepsAddress`, `TestRollbackWithAddress`, and in `backend/publicips` `TestRollbackKeepsAddress`, `TestRollbackIsLookedAt` and `TestCardsSwitchedWhileTakenOff`, with a detachment between the check and the task, `TestMoveWithAddress`, `TestPoolCardIsNotOpen` in `backend/walls`, and so on. Then the harness, unchanged.
 9. **Proof.** `TestJobFreesOnlyWhatIsProven`: every line of that section, a new guest with the old number, a container whose `net0` was deleted and added again, and a machine that lost its `smbios1`. `TestNumberOfAnotherGuest` and `TestNumberThatIsNotSettled`: the same as the tenant of the new guest sees it.
-10. **Meter, tokens, app and portal.** `TestCount`, the entries for tokens, where `TestOwnEntries` in `backend/apitoken` also tries a maker who lost `vm.config`, the entries in `TestOnceRoutes`, and the rows in `backend/mcp`. `TestPublicAddressesPage` in `desktop/app` for pools and settling, and the page of `backend/portal` for tenants. Then `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`.
+10. **Meter, tokens, app and portal.** `TestCount`, the entries for tokens, where `TestOwnEntries` in `backend/apitoken` also tries a maker who lost `vm.config`, the entries in `TestOnceRoutes`, and the rows in `backend/mcp`. `TestPublicPools` and `TestDeletionTellsOfAddress` in `desktop/client`, `TestPublicAddressesPage`, `TestPublicAddressesLook` and `TestPublicAddressStaysBehind` in `desktop/app`, and the page of `backend/portal` for tenants. Then `docs/routes.md`, `docs/security-fixes.md`, `docs/final-test.md` and `CLAUDE.md`.
