@@ -94,6 +94,7 @@ type Tokens struct {
 	limits  limiter
 	creator verdicts
 	now     func() time.Time
+	served  map[string]bool // the entries that have a route, see Unserved
 }
 
 // New returns a Tokens. Every part of the config is needed but Version.
@@ -101,7 +102,7 @@ func New(c Config) (*Tokens, error) {
 	if c.DB == nil || c.Log == nil || c.Pepper == nil || c.Tenants == nil || c.Journal == nil || c.ClientIP == nil {
 		return nil, errors.New("API tokens: the configuration is incomplete")
 	}
-	return &Tokens{Config: c, now: time.Now}, nil
+	return &Tokens{Config: c, now: time.Now, served: map[string]bool{}}, nil
 }
 
 // Refusal is an answer that ends the request.

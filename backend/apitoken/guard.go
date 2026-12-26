@@ -72,10 +72,23 @@ func Methods(next http.Handler) http.Handler {
 func (t *Tokens) Guard(entryID string, next, session http.Handler) http.Handler {
 	for e := range eachEntry {
 		if e.id == entryID {
+			t.served[entryID] = true
 			return t.guard(e, next, session)
 		}
 	}
 	panic("apitoken: no entry " + entryID)
+}
+
+// Unserved lists our own entries that no route has taken with Guard. Ask once
+// all routes are there: one that is left over is a mistake in the program. The
+// list of Node has routes that were dropped, and stays as it is.
+func (t *Tokens) Unserved() (left []string) {
+	for _, e := range ownEntries {
+		if !t.served[e.id] {
+			left = append(left, e.id)
+		}
+	}
+	return left
 }
 
 func (t *Tokens) guard(e *entry, next, session http.Handler) http.Handler {
