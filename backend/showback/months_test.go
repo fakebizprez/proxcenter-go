@@ -133,6 +133,16 @@ func TestMonthStaysOpen(t *testing.T) {
 		}
 	}
 	stays("without any price")
+	// A price for something else does not help what the usage history counts.
+	carded(t, k, "v1", "render", 104, "l4", day(1).AddDate(0, -1, 0), day(1).AddDate(0, -1, 1), 3600, 0)
+	cardSettings(t, k, cardPrices)
+	if got := costsOf(t, k, "ann", "v1", "2026-11"); amountOf(got.Total) != 12 || !slices.Equal(got.NoPrice, []string{"vcpu"}) {
+		t.Errorf("with a price for cards only: %+v", got)
+	}
+	stays("with a price for cards only")
+	ask(t, k, "root", "PUT", "admin/showback/settings", `{"vdcRates": [{"vdcId": "v2", "vcpuHour": 0.01}], "rates": {"vmHour": 1}}`, 200)
+	stays("with prices for another vDC, and for what this one does not hold")
+	apitest.Exec(t, k, `DELETE FROM gpu_usage_hours`, `DELETE FROM settings WHERE key = 'gpu.billing'`)
 	ask(t, k, "root", "PUT", "admin/showback/settings", `{"rates": {"vcpuHour": 0.01}}`, 200)
 	keep := func(key string, days int) {
 		t.Helper()
@@ -161,6 +171,27 @@ func TestMonthStaysOpen(t *testing.T) {
 	apitest.Exec(t, k, `DELETE FROM cost_months`, `UPDATE tenant_cost_settings SET shown = false`)
 	keep("gpu.billing", 400)
 	stays("while costs are not shown")
+}
+
+// Where nothing of the usage history was used, nothing of it needs a price.
+func TestMonthOfCardsOrMetersCloses(t *testing.T) {
+	k := stage(t)
+	var a addresses
+	Measure(k, a.meter())
+	show(t, k, "acme", "2026-11")
+	november := day(1).AddDate(0, -1, 0)
+	carded(t, k, "v1", "render", 104, "l4", november, november.Add(10*time.Hour), 3600, 0)
+	metered(t, k, "public-ip", "v2", "a", november, november.Add(10*time.Hour), 1)
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "" {
+		t.Errorf("without prices: %s", got)
+	}
+	cardSettings(t, k, cardPrices)
+	ask(t, k, "root", "PUT", "admin/showback/meters", `{"meters": [{"name": "public-ip", "price": 0.1}]}`, 200)
+	hourlyPass(t, k, today)
+	if got := closedMonths(t, k); got != "v1 2026-11 acme Shop EUR 5, v2 2026-11 acme Lab EUR 1" {
+		t.Errorf("with prices: %s", got)
+	}
 }
 
 // A provider who is told that the history is too short keeps it for longer. What was
@@ -283,6 +314,21 @@ func TestRework(t *testing.T) {
 		t.Errorf("an hour later: %+v", got)
 	}
 
+	// Without prices there is nothing to put in the place of what was finished.
+	kept := one[string](t, k, `SELECT value::text FROM settings WHERE key = 'vdc.showback'`)
+	carded(t, k, "v1", "render", 104, "l4", november, november.Add(time.Hour), 3600, 0)
+	for what, prices := range map[string]string{"no prices": `{}`, "damaged settings": `{"rates": 5}`, "prices for v1 only": `{"vdcRates": [{"vdcId": "v1", "vcpuHour": 0.01}]}`, "prices for cards only": ``} {
+		if prices == "" {
+			cardSettings(t, k, cardPrices)
+			prices = `{}`
+		}
+		apitest.Exec(t, k, `UPDATE settings SET value = '`+prices+`' WHERE key = 'vdc.showback'`)
+		if answer := ask(t, k, "root", "POST", path, "", 409); !strings.Contains(answer, `"code":"NO_PRICES"`) || closedMonths(t, k) != want {
+			t.Errorf("with %s: %s, and %s", what, answer, closedMonths(t, k))
+		}
+	}
+	apitest.Exec(t, k, `UPDATE settings SET value = '`+kept+`' WHERE key = 'vdc.showback'`, `DELETE FROM settings WHERE key = 'gpu.billing'`, `DELETE FROM gpu_usage_hours`)
+
 	// A history that is not whole any more would make it too small.
 	refused := func(what string) {
 		t.Helper()
@@ -330,8 +376,11 @@ func TestProblems(t *testing.T) {
 	expect() // no card has a price
 	set("gpu.billing", `{"currency": "USD", "prices": [{"modelKey": "l4", "runningHourly": 0.5}]}`)
 	expect("CARDS_IN_ANOTHER_CURRENCY")
+	// Prices for cards and meters are none for processors, and no month can close.
 	set("vdc.showback", `{"currency": "USD"}`)
-	expect()
+	expect("NO_PRICES")
+	apitest.Exec(t, k, `INSERT INTO meter_prices (meter, price, monthly, updated_at) VALUES ('public-ip', 1, false, now())`)
+	expect("NO_PRICES")
 
 	// The list says which months can be worked out again.
 	apitest.Exec(t, k, `INSERT INTO cost_months (vdc_id, month, tenant_id, vdc_name, currency, lines, closed_at) VALUES ('v1', '2026-10', 'acme', 'x', 'EUR', '[]', now()), ('v2', '2026-10', 'acme', 'x', 'EUR', '[]', now()), ('v2', '2026-11', 'acme', 'x', 'EUR', '[]', now())`)

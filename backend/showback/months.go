@@ -143,7 +143,8 @@ const closable = `WITH RECURSIVE sampled AS (
 		generate_series(greatest((c.since || '-01')::timestamp, $1::timestamp), $2::timestamp, interval '1 month') AS m(at)
 	WHERE NOT EXISTS (SELECT 1 FROM cost_months WHERE vdc_id = o.id AND month = to_char(m.at, 'YYYY-MM'))
 		AND (EXISTS (SELECT 1 FROM vdc_usage_history WHERE vdc_id = o.id AND sampled_at >= m.at AND sampled_at < m.at + interval '1 month')
-			OR EXISTS (SELECT 1 FROM meter_hours WHERE vdc_id = o.id AND hour >= m.at AND hour < m.at + interval '1 month'))
+			OR EXISTS (SELECT 1 FROM meter_hours WHERE vdc_id = o.id AND hour >= m.at AND hour < m.at + interval '1 month')
+			OR EXISTS (SELECT 1 FROM gpu_usage_hours WHERE tenant_id = o.tenant_id AND vdc_id = o.id AND hour >= m.at AND hour < m.at + interval '1 month'))
 	ORDER BY 2, 1`
 
 // closeMonths closes every month that is over for long enough. One that fails holds
@@ -186,15 +187,29 @@ func monthStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 }
 
-// closeMonth writes a month down, unless that was done. A month in which nothing
-// has a price stays open, for the provider to set one.
+// priced reports whether a month can be finished: it has a total, and what the usage
+// history counted is in it. Otherwise it waits for the provider to set prices. One for
+// a card or a meter does not say that processors are meant to be free. One of 0 does.
+func (s statement) priced() bool {
+	missing := false
+	for _, e := range s.entries {
+		if _, counted := kinds[e.Kind]; counted && e.Cost != nil {
+			return true
+		} else if counted {
+			missing = true
+		}
+	}
+	return s.total != nil && !missing
+}
+
+// closeMonth writes a month down, unless that was done.
 func closeMonth(ctx context.Context, k *api.Kit, id, month string, now time.Time) error {
 	p, err := vdc.ByID(ctx, k.DB, id)
 	if err != nil {
 		return err
 	}
 	s, err := workOut(ctx, k, id, month)
-	if err != nil || s.total == nil {
+	if err != nil || !s.priced() {
 		return err
 	}
 	if whole, err := isWhole(ctx, k, month, now); err != nil || !whole {
@@ -277,6 +292,9 @@ func rework(c *api.Call) error {
 		}
 		if is.less(was) {
 			return gone
+		}
+		if !is.priced() {
+			return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": "There are no prices now for what " + o.Name + " used in this month, so its costs would be lost", "code": noPrices}}
 		}
 		o.Before, o.After, o.lines = amount{was.total, was.currency}, amount{is.total, is.currency}, is.entries
 	}
