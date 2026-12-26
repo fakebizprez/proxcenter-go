@@ -62,6 +62,8 @@ Often useful:
 
 Behind a reverse proxy, the proxy must send `X-Forwarded-Proto` and `X-Forwarded-For`, and pass on WebSockets.
 
+AI agents use the address `/mcp` with an API token, see `mcp.md`. For them the proxy must pass on `Authorization` and the headers that begin with `Mcp-`, and wait up to 10 minutes for an answer. Who wants no agents blocks `/mcp` there.
+
 ## Copies
 
 - **The database** has everything. Copy it with `docker compose exec postgres pg_dump -U proxcenter -Fc proxcenter > proxcenter.dump`, and keep `.env` with it.

@@ -72,6 +72,10 @@ func (k *Kit) OnChange(f func(method, path string)) { k.front.OnChange(f) }
 // itself. It gets no request while the stored secrets cannot be read.
 func (k *Kit) Tree(prefix string, h http.Handler) { k.front.HandleTree(prefix, k.Keys.Require(h)) }
 
+// Door takes over one path for what is no route of the API, such as /mcp. As
+// with Tree, the handler makes every check itself.
+func (k *Kit) Door(path string, h http.Handler) { k.front.HandlePath(path, k.Keys.Require(h)) }
+
 // Answer answers a request as if it had come in from outside: with every check,
 // audit row and OnChange of its route. A route that does what another one does
 // uses Ask.

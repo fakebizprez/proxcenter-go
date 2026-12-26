@@ -1,0 +1,72 @@
+package mcp
+
+func init() {
+	aNumber := "The number of the new guest, from get_free_guest_number. Keep it when you send the same call again."
+	add(
+		tool{name: "list_images", entry: "templates-catalog", foreign: true, list: "data.images",
+			about: "List the images a new virtual machine can be made from. The \"slug\" names one.",
+			args:  []arg{{name: "vendor", optional: true, about: "Only the images of this vendor, such as debian."}}},
+		tool{name: "list_blueprints", entry: "templates-blueprints", foreign: true, list: "data",
+			about: "List the blueprints: images with the hardware and the first settings of a virtual machine, for deploy_blueprint."},
+		tool{name: "get_deployment", entry: "template-deployment-get", foreign: true,
+			about: "Show how far a deployment is, and why it failed.",
+			args:  []arg{{name: "deployment", at: "id", about: "The \"deploymentId\" that deploy_blueprint answered."}}},
+		tool{name: "get_free_guest_number", entry: "vm-nextid",
+			about: "Get a number that no guest of a connection has. Others can take it before you do.",
+			args:  []arg{{name: "connection", at: "id", about: "The id of the connection."}}},
+
+		tool{name: "clone_guest", entry: "vm-clone", new: true, harmless: "the guest it copies stays as it is",
+			about: "Make a new guest as a copy of another one or of a template. The answer names a task, which get_task follows.",
+			args: []arg{aGuest,
+				{name: "number", at: "newid", is: number, about: aNumber},
+				{name: "name", optional: true, about: "The name of the copy."},
+				{name: "full", is: yesNo, optional: true, about: "Copy the disks. Otherwise the copy of a template keeps using those of the template."},
+				{name: "node", at: "target", optional: true, about: "The node for the copy, when it is another one."},
+				{name: "storage", optional: true, about: "The storage for a full copy."},
+				{name: "snapshot", at: "snapname", optional: true, about: "Copy the state of this snapshot."},
+				{name: "description", optional: true, about: "The notes of the copy."}}},
+		tool{name: "deploy_blueprint", entry: "template-deploy", new: true, harmless: "it makes a guest and touches no other",
+			about: "Make a virtual machine from a blueprint, or from an image alone. The answer has a \"deploymentId\" for get_deployment.",
+			args: []arg{
+				{name: "connection", at: "connectionId", about: "The id of the connection."},
+				{name: "node", about: "The node that will have the virtual machine."},
+				{name: "storage", about: "The storage for its disk."},
+				{name: "number", at: "vmid", is: number, about: aNumber},
+				{name: "name", at: "vmName", optional: true, about: "The name of the virtual machine."},
+				{name: "image", at: "imageSlug", about: "The \"imageSlug\" of the blueprint, or the \"slug\" of an image."},
+				{name: "blueprint", at: "blueprintId", optional: true, about: "The id of the blueprint."},
+				{name: "hardware", is: object, about: "The \"hardware\" of the blueprint, with what should be different. What is missing gets a usual value and not that of the blueprint.", of: []arg{
+					{name: "cores", is: number, optional: true, about: "Processor cores for each socket."},
+					{name: "sockets", is: number, optional: true, about: "Processor sockets."},
+					{name: "memory", is: number, optional: true, about: "Memory in MiB."},
+					{name: "diskSize", optional: true, about: "The size of the disk, such as 20G."},
+					{name: "networkBridge", optional: true, about: "The network of its card. In a virtual datacenter it is the \"pveName\" of one from list_vdc_networks."},
+					{name: "networkModel", optional: true, about: "The kind of the network card."},
+					{name: "vlanTag", is: number, optional: true, about: "The VLAN of its card."},
+					{name: "scsihw", optional: true, about: "The disk controller."},
+					{name: "diskBus", optional: true, about: "How the disk is connected."},
+					{name: "ostype", optional: true, about: "The kind of system, as Proxmox names it."},
+					{name: "agent", is: yesNo, optional: true, about: "Whether the system has the guest agent."},
+					{name: "cpu", optional: true, about: "The model of the processor."},
+					{name: "bios", optional: true, about: "The firmware.", only: []string{"seabios", "ovmf"}},
+					{name: "machine", optional: true, about: "The kind of machine.", only: []string{"i440fx", "q35"}},
+					{name: "tpm", is: yesNo, optional: true, about: "Whether it has a TPM."},
+					{name: "vga", optional: true, about: "The kind of screen."},
+				}},
+				{name: "first_settings", at: "cloudInit", is: object, optional: true, about: "The \"cloudInit\" of the blueprint, with what should be different: what the system reads when it starts for the first time.", of: []arg{
+					{name: "ciuser", optional: true, about: "The user to make."},
+					{name: "cipassword", optional: true, secret: true, about: "The password of that user. A key is better."},
+					{name: "sshKeys", optional: true, about: "The SSH keys that may sign in, one in each line."},
+					{name: "ipconfig0", optional: true, about: "The address of its card, such as ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1."},
+					{name: "nameserver", optional: true, about: "Its name servers."},
+					{name: "searchdomain", optional: true, about: "Its search domain."},
+					{name: "customFile", optional: true, about: "The \"customFile\" of the blueprint."},
+					{name: "customFileSlot", optional: true, about: "The \"customFileSlot\" of the blueprint.", only: []string{"vendor", "user"}},
+				}},
+				{name: "address", at: "staticIp", optional: true, about: "An address of its network, when ProxCenter hands those out."},
+				{name: "power_on", at: "start", is: yesNo, optional: true, about: "Whether it starts when it is ready. Yes when missing."},
+			}},
+	)
+	without("it takes any setting Proxmox knows. clone_guest and deploy_blueprint make guests", "vm-create")
+	without("list_blueprints shows the same", "templates-blueprint-get")
+}

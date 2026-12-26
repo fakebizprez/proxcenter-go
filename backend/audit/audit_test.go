@@ -375,6 +375,36 @@ func TestRecord(t *testing.T) {
 	})
 }
 
+// TestViaMCP checks that every row of a change that an agent asked for says so,
+// also when the change goes on in a context of its own, and none after it.
+func TestViaMCP(t *testing.T) {
+	l, _ := setup(t)
+	details := func(ctx context.Context) string {
+		t.Helper()
+		if _, err := l.Record(ctx, Entry{Action: "start", Category: "vms", Details: map[string]any{"via": "forged", "tool": "forged", "node": "pve1"}}); err != nil {
+			t.Fatal(err)
+		}
+		return str(one(t, l, "default").Details)
+	}
+	const tagged, plain = `{"via":"mcp","node":"pve1","tool":"start_guest"}`, `{"via":"forged","node":"pve1","tool":"forged"}`
+	outer, over := WithMCP(t.Context(), "start_guest")
+	if got := details(outer); got != tagged {
+		t.Errorf("got %s, want %s", got, tagged)
+	}
+	inner, returned := WithMark(context.Background(), outer)
+	over()
+	if got := details(inner); got != tagged {
+		t.Errorf("the change that goes on: got %s, want %s", got, tagged)
+	}
+	if got := details(outer); got != plain {
+		t.Errorf("after it: got %s, want %s", got, plain)
+	}
+	returned()
+	if got := details(inner); got != plain {
+		t.Errorf("after the change: got %s, want %s", got, plain)
+	}
+}
+
 func TestClientIP(t *testing.T) {
 	for _, tt := range []struct {
 		peer, sent string

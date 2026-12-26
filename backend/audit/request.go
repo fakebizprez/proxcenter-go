@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -87,8 +88,9 @@ func SetActor(ctx context.Context, a Actor) {
 	}
 }
 
-// mark is what rows say about where their action came from.
-type mark struct{ conversation, action string }
+// mark is what rows say about where their action came from: fields of their
+// details, which go before what the action itself says there.
+type mark map[string]string
 
 type origin struct {
 	mark
@@ -99,7 +101,13 @@ type origin struct {
 // of the assistant that a user approved. Call done when the action returns:
 // work that goes on after it is no longer part of the action.
 func WithAssistant(ctx context.Context, conversationID, actionID string) (_ context.Context, done func()) {
-	return mark{conversationID, actionID}.on(ctx)
+	return mark{"via": "assistant", "conversationId": conversationID, "actionId": actionID}.on(ctx)
+}
+
+// WithMCP is the same for a change that an AI agent asked for with a tool of
+// backend/mcp.
+func WithMCP(ctx context.Context, tool string) (_ context.Context, done func()) {
+	return mark{"via": "mcp", "tool": tool}.on(ctx)
 }
 
 // WithMark puts the mark of another context, if it has one, on ctx, and nothing
@@ -123,11 +131,11 @@ func withOrigin(ctx context.Context, details map[string]any) map[string]any {
 	if o == nil || o.over.Load() {
 		return details
 	}
-	tagged := make(map[string]any, len(details)+3)
-	for k, v := range details {
+	tagged := make(map[string]any, len(details)+len(o.mark))
+	maps.Copy(tagged, details)
+	for k, v := range o.mark {
 		tagged[k] = v
 	}
-	tagged["via"], tagged["conversationId"], tagged["actionId"] = "assistant", o.conversation, o.action
 	return tagged
 }
 
