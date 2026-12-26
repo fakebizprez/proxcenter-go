@@ -155,7 +155,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 ## Rules for a new route
 
 - Best is a route that stores its row and its run in one transaction as the last thing that can fail, and leaves the rest to the run. Then a request is never `unknown` unless the server stops.
-- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` stores its run with `Call.Tx`.
+- It announces every change that goes neither through the Proxmox client nor through `Call.Tx`. `Start` of `backend/k8sruns` uses `Call.Tx`.
 - `c.DB.Exec` is not seen. That is right for a row that is written before Proxmox is asked, and that the route deletes itself when Proxmox surely refused (`!proxmox.MaybeDone`): the reserved addresses of a new guest, and its waiting wall (`docs/guest-walls.md`). With `Call.Tx`, a refusal such as “105 is taken” would leave `unknown` for 7 days.
 - It answers with JSON, and with the id of what it made. A secret is never in that answer, because it would be kept for a day. A route that must answer with one gets no key.
 
@@ -184,7 +184,7 @@ No recording changes, and no step needs `Step.Intended`: the harness sends no su
 3. The hook in `backend/api`. `TestPathRefusesUnfinishedRoutes` gets the wrong uses of `Once`. `TestOnce` sends whole requests: no header and no row, each line of the two tables above, one audit row for two requests, a panic, a second `Kit` on the same database, and a route whose work in the background sends more after the answer. Run it with `-race`. Then `Start` uses `Call.Tx`, with `TestStartOnce` in `backend/k8sruns`: a lock that is held leaves the key free, and a run that was stored but could not begin leaves `unknown`.
 4. Who, with a new helper `apitest.Ask` that sends a whole request as a signed-in user. `TestOnceCallers`: another user, a token, another tenant, and a user who lost the right gets 403 while one who has it gets the answer, also one who has it only on the pool of a virtual datacenter.
 5. Creation. `TestCreateOnce` in `backend/provision`, with the cases of `TestLostAnswer`: the stand-in is asked once whatever is repeated, and a fresh number gets 422 with the old one. A sure refusal leaves a free key and no reserved address. `docs/guest-walls.md` adds a network with walls, where it leaves no waiting row either.
-6. Clone and restore, on `harness/lab` with `Trouble.Lost`, `Away` and `Status`. `TestCloneOnce` also lets the audit row fail after the clone has started, and looks at the row again when the rest of the copy is done. Run it with `-race`. `TestForcedRestoreOnce` shows that only the key keeps a forced restore from running twice.
+6. Clone and restore, on `harness/lab` with `Trouble.Lost`, `Away` and `Status`. `TestCloneGoesOn` lets the audit row fail after the clone has started, and looks at the row again when the rest of the copy is done. Run it with `-race`. `TestForcedRestoreOnce` shows that only the key keeps a forced restore from running twice.
 7. Deployment. `TestDeployOnce`, with `-race`: two at the same time leave one record and one guest.
 8. Cleaning up. `TestOnceRows` in `backend/upkeep`: only what has run out goes, and only with the lease.
 9. `TestOnceRoutes` in `backend/server` compares all routes that have `Once` with a list, so that a new one is added there together with its test. It starts with the four of the table above. Then `docs/routes.md` and `CLAUDE.md`.
