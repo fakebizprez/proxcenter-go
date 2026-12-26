@@ -5,8 +5,10 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/portaltest"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -68,7 +70,7 @@ func TestDisks(t *testing.T) {
 	page := b.Open(web).Has("scsi0", "20 GiB", "disks").Follow("Make larger of scsi0").At(web + "/disks/scsi0/grow")
 	page.Press("Make it larger", "size", "10").Is(500).Has("A disk can only grow.")
 	page.Press("Make it larger", "size", "a lot").Is(422).Has("Type a whole number, such as 40.")
-	page.Press("Make it larger", "size", "30").At(web).Has("The disk scsi0 has 30 GiB now.", "30 GiB")
+	page.Press("Make it larger", "size", "30").At(web).Has("The disk scsi0 is being made larger. This page follows it.", "30 GiB")
 	// The size is that of the whole disk, so the same form does no more the second time.
 	page.Press("Make it larger", "size", "30").At(web)
 	has(s, 100, "scsi0", "disks:vm-100-disk-0,size=30G")
@@ -198,4 +200,84 @@ func TestTasksOfAMachine(t *testing.T) {
 	s.Lab.Change(100, func(g *lab.Guest) { g.Stubborn = true })
 	admin.Open(web).Press("Shut down")
 	b.Open(web).Has("Did not work", "got timeout")
+}
+
+// TestDiskThatDoesNotGrow has a task that is started, and then fails. Nobody may read
+// that the disk is larger.
+func TestDiskThatDoesNotGrow(t *testing.T) {
+	s := portaltest.New(t)
+	s.Lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Exit: "command 'lvextend' failed"} }
+	s.As(portaltest.Operator).Open(web+"/disks/scsi0/grow").Press("Make it larger", "size", "30").At(web).
+		Has("The disk scsi0 is being made larger. This page follows it.", "20 GiB", "Make a disk larger", "Did not work").Lacks("30 GiB")
+}
+
+// TestWhatWaits changes a machine that takes its hardware only at its next start.
+// Until then it is as it was, and the page has to say so: above all when somebody
+// takes it off a network.
+func TestWhatWaits(t *testing.T) {
+	s := portaltest.New(t)
+	s.Exec(`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type, zone_name) VALUES ('store', 'production', 'store', 'Depot', 104, 'vxlan', 'zprod')`)
+	b := s.As(portaltest.Operator)
+	fixed := func() {
+		s.Lab.Change(100, func(g *lab.Guest) { g.Fixed = true })
+	}
+	fixed()
+	const next = "at the next start of web-01."
+
+	page := b.Open(web).Press("Unplug of net0").At(web).Has("The card net0 is unplugged "+next, "Until then it stays connected.", "Unplugged from the next start").Lacks("is unplugged. ")
+	page.Press("Plug in of net0").At(web).Has("The card net0 is plugged in.", "Plugged in")
+	page = b.Open(web+"/cards/net0").Press("Move it", "network", "store").At(web).Has("The card net0 comes into Depot "+next, "Until then it stays in Front.", "From the next start").Lacks("is in Depot now")
+	page = page.Follow("Remove of net0").Press("Remove the card").At(web).Has("The card net0 is removed "+next, "Until then web-01 stays connected with it.", "Front", "Until the next start").
+		Lacks("is removed. ", "in no network", "Depot").Withholds("Remove of net0", "Unplug of net0", "Change of net0")
+	b.Open(web + "/cards/net0/delete").Is(404)
+	// The new card does not take the name of the one that is still there.
+	page = page.Follow("Add a card").Press("Add the card", "network", "front").At(web).Has("The card net1 is added "+next, "From the next start", "Until the next start")
+
+	page = page.Follow("Take off of scsi0").Press("Take it off").At(web).Has("The disk scsi0 is taken off "+next, "Until then web-01 uses it.", "20 GiB", "Until the next start").
+		Lacks("Put it back", "Taken off", "has no disk").Withholds("Put back of unused0", "Take off of scsi0", "Make larger of scsi0")
+	b.Open(web+"/size").Press("Change it", "cores", "6").At(web).Has("web-01 gets another size at its next start.", "This page says what it does not use yet.", "6 cores, from the next start").Lacks("has another size now")
+	b.Open(web+"/disks/new").Press("Add the disk", "size", "5").At(web).Has("The disk scsi1 is added " + next)
+	b.Open(web).Press("Protect it").At(web).Has("web-01 is protected against deletion now.") // this never waits
+
+	page = b.Open(web).Press("Restart").At(web).Has("net1", "Front", "Plugged in", "Taken off", "scsi1", "6 cores").Lacks("next start", "net0")
+	fixed()
+	page.Press("Put back of unused0").At(web).Has("The disk is back as scsi0 "+next, "From the next start").Lacks("Taken off")
+	// What was taken off can be deleted at once.
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["unused3"] = "disks:vm-100-disk-9" })
+	b.Open(web+"/disks/unused3/delete").Press("Delete the disk", "name", "web-01").At(web).Has("The disk is deleted.").Lacks("unused3")
+}
+
+// TestChangeThatGoesOn has a cluster that needs longer for a change than anybody
+// waits. It is not done yet then, and the page must not say so.
+func TestChangeThatGoesOn(t *testing.T) {
+	was := proxmox.ConfigWait
+	proxmox.ConfigWait = proxmox.TaskWait{Timeout: 10 * time.Millisecond, Interval: time.Millisecond}
+	defer func() { proxmox.ConfigWait = was }()
+	s := portaltest.New(t)
+	s.Lab.Change(100, func(g *lab.Guest) { g.Config["unused0"] = "disks:vm-100-disk-9" })
+	b := s.As(portaltest.Operator)
+	until := make(chan struct{})
+	defer close(until)
+	s.Lab.Trouble = func(string, string, url.Values) *lab.Trouble { return &lab.Trouble{Until: until} }
+	for _, tt := range []struct {
+		page, press string
+		typed       []string
+		says        string
+	}{
+		{"/size", "Change it", []string{"cores", "4"}, "web-01 gets another size."},
+		{"/disks/new", "Add the disk", []string{"size", "5"}, "The disk scsi1 is being added."},
+		{"/disks/scsi0/off", "Take it off", nil, "The disk scsi0 is being taken off."},
+		{"", "Put back of unused0", nil, "The disk is being put back as scsi1."},
+		{"/disks/unused0/delete", "Delete the disk", []string{"name", "web-01"}, "The disk is being deleted."},
+		{"/cards/new", "Add the card", nil, "The card net1 is being added."},
+		{"/cards/net0", "Move it", []string{"network", "store"}, "The card net0 is being moved to Depot."},
+		{"", "Unplug of net0", nil, "The card net0 is being unplugged."},
+		{"/cards/net0/delete", "Remove the card", nil, "The card net0 is being removed."},
+		{"", "Protect it", nil, "web-01 is being protected against deletion."},
+	} {
+		if tt.press == "Move it" {
+			s.Exec(`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag, type, zone_name) VALUES ('store', 'production', 'store', 'Depot', 104, 'vxlan', 'zprod')`)
+		}
+		b.Open(web+tt.page).Press(tt.press, tt.typed...).At(web).Has(tt.says, "This page follows it.", "unused0", "Plugged in", "2 cores").Lacks("now.", " is added.", "is removed", "is deleted", "is taken off")
+	}
 }

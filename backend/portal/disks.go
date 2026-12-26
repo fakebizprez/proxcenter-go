@@ -33,13 +33,16 @@ type disk struct {
 	Off                            bool
 }
 
-func (m machine) disks() (out []disk) {
+func (m machine) disks() []disk { return m.disksIn(m.config) }
+
+// disksIn are the disks of a part of the configuration.
+func (m machine) disksIn(c config) (out []disk) {
 	form := diskOfMachine
 	if m.container() {
 		form = diskOfContainer
 	}
-	for _, key := range m.config.keys(form) {
-		o := m.config.options(key)
+	for _, key := range c.keys(form) {
+		o := c.options(key)
 		volume := o[""] + o["file"] + o["volume"]
 		if o["media"] == "cdrom" || volume == "" || volume == "none" {
 			continue
@@ -139,10 +142,9 @@ func addDisk(v *visit) templ.Component {
 	if key == "" {
 		return v.again(&problem{status: http.StatusUnprocessableEntity, say: "This machine has no place for another disk.", sure: true})
 	}
-	if no := v.change(m, map[string]any{key: storage + ":" + strconv.Itoa(size)}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The disk "+key+" is added.", "It is empty. The system of the machine has to format it before it can be used.")
+	name := "The disk " + key
+	return v.change(m, map[string]any{key: storage + ":" + strconv.Itoa(size)}, saying{done: name + " is added.", more: "It is empty. The system of the machine has to format it before it can be used.",
+		going: name + " is being added.", later: name + " is added" + m.next()})
 }
 
 func askGrow(v *visit) templ.Component {
@@ -163,7 +165,7 @@ func grow(v *visit) templ.Component {
 	if _, no := ask[none](v, post(m.path("/disk/resize")...).with(map[string]string{"disk": d.Key, "size": strconv.Itoa(size) + "G"})); no != nil {
 		return v.again(no)
 	}
-	return v.done(m.page(), "The disk "+d.Key+" has "+strconv.Itoa(size)+" GiB now.", "Inside the machine, the system may have to make its partition larger too.")
+	return v.done(m.page(), "The disk "+d.Key+" is being made larger.", follows+" Inside the machine, the system may have to make its partition larger too.")
 }
 
 func askDiskOff(v *visit) templ.Component {
@@ -178,10 +180,9 @@ func diskOff(v *visit) templ.Component {
 	if d.Off { // that would delete it
 		return v.goTo(m.page())
 	}
-	if no := v.change(m, map[string]any{"delete": d.Key}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The disk "+d.Key+" is taken off.", "It still takes room. Put it back, or delete it.")
+	name := "The disk " + d.Key
+	return v.change(m, map[string]any{"delete": d.Key}, saying{done: name + " is taken off.", more: "It still takes room. Put it back, or delete it.",
+		going: name + " is being taken off.", later: name + " is taken off" + m.next(), until: "Until then " + m.Name + " uses it."})
 }
 
 func diskBack(v *visit) templ.Component {
@@ -193,10 +194,7 @@ func diskBack(v *visit) templ.Component {
 	if !d.Off || key == "" || m.container() {
 		return v.goTo(m.page())
 	}
-	if no := v.change(m, map[string]any{key: d.Volume}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The disk is back as "+key+".", "")
+	return v.change(m, map[string]any{key: d.Volume}, saying{done: "The disk is back as " + key + ".", going: "The disk is being put back as " + key + ".", later: "The disk is back as " + key + m.next()})
 }
 
 func askDiskGone(v *visit) templ.Component {
@@ -217,8 +215,5 @@ func diskGone(v *visit) templ.Component {
 	case !v.named(m.Name):
 		return v.page.show(v)
 	}
-	if no := v.change(m, map[string]any{"delete": d.Key}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The disk is deleted.", "")
+	return v.change(m, map[string]any{"delete": d.Key}, saying{done: "The disk is deleted.", going: "The disk is being deleted.", later: "The disk is deleted" + m.next()})
 }

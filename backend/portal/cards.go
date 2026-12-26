@@ -30,9 +30,12 @@ type card struct {
 	line                  string
 }
 
-func (m machine) cards() (out []card) {
-	for _, key := range m.config.keys(cardKey) {
-		o := m.config.options(key)
+func (m machine) cards() []card { return m.cardsIn(m.config) }
+
+// cardsIn are the cards of a part of the configuration.
+func (m machine) cardsIn(c config) (out []card) {
+	for _, key := range c.keys(cardKey) {
+		o := c.options(key)
 		address := o["ip"]
 		if given := m.config.options("ipconfig" + strings.TrimPrefix(key, "net"))["ip"]; given != "" {
 			address = given
@@ -40,7 +43,7 @@ func (m machine) cards() (out []card) {
 		if address, _, _ = strings.Cut(address, "/"); address == "dhcp" || address == "manual" {
 			address = ""
 		}
-		out = append(out, card{Key: key, Network: o["bridge"], Address: address, Unplugged: o["link_down"] == "1", line: m.config.text(key)})
+		out = append(out, card{Key: key, Network: o["bridge"], Address: address, Unplugged: o["link_down"] == "1", line: c.text(key)})
 	}
 	return out
 }
@@ -143,10 +146,8 @@ func addCard(v *visit) templ.Component {
 	if m.container() {
 		line = "name=eth" + strings.TrimPrefix(key, "net") + ",bridge=" + network + ",ip=dhcp"
 	}
-	if no := v.change(m, map[string]any{key: line}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The card "+key+" is added.", "The system of the machine has to ask for an address on it, or be given one.")
+	return v.change(m, map[string]any{key: line}, saying{done: "The card " + key + " is added.", more: "The system of the machine has to ask for an address on it, or be given one.",
+		going: "The card " + key + " is being added.", later: "The card " + key + " is added" + m.next()})
 }
 
 func askCard(v *visit) templ.Component {
@@ -165,10 +166,9 @@ func moveCard(v *visit) templ.Component {
 	case network == "" || strings.ContainsAny(network, ",="):
 		return v.again(wrongField("network", "Choose one of the list."))
 	}
-	if no := v.change(m, map[string]any{c.Key: c.with("bridge", network)}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The card "+c.Key+" is in "+v.vdc.network(network)+" now.", "The machine may need another address there.")
+	name, there := "The card "+c.Key, v.vdc.network(network)
+	return v.change(m, map[string]any{c.Key: c.with("bridge", network)}, saying{done: name + " is in " + there + " now.", more: "The machine may need another address there.",
+		going: name + " is being moved to " + there + ".", later: name + " comes into " + there + m.next(), until: "Until then it stays in " + v.vdc.network(c.Network) + "."})
 }
 
 // plug puts the cable of a card in or out.
@@ -178,14 +178,12 @@ func plug(in bool) func(*visit) templ.Component {
 		if no != nil {
 			return v.failed(no)
 		}
-		down, said := "1", " is unplugged."
+		down, state, until := "1", "unplugged", "Until then it stays connected."
 		if in {
-			down, said = "", " is plugged in."
+			down, state, until = "", "plugged in", "Until then it stays unplugged."
 		}
-		if no := v.change(m, map[string]any{c.Key: c.with("link_down", down)}); no != nil {
-			return v.again(no)
-		}
-		return v.done(m.page(), "The card "+c.Key+said, "")
+		name := "The card " + c.Key
+		return v.change(m, map[string]any{c.Key: c.with("link_down", down)}, saying{done: name + " is " + state + ".", going: name + " is being " + state + ".", later: name + " is " + state + m.next(), until: until})
 	}
 }
 
@@ -198,8 +196,7 @@ func cardGone(v *visit) templ.Component {
 	if no != nil {
 		return v.failed(no)
 	}
-	if no := v.change(m, map[string]any{"delete": c.Key}); no != nil {
-		return v.again(no)
-	}
-	return v.done(m.page(), "The card "+c.Key+" is removed.", "")
+	name := "The card " + c.Key
+	return v.change(m, map[string]any{"delete": c.Key}, saying{done: name + " is removed.", going: name + " is being removed.",
+		later: name + " is removed" + m.next(), until: "Until then " + m.Name + " stays connected with it."})
 }
