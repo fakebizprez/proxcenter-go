@@ -100,13 +100,6 @@ func add(rows ...tool) {
 	}
 }
 
-func find(name string) *tool {
-	if i := slices.IndexFunc(tools, func(t *tool) bool { return t.name == name }); i >= 0 {
-		return tools[i]
-	}
-	return nil
-}
-
 // Routes returns the entry behind each tool by the name of the tool. The server
 // must have a route for all of them.
 func Routes() map[string]apitoken.Entry {

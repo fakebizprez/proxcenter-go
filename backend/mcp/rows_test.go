@@ -19,6 +19,13 @@ var (
 	opening = []string{"open", "ports", "listeners", "allowed", "sources", "outbound", "publicPool", "publicAddressId"}
 )
 
+func find(name string) *tool {
+	if i := slices.IndexFunc(tools, func(t *tool) bool { return t.name == name }); i >= 0 {
+		return tools[i]
+	}
+	return nil
+}
+
 // wrong returns what is wrong with a tool beside others.
 func (t *tool) wrong(others []*tool) (found []string) {
 	say := func(is bool, what string, a ...any) {

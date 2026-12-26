@@ -186,7 +186,7 @@ The confirmation has two signatures, one of the call and one of the target. So a
 
 Tools that make something take a `request_id`, which the agent invents, and a guest also needs its number. The id goes to the route as `Idempotency-Key`, see `docs/safe-retries.md`. So the same call sent twice makes one guest, and the description tells the model to send the same one after a lost answer. If the tool asks, its confirmation is used up by then. It asks once more, and with the same `request_id` the route gives the first answer again. A tool that makes a guest, or another thing that could be there twice, is offered only when its route takes the key. A snapshot and a network need none, because their name refuses a second one. `back_up_guest` has none, and says in its description that a second call makes a second backup.
 
-The audit row of a change is the one of the route for tokens, with `via: mcp` and the name of the tool. A confirmation that is wrong, too old or used leaves a row `mcp.refused` with the reason, and nothing it claims. Reading leaves no row, as with the API.
+The audit row of a change is the one of the route for tokens, with `via: mcp` and the name of the tool. A confirmation that is wrong, too old or used, or whose target has changed, leaves a row `mcp.refused` with the reason, and nothing it claims. Reading leaves no row, as with the API.
 
 ## What an answer has
 
@@ -233,6 +233,8 @@ The counts live in memory, as those of the API do. A change keeps its place unti
 - The four settings above were read in the source of the library. The refused host name, the crash and the list of calls were also tried in a small program. No agent of any maker has used it yet.
 - Whether models obey the line about text of others cannot be proven by our tests.
 - Whether a proxy in front passes the header `Authorization` and the headers of the protocol on.
+- That one confirmation works once with two servers. It is one insert into the shared database, and the tests use one server.
+- The two time limits. The tests do not wait for them.
 
 ## Left out on purpose
 
