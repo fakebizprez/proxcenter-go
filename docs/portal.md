@@ -44,13 +44,14 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 401 | the sign-in, and then the page again. After a form: “You were signed out. Nothing was changed.” |
 | 403 `ENROLLMENT_REQUIRED` | the page for the second factor, and then back |
 | 403 `Permission denied: …` | “Your role does not allow this”, the right in words, and that an administrator of the tenant can give it under People |
+| 403 `PERMISSION_NOT_HELD` with `permissions` | the form as typed, with the rights in words that the person lacks and wanted to give |
 | 404 | “This is gone, or it is not yours”, and the list it was in |
 | 400, 422 with `details.fieldErrors` | the form as typed, each sentence at its field, and the first of them has the focus |
 | 400, 409 with other words | the form as typed, with the sentence of the route on top |
 | 409 with `violations` | each limit that is too small, the usage, and that the provider can raise it |
 | 409 with `seen`, such as `LOOK_FIRST` | a question: what changes and what else takes effect. Its button sends the same form with `seen` |
 | 409 because it was changed meanwhile, `vm_moved`, `RULES_CHANGED` | the form with the values of now beside those that were typed |
-| 409 `PASSWORD_NOT_OWN`, on joining a tenant | that somebody else may know the password. With the `way` `letter` a button for a letter with the link to a new one, with `account` the page Account, and with `provider` that the provider can add the person. The invitation stays open |
+| 409 `PASSWORD_NOT_OWN`, on joining a tenant | that somebody else may know the password. With the `way` `letter` a button for a letter with the link to a new one, with `account` the page for the own password, and with `provider` that the provider can add the person. The invitation stays open |
 | 409 `ONCE_RUNNING` | “This is still being done”, with a button that sends the same form. The script presses it after `Retry-After` |
 | `ONCE_UNKNOWN`, `ONCE_NO_ANSWER` | the thing from `look`, a link to the list it would be in, and a second button “It is not there, make it”, which takes a new key |
 | 422 `ONCE_OTHER_REQUEST` | what the first form was about, the same link, and “Make another one” with a new key |
@@ -60,6 +61,7 @@ The requests go through `Kit.Ask` (`docs/mcp.md`) with the cookie, and never wit
 | 5xx or nothing, for a part of a page | “This could not be read”, with a link to try again |
 | 5xx or nothing, for a change | “Nobody knows whether this was done. Look at the tasks before you try again.” It is never sent again by itself. A form with a key has a button that sends it once more, because it is not made twice |
 
+- The words of an area may name a field (`field`). Then they stand there instead of on top, because many routes only have a sentence. When an answer names a way out (`way`), the words for the code together with the way come first.
 - “Nothing was changed” stands only where that is sure: 401, 403, 422, and the codes in our list. A form with a key may have been sent before, so there it is “Nothing was changed this time.” Another refusal shows its own sentence without it, because a route may have done a part before it refused, and `NETWORK_CHANGE_WAITS` says that something is written down.
 - Words of Proxmox that people meet often have a sentence of their own, such as a machine that is locked by a backup, runs already, or does not run. Others name hosts, so the page does not show them. It shows a number that is in the log of the server with the route, the status and the text.
 

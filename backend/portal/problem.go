@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -42,6 +43,7 @@ type problem struct {
 	look    string // what to look for, such as “guest 105”
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
+	id      string // of what is in the way, when the route names it
 }
 
 // kind is how a problem shows after a change.
@@ -63,20 +65,26 @@ const (
 // words are how a person reads a code. An area has its own, and those come before
 // the common ones. Without say, the sentence of the route stands.
 type words struct {
-	say  string
-	do   string
-	sure bool    // nothing was changed, whatever the status
-	link ui.Link // where to do it
-	kind kind
+	say   string
+	do    string
+	sure  bool    // nothing was changed, whatever the status
+	link  ui.Link // where to do it
+	kind  kind
+	field string // where it stands, instead of on top of the form
 }
 
 // common are the words for codes that any area can meet. A few routes have no
-// code but always the same sentence, which then stands for it.
+// code but always the same sentence, which then stands for it. When the answer also
+// names a way out, that stands behind the code.
 var common = map[string]words{
 	"ENROLLMENT_REQUIRED": {kind: asFactor},
-	"PASSWORD_NOT_OWN": {say: "Somebody else set the password of your account.", do: "Whoever knows it could sign in as you. Set one of your own first, with a link that we send you. Your invitation stays open.",
+	"PASSWORD_NOT_OWN": {say: notYours, do: "Whoever knows it could sign in as you. Set one of your own first, with a link that we send you. Your invitation stays open.",
 		link: ui.Link{Word: "Send me the link", To: home + "/password"}, sure: true, kind: asPage},
-	"NO_MAIL": {say: "This server sends no letters.", do: "Change your password under “Account”, with the one you have.", link: ui.Link{Word: "Account", To: home + "/account"}, sure: true, kind: asPage},
+	"PASSWORD_NOT_OWN account": {say: notYours, do: "Whoever knows it could sign in as you. Set one of your own first, with the old one. Then come back to your invitation. Your invitation stays open.",
+		link: ui.Link{Word: "Change my password", To: home + "/account/password"}, sure: true, kind: asPage},
+	"PASSWORD_NOT_OWN provider": {say: notYours, do: "You sign in elsewhere, so nobody can change it here. The provider can add you instead. Your invitation stays open.", sure: true, kind: asPage},
+	"NO_MAIL": {say: "This server sends no letters.", do: "Ask an administrator to set a new password for you. If you still know the old one, change it yourself under “Account”.",
+		link: ui.Link{Word: "Account", To: home + "/account"}, sure: true, kind: asPage},
 
 	"vm_moved": {say: "This machine has moved meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
 	unlikeSeen: {say: "Somebody changed this meanwhile.", do: "Look at it again, and send the form once more.", sure: true, kind: asChanged},
@@ -97,6 +105,8 @@ var common = map[string]words{
 	"Re-authentication failed": {say: "The password or the code is wrong.", do: "Type both again.", sure: true},
 	"invalid_code":             {say: "This code is wrong.", do: "Type the one that your app shows now.", sure: true},
 }
+
+const notYours = "Somebody else set the password of your account."
 
 // unlikeSeen is what the route says about a configuration that is not the one its
 // caller saw.
@@ -136,19 +146,19 @@ func (t thing) String() string {
 // refused puts the answer of a route into words.
 func (v *visit) refused(q question, a *api.Answered) *problem {
 	var said struct {
-		Error                               string
-		Code                                string
+		Error, Code, Way, ID                string
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
+		Permissions                         []string // that somebody wants to give and does not hold
 		Details                             struct {
 			FieldErrors map[string][]string
 			FormErrors  []string
 		}
 	}
 	_ = json.Unmarshal(a.Body, &said) // what does not fit stays empty
-	no := &problem{status: a.Status, retry: v.here(), keyed: q.key}
-	known, found := v.wordsFor(said.Code, said.Error)
+	no := &problem{status: a.Status, retry: v.here(), keyed: q.key, id: said.ID}
+	known, found := v.wordsFor(said.Code+" "+said.Way, said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
 	switch {
@@ -157,11 +167,21 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		if no.say == "" {
 			no.say = sentence(said.Error)
 		}
+		if a.Status == http.StatusTooManyRequests && no.do == "" {
+			no.do = later(a)
+		}
+		if known.field != "" {
+			no.fields = map[string]string{known.field: no.whole()}
+			no.say, no.do = "", ""
+		}
 	case a.Status == http.StatusUnauthorized:
 		no.kind, no.sure = asSignIn, true
 	case a.Status == http.StatusForbidden && isRight:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "Your role does not allow this.", v.whoGives(denied)
+	case a.Status == http.StatusForbidden && len(said.Permissions) > 0:
+		no.sure, no.say = true, "This gives more than you may do yourself."
+		no.do = "You lack " + some(rights(said.Permissions)) + ". Choose less, or ask somebody who has it."
 	case a.Status == http.StatusForbidden:
 		no.kind, no.sure = asPage, true
 		no.say, no.do = "You may not do this.", sentence(said.Error)
@@ -186,10 +206,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 	case a.Status == http.StatusTooManyRequests:
 		no.sure = true
-		no.say, no.do = "This was too often.", "Try again later."
-		if n, err := strconv.Atoi(a.Header.Get("Retry-After")); err == nil && n > 0 {
-			no.do = "Wait " + span(time.Duration(n)*time.Second) + ", then try again."
-		}
+		no.say, no.do = "This was too often.", later(a)
 	case a.Status == http.StatusServiceUnavailable && said.Code != "":
 		no.kind, no.sure, no.say = asPaused, true, sentence(said.Error)
 	case a.Status >= 400 && a.Status < 500:
@@ -229,6 +246,14 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	return no
 }
 
+// later says when somebody can try again.
+func later(a *api.Answered) string {
+	if n, err := strconv.Atoi(a.Header.Get("Retry-After")); err == nil && n > 0 {
+		return "Wait " + span(time.Duration(n)*time.Second) + ", then try again."
+	}
+	return "Try again later."
+}
+
 // failure is for an answer that says nothing about what was asked: the route or
 // Proxmox failed.
 func (v *visit) failure(no *problem, q question, status int, text string) {
@@ -257,10 +282,11 @@ func (v *visit) failure(no *problem, q question, status int, text string) {
 }
 
 // wordsFor looks for a code in the words of the area and then in the common ones.
-// Some routes write the code where others have the sentence.
-func (v *visit) wordsFor(code, text string) (words, bool) {
+// Some routes write the code where others have the sentence. The first key that is
+// there counts.
+func (v *visit) wordsFor(keys ...string) (words, bool) {
 	for _, list := range []map[string]words{v.area.words, common} {
-		for _, key := range []string{code, text} {
+		for _, key := range keys {
 			if w, ok := list[key]; ok && key != "" {
 				return w, true
 			}
@@ -290,6 +316,14 @@ func (v *visit) whoGives(right string) string {
 		where = v.tenant.Name
 	}
 	return "It takes the right " + what + ". An administrator of " + where + " can give it to you under “People”."
+}
+
+// rights are permissions in words.
+func rights(all []string) (out []string) {
+	for _, right := range all {
+		out = append(out, "“"+cmp.Or(seed.Says(right), right)+"”")
+	}
+	return out
 }
 
 // sentence makes a text of a route one that can stand alone.

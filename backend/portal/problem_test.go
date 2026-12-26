@@ -95,7 +95,8 @@ func TestProblem(t *testing.T) {
 	asks := []string{"GET /api/v1/now", "POST /api/v1/change"}
 	s := newStage(t,
 		area{path: "size", title: "Sizes", open: true, pages: []page{{show: form, send: send, asks: asks}, {at: "press", send: send, asks: asks}},
-			words: map[string]words{"PUBLIC_ADDRESS": {say: "This machine has a public address.", do: "Take it off first."}, "ONLY_DO": {do: "Do this."}}},
+			words: map[string]words{"PUBLIC_ADDRESS": {say: "This machine has a public address.", do: "Take it off first."}, "ONLY_DO": {do: "Do this."},
+				"too few": {field: "cores", say: "Take more.", do: "Two at least."}, "NO_SUCH_FIELD": {field: "network", say: "Choose one."}, "TOO_MANY_LETTERS": {say: "Too many letters."}}},
 		area{path: "reads", title: "Reading", open: true, pages: []page{
 			{show: func(v *visit) templ.Component {
 				_, no := ask[none](v, get("/api/v1/read"))
@@ -153,7 +154,11 @@ func TestProblem(t *testing.T) {
 		"409, other rules":                {status: 409, body: `{"error":"x","code":"RULES_CHANGED"}`, has: []string{formAgain, "Somebody changed these rules meanwhile", "Now it is “4”."}},
 		"409, the password of somebody else": {status: 409, body: `{"error":"x","code":"PASSWORD_NOT_OWN"}`,
 			has: []string{"Somebody else set the password of your account", "Your invitation stays open", `<a href="/portal/password">Send me the link</a>`}, hasNot: []string{"<form"}},
-		"409, no letters":    {status: 409, body: `{"error":"x","code":"NO_MAIL"}`, has: []string{"This server sends no letters", `<a href="/portal/account">Account</a>`}},
+		"409, the same without a mail server": {status: 409, body: `{"error":"x","code":"PASSWORD_NOT_OWN","way":"account"}`,
+			has: []string{"Somebody else set the password of your account", "with the old one", "Your invitation stays open", `<a href="/portal/account/password">Change my password</a>`}, hasNot: []string{"Send me the link", "<form"}},
+		"409, the same beside an identity provider": {status: 409, body: `{"error":"x","code":"PASSWORD_NOT_OWN","way":"provider"}`,
+			has: []string{"Somebody else set the password of your account", "The provider can add you", "Your invitation stays open"}, hasNot: []string{"Send me the link", "/portal/password", "<form"}},
+		"409, no letters":    {status: 409, body: `{"error":"x","code":"NO_MAIL"}`, has: []string{"This server sends no letters", "Ask an administrator", `<a href="/portal/account">Account</a>`}},
 		"409, it still runs": {status: 409, body: `{"error":"x","code":"ONCE_RUNNING"}`, header: "2", has: []string{"This is still being done", `data-again="2"`}, hasNot: []string{unchanged}, sends: "Look again"},
 		"409, nobody knows": {status: 409, body: `{"error":"x","code":"ONCE_UNKNOWN","look":{"kind":"guest","id":"105","name":"web-1","node":"pve7"}}`,
 			has: []string{"Nobody knows whether this was done", "Look whether guest 105 “web-1” is there", `href="/portal/size"`}, hasNot: []string{unchanged, "pve7"}, sends: "It is not there, make it", newKey: true},
@@ -173,9 +178,14 @@ func TestProblem(t *testing.T) {
 		"500, does not run":     {status: 500, body: `{"error":"VM 100 not running"}`, has: []string{formAgain, "This machine does not run."}},
 		"words of the area":     {status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{formAgain, "This machine has a public address. Take it off first."}},
 		"half of the words":     {status: 409, body: `{"error":"the route says this","code":"ONLY_DO"}`, has: []string{formAgain, "The route says this. Do this."}},
-		"markup":                {status: 400, body: `{"error":"<script>alert(1)</script> is no name"}`, has: []string{"&lt;script&gt;alert(1)&lt;/script&gt; is no name."}},
-		"a button, 401":         {address: "/portal/size/press", status: 401, body: `{"error":"Unauthorized"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize"},
-		"a button, 409":         {address: "/portal/size/press", status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{"This machine has a public address", "Take it off first"}, hasNot: []string{"<form"}},
+		"words for a field":     {status: 400, body: `{"error":"too few"}`, has: []string{formAgain, `id="cores-e">Take more. Two at least.</p>`}, hasNot: []string{`role="alert"`}},
+		"words for no field":    {status: 409, body: `{"error":"x","code":"NO_SUCH_FIELD"}`, has: []string{formAgain, "network: Choose one."}},
+		"words, and a time":     {status: 429, body: `{"error":"x","code":"TOO_MANY_LETTERS"}`, header: "1200", has: []string{formAgain, "Too many letters. Wait 20 minutes, then try again."}},
+		"403, more than one has": {status: 403, body: `{"error":"You can only grant permissions you hold yourself: vm.config, x.y","code":"PERMISSION_NOT_HELD","permissions":["vm.config","x.y"]}`,
+			has: []string{formAgain, "This gives more than you may do yourself.", "You lack “Modify VM configuration (excludes explicit tenant MAC and VLAN rights)” and “x.y”."}},
+		"markup":        {status: 400, body: `{"error":"<script>alert(1)</script> is no name"}`, has: []string{"&lt;script&gt;alert(1)&lt;/script&gt; is no name."}},
+		"a button, 401": {address: "/portal/size/press", status: 401, body: `{"error":"Unauthorized"}`, to: "/portal/sign-in?to=%2Fportal%2Fsize"},
+		"a button, 409": {address: "/portal/size/press", status: 409, body: `{"error":"x","code":"PUBLIC_ADDRESS"}`, has: []string{"This machine has a public address", "Take it off first"}, hasNot: []string{"<form"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			status, body, bodies, keys = tt.status, tt.body, nil, nil
