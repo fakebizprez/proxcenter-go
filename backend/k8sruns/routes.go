@@ -104,11 +104,16 @@ func (e *Engine) sees(c *api.Call, v *View, scopes map[string]*k8s.Scope) bool {
 	return s != nil && (s.All || v.Namespace != nil && s.Has(*v.Namespace))
 }
 
-// own returns the kinds whose package shows their runs itself.
-func (e *Engine) own() []string {
+// own returns the kinds whose package shows their runs itself, and shown those that the
+// routes here show. A kind that this program does not know, such as one with another name
+// in an older version, is in neither: nobody can tell who may read the words of its runs.
+func (e *Engine) own() []string   { return e.named(func(k Kind) bool { return k.Row != nil }) }
+func (e *Engine) shown() []string { return e.named(func(k Kind) bool { return k.May != nil }) }
+
+func (e *Engine) named(want func(Kind) bool) []string {
 	out := []string{}
 	for name, k := range e.kinds {
-		if k.Row != nil {
+		if want(k) {
 			out = append(out, name)
 		}
 	}
@@ -119,7 +124,7 @@ const most = 100
 
 func (e *Engine) list(c *api.Call) error {
 	rows, err := e.kit.DB.Query(c.Context(), `SELECT `+viewColumns+` FROM k8s_runs r LEFT JOIN kubernetes_clusters c ON c.id = r.cluster_id
-		WHERE r.tenant_id = $1 AND ($2 = '' OR r.cluster_id = $2) AND r.kind <> ALL ($3) ORDER BY r.created_at DESC, r.id LIMIT 500`, c.Caller.Tenant, c.R.URL.Query().Get("cluster"), e.own())
+		WHERE r.tenant_id = $1 AND ($2 = '' OR r.cluster_id = $2) AND r.kind = ANY ($3) ORDER BY r.created_at DESC, r.id LIMIT 500`, c.Caller.Tenant, c.R.URL.Query().Get("cluster"), e.shown())
 	if err != nil {
 		return err
 	}
@@ -152,10 +157,9 @@ func (e *Engine) one(ctx context.Context, sql string, args ...any) (*View, error
 	return v, err
 }
 
-// Find returns a run that the caller may see. It does not find one of a kind with
-// Row.
+// Find returns a run that the caller may see. It finds only one of a kind with May.
 func (e *Engine) Find(c *api.Call, id string) (*View, error) {
-	v, err := e.one(c.Context(), runs+`r.tenant_id = $2 AND r.kind <> ALL ($3)`, id, c.Caller.Tenant, e.own())
+	v, err := e.one(c.Context(), runs+`r.tenant_id = $2 AND r.kind = ANY ($3)`, id, c.Caller.Tenant, e.shown())
 	if err != nil {
 		return nil, err
 	}
@@ -214,11 +218,7 @@ func (e *Engine) may(c *api.Call, undo bool) (*View, error) {
 	if err != nil {
 		return nil, err
 	}
-	kind, known := e.kinds[v.Kind]
-	if !known {
-		return nil, api.Refuse(http.StatusConflict, "run_changed")
-	}
-	return v, kind.May(c, v, undo)
+	return v, e.kinds[v.Kind].May(c, v, undo)
 }
 
 func (e *Engine) halt(c *api.Call) error {

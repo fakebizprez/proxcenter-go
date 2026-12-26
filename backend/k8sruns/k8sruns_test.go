@@ -363,6 +363,9 @@ func TestOwnKinds(t *testing.T) {
 	f.do = func(*Run, string) error { return errors.New("no") }
 	usual := begin("test", "", "one")
 	apitest.Exec(t, f.k, `UPDATE k8s_runs SET tenant_id = 'acme', cluster_id = CASE target WHEN 'b1' THEN 'theirs' END WHERE id = '`+usual+`'`)
+	// One of a kind that this program does not know any more, with a row or without.
+	old := begin("own", "acme", "theirs")
+	apitest.Exec(t, f.k, `UPDATE k8s_runs SET kind = 'renamed' WHERE id = '`+old+`'`)
 	begun := one(`INSERT INTO k8s_runs (id, tenant_id, kind, title, target, works_on, status, plan, instance) VALUES ('early', 'acme', 'test', 'x', 'x', 'x', 'failed', '{}', 'i') RETURNING id`)
 	if err := f.k.Keys.Refresh(t.Context()); err != nil { // no route answers before
 		t.Fatal(err)
@@ -391,7 +394,7 @@ func TestOwnKinds(t *testing.T) {
 	for _, tt := range []struct {
 		tenant, token, id string
 		want              int
-	}{{"acme", acme, noCluster, 404}, {"acme", acme, theirs, 404}, {"default", provider, ours, 404}, {"acme", acme, usual, 200}, {"acme", acme, begun, 200}} {
+	}{{"acme", acme, noCluster, 404}, {"acme", acme, theirs, 404}, {"default", provider, ours, 404}, {"acme", acme, old, 404}, {"acme", acme, usual, 200}, {"acme", acme, begun, 200}} {
 		if err := f.e.show(call(tt.tenant, tt.id), tt.id, ""); (err == nil) != (tt.want == 200) {
 			t.Errorf("reading %s: %v", tt.id, err)
 		}
@@ -438,14 +441,16 @@ func TestOwnKinds(t *testing.T) {
 	if err != nil || v.Status != Failed || !v.CanGoOn || !v.CanUndo || len(v.Steps) != 2 || len(v.Lines) == 0 || !strings.Contains(*v.Error, "ceph-1") {
 		t.Errorf("its package reads %+v, %v", v, err)
 	}
-	if _, err := f.e.Read(t.Context(), usual, 0); err != errNoRun {
-		t.Errorf("a run of another kind: %v", err)
-	}
-	if err := f.e.GoOn(call("acme", ""), usual, false); err != errNoRun {
-		t.Errorf("a run of another kind goes on: %v", err)
-	}
-	if err := f.e.Stop(t.Context(), usual); err != errNoRun {
-		t.Errorf("a run of another kind is stopped: %v", err)
+	for _, id := range []string{usual, old} {
+		if _, err := f.e.Read(t.Context(), id, 0); err != errNoRun {
+			t.Errorf("a run of another kind: %v", err)
+		}
+		if err := f.e.GoOn(call("acme", ""), id, false); err != errNoRun {
+			t.Errorf("a run of another kind goes on: %v", err)
+		}
+		if err := f.e.Stop(t.Context(), id); err != errNoRun {
+			t.Errorf("a run of another kind is stopped: %v", err)
+		}
 	}
 	fail = false
 	if err := f.e.GoOn(call("default", ""), noCluster, false); err != nil {

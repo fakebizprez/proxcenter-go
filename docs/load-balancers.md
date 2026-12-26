@@ -146,7 +146,7 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 
 - `New.Tenant` says whose run it is. Here that is the tenant of the vDC, also when the provider starts the run. Without it, the run is the caller's. Only a kind with `Row` can have it, because every other run shows its raw words.
 - `Kind.Row` is a `func(r *Run, status string, err error) audit.Entry`. `end` writes that row, in our words, into the log of the run's tenant. It sets the tenant and the status itself: `success` for `done` and `undone`, otherwise `failure`. The raw text stays in the lines of the run and in the log of the server, for the provider. Who started the run is in the row, as in every row.
-- A kind with `Row` shows its runs itself. `Find`, `list`, `halt` and `Resume` do not find them, also under the two older names for API tokens. A kind has either `Row` or `May`, because its package makes the checks of its own.
+- A kind with `Row` shows its runs itself. `Find`, `list`, `halt` and `Resume` do not find them, also under the two older names for API tokens. A kind has either `Row` or `May`, because its package makes the checks of its own. The routes find only kinds with `May`. So a run of a kind that a later program does not know any more shows nowhere, and not with its raw words.
 - Its package uses `Read(ctx, id, after)` with the steps and lines, `GoOn(c, id, undo)` and `Stop(ctx, id)`. They check no right, and find only runs of kinds with `Row`. The fields `Error` and `Lines` of what `Read` returns have the raw words, so a tenant gets neither.
 
 ## What is stored
