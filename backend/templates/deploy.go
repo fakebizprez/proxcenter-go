@@ -2,6 +2,7 @@ package templates
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"regexp"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
+	"github.com/fakebizprez/proxcenter-go/backend/once"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
 	"github.com/fakebizprez/proxcenter-go/backend/provision"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
@@ -218,6 +220,9 @@ func (j *job) prepare() error {
 	if j.conn, err = c.PVE(j.Connection); err != nil {
 		return err
 	}
+	if err := j.checkNumber(); err != nil {
+		return err
+	}
 	if err := j.chooseCPU(from); err != nil {
 		return err
 	}
@@ -274,6 +279,24 @@ type lease struct{ subnet, ip string }
 
 func (j *job) guest() authz.Resource {
 	return authz.VM(j.Connection, j.Node, "qemu", strconv.Itoa(j.VMID))
+}
+
+// checkNumber refuses a number that a guest has already. Otherwise that shows only
+// when the deployment has failed. A client with a key may take another number with
+// it after such a refusal, see docs/safe-retries.md. For others nothing changes.
+func (j *job) checkNumber() error {
+	if _, keyed := j.R.Header[once.Header]; !keyed {
+		return nil
+	}
+	_, err := proxmox.Get[any](j.Context(), j.Proxmox, j.conn, "/cluster/nextid?vmid="+strconv.Itoa(j.VMID))
+	var refused *proxmox.StatusError
+	switch {
+	case errors.As(err, &refused) && refused.Status == http.StatusBadRequest:
+		return &api.Refusal{Status: http.StatusConflict, Body: map[string]any{"error": "The number " + strconv.Itoa(j.VMID) + " is taken by another guest.", "code": "NUMBER_TAKEN"}}
+	case err != nil: // whoever makes the guest will see
+		j.Log.Warn("cannot ask whether a number is free", "connection", j.conn.ID, "error", err)
+	}
+	return nil
 }
 
 func (j *job) mayDeploy() error {

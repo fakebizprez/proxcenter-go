@@ -84,3 +84,47 @@ func TestDeployOnce(t *testing.T) {
 		t.Errorf("%d records, and Proxmox was asked %d times", records, s.made)
 	}
 }
+
+// A deployment goes on after its answer, so a number that is taken would only show
+// when it has failed. A client with a key hears of it at once, and may take another
+// number with the same key.
+func TestDeployTakenNumber(t *testing.T) {
+	s := newCluster(t, "taken")
+	s.taken = "100"
+	Register(s.kit)
+	send := func(vmid int, headers ...string) (status int, code string) {
+		t.Helper()
+		w := apitest.Ask(t, s.kit, "root", "POST", "/api/v1/templates/deploy",
+			`{"connectionId":"c","node":"a","storage":"fast","vmid":`+strconv.Itoa(vmid)+`,"imageSlug":"x","hardware":{"networkBridge":"net"}}`, headers...)
+		var a struct{ Code string }
+		_ = json.Unmarshal(w.Body.Bytes(), &a)
+		return w.Code, a.Code
+	}
+	records := func(want int) {
+		t.Helper()
+		var n int
+		if err := s.kit.DB.QueryRow(t.Context(), `SELECT count(*) FROM deployments`).Scan(&n); err != nil || n != want {
+			t.Errorf("%d records, want %d: %v", n, want, err)
+		}
+	}
+	if status, code := send(100, once.Header, "one"); status != http.StatusConflict || code != "NUMBER_TAKEN" {
+		t.Errorf("a number that is taken: %d %q", status, code)
+	}
+	records(0)
+	if status, _ := send(101, once.Header, "one"); status != http.StatusOK {
+		t.Errorf("another number with the same key: %d", status)
+	}
+	records(1)
+	// Without a key nothing is asked, as before.
+	s.mu.Lock()
+	asked := s.asked
+	s.mu.Unlock()
+	if status, _ := send(102); status != http.StatusOK || asked != 2 {
+		t.Errorf("without a key: %d, and %d numbers were asked about before", status, asked)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.asked != asked {
+		t.Error("without a key the number was asked about")
+	}
+}

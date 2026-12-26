@@ -123,6 +123,7 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 - With the same key and 106 instead of 105, the body differs: 422, and `look` names 105. The server does not overlook the number, because the client would then follow guest 106 while 105 is made.
 - With the same key and 105, it gets the first answer.
 - After a sure refusal, such as “105 is taken”, the key is free. The client may take a fresh number with the same key.
+- A deployment answers before its guest is made, so a taken number would only show when it has failed. With a key, `templates/deploy` therefore asks Proxmox about the number first, and refuses a taken one with 409 and `NUMBER_TAKEN`. Without a key it asks nothing, as before.
 - With a new key and 105, Proxmox itself refuses, because the number is in use. This is a second net, but not for a restore with `force`, which would replace the guest again.
 - With a new key and 106 there is no help. That is a new request.
 
