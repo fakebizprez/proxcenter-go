@@ -334,12 +334,8 @@ func createZone(d desk) error {
 		if err := d.free(tx, p, z, nil); err != nil {
 			return err
 		}
-		var n int
-		if err := tx.QueryRow(d.Context(), `SELECT count(*) FROM dns_zones WHERE vdc_id = $1 AND state = 'waiting'`, d.place.ID).Scan(&n); err != nil {
+		if err := d.mayWait(tx); err != nil {
 			return err
-		}
-		if n >= mostWaiting {
-			return coded(http.StatusConflict, "DNS_TOO_MANY", fmt.Sprintf("%d domains wait for their proof already. Finish or delete one of them first.", n))
 		}
 		return z.store(d, tx)
 	}); err != nil {
@@ -385,6 +381,19 @@ func (d desk) attempt(tx pgx.Tx, z zone) (*zone, error) {
 		return nil, err
 	}
 	return &found[0], nil
+}
+
+// mayWait refuses another row while too many wait: for their proof, or because
+// making the zone failed.
+func (d desk) mayWait(tx pgx.Tx) error {
+	var n int
+	if err := tx.QueryRow(d.Context(), `SELECT count(*) FROM dns_zones WHERE vdc_id = $1 AND state = 'waiting'`, d.place.ID).Scan(&n); err != nil {
+		return err
+	}
+	if n >= mostWaiting {
+		return coded(http.StatusConflict, "DNS_TOO_MANY", fmt.Sprintf("%d names wait already. Finish or delete one of them first.", n))
+	}
+	return nil
 }
 
 func (z zone) store(d desk, tx pgx.Tx) error {
@@ -486,6 +495,13 @@ func (d desk) make(z *zone, fresh bool) error {
 		}
 		z.State, z.SentAt = making, &web.Time{Time: now()}
 		if earlier == nil {
+			// It waits again when it cannot be made. The provider is not held up by what
+			// a tenant left.
+			if !d.tells {
+				if err := d.mayWait(tx); err != nil {
+					return err
+				}
+			}
 			return z.store(d, tx)
 		}
 		tag, err := tx.Exec(d.Context(), `UPDATE dns_zones SET state = $2, sent_at = $3, basis = $4, problem = '' WHERE id = $1`, z.ID, z.State, z.sent(), z.Basis)

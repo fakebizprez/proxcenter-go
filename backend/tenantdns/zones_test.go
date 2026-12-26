@@ -406,6 +406,33 @@ func TestMakeLostAnswer(t *testing.T) {
 	})
 }
 
+// While the DNS server refuses to make zones, the attempts do not pile up.
+func TestTooManyAttempts(t *testing.T) {
+	s := newStage(t)
+	server := s.server(nil)
+	s.grant(server, "v1", 1)
+	for n := range 10 {
+		s.dns.Refuse(422, "no")
+		if r := s.want(502, "ann", "POST", under("v1"), object{"name": fmt.Sprintf("try%d.cust.net", n)}); code(r) != notMade {
+			t.Errorf("%s", r.Body)
+		}
+	}
+	s.dns.Calls()
+	if r := s.want(409, "ann", "POST", under("v1"), object{"name": "more.cust.net"}); code(r) != "DNS_TOO_MANY" {
+		t.Errorf("%s", r.Body)
+	}
+	if n := one[int](s, `SELECT count(*) FROM dns_zones`); n != 10 {
+		t.Errorf("%d rows", n)
+	}
+	if calls := s.dns.Calls(); slices.ContainsFunc(calls, func(c string) bool { return !strings.HasPrefix(c, "GET ") }) {
+		t.Errorf("PowerDNS was asked %q", calls)
+	}
+	// The provider is not kept from giving a name, and a name that waits is no new one.
+	s.want(201, "root", "POST", "/admin/dns-servers/"+server+"/zones", object{"name": "given.org", "vdcId": "v1", "reason": "x"})
+	s.grant(server, "v1", 2)
+	s.want(201, "ann", "POST", under("v1"), object{"name": "try3.cust.net"})
+}
+
 func TestMakeOnce(t *testing.T) {
 	s := newStage(t)
 	s.server(nil)
