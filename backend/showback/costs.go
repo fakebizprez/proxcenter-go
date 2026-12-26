@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gpu"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
@@ -100,10 +102,72 @@ func workOut(ctx context.Context, k *api.Kit, id, month string) (statement, erro
 	}
 	charges, _ := v.result()
 	_, total := report(charges)
-	if len(charges) > 0 || len(out.entries) == 0 && !out.until.IsZero() {
+	bill, err := gpu.BillOfVDC(ctx, k, id, span.from, span.to)
+	if err != nil {
+		return statement{}, err
+	}
+	// Two currencies cannot be added up.
+	priced := bill.Currency == out.currency
+	if out.entries = append(out.entries, ofCards(bill, priced)...); priced {
+		total = cents(total + bill.Cost)
+	}
+	known := slices.ContainsFunc(out.entries, func(e entry) bool { return e.Cost != nil })
+	if known || len(out.entries) == 0 && !out.until.IsZero() {
 		out.total = &total
 	}
 	return out, nil
+}
+
+// ofCards has the bill of the cards by day, by model, and by whether the guest ran.
+func ofCards(bill gpu.VDCBill, priced bool) (out []entry) {
+	for _, u := range bill.Guests {
+		var (
+			uses  []entry
+			costs []float64
+		)
+		add := func(day, state string, hours, price float64) {
+			if hours > 0 {
+				uses = append(uses, entry{Day: day, Kind: cardKind, Name: u.Name, State: state, Unit: "Card-Hours", Quantity: hours, Price: &price})
+				costs = append(costs, hours*price)
+			}
+		}
+		for _, d := range u.Days {
+			add(d.Day, "running", d.Running, u.Prices.Running)
+			add(d.Day, "stopped", d.Stopped, u.Prices.Stopped)
+		}
+		if priced && u.Cost != nil {
+			costs = apportion(*u.Cost, costs)
+		}
+		for i, e := range uses {
+			if e.Cost = &costs[i]; !priced || u.Cost == nil {
+				e.Price, e.Cost = nil, nil
+			}
+			one := item{ID: strconv.Itoa(u.VMID), Name: u.Guest, VMID: u.VMID, Quantity: e.Quantity, Cost: e.Cost}
+			at := slices.IndexFunc(out, func(o entry) bool { return o.Day == e.Day && o.row() == e.row() })
+			if at < 0 {
+				at, out = len(out), append(out, entry{Day: e.Day, Kind: e.Kind, Name: e.Name, State: e.State, Unit: e.Unit, Price: e.Price})
+			}
+			out[at].Quantity = round6(out[at].Quantity + e.Quantity)
+			out[at].Cost = plus(out[at].Cost, e.Cost)
+			out[at].Items = append(out[at].Items, one)
+		}
+	}
+	return out
+}
+
+// row is what a day has in common with the others of its line.
+type row struct {
+	kind, name, state, storage string
+	priced                     bool
+	price                      float64
+}
+
+func (e entry) row() row {
+	l := row{kind: e.Kind, name: e.Name, state: e.State, storage: e.Storage, priced: e.Price != nil}
+	if l.priced {
+		l.price = *e.Price
+	}
+	return l
 }
 
 // apportion splits a sum by weights, so that the parts add up to it again.
@@ -260,6 +324,7 @@ type (
 		NoPrice    []string    `json:"noPrice"`
 		Lines      []costLine  `json:"lines"`
 		Days       []costDay   `json:"days"`
+		Forecast   *forecast   `json:"forecast,omitempty"`
 		Months     []costMonth `json:"months"`
 	}
 )
@@ -307,14 +372,13 @@ func (s statement) noPrice() []string {
 
 // lines adds the days up. items says whether the caller sees those of a kind.
 func (s statement) lines(items func(kind string) bool) []costLine {
-	type key struct{ kind, name, state, storage string }
 	var (
-		keys []key
-		of   = map[key]*costLine{}
-		ids  = map[key][]string{} // of the items, in their order
+		keys []row
+		of   = map[row]*costLine{}
+		ids  = map[row][]string{} // of the items, in their order
 	)
 	for _, e := range s.entries {
-		k := key{e.Kind, e.Name, e.State, e.Storage}
+		k := e.row()
 		l := of[k]
 		if l == nil {
 			l = &costLine{Kind: e.Kind, Name: e.Name, State: e.State, Storage: e.Storage, Policies: e.Policies, Unit: e.Unit, Price: e.Price}
@@ -336,14 +400,14 @@ func (s statement) lines(items func(kind string) bool) []costLine {
 			l.Items[i].Cost = plus(l.Items[i].Cost, one.Cost)
 		}
 	}
-	slices.SortFunc(keys, func(a, b key) int {
-		unnamed := func(k key) int { // the storage without a name comes last
+	slices.SortFunc(keys, func(a, b row) int {
+		unnamed := func(k row) int { // the storage without a name comes last
 			if k.kind == "storage" && k.storage == "" {
 				return 1
 			}
 			return 0
 		}
-		return cmp.Or(place(a.kind)-place(b.kind), unnamed(a)-unnamed(b), loose.Compare(a.storage, b.storage), loose.Compare(a.name, b.name), cmp.Compare(a.kind, b.kind), cmp.Compare(a.state, b.state))
+		return cmp.Or(place(a.kind)-place(b.kind), unnamed(a)-unnamed(b), loose.Compare(a.storage, b.storage), loose.Compare(a.name, b.name), cmp.Compare(a.kind, b.kind), cmp.Compare(a.state, b.state), cmp.Compare(a.price, b.price))
 	})
 	out := []costLine{}
 	for _, k := range keys {
@@ -451,7 +515,7 @@ func readCosts(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	month, _, err := monthAsked(c, shown)
+	month, running, err := monthAsked(c, shown)
 	if err != nil {
 		return err
 	}
@@ -467,6 +531,11 @@ func readCosts(c *api.Call) error {
 		NoPrice: s.noPrice(), Lines: s.lines(items), Days: s.days(), Months: []costMonth{}}
 	if !s.until.IsZero() {
 		out.Until = &web.Time{Time: s.until}
+	}
+	if month == running {
+		if out.Forecast, err = forecastOf(c.Context(), c.Kit, p, s, clock()); err != nil {
+			return err
+		}
 	}
 	return c.JSON(http.StatusOK, data{out})
 }

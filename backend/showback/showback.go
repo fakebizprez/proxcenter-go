@@ -120,9 +120,8 @@ type question struct {
 	vdc         string   // "" for all
 }
 
-// value puts the prices on what was used in a time. It reads one vDC at a time,
-// because a month of many vDCs is millions of rows.
-func value(ctx context.Context, k *api.Kit, q question) (*valuator, error) {
+// pricing returns a valuator with today's prices, and nothing in it yet.
+func pricing(ctx context.Context, k *api.Kit) (*valuator, error) {
 	s, err := loadSettings(ctx, k.DB)
 	if err != nil {
 		return nil, err
@@ -131,17 +130,28 @@ func value(ctx context.Context, k *api.Kit, q question) (*valuator, error) {
 	if err != nil {
 		return nil, err
 	}
-	v := &valuator{settings: s, meters: metersOf(k).meters, from: q.span.from, to: q.span.to, usual: time.Duration(sampling.IntervalMinutes) * time.Minute, hourly: q.hourly}
-	if v.meterPrices, err = loadMeterPrices(ctx, k.DB); err != nil {
+	prices, err := loadMeterPrices(ctx, k.DB)
+	if err != nil {
 		return nil, err
 	}
+	return &valuator{settings: s, meters: metersOf(k).meters, meterPrices: prices, usual: time.Duration(sampling.IntervalMinutes) * time.Minute}, nil
+}
+
+// value puts the prices on what was used in a time. It reads one vDC at a time,
+// because a month of many vDCs is millions of rows.
+func value(ctx context.Context, k *api.Kit, q question) (*valuator, error) {
+	v, err := pricing(ctx, k)
+	if err != nil {
+		return nil, err
+	}
+	v.from, v.to, v.hourly = q.span.from, q.span.to, q.hourly
 	if q.vdc != "" {
 		v.parts = map[part]float64{}
 	}
 	if now := clock(); now.Before(v.to) {
 		v.to = now
 	}
-	rows, err := k.DB.Query(ctx, `SELECT vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms, used_storage_by_storage, interval_minutes
+	rows, err := k.DB.Query(ctx, `SELECT `+sampleColumns+`
 		FROM vdc_usage_history WHERE sampled_at >= $1 AND sampled_at < $2 AND ($3::text[] IS NULL OR connection_id = ANY($3)) AND ($4 = '' OR vdc_id = $4) ORDER BY vdc_id, sampled_at, id`,
 		q.span.from.Add(-margin), q.span.to.Add(margin), q.connections, q.vdc)
 	if err != nil {

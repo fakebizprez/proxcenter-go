@@ -29,6 +29,16 @@ type sample struct {
 	Interval                                           *int // minutes to the next sample; nil on old rows
 }
 
+const sampleColumns = `vdc_id, vdc_name, tenant_id, tenant_name, connection_id, pve_pool_name, sampled_at, used_vcpus, used_ram_mb, used_storage_mb, used_vms, used_storage_by_storage, interval_minutes`
+
+// lasts is how long a sample counts when the next one is missing.
+func (s sample) lasts(usual time.Duration) time.Duration {
+	if s.Interval != nil && *s.Interval != 0 {
+		return time.Duration(*s.Interval) * time.Minute
+	}
+	return usual
+}
+
 // charge is what one resource of a vDC costs in an hour or a day.
 type charge struct {
 	sample
@@ -104,10 +114,7 @@ func (v *valuator) period(at time.Time) (start, end time.Time) {
 // add takes every sample of one vDC, in the order of time.
 func (v *valuator) add(samples []sample) {
 	for i, s := range samples {
-		step := v.usual
-		if s.Interval != nil && *s.Interval != 0 {
-			step = time.Duration(*s.Interval) * time.Minute
-		}
+		step := s.lasts(v.usual)
 		end := s.At.Add(step)
 		if i+1 < len(samples) && samples[i+1].At.Sub(s.At) <= max(3*step, time.Hour) {
 			end = samples[i+1].At

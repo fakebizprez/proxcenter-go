@@ -37,6 +37,9 @@ func hide(t *testing.T) *api.Kit {
 		"storageRates": [{"storageId": "hidden-storage", "gibMonth": 0.775}], "vdcRates": [{"vdcId": "v1", "vcpuHour": 0.01, "storageGibMonth": 0.02}, {"vdcId": "v2", "vcpuHour": 0.776}, {"vdcId": "v3", "vcpuHour": 0.777}]}`, 200)
 	ask(t, k, "hidden-admin", "PUT", "admin/showback/meters", `{"meters": [{"name": "public-ip", "price": 0.778}, {"name": "database-storage", "price": 0.779}]}`, 200)
 	ask(t, k, "hidden-admin", "PUT", tenants+"/acme", `{"shown": true, "since": "2026-12", "note": "Without VAT."}`, 200)
+	cardSettings(t, k, `{"currency": "EUR", "prices": [{"modelKey": "l4", "label": "Hidden card", "runningHourly": 0.5, "reservedHourly": 0.779}, {"modelKey": "t4", "label": "Hidden card", "runningHourly": 0.777}]}`)
+	carded(t, k, "v1", "render", 104, "l4", day(1), day(2), 3600, 0)
+	carded(t, k, "v3", "hidden-guest", 105, "t4", day(1), day(2), 3600, 0)
 	usage(t, k, "v1", day(1), today, 2, 0, 20480, 0, `{"ceph": 10240}`)
 	for _, vdc := range []string{"v2", "v3"} {
 		usage(t, k, vdc, day(1), today, 2, 2048, 20480, 2, `{"hidden-storage": 10240}`)
@@ -59,7 +62,7 @@ func TestNothingLeaks(t *testing.T) {
 	k := hide(t)
 	answer := ask(t, k, "ann", "GET", "vdcs/v1/costs", "", 200)
 	leaks(t, "the answer", answer)
-	for _, there := range []string{"Without VAT.", `"price":0.01`, `"price":0.02`, "ceph"} {
+	for _, there := range []string{"Without VAT.", `"price":0.01`, `"price":0.02`, "ceph", "render", "NVIDIA L4"} {
 		if !strings.Contains(answer, there) {
 			t.Errorf("%q is not in the answer: %s", there, answer)
 		}
