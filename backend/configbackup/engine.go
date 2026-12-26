@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/atrest"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/seed"
 )
@@ -315,19 +316,9 @@ func (r *replacement) fill(ctx context.Context, t table, key string) error {
 	return nil
 }
 
-// pause keeps restored jobs from starting full copies on their own, or from deleting
-// anything, restored pools from giving out addresses, and restored DNS servers from being
-// written to.
+// pause stops what starts work by itself, see package atrest.
 func (r *replacement) pause(ctx context.Context) error {
-	for name, sql := range map[string]string{
-		"replication_plans": `UPDATE replication_plans SET enabled = false, leaving = false, next_at = NULL`,
-		// A copy that this database does not know counts as none.
-		"replication_guests": `UPDATE replication_guests g SET state = CASE WHEN state = 'leaving' THEN 'copying' ELSE state END, copy_id = (SELECT id FROM replication_runs r WHERE r.id = g.copy_id)`,
-		"drill_plans":        `UPDATE drill_plans SET enabled = false, next_at = NULL`,
-		// Addresses may have been given out since. The next look at the clusters finds them.
-		"public_ip_pools": `UPDATE public_ip_pools SET looked_at = NULL`,
-		"dns_servers":     `UPDATE dns_servers SET paused = true`,
-	} {
+	for name, sql := range atrest.Plans {
 		if slices.Contains(r.order, name) {
 			if err := r.exec(ctx, sql); err != nil {
 				return err
@@ -364,7 +355,7 @@ func (r *replacement) pauseWalls(ctx context.Context) error {
 		func(name string) bool { return slices.Contains(r.order, name) }) {
 		return nil
 	}
-	return r.exec(ctx, `UPDATE guest_walls SET state = 'paused', shown = NULL`)
+	return r.exec(ctx, atrest.Walls)
 }
 
 // pauseBalancers keeps the machines of balancers as they are until the provider has
@@ -376,7 +367,7 @@ func (r *replacement) pauseBalancers(ctx context.Context) error {
 		func(name string) bool { return slices.Contains(r.order, name) }) {
 		return nil
 	}
-	return r.exec(ctx, `UPDATE balancer_platforms SET paused = true`)
+	return r.exec(ctx, atrest.Balancers)
 }
 
 // checkAdmins refuses a file that would leave nobody in charge.

@@ -127,9 +127,9 @@ func (j *job) again(ctx context.Context, p plug) error {
 }
 
 // unfinished looks at the cards that somebody began to work on and that nobody works on
-// any more. Those of an owner are for the owner.
+// any more. Those of an owner are for the owner, and those at a guest whose wall rests wait.
 func (j *job) unfinished(ctx context.Context) error {
-	all, err := plugs(ctx, j.DB, `WHERE NOT c.owned AND (c.state <> '`+attached+`' OR c.holder <> '') ORDER BY c.created_at, c.id`)
+	all, err := plugs(ctx, j.DB, `WHERE NOT c.owned AND (c.state <> '`+attached+`' OR c.holder <> '') AND NOT `+resting+` ORDER BY c.created_at, c.id`)
 	for _, p := range all {
 		if !p.Busy {
 			err = errors.Join(err, j.again(ctx, p))
@@ -146,9 +146,21 @@ func (j *job) attended(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	around := map[string]func() ([]object, error){} // by connection, read when it is needed
+	for _, p := range all {
+		if around[p.Connection] == nil {
+			around[p.Connection] = sync.OnceValues(func() ([]object, error) {
+				conn, err := connection(ctx, j.Kit, p.Connection)
+				if err != nil {
+					return nil, err
+				}
+				return j.residents(ctx, conn)
+			})
+		}
+	}
 	var mu sync.Mutex
 	_ = each(ctx, all, func(ctx context.Context, p plug) error {
-		if failed := j.attend(ctx, p); failed != nil {
+		if failed := j.attend(ctx, p, around[p.Connection]); failed != nil {
 			mu.Lock()
 			defer mu.Unlock()
 			err = errors.Join(err, failed)
@@ -158,9 +170,10 @@ func (j *job) attended(ctx context.Context) error {
 	return err
 }
 
-func (j *job) attend(ctx context.Context, p plug) error {
+func (j *job) attend(ctx context.Context, p plug, around func() ([]object, error)) error {
 	w, err := j.open(ctx, p)
 	if err == nil {
+		w.around = around
 		err = w.see(ctx)
 	}
 	v := verdict{Alerts: []string{cardGone}} // of an owner whose machine is not there
@@ -187,16 +200,21 @@ func (j *job) attend(ctx context.Context, p plug) error {
 	return err
 }
 
-// leftWalls takes back what walls still know of an address whose card is not ours any
-// more, such as one that the provider has settled. Otherwise the next card with this name
-// could send nothing but from that address.
+// resting is a condition for a guest c: its wall rests since an import. Then nothing changes
+// at the guest before the provider has looked.
+const resting = `EXISTS (SELECT FROM guest_walls w WHERE w.connection_id = c.connection_id AND w.vmid = c.vmid AND w.state = '` + walls.Resting + `')`
+
+// leftWalls clears up behind a card that may send nothing any more and is not ours: one that
+// the provider has settled, or the card of a copy. Otherwise the next card with this name
+// would be stopped too. While a card may still send, somebody uses it, and that our row is
+// gone proves nothing: an import takes rows away.
 func (j *job) leftWalls(ctx context.Context) error {
 	type left struct {
 		Connection, Kind, Address string
 		VMID                      int
 	}
 	rows, err := j.DB.Query(ctx, `SELECT DISTINCT a.connection_id, w.kind, a.who_id, a.vmid FROM guest_wall_addresses a JOIN guest_walls w USING (connection_id, vmid)
-		WHERE a.who_kind = '`+walls.Public+`' AND NOT EXISTS (SELECT FROM public_ip_cards c WHERE c.ip_id = a.who_id AND c.connection_id = a.connection_id AND c.vmid = a.vmid)`)
+		WHERE a.who_kind = '`+walls.Public+`' AND (a.address IS NULL OR a.who_id = '`+stray+`') AND w.state <> '`+walls.Resting+`' AND NOT EXISTS (SELECT FROM public_ip_cards c WHERE c.ip_id = a.who_id AND c.connection_id = a.connection_id AND c.vmid = a.vmid)`)
 	if err != nil {
 		return fmt.Errorf("look for walls that were left behind: %w", err)
 	}

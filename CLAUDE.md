@@ -65,7 +65,8 @@ Go packages:
 - `backend/provision`, `backend/templates`: creation, clone, configuration, disks and restore of guests, and images, blueprints and deployment
 - `backend/moves`: moves between virtual datacenters and to other clusters, with their follower
 - `backend/quota`: limits of a virtual datacenter and the room held for work in progress. That lives in memory, as other state does, so only one Go server may be in charge
-- `backend/standby`: which of several servers on one database is in charge, see `docs/standby.md`. The others start nothing. Only `backend/cmd` uses it to wait, so tests with `server.New` are always in charge
+- `backend/standby`: which of several servers on one database is in charge, see `docs/standby.md`. The others start nothing. Only `backend/cmd` uses it to wait, so tests with `server.New` are always in charge. It also ends the leases of the jobs of a server that crashed
+- `backend/atrest`: notices at the start that the database is a copy that was played back, and lets walls, balancers, public addresses, DNS servers, replication and drills rest, see `docs/standby.md`. An import of a configuration uses the same. Whoever adds a job that changes guests makes it rest there too
 - `backend/gpu`, `backend/ipam`, `backend/lease`: graphics cards with their billing and load (see `docs/cards.md`), addresses of guests, and the lease of background jobs
 - `backend/pbs`, `backend/coverage`, `backend/filerestore`: Backup Servers, which guests have a recent backup, and restoring files into a guest
 - `backend/inventory`, `backend/fleet`, `backend/resources`, `backend/dashboard`, `backend/tasks`, `backend/hosts`, `backend/sla`: the shared inventory with its poller and live streams, and what is built on it

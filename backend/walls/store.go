@@ -22,9 +22,13 @@ const (
 	waiting = "waiting" // something is still to be done
 	held    = "held"    // all of it was done once
 	listed  = "listed"  // it has no wall, and a person should look
-	paused  = "paused"  // after an import of the configuration
+	paused  = Resting   // after an import of the configuration
 	expects = "expects" // another guest or a backup is about to take its place
 )
+
+// Resting is the state of a wall in guest_walls that nobody changes before the provider has
+// looked. No other job changes anything at the guest until then.
+const Resting = "paused"
 
 // settings is what somebody wants of a wall.
 type settings struct {

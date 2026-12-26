@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -330,6 +331,29 @@ func TestStrayCardsAreFound(t *testing.T) {
 	s.want(200, "root", "POST", adminPools+"/"+pool+"/look", nil)
 	if got := s.alerts(); len(got) != 0 {
 		t.Errorf("afterwards: %q", got)
+	}
+}
+
+// The job reads the guests of a cluster once, however many cards there are.
+func TestJobReadsTheListOnce(t *testing.T) {
+	s := newStage(t)
+	s.guests()
+	pool := s.pool(nil)
+	s.on(s.take(pool, "203.0.113.10"), 100, "public")
+	s.on(s.take(pool, "203.0.113.11"), 101, "public")
+	s.pass()
+	var lists atomic.Int32
+	s.lab.Trouble = func(_, path string, _ url.Values) *lab.Trouble {
+		if path == "/cluster/resources" {
+			lists.Add(1)
+		}
+		return nil
+	}
+	if err := newJob(s.Kit).attended(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n := lists.Load(); n != 1 {
+		t.Errorf("the list was read %d times", n)
 	}
 }
 

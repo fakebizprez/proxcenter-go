@@ -239,6 +239,12 @@ func stopWithProcess(t testing.TB, pgCtl, data, dir string) {
 	held = append(held, pipe)
 }
 
+// Tool is the path of a program of PostgreSQL, such as pg_dump.
+func Tool(t testing.TB, name string) string {
+	t.Helper()
+	return filepath.Join(findBin(t), name)
+}
+
 func findBin(t testing.TB) string {
 	t.Helper()
 	dirs := []string{os.Getenv("PROXCENTER_TEST_PG_BIN"), "/opt/homebrew/opt/postgresql@16/bin", "/usr/lib/postgresql/16/bin"}
