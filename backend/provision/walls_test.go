@@ -374,6 +374,10 @@ func TestNumberIsUsedAgain(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := newHouse(t)
 			apitest.Exec(t, h.Kit, `INSERT INTO guest_walls (connection_id, vmid, kind, identity, spoofing, blocked, dns, state, up_at, gone_at, created_at, updated_at) VALUES ('c', 105, 'qemu', 'old', true, true, '{192.0.2.53}', 'held', now(), now(), now() - interval '1 day', now())`)
+			// The job looks only for guests with a row, so the new one is never without.
+			apitest.Exec(t, h.Kit, `CREATE FUNCTION stays() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+				IF NOT EXISTS (SELECT 1 FROM guest_walls WHERE vmid = OLD.vmid) THEN RAISE 'guest % has no row for a moment', OLD.vmid; END IF; RETURN NULL; END $$`)
+			apitest.Exec(t, h.Kit, `CREATE CONSTRAINT TRIGGER stays AFTER DELETE ON guest_walls DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION stays()`)
 			h.ails(func(method, path string, _ url.Values) *lab.Trouble {
 				if method == "POST" && path == "/nodes/a/qemu" {
 					return tt.trouble

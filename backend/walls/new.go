@@ -9,6 +9,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
@@ -214,8 +216,9 @@ func (d *desk) protect(ctx context.Context, g Guest, byJob bool) (held bool, err
 // protect is Protect for a guest that is open.
 func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	identity := marked.Identity(w.Config)
-	if w.row != nil && w.row.another(w.g.Kind, identity) {
-		if err := w.forget(ctx); err != nil {
+	replaces := w.row != nil && w.row.another(w.g.Kind, identity)
+	if replaces {
+		if err := w.replace(ctx); err != nil {
 			return false, err
 		}
 	}
@@ -230,7 +233,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
 	if !want.any() && !w.featured() {
-		if w.byJob && !known && w.row != nil && w.row.Created.After(now().Add(-late)) {
+		if w.byJob && !known && !replaces && w.row != nil && w.row.Created.After(now().Add(-late)) {
 			return false, nil
 		}
 		if w.row != nil && (!w.row.made() || w.row.State == expects) { // nobody has to look after it any more
@@ -299,6 +302,22 @@ func (w *work) list(ctx context.Context, why string) error {
 func (w *work) forget(ctx context.Context) error {
 	if _, err := w.k.DB.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, w.g.Conn.ID, w.g.VMID); err != nil {
 		return fmt.Errorf("forget the wall of a guest: %w", err)
+	}
+	return w.stored(ctx)
+}
+
+// replace puts the guest in the place of another one that had its number, as one that
+// was just made. It does so in one step: the job looks only for guests that have a row.
+func (w *work) replace(ctx context.Context) error {
+	err := pgx.BeginFunc(ctx, w.k.DB, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2`, w.g.Conn.ID, w.g.VMID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, spoofing, state, created_at, updated_at) VALUES ($1, $2, $3, false, '`+waiting+`', $4, $4)`, w.g.Conn.ID, w.g.VMID, w.g.Kind, now())
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("store that a guest has the number of another one: %w", err)
 	}
 	return w.stored(ctx)
 }
