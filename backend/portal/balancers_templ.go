@@ -10,6 +10,7 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -253,7 +254,7 @@ func balancerPage(v *visit, b balancer, papers []certificate, noCheck *problem) 
 					var templ_7745c5c3_Var8 string
 					templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs("When a target has a firewall, let " + listed(b.Private) + " in there. Two are kept also for a single machine: the next one gets the other.")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 87, Col: 163}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 88, Col: 163}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 					if templ_7745c5c3_Err != nil {
@@ -317,7 +318,7 @@ func balancerPage(v *visit, b balancer, papers []certificate, noCheck *problem) 
 					var templ_7745c5c3_Var11 string
 					templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(b.Note)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 97, Col: 29}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 98, Col: 29}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 					if templ_7745c5c3_Err != nil {
@@ -446,7 +447,7 @@ func balancerNotes(v *visit, b balancer, may bool, noCheck *problem) templ.Compo
 					var templ_7745c5c3_Var15 string
 					templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(b.at(v, "renew")).ResolveURL(ctx)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 138, Col: 65}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 139, Col: 65}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 					if templ_7745c5c3_Err != nil {
@@ -517,7 +518,7 @@ func withRange(name templ.Component, cidr string) templ.Component {
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 161, Col: 7}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 162, Col: 7}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 		if templ_7745c5c3_Err != nil {
@@ -675,7 +676,7 @@ func papersOf(p balancerPort, papers []certificate) templ.Component {
 				var templ_7745c5c3_Var21 string
 				templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(papers[at].Name + " for " + some(papers[at].Names) + " ")
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 227, Col: 62}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 228, Col: 62}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 				if templ_7745c5c3_Err != nil {
@@ -751,7 +752,7 @@ func targetState(t balancerTarget) templ.Component {
 				var templ_7745c5c3_Var23 string
 				templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(sentence("It " + t.Why))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 256, Col: 50}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `balancers.templ`, Line: 257, Col: 50}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 				if templ_7745c5c3_Err != nil {
@@ -838,7 +839,7 @@ func balancerNamePage(v *visit, b balancer) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = ui.Form{Post: v.sends("", b.seen()), Wrong: v.wrong(), Do: ui.Button{Word: "Keep them"}, Beside: b.link(v, "Leave them as they are")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = ui.Form{Post: v.sends("", b.seen(v)), Wrong: v.wrong(), Do: ui.Button{Word: "Keep them"}, Beside: b.link(v, "Leave them as they are")}.With().Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -857,7 +858,16 @@ func balancerNamePage(v *visit, b balancer) templ.Component {
 const longestBalancer = 64
 
 // seen is the hidden value of a form that says which version it was made from.
-func (b balancer) seen() ui.Value { return ui.Value{Name: "version", Value: strconv.Itoa(b.Version)} }
+func (b balancer) seen(v *visit) ui.Value { return v.saw("version", strconv.Itoa(b.Version)) }
+
+// outdated is why a form cannot be taken that was made from another version, or nil.
+func (b balancer) outdated(v *visit) *problem {
+	if v.typed("version") == strconv.Itoa(b.Version) {
+		return nil
+	}
+	w := v.area.words["CHANGED"]
+	return &problem{status: http.StatusConflict, kind: w.kind, say: w.say, do: w.do, sure: w.sure}
+}
 
 func renewBalancerPage(v *visit, b balancer, all allBalancers) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

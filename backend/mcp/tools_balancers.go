@@ -14,7 +14,7 @@ func init() {
 			{name: "vmid", is: number, optional: true, about: "The number of a virtual machine of the same virtual datacenter, which is the last part of its id in list_guests."},
 			{name: "address", optional: true, about: "An address in the network of the load balancer instead, such as that of a container."},
 			{name: "port", is: number, about: "The port at the target."},
-			{name: "weight", is: number, optional: true, about: "How much it gets beside the others, from 1 to 100. 1 when missing."},
+			{name: "weight", is: number, optional: true, about: "How much it gets beside the others, from 1 to 100. 1 when missing or 0. To give a target nothing, leave it out."},
 		}},
 		{name: "certificates", is: texts, optional: true, about: "For https: the ids of certificates. A person brings certificates, and get_balancer shows those in use."},
 		{name: "redirect", is: yesNo, optional: true, about: "For http: send everybody to HTTPS. It then has no targets."},

@@ -405,6 +405,134 @@ func TestBalancerStates(t *testing.T) {
 	b.Open(at).Is(404)
 }
 
+// TestBalancerMeanwhile has two people at the same load balancer. The form of the first one
+// knows from which version it was made, whatever happens to it before it is taken.
+func TestBalancerMeanwhile(t *testing.T) {
+	const changed = "Somebody changed this load balancer meanwhile."
+	s := portaltest.New(t)
+	openBalancers(s)
+	b, other := s.As(portaltest.Admin), s.As(portaltest.OneVDC)
+	at := makeBalancer(s, b, "web")
+	port := at + "/ports/" + ofBalancer(s, "web", "listeners->0->>'id'")
+	// limits is what the other person does: only one network may come in.
+	limits := func(network string) {
+		s.Helper()
+		other.Open(port).Press("Review it", first("who"), "these", first("sources"), network).Is(200).Press("Change web").At(at)
+		k8sruns.Of(s.Kit).Wait()
+	}
+	sources := func(want string) {
+		s.Helper()
+		if got := ofBalancer(s, "web", "(listeners->0->'sources'->>0)"); got != want {
+			s.Errorf("%s may come in, want %s", got, want)
+		}
+	}
+
+	form := b.Open(at + "/name")
+	other.Open(at+"/name").Press("Keep them", "note", "Ask first").At(at)
+	page := form.Press("Keep them", "name", "").Is(400).Press("Keep them", "name", "web").Is(409).Has(changed)
+	if note := ofBalancer(s, "web", "note"); note != "Ask first" {
+		s.Errorf("the note of somebody else is %q now", note)
+	}
+	// Then the form is about what this person has seen.
+	page.Press("Keep them", "name", "").Is(400).Press("Keep them", "name", "web", "note", "Ask Ann").At(at)
+
+	// A mistake first, and then the change.
+	form = b.Open(port)
+	wrong := form.Press("Review it", first("check.every"), "x").Is(422)
+	limits("192.0.2.0/24")
+	wrong.Press("Review it", first("check.every"), "7").Is(409).Has(changed, "Now it is “192.0.2.0/24”")
+	form.Press("Review it", first("check.every"), "x").Is(409).Has(changed)
+	sources("192.0.2.0/24")
+
+	// Back from the second page.
+	review := b.Open(port).Press("Review it", first("check.every"), "7").Is(200)
+	limits("198.51.100.0/24")
+	back := review.Press("Change something").Is(200)
+	back.Press("Review it", first("check.every"), "8").Is(409).Has(changed)
+	review.Press("Change web").Is(409).Has(changed)
+	sources("198.51.100.0/24")
+
+	// The question before a port is closed.
+	question := b.Open(port + "/delete")
+	limits("203.0.113.0/24")
+	question = question.Press("Close port 80").Is(409).Has(changed)
+	sources("203.0.113.0/24")
+	question.Press("Close port 80").At(at)
+	k8sruns.Of(s.Kit).Wait()
+	b.Open(at).Has("None is open")
+}
+
+// TestBalancerNothing is about a 0 that somebody types. The route takes it for something that
+// was left out, and a person means something else with it.
+func TestBalancerNothing(t *testing.T) {
+	s := portaltest.New(t)
+	openBalancers(s)
+	b := s.As(portaltest.Admin)
+	form := b.Open(makeBalancer(s, b, "web")).Follow("Change of Port 80")
+	for field, say := range map[string]string{
+		"targets.0.weight": "From 1 to 100. To take a target out, empty its line.",
+		"check.every":      "From 2 to 60.", "check.fall": "From 1 to 10.", "check.rise": "From 1 to 10.", "idleSeconds": "From 10 to 86400.",
+	} {
+		page := form.Press("Review it", first(field), "0").Is(422).Has(say)
+		if got := page.Form("Review it").Get(first(field)); got != "0" {
+			s.Errorf("%s has %q now", field, got)
+		}
+	}
+	// Nothing at all is the usual value, and 0 connections are as many as there can be.
+	form.Press("Review it", first("targets.0.weight"), "", first("check.every"), "", first("check.fall"), "", first("check.rise"), "", first("idleSeconds"), "", first("limit"), "0").Is(422).Has("This is how it is already.")
+}
+
+// TestBalancerFirstCertificate is about the one that a browser gets when none has the name it
+// asks for. It is the first one, so a change of something else must not turn them round.
+func TestBalancerFirstCertificate(t *testing.T) {
+	s := portaltest.New(t)
+	openBalancers(s)
+	b := s.As(portaltest.Admin)
+	ids := map[string]string{}
+	for _, name := range []string{"zulu", "alpha", "mike"} {
+		cert, key := paper(t, time.Now().AddDate(0, 6, 0), name+".example.test")
+		b.Open(papers+"/new").Press("Add it", "name", name, "certificate", cert, "privateKey", key).At(papers)
+		var id string
+		if err := s.Kit.DB.QueryRow(s.Context(), `SELECT id FROM balancer_certificates WHERE name = $1`, name).Scan(&id); err != nil {
+			s.Fatal(err)
+		}
+		ids[name] = id
+	}
+	at := makeBalancer(s, b, "web", first("port"), "443", first("protocol"), "https", first("certificates"), ids["zulu"])
+	port := at + "/ports/" + ofBalancer(s, "web", "listeners->0->>'id'")
+	// send presses the button with some more certificates than the page has chosen.
+	send := func(more ...string) {
+		s.Helper()
+		form := b.Open(port).Has("When none fits, it gets the one that was chosen first.", "It answers when no name fits.").Form("Review it")
+		var typed []string
+		for name, values := range form {
+			for _, value := range values {
+				typed = append(typed, name, value)
+			}
+		}
+		for _, name := range more {
+			typed = append(typed, first("certificates"), ids[name])
+		}
+		b.Post(port, append(typed, first("check.every"), "9")...).Is(200).Press("Change web").At(at)
+		k8sruns.Of(s.Kit).Wait()
+	}
+	order := func(want ...string) {
+		s.Helper()
+		var all []string
+		for _, name := range want {
+			all = append(all, `"`+ids[name]+`"`)
+		}
+		if got := ofBalancer(s, "web", "(listeners->0->'certificates')"); got != "["+strings.Join(all, ", ")+"]" {
+			s.Errorf("the certificates are %s, want %q of %v", got, want, ids)
+		}
+	}
+	send("alpha", "mike")
+	order("zulu", "alpha", "mike")
+	b.Open(port).Press("Review it", first("idleSeconds"), "70").Is(200).Press("Change web").At(at)
+	k8sruns.Of(s.Kit).Wait()
+	order("zulu", "alpha", "mike")
+}
+
 func TestBalancerCertificates(t *testing.T) {
 	s := portaltest.New(t)
 	openBalancers(s)
@@ -469,7 +597,7 @@ func TestBalancerCosts(t *testing.T) {
 	b.Open(newOne).Lacks("a month")
 	showsCosts(s, "acme", thisMonth(), "")
 	b.Open(newOne).Has("€7.30 a month", "€29.20 a month", "€1.46 a month").
-		Press("Review it", append([]string{"name", "web", "size", "medium"}, asked...)...).Has("€29.20 a month, and €1.46 for the public address, from the moment it serves.")
+		Press("Review it", append([]string{"name", "web", "size", "medium"}, asked...)...).Has("€29.20 a month from the moment it serves, and €1.46 a month for the public address from now on.")
 }
 
 // TestBalancerAtHeldAddress takes an address that the virtual datacenter has already. It is
