@@ -1,44 +1,85 @@
 package walls
 
 import (
+	"context"
 	"errors"
-	"strconv"
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/firewall"
+	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // settling is firewall.Settling. Tests make it shorter.
 var settling = firewall.Settling
 
-// desk has what the walls of one server share: only one piece of work at a guest
-// at a time.
+// patience is how long work at one guest waits for work at another one. Tests make it
+// shorter.
+var patience = 20 * time.Second
+
+// desk has what the walls of one server share: only one piece of work at a time is at a
+// guest, and only one takes addresses of a network.
 type desk struct {
 	k     *api.Kit
-	rooms sync.Mutex // see hold
 	mu    sync.Mutex
-	locks map[string]*sync.Mutex
+	locks map[string]chan struct{} // whoever has put something in has the lock
 }
 
 func deskOf(k *api.Kit) *desk {
-	return api.Shared(k, func() *desk { return &desk{k: k, locks: map[string]*sync.Mutex{}} })
+	return api.Shared(k, func() *desk { return &desk{k: k, locks: map[string]chan struct{}{}} })
 }
 
-// lock keeps others from the firewall of a guest. Whoever has it must not ask for
-// that of another guest: two guests that do it at once would wait for each other.
-func (d *desk) lock(connection string, vmid int) (unlock func()) {
-	key := connection + "/" + strconv.Itoa(vmid)
+func (d *desk) key(name string) chan struct{} {
 	d.mu.Lock()
-	l := d.locks[key]
-	if l == nil {
-		l = &sync.Mutex{}
-		d.locks[key] = l
+	defer d.mu.Unlock()
+	if d.locks[name] == nil {
+		d.locks[name] = make(chan struct{}, 1)
 	}
-	d.mu.Unlock()
-	l.Lock()
-	return l.Unlock
+	return d.locks[name]
+}
+
+func (g Guest) key() string { return g.Conn.ID + "/" + g.number() }
+
+// lock keeps others from the firewall of a guest. Whoever has it may ask for that of
+// another guest only with borrow, and for no network any more.
+func (d *desk) lock(g Guest) (unlock func()) {
+	l := d.key(g.key())
+	l <- struct{}{}
+	return func() { <-l }
+}
+
+// borrow is lock for work that has the lock of another guest already. Two that are at
+// two guests with the same two networks could wait for each other, so it gives up after
+// a while.
+func (d *desk) borrow(ctx context.Context, g Guest) (unlock func(), err error) {
+	l := d.key(g.key())
+	select {
+	case l <- struct{}{}:
+		return func() { <-l }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(patience):
+		return nil, errors.New("something else is being done to the guest")
+	}
+}
+
+// networks keeps others from taking addresses of some networks, until free is called.
+func (d *desk) networks(subnets []string) (free func()) {
+	var all []chan struct{}
+	for _, subnet := range slices.Compact(slices.Sorted(slices.Values(subnets))) { // all ask in the same order
+		l := d.key("network " + subnet)
+		l <- struct{}{}
+		all = append(all, l)
+	}
+	return func() {
+		for _, l := range all {
+			<-l
+		}
+		all = nil
+	}
 }
 
 // question is what would be done to a guest, for a person to look at.
@@ -64,6 +105,12 @@ func problem(err error) string {
 	var lost *proxmox.ConnError
 	if errors.As(err, &lost) {
 		return "The cluster did not answer."
+	}
+	var no *api.Refusal
+	if errors.As(err, &no) {
+		if body, _ := no.Body.(map[string]any); body["error"] != nil {
+			return loose.Text(body["error"])
+		}
 	}
 	return firewall.Said(err)
 }
