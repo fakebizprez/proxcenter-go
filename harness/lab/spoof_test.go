@@ -591,3 +591,27 @@ func spoofMade(t *testing.T) {
 		t.Errorf("the storage has %v", rows)
 	}
 }
+
+// Proxmox does not give back each comment as it was sent. These pairs are from its own
+// parser, src/PVE/Firewall.pm of pve-firewall 6.0.9.
+func TestComments(t *testing.T) {
+	c := street(t)
+	const at, rules = "/nodes/pve1/qemu/100/firewall", "/nodes/pve1/qemu/100/firewall/rules"
+	for sent, want := range map[string]string{
+		"plain": "plain", "café": "café", "déjà vu": "déjà vu", "déjà": "déj\uFFFD", "Š": "\uFFFD", "СССР": "ССС\uFFFD", "†": "\uFFFD", "end \t": "end",
+	} {
+		does(t, c, "POST", rules, "type", "out", "action", "ACCEPT", "comment", sent)
+		if got := does(t, c, "GET", rules).([]any)[0].(obj)["comment"]; got != want {
+			t.Errorf("a rule with %q comes back with %q, want %q", sent, got, want)
+		}
+		does(t, c, "POST", at+"/ipset", "name", "one", "comment", sent)
+		if got := does(t, c, "GET", at+"/ipset").([]any)[0].(obj)["comment"]; got != want {
+			t.Errorf("a set with %q comes back with %q, want %q", sent, got, want)
+		}
+		does(t, c, "POST", at+"/ipset/one", "cidr", "10.0.0.1", "comment", sent)
+		if got := does(t, c, "GET", at+"/ipset/one").([]any)[0].(obj)["comment"]; got != want {
+			t.Errorf("an entry with %q comes back with %q, want %q", sent, got, want)
+		}
+		does(t, c, "DELETE", at+"/ipset/one", "force", "1")
+	}
+}

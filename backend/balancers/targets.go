@@ -222,11 +222,11 @@ func (f *field) has(ctx context.Context, g member, mac string) (bool, error) {
 // leaves out of the list what the account may not see, but it refuses a number that is
 // taken.
 func (f *field) gone(ctx context.Context, vmid int) (bool, error) {
-	_, err := proxmox.Get[any](ctx, f.kit.Proxmox, f.conn, "/cluster/nextid?vmid="+strconv.Itoa(vmid))
-	if no := (*proxmox.StatusError)(nil); errors.As(err, &no) && no.Status == http.StatusBadRequest {
-		return false, errors.New("the account does not see this guest")
+	number, err := marked.Ask(ctx, f.kit.Proxmox, f.conn, vmid)
+	if number == marked.Taken {
+		err = errors.New("the account does not see this guest")
 	}
-	return err == nil, err
+	return number.Free(), err
 }
 
 func (f *field) config(ctx context.Context, g member) (object, error) {

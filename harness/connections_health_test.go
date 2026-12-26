@@ -3,6 +3,7 @@ package harness
 import (
 	"errors"
 	"net"
+	"regexp"
 	"strconv"
 	"testing"
 	"time"
@@ -58,7 +59,7 @@ func connectionsCheck() []Step {
 	const path = cnConn + "/check"
 	run := func(name string) Step { return tnSend(name, "admin", "POST", path, nil, 200) }
 	every := cnRights("/", "Sys.Audit", "VM.Audit", "Datastore.Audit", "VM.Console", "Sys.Console", "VM.PowerMgmt", "VM.Config.Disk", "VM.Config.CPU", "VM.Config.Memory", "VM.Config.Network", "VM.Config.Options", "VM.Config.HWType", "VM.Config.CDROM", "VM.Config.Cloudinit",
-		"VM.Allocate", "VM.Clone", "VM.Snapshot", "VM.Snapshot.Rollback", "VM.Migrate", "VM.Backup", "Datastore.AllocateSpace", "Datastore.Allocate", "Datastore.AllocateTemplate", "Sys.Modify", "Sys.Incoming", "Sys.PowerMgmt", "SDN.Audit", "SDN.Allocate", "Pool.Audit", "Pool.Allocate", "Mapping.Audit", "Mapping.Modify")
+		"VM.Allocate", "VM.Clone", "VM.Snapshot", "VM.Snapshot.Rollback", "VM.Migrate", "VM.Backup", "Datastore.AllocateSpace", "Datastore.Allocate", "Datastore.AllocateTemplate", "Sys.Modify", "Sys.Incoming", "Sys.PowerMgmt", "SDN.Audit", "SDN.Allocate", "Pool.Audit", "Pool.Allocate", "Mapping.Audit", "Mapping.Modify", "SDN.Use", "VM.GuestAgent.Unrestricted")
 	some := cnRights("/", "Sys.Audit", "VM.Audit", "VM.Allocate")
 	some["/storage"] = obj{"Datastore.Audit": 0}
 	some["/vms"] = obj{"VM.Audit": 1, "VM.Console": 0}
@@ -72,8 +73,8 @@ func connectionsCheck() []Step {
 		tnSend("check a backup server", "admin", "POST", cnConns+"/c-pbs/check", nil, 400).tnBefore(tnSQL(cnBackups)),
 		run("check a cluster that shows little"),
 		tnSend("check with every right", "scoped", "POST", path, nil, 200).tnBefore(cnAll(cnClock(0, 60), cnPVE("GET /access/permissions", every,
-			"GET /nodes/pve1/version", obj{"version": "9.1.2"}, "GET /nodes/pve2/version", obj{"version": "8.2.4"}))),
-		run("check with some rights").tnBefore(cnAll(cnClock(-3600, 0), cnPVE("GET /access/permissions", some, token, obj{"privsep": 1}, "GET /nodes/pve2/version", obj{"version": "pve-manager/6.4/abc"},
+			"GET /nodes/pve1/version", obj{"version": "9.1.2"}, "GET /nodes/pve2/version", obj{"version": "8.2.4"}))).tnBut("body.items.4.params.count", cnMoreRights),
+		cnTwoMore(run("check with some rights")).tnBefore(cnAll(cnClock(-3600, 0), cnPVE("GET /access/permissions", some, token, obj{"privsep": 1}, "GET /nodes/pve2/version", obj{"version": "pve-manager/6.4/abc"},
 			"GET /nodes", list{pveNode("pve1"), pveNode("pve2"), obj{"node": "pve3", "status": "offline"}}))),
 		run("check without rights").tnBefore(cnPVE("GET /access/permissions", obj{}, token, obj{"privsep": 0}, "GET /nodes/pve2/version", obj{"version": "odd"}, "GET /nodes/pve2/time", obj{}, "GET /cluster/status", list{obj{"type": "node", "name": "pve1", "online": 1}})),
 		run("check after quorum is lost").tnBefore(cnPVE(token, obj{"expire": 0}, "GET /cluster/status", list{obj{"type": "cluster", "name": "lab", "quorate": 0}, obj{"type": "node", "name": "pve1", "online": 1}, obj{"type": "node", "name": "pve2", "online": 0}})),
@@ -91,6 +92,14 @@ func connectionsCheck() []Step {
 		run("check while the token is refused").tnBefore(breakPVE(Unauthorized)),
 		cnLost(run("the database is lost")),
 	)
+}
+
+const cnMoreRights = "Go also looks for SDN.Use, which Proxmox asks for at each card, and for the right to run programs through a guest agent. See docs/install.md."
+
+// cnTwoMore leaves these two out where they are missing, and compares the rest.
+func cnTwoMore(s Step) Step {
+	s.Rewrites = []*Rewrite{{Place: "body.items", Match: regexp.MustCompile(`"id":"privileges\.(sdn-use|guest-agent)"`), Drop: true, Why: cnMoreRights}}
+	return s
 }
 
 // cnLost cuts off the database during a step. Node answers as for a tenant that

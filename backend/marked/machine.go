@@ -173,7 +173,14 @@ func taken(err error) bool {
 	return err != nil && !proxmox.MaybeDone(err) && (strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "already in use"))
 }
 
-const mostTries = 100
+func usedUp(err error) bool {
+	return err != nil && !proxmox.MaybeDone(err) && strings.Contains(err.Error(), "was used before")
+}
+
+const (
+	mostTries   = 100
+	mostRetired = 5000 // numbers that nobody gets any more, see Retired
+)
 
 // Free returns the first free number of a cluster from first on.
 func Free(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, first int) (int, error) {
@@ -185,20 +192,31 @@ func Free(ctx context.Context, p *proxmox.Client, conn proxmox.Connection, first
 	for _, row := range rows {
 		used[loose.Text(row["vmid"])] = true
 	}
-	tries := 0
-	for n := first; tries < mostTries; n++ {
+	tries, retired, jumped := 0, 0, false
+	for n := first; tries < mostTries && retired < mostRetired; n++ {
 		if used[strconv.Itoa(n)] {
 			continue
 		}
-		tries++
-		// The list has only what the token may see.
-		_, err := proxmox.Get[any](ctx, p, conn, "/cluster/nextid?vmid="+strconv.Itoa(n))
-		var no *proxmox.StatusError
-		switch {
-		case err == nil:
-			return n, nil
-		case !errors.As(err, &no) || no.Status != http.StatusBadRequest:
+		switch is, err := Ask(ctx, p, conn, n); {
+		case err != nil:
 			return 0, err
+		case is == Vacant:
+			return n, nil
+		case is == Retired:
+			retired++
+		case is == Outside:
+			// The cluster offers one in its range, which may begin further up.
+			offered, err := proxmox.Get[any](ctx, p, conn, "/cluster/nextid")
+			if err != nil {
+				return 0, err
+			}
+			next, _ := strconv.Atoi(loose.Text(offered))
+			if next <= n || jumped {
+				return 0, fmt.Errorf("There is no free number from %d on: the cluster keeps new guests to a range, see its option next-id. Choose a first number in that range", first)
+			}
+			n, jumped = next-1, true
+		default: // the list has only what the token may see
+			tries++
 		}
 	}
 	return 0, fmt.Errorf("There is no free number from %d on", first)
@@ -218,7 +236,7 @@ type Restoration struct {
 // is that of the source for a clone and 0 for the new one. made is false when it
 // is sure that nothing was made.
 func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind string, of int, about func(number int) error, ask func() (string, error)) (task string, made bool, err error) {
-	for next := first; ; next = m.Number + 1 {
+	for next, tries := first, 1; ; next, tries = m.Number+1, tries+1 {
 		if m.Number, err = Free(ctx, p, m.Conn, next); err != nil {
 			return "", false, err
 		}
@@ -236,7 +254,7 @@ func (m *Machine) Make(ctx context.Context, p *proxmox.Client, first int, kind s
 		switch task, err = ask(); {
 		case err == nil:
 			return task, true, nil
-		case taken(err) && m.Number < first+mostTries:
+		case (taken(err) || usedUp(err)) && tries < mostTries:
 			continue // somebody was faster
 		case !proxmox.MaybeDone(err):
 			return "", false, err

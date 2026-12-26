@@ -16,6 +16,10 @@ type right struct {
 	features   []string
 }
 
+// agentRight is needed to run programs through a guest agent. Before Proxmox VE 9 it was a
+// part of VM.Monitor.
+const agentRight, olderAgentRight = "VM.GuestAgent.Unrestricted", "VM.Monitor"
+
 var rights = []right{
 	{"cluster-audit", "/", true, []string{"Sys.Audit"}, []string{"inventory", "nodes", "ha", "firewall", "backupJobs", "ceph", "compliance"}},
 	{"guest-audit", "/vms", true, []string{"VM.Audit"}, []string{"inventory", "guestConfig", "snapshots", "replication", "firewall"}},
@@ -39,6 +43,10 @@ var rights = []right{
 	// Without it Proxmox hides the bridges of a node, and with them the address
 	// to fail over to.
 	{"local-bridges", "/sdn/zones/localnetwork", false, []string{"SDN.Audit"}, []string{"failover"}},
+	// Proxmox asks for it at every card that is made, changed or taken out.
+	{"sdn-use", "/sdn/zones", false, []string{"SDN.Use"}, []string{"guestCreate", "guestConfig", "firewall"}},
+	// Load balancers are run through the agent of their machines.
+	{"guest-agent", "/vms", false, []string{agentRight}, []string{"balancers"}},
 	{"pool-audit", "/pool", false, []string{"Pool.Audit"}, []string{"pools"}},
 	{"pool-allocate", "/pool", false, []string{"Pool.Allocate"}, []string{"pools"}},
 	{"mapping-audit", "/mapping", false, []string{"Mapping.Audit"}, []string{"hardwareMappings", "notifications"}},
@@ -109,7 +117,7 @@ func judgeRights(permissions object, token string, separate *bool) []item {
 		count += len(r.privileges)
 		var missing []string
 		for _, p := range r.privileges {
-			if !holds(permissions, r.path, p) {
+			if !holds(permissions, r.path, p) && (p != agentRight || !holds(permissions, r.path, olderAgentRight)) {
 				missing = append(missing, p)
 			}
 		}

@@ -194,3 +194,51 @@ func TestOpenRefuses(t *testing.T) {
 		t.Errorf("the note of an address of a balancer: %s", r.Body)
 	}
 }
+
+// Proxmox cuts the last byte of some letters off a comment. The rule is still ours, and
+// is there once. Whatever else a version of it does to one, rules do not pile up.
+func TestNoteThatProxmoxCuts(t *testing.T) {
+	s := newStage(t)
+	s.guests()
+	id := s.take(s.pool(nil), "203.0.113.10")
+	s.on(id, 100, "public")
+	at := mine + "/" + id
+	count := func(when string, least, most int) {
+		t.Helper()
+		if n := strings.Count(strings.Join(s.lab.Rules(100), "\n"), "tcp 443"); n < least || n > most {
+			t.Errorf("%s: %d rules: %q", when, n, s.lab.Rules(100))
+		}
+		if got, _ := s.lab.Verdict(lab.Packet{VMID: 100, Card: "net1", From: "192.0.2.99", Proto: "tcp", Port: 443}); got != "ACCEPT" {
+			t.Errorf("%s: the port is closed", when)
+		}
+	}
+	for _, note := range []string{"café déjà", "Š", "shop"} {
+		r := s.want(200, "ann", "PUT", at, object{"open": opens("tcp|443||" + note)})
+		if fmt.Sprint(r.body["problems"]) != "[]" || opens("tcp|443||" + note)[0]["note"] != r.body["open"].([]any)[0].(object)["note"] {
+			t.Errorf("%s: %s", note, r.Body)
+		}
+		count(note, 1, 1)
+		s.lab.Changes()
+		s.want(200, "ann", "PUT", at, object{"open": opens("tcp|443||" + note)})
+		if did := s.lab.Changes(); len(did) != 0 {
+			t.Errorf("%s once more: %q", note, did)
+		}
+	}
+	s.want(200, "ann", "PUT", at, object{"open": opens("tcp|443||à", "tcp|443||Š")}) // the same for Proxmox
+	count("two that end alike", 1, 1)
+
+	s.lab.Changed = func(string) {
+		s.lab.Edit("guest/100", func(rows []object) []object {
+			for _, r := range rows {
+				if text, _ := r["comment"].(string); strings.Contains(text, "odd") && !strings.HasSuffix(text, "?") {
+					r["comment"] = text + "?"
+				}
+			}
+			return rows
+		})
+	}
+	for range 5 {
+		s.ask("ann", "PUT", at, object{"open": opens("tcp|443||odd")})
+	}
+	count("a note that nobody knows again", 1, 3)
+}

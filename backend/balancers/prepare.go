@@ -375,11 +375,11 @@ func (w *workshop) rights() error {
 	has := map[string]bool{}
 	pool, storage := "/pool/"+w.Pool, "/storage/"+w.Storage
 	for _, on := range []string{"/vms", pool, storage} {
-		all, err := proxmox.Get[map[string]map[string]any](w.Context(), w.Proxmox, w.conn, "/access/permissions?"+proxmox.Form{{"path", on}}.Encode())
+		held, err := w.held(on)
 		if err != nil {
 			return err
 		}
-		for right := range all[on] {
+		for right := range held {
 			if (on == storage) == strings.HasPrefix(right, "Datastore.") {
 				has[right] = true
 			}
@@ -394,7 +394,79 @@ func (w *workshop) rights() error {
 	if len(missing) > 0 {
 		return fmt.Errorf("The account of the connection lacks %s. It needs the rights on machines on %s or /vms, and that on disks on %s. With an API token, check the rights of the token too", strings.Join(missing, ", "), pool, storage)
 	}
+	if missing, err = w.lacks(); err != nil {
+		return err
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("The account of the connection lacks %s. With an API token, check the rights of the token too", strings.Join(missing, ", "))
+	}
 	return nil
+}
+
+// held returns the rights of the account on a path.
+func (w *workshop) held(on string) (map[string]any, error) {
+	all, err := proxmox.Get[map[string]map[string]any](w.Context(), w.Proxmox, w.conn, "/access/permissions?"+proxmox.Form{{"path", on}}.Encode())
+	return all[on], err
+}
+
+// lacks names the rights that are missing for the network that a template is made on, and
+// for the files that it is made from.
+func (w *workshop) lacks() (missing []string, err error) {
+	need := func(on string, oneOf ...string) error {
+		held, err := w.held(on)
+		if err == nil && !slices.ContainsFunc(oneOf, func(right string) bool { _, has := held[right]; return has }) {
+			missing = append(missing, oneOf[0]+" on "+on)
+		}
+		return err
+	}
+	vnets, err := proxmox.Get[[]struct{ VNet, Zone string }](w.Context(), w.Proxmox, w.conn, "/cluster/sdn/vnets?running=1")
+	if err != nil {
+		return nil, err
+	}
+	zone := "localnetwork" // where Proxmox counts the bridges of the nodes
+	for _, v := range vnets {
+		if v.VNet == w.Network.Bridge {
+			zone = v.Zone
+		}
+	}
+	network := "/sdn/zones/" + zone + "/" + w.Network.Bridge
+	if w.Network.VLAN > 0 {
+		network += "/" + strconv.Itoa(w.Network.VLAN)
+	}
+	if err := need(network, "SDN.Use"); err != nil {
+		return nil, err
+	}
+	if err := need("/storage/"+w.Snippets, "Datastore.AllocateSpace", "Datastore.Allocate"); err != nil {
+		return nil, err
+	}
+	all, err := w.held("/")
+	if err != nil {
+		return nil, err
+	}
+	_, audits := all["Sys.Audit"]
+	_, modifies := all["Sys.Modify"]
+	downloads := false
+	for _, t := range w.templates {
+		there, err := w.maker().Has(t.Node, w.Images)
+		if err != nil {
+			return nil, err
+		}
+		if there {
+			continue
+		}
+		downloads = true
+		if !audits || !modifies { // these two together are enough as well
+			if err := need("/nodes/"+t.Node, "Sys.AccessNetwork"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	images := []string{"Datastore.AllocateTemplate"}
+	if !downloads { // an image that is there is only read
+		images = []string{"Datastore.Audit", "Datastore.AllocateSpace", "Datastore.Allocate"}
+	}
+	err = need("/storage/"+w.Images, images...)
+	return missing, err
 }
 
 // makePool makes the resource pool, unless it is there.

@@ -280,7 +280,7 @@ func (d *draft) fillSets() {
 		case n == nil:
 			changes = append(changes, "Make the IP set "+z.Tag)
 			n = &named{}
-		case n.Comment != setComment(z):
+		case !firewall.SameComment(n.Comment, setComment(z)):
 			changes = append(changes, "Write the name of the zone at the IP set "+z.Tag)
 		}
 		for _, ip := range slices.Sorted(keys(want)) {
@@ -337,7 +337,7 @@ func (d *draft) fillGroups() {
 		case n == nil:
 			changes = append(changes, "Make the security group "+z.Tag)
 			n = &named{}
-		case n.Comment != setComment(z):
+		case !firewall.SameComment(n.Comment, setComment(z)):
 			changes = append(changes, "Write the name of the zone at the security group "+z.Tag)
 		}
 		for _, l := range want {

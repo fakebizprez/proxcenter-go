@@ -147,6 +147,14 @@ func (p *platform) inCluster(c *api.Call, cl *k8s.Cluster, client *k8s.Client, r
 		r.problem(strings.ToUpper(code), "%s", strings.ReplaceAll(cmp.Or(addOnWords[reason], addOnWords[code], "The cluster cannot take what databases need: "+code), "{}", what))
 	}
 
+	if p.Addresses.Pool != "" && len(wrong) == 0 {
+		if _, sure, err := k8sbricks.MetalLBKnows(ctx, client); err != nil {
+			return err
+		} else if !sure {
+			r.warn("METALLB_UNKNOWN", "Nobody can tell which version of MetalLB the cluster has. Before 0.14.9 it gives databases no address from this pool, and they are not made then")
+		}
+	}
+
 	if err := p.inStorage(c, cl, client, r); err != nil {
 		return err
 	}
@@ -188,6 +196,7 @@ var addOnWords = map[string]string{
 	"present_foreign": "Somebody else installed CloudNativePG, or the cluster has databases that ProxCenter did not make",
 	"pool_required":   "Others installed MetalLB. Name one of its pools",
 	"unknown_pool":    "MetalLB has no such pool",
+	"metallb_too_old": "This MetalLB is older than 0.14.9, so it does not know how a database asks for a pool, and would give it any address. Update it first",
 	"range_required":  "Name the addresses that databases get",
 	"invalid_range":   "This is no range of up to 256 IPv4 addresses, such as 10.20.0.0/26",
 	"range_conflict":  "These addresses cannot be used",

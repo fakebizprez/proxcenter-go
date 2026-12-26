@@ -35,22 +35,27 @@ type Maker struct {
 	Pause time.Duration // between two looks at something that takes a while
 }
 
+func folder(node, storage string) string {
+	return "/nodes/" + proxmox.Escape(node) + "/storage/" + proxmox.Escape(storage)
+}
+
+// Has reports whether a node has the image on a storage.
+func (m Maker) Has(node, storage string) (bool, error) {
+	files, err := proxmox.Get[[]struct{ VolID string }](m.Context(), m.Proxmox, m.Conn, folder(node, storage)+"/content?content=import")
+	return slices.ContainsFunc(files, func(f struct{ VolID string }) bool { return f.VolID == Volume(storage) }), err
+}
+
 // Image lets a node download the image to a storage for imports, unless it is there.
 // Proxmox compares its SHA-256.
 func (m Maker) Image(node, storage string) error {
-	at := "/nodes/" + proxmox.Escape(node) + "/storage/" + proxmox.Escape(storage)
-	has := func() (bool, error) {
-		files, err := proxmox.Get[[]struct{ VolID string }](m.Context(), m.Proxmox, m.Conn, at+"/content?content=import")
-		return slices.ContainsFunc(files, func(f struct{ VolID string }) bool { return f.VolID == Volume(storage) }), err
-	}
-	if there, err := has(); there || err != nil {
+	if there, err := m.Has(node, storage); there || err != nil {
 		if there {
 			m.Say("%s has the image.", node)
 		}
 		return err
 	}
 	m.Say("%s downloads %s.", node, URL)
-	raw, err := m.Proxmox.PVE(m.Through(), m.Conn, proxmox.Request{Method: http.MethodPost, Path: at + "/download-url",
+	raw, err := m.Proxmox.PVE(m.Through(), m.Conn, proxmox.Request{Method: http.MethodPost, Path: folder(node, storage) + "/download-url",
 		Body: proxmox.Form{{"content", "import"}, {"filename", File}, {"url", URL}, {"checksum", Sum}, {"checksum-algorithm", "sha256"}}})
 	if refused, ok := err.(*proxmox.StatusError); ok && refused.Status == http.StatusForbidden {
 		return fmt.Errorf("Proxmox does not let the account of the connection download to “%s”. It needs Datastore.AllocateTemplate on /storage/%s, and Sys.AccessNetwork on /nodes/%s or Sys.Audit and Sys.Modify on /", storage, storage, node)
@@ -64,7 +69,7 @@ func (m Maker) Image(node, storage string) error {
 			return err
 		}
 	}
-	return m.Until(time.Minute, m.Pause, "the image did not arrive on "+node, has)
+	return m.Until(time.Minute, m.Pause, "the image did not arrive on "+node, func() (bool, error) { return m.Has(node, storage) })
 }
 
 // Write puts the file of a first start on a node. Proxmox has no other way in than SSH. The
