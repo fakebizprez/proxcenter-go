@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func TestOrderOfParts(t *testing.T) {
 		web:       "Load, Size, Disks, Snapshots, Backups, Networks, Firewall rules, Walls, Notes, Tasks, Power, Copy and delete",
 	} {
 		var got []string
-		for _, title := range regexp.MustCompile(`<h2>([^<]*)</h2>`).FindAllStringSubmatch(b.Open(path).Is(200).HTML, -1) {
+		for _, title := range regexp.MustCompile(`<header>\s*<h2>([^<]*)</h2>`).FindAllStringSubmatch(b.Open(path).Is(200).HTML, -1) {
 			got = append(got, title[1])
 		}
 		if parts := strings.Join(got, ", "); parts != want {
