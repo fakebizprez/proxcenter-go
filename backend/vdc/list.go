@@ -176,7 +176,8 @@ func list(c *api.Call) error {
 		}
 		refreshed = true
 		work.Go(func() {
-			if err := refreshUsage(c.Context(), c.Kit, v, false); err != nil {
+			// While the cluster is away, the figures of before stay, with their time.
+			if err := refreshUsage(c.Context(), c.Kit, v, true); err != nil {
 				c.Log.Warn("cannot count what a vDC uses", "vdc", v.ID, "error", err)
 			}
 		})

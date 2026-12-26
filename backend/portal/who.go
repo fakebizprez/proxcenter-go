@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/a-h/templ"
 
@@ -79,7 +80,10 @@ type vdc struct {
 	} `json:"pbsBindings"`
 	Enabled bool
 	Quota   struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage   *struct{ UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64 }
+	Usage   *struct {
+		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
+		LastSyncedAt                                 time.Time
+	}
 }
 
 // vdcNetwork is a network of a virtual datacenter. Machines know it by Key.
