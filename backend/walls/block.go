@@ -292,17 +292,17 @@ func (s *sight) others() (n int) {
 }
 
 // isBlocked reads from the firewall of a copy or a restored guest whether its source
-// was blocked, and what it was allowed.
-func (s *sight) isBlocked() (out settings, is bool) {
+// was blocked, and what it was allowed. found are its name servers that nobody had
+// typed in.
+func (s *sight) isBlocked() (out settings, found []string, is bool) {
 	is = refuses(s.Options["policy_out"]) && slices.ContainsFunc(s.Rules, func(r object) bool { return marks(r["comment"]) })
-	servers := false
 	for _, r := range s.Rules {
 		dest := word(r["dest"])
 		switch comment := word(r["comment"]); {
 		case comment == byPerson && !slices.Contains(out.DNS, dest):
 			out.DNS = append(out.DNS, dest)
-		case comment == forServer:
-			servers = true
+		case comment == forServer && !slices.Contains(found, dest):
+			found = append(found, dest)
 		case strings.HasPrefix(comment, forWay):
 			a := way{To: dest, Proto: strings.TrimPrefix(word(r["proto"]), "ipv6-"), Ports: word(r["dport"]), Note: strings.TrimPrefix(strings.TrimPrefix(comment, forWay), ": ")}
 			for whole, parts := range halves {
@@ -313,11 +313,11 @@ func (s *sight) isBlocked() (out settings, is bool) {
 			out.Allowed = append(out.Allowed, a)
 		}
 	}
-	if !servers && out.DNS == nil {
+	if len(found) == 0 && out.DNS == nil {
 		out.DNS = []string{} // a person said that there are none
 	}
 	out.Blocked = is
-	return out, is
+	return out, found, is
 }
 
 // word reads a field of a rule. A port may come as a number.

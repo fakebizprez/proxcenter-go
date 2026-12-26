@@ -70,3 +70,54 @@ func TestProtect(t *testing.T) {
 		t.Errorf("a machine that is being made: %v, %v", is, err)
 	}
 }
+
+// A backup from before there was a wall brings the firewall of that time. Restored
+// over the guest it does not take the wall away, and what was blocked since stays
+// blocked.
+func TestRestoredOverItself(t *testing.T) {
+	s := standing(t)
+	office := setting{"type": "in", "action": "ACCEPT", "enable": 1, "source": "10.9.0.0/16"}
+	s.ordered(100, `{"spoofing":{"on":true},"outbound":{"blocked":true,"dns":["192.0.2.53"]}}`)
+	g := s.guest(100)
+	n, err := Expect(t.Context(), s.k, g, nil, nil)
+	if err != nil || n == nil {
+		t.Fatalf("nobody looks at it: %v", err)
+	}
+	s.lab.Wall(100, setting{"enable": 1}, office)
+	s.lab.NoSets(100)
+	s.lab.Change(100, func(g *lab.Guest) { g.Status = "stopped" })
+	if err := n.Protect(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	s.out("10.0.0.5", 100, lab.None)
+	s.asks(100, "10.0.0.3", "192.0.2.53")
+	if a := s.get(100); a.State != held || !a.Outbound.Blocked {
+		t.Errorf("it is %+v", a)
+	}
+	if rules := s.lab.Rules(100); rules[len(rules)-1] != "in ACCEPT 10.9.0.0/16" {
+		t.Errorf("the rules are %q", rules)
+	}
+	if err := n.Protect(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n.Failed(t.Context(), nil); s.stored(100) != held {
+		t.Errorf("a restore that was refused left %s", s.stored(100))
+	}
+}
+
+// A copy that comes to a place without name servers of its own keeps those of its
+// source.
+func TestCopyKeepsNameServers(t *testing.T) {
+	s := standing(t)
+	s.lab.NameServers("192.0.2.53")
+	s.must(100, block)
+	s.twin(110)
+	s.lab.NameServers()
+	if is, err := Protect(t.Context(), s.k, s.guest(110)); err != nil || !is {
+		t.Fatalf("held: %v, %v", is, err)
+	}
+	s.asks(110, "10.0.0.3", "192.0.2.53")
+	if changes := s.round(); len(changes) != 0 {
+		t.Errorf("the job did %q", changes)
+	}
+}

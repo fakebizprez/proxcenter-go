@@ -325,7 +325,7 @@ func TestOutboundNeedsTheCluster(t *testing.T) {
 // nothing is sent twice, and the job finishes. The same holds for the way back, and
 // for a server that stops in the middle.
 func TestHalfABlock(t *testing.T) {
-	for _, way := range []string{"on", "off"} {
+	for _, way := range []string{"on", "off", "both off"} {
 		steps := 0
 		prepare := func(t *testing.T) *stage {
 			s := standing(t)
@@ -334,11 +334,13 @@ func TestHalfABlock(t *testing.T) {
 			s.unfilter(100)
 			if way == "off" {
 				s.must(100, block)
+			} else if way == "both off" {
+				s.must(100, `{"spoofing":{"on":true},"outbound":{"blocked":true}}`)
 			}
 			s.lab.Changes()
 			return s
 		}
-		order := map[string]string{"on": block, "off": unlock}[way]
+		order := map[string]string{"on": block, "off": unlock, "both off": `{"spoofing":{"on":false},"outbound":{"blocked":false}}`}[way]
 		probe := prepare(t)
 		probe.must(100, order)
 		if steps = len(probe.lab.Changes()); steps < 5 {
@@ -380,7 +382,7 @@ func TestHalfABlock(t *testing.T) {
 					if now := s.asWas(100); now != done {
 						t.Errorf("after the job the guest is\n%s, want\n%s", now, done)
 					}
-					if rows := s.one(`SELECT count(*) FROM guest_walls`); rows != map[string]string{"on": "1", "off": "0"}[way] {
+					if rows := s.one(`SELECT count(*) FROM guest_walls`); (rows == "1") != (way == "on") {
 						t.Errorf("%s rows are left", rows)
 					}
 				})

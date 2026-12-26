@@ -158,7 +158,8 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	want := w.has()
 	// A copy or a restored guest that still has lists was held.
 	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == ""
-	if was, is := w.isBlocked(); is && !want.Blocked {
+	was, found, is := w.isBlocked()
+	if is && !want.Blocked {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
 	if !want.any() {
@@ -170,6 +171,9 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 	if want.Blocked && want.DNS == nil {
 		if err := w.askNode(ctx); err != nil {
 			return false, err
+		}
+		if any, _ := w.servers(want, now(), w.Config, w.Runs); len(any) == 0 && is {
+			want.DNS = found // nobody knows better here than its source did
 		}
 	}
 	p := w.plan(w.Config, w.Runs, want)

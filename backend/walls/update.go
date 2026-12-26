@@ -287,7 +287,7 @@ func (w *work) guessed() switched {
 	if slices.ContainsFunc(slices.Collect(maps.Values(w.Sets)), (*set).ours) {
 		s.Options["ipfilter"] = nil
 	}
-	if _, is := w.isBlocked(); is {
+	if _, _, is := w.isBlocked(); is {
 		s.Options["policy_out"] = nil
 	}
 	return s
