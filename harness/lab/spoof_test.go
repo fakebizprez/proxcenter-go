@@ -98,6 +98,7 @@ func TestSpoof(t *testing.T) {
 	t.Run("backup", spoofBackup)
 	t.Run("new card", spoofNewCard)
 	t.Run("pool", spoofPool)
+	t.Run("other new guests", spoofMade)
 }
 
 // The IP sets of a guest behave as those of the cluster: with a digest, and what
@@ -554,5 +555,29 @@ func spoofPool(t *testing.T) {
 	}
 	if fmt.Sprint(in) != "map[100:<nil> 101:acme 200:acme 201:acme]" {
 		t.Errorf("the pools of the guests are %v", in)
+	}
+}
+
+// A container from a template, and a machine whose disk comes from an image.
+func spoofMade(t *testing.T) {
+	c := street(t)
+	does(t, c, "POST", "/nodes/pve1/lxc", "vmid", "200", "ostemplate", "local:vztmpl/debian-13.tar.zst", "hostname", "new", "rootfs", "disks:8", "net0", "name=eth0,bridge=front,ip=10.0.0.9/28", "start", "1")
+	box := c.Guest(200)
+	other(t, "the card of a new container", box.Config["net0"], "name=eth0,bridge=front,ip=10.0.0.9/28,hwaddr=", dbMAC, "")
+	if box.Kind != "lxc" || box.Status != "running" || box.Config["rootfs"] != "disks:vm-200-disk-0,size=8G" || box.Config["ostemplate"] != nil || box.Config["smbios1"] != nil {
+		t.Errorf("the new container is %v", box)
+	}
+	c.Images("disks:import/x.qcow2")
+	refuses(t, c, 500, "disks:import/y.qcow2", "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/y.qcow2")
+	does(t, c, "POST", "/nodes/pve1/qemu", "vmid", "201", "scsi0", "disks:0,import-from=disks:import/x.qcow2")
+	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=4G" {
+		t.Errorf("the disk from an image is %v", disk)
+	}
+	does(t, c, "PUT", "/nodes/pve1/qemu/201/resize", "disk", "scsi0", "size", "20G")
+	if disk := c.Guest(201).Config["scsi0"]; disk != "disks:vm-201-disk-0,size=20G" {
+		t.Errorf("the larger disk is %v", disk)
+	}
+	if rows := does(t, c, "GET", "/nodes/pve1/storage/disks/content").([]any); len(rows) != 1 || rows[0].(obj)["volid"] != "disks:import/x.qcow2" || rows[0].(obj)["content"] != "import" {
+		t.Errorf("the storage has %v", rows)
 	}
 }

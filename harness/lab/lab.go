@@ -143,6 +143,7 @@ type Cluster struct {
 	vaults  map[string]*Vault
 	bridges []any
 	pools   []string
+	images  []string
 	ha      map[string]string
 	tasks   map[string]obj
 	calls   []string
@@ -213,6 +214,14 @@ func (c *Cluster) Pools(names ...string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.pools = append(c.pools, names...)
+}
+
+// Images puts images that disks can be made from on the storage "disks", such as
+// "disks:import/debian.qcow2".
+func (c *Cluster) Images(volumes ...string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.images = append(c.images, volumes...)
 }
 
 // Numbers returns the numbers of all guests.
@@ -588,7 +597,11 @@ func (c *Cluster) archive(volume string) (*Archive, *Vault) {
 func (c *Cluster) content(method, store, name string, form url.Values) any {
 	v := c.vaults[store]
 	if v == nil {
-		return []any{}
+		out := []any{}
+		for _, image := range c.images {
+			out = append(out, obj{"volid": image, "content": "import", "format": "qcow2", "size": 1 << 30})
+		}
+		return out
 	}
 	if method == "DELETE" {
 		a, _ := c.archive(store + ":" + strings.TrimPrefix(name, store+":"))
@@ -636,10 +649,10 @@ func (c *Cluster) restore(node, kind string, form url.Values, trouble Trouble) a
 		name = form.Get("ostemplate")
 	}
 	switch {
-	case name == "" && kind == "qemu":
-		return c.create(node, vmid, form, trouble)
-	case name == "" || kind == "lxc" && form.Get("restore") != "1":
-		return refuse(501, "this stand-in makes no containers, and only restores them")
+	case kind == "qemu" && name == "", kind == "lxc" && form.Get("restore") != "1":
+		return c.create(node, kind, vmid, form, trouble)
+	case name == "":
+		return refuse(400, "ostemplate: property is missing and it is not optional")
 	}
 	if on(form.Get("force")) {
 		c.tb.Errorf("a restore over an existing guest was asked for")
@@ -713,6 +726,14 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 		for key := range strings.SplitSeq(form.Get("delete"), ",") {
 			delete(g.Config, key)
 		}
+		return nil
+	case "PUT resize":
+		line, _ := g.Config[form.Get("disk")].(string)
+		volume, _, _ := strings.Cut(line, ",")
+		if volume == "" {
+			return refuse(500, "disk '%s' does not exist", form.Get("disk"))
+		}
+		g.Config[form.Get("disk")] = volume + ",size=" + form.Get("size")
 		return nil
 	case "GET status/current":
 		return obj{"status": g.Status, "qmpstatus": g.Status, "vmid": vmid, "name": g.name(), "uptime": g.uptime()}
