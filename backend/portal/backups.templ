@@ -418,7 +418,7 @@ templ jobFields(v *visit, j backupJob, targets []jobTarget) {
 		@v.field(ui.Field{Name: "days", Label: "Days", Value: day, Options: options})
 		@v.field(ui.Field{Name: "time", Label: "Time", Type: "time", Value: at, Hint: "In the time zone of the cluster."})
 	</div>
-	@v.field(ui.Field{Name: "storage", Label: "Storage", Value: j.Storage, Options: storageOptions(j.Storage, targets)})
+	@v.field(ui.Field{Name: "storage", Label: "Storage", Value: j.Storage, Options: jobStorages(j.Storage, targets)})
 	<fieldset class="field">
 		<legend>How many to keep of each machine</legend>
 		<div class="pair">
@@ -441,7 +441,7 @@ func (j backupJob) dayField() (day, at string, options []ui.Option) {
 	return sameDays, "", append([]ui.Option{{Value: sameDays, Word: "As it is now: " + j.Schedule}}, jobDays...)
 }
 
-func storageOptions(now string, targets []jobTarget) (out []ui.Option) {
+func jobStorages(now string, targets []jobTarget) (out []ui.Option) {
 	known := now == ""
 	for _, t := range targets {
 		word := t.ID

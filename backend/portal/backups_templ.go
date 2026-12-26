@@ -1057,7 +1057,7 @@ func jobFields(v *visit, j backupJob, targets []jobTarget) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Value: j.Storage, Options: storageOptions(j.Storage, targets)}).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = v.field(ui.Field{Name: "storage", Label: "Storage", Value: j.Storage, Options: jobStorages(j.Storage, targets)}).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1093,7 +1093,7 @@ func (j backupJob) dayField() (day, at string, options []ui.Option) {
 	return sameDays, "", append([]ui.Option{{Value: sameDays, Word: "As it is now: " + j.Schedule}}, jobDays...)
 }
 
-func storageOptions(now string, targets []jobTarget) (out []ui.Option) {
+func jobStorages(now string, targets []jobTarget) (out []ui.Option) {
 	known := now == ""
 	for _, t := range targets {
 		word := t.ID

@@ -13,7 +13,6 @@ import (
 func TestBackupsPage(t *testing.T) {
 	s := portaltest.New(t)
 	near, _ := furnish(s)
-	s.Exec(`INSERT INTO vdc_storages (id, vdc_id, storage_id) VALUES ('v1', 'production', 'vault'), ('v2', 'beta', 'vault')`)
 	box := vaulted(s)
 	theirs := obj{"id": "theirs", "type": "vzdump", "enabled": 1, "schedule": "03:00", "storage": "vault", "pool": portaltest.Beta, "comment": "Secret job"}
 	near.jobs = []obj{theirs, {"id": "everything", "type": "vzdump", "enabled": 1, "node": "elsewhere", "schedule": "04:00", "storage": "vault", "all": 1, "comment": "Job of the provider"}}

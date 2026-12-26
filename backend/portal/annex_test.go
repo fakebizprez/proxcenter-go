@@ -23,8 +23,9 @@ import (
 type obj = map[string]any
 
 // annex stands in front of a cluster of package lab, for what that cluster does not
-// know: in which pools the guests are, the backup jobs and the list of tasks. For
-// networks it only answers what the cluster refuses as not implemented.
+// know: in which pools the guests are, the storages for backups, the backup jobs and
+// the list of tasks. For networks it only answers what the cluster refuses as not
+// implemented.
 type annex struct {
 	of   *lab.Cluster
 	node string
@@ -43,6 +44,10 @@ type annex struct {
 // its virtual datacenter.
 func furnish(s *portaltest.Stage) (near, far *annex) {
 	s.Helper()
+	s.Lab.Drop(102)
+	for i, c := range []*lab.Cluster{s.Lab, s.Lab, s.Lab, s.Far} {
+		c.Change([]int{100, 101, 200, 110}[i], func(g *lab.Guest) { g.Config["net0"] = "virtio=BC:24:11:00:00:0A,bridge=vmbr0" })
+	}
 	near = &annex{of: s.Lab, node: "pve1", pools: map[int]string{100: portaltest.Production, 101: portaltest.Production, 200: portaltest.Beta}}
 	far = &annex{of: s.Far, node: "far1", pools: map[int]string{110: portaltest.Staging}}
 	for id, a := range map[string]*annex{"lab": near, "far": far, "racks": {of: s.Racks, node: "rack1"}} {
@@ -172,6 +177,11 @@ func (a *annex) own(method, path string, form url.Values) (any, bool) {
 			}
 		}
 		return obj{"poolid": parts[1], "members": members}, true
+	case path == "/storage", len(parts) == 3 && parts[0] == "nodes" && parts[2] == "storage":
+		return []any{obj{"storage": "disks", "type": "lvmthin", "content": "images,rootdir", "active": 1, "enabled": 1},
+			obj{"storage": "vault", "type": "nfs", "content": "backup", "shared": 1, "active": 1, "enabled": 1, "avail": 90 << 30, "total": 100 << 30, "used": 10 << 30}}, true
+	case method == "POST" && len(parts) == 3 && parts[2] == "vzdump":
+		return a.ran("vzdump", 0, 0, 0, "", ""), true
 	case strings.HasPrefix(path, "/cluster/backup"):
 		return a.backupJobs(method, parts[2:], form), true
 	case path == "/cluster/tasks", len(parts) == 3 && parts[0] == "nodes" && parts[2] == "tasks":
@@ -305,7 +315,8 @@ func (b *strongbox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(obj{"data": data})
 }
 
-// vaulted gives Production and Beta a namespace each on a Backup Server called "pbs".
+// vaulted gives Production and Beta the storage "vault", and a namespace each on a
+// Backup Server called "pbs". What they had before for backups goes.
 func vaulted(s *portaltest.Stage) *strongbox {
 	s.Helper()
 	b := &strongbox{backups: map[string][]obj{}}
@@ -315,7 +326,9 @@ func vaulted(s *portaltest.Stage) *strongbox {
 	if err != nil {
 		s.Fatal(err)
 	}
-	s.Exec(`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('pbs', 'Vault', 'pbs', '`+web.URL+`', true, '`+sealed+`', now())`,
+	s.Exec(`DELETE FROM vdc_pbs_pve_storages`, `DELETE FROM vdc_pbs_namespaces`, `DELETE FROM vdc_storages WHERE storage_id <> 'disks'`,
+		`INSERT INTO vdc_storages (id, vdc_id, storage_id) VALUES ('v1', 'production', 'vault'), ('v2', 'beta', 'vault')`,
+		`INSERT INTO "Connection" (id, name, type, "baseUrl", "insecureTLS", "apiTokenEnc", "updatedAt") VALUES ('pbs', 'Vault', 'pbs', '`+web.URL+`', true, '`+sealed+`', now())`,
 		`INSERT INTO vdc_pbs_namespaces (id, vdc_id, pbs_connection_id, datastore, namespace) VALUES ('p', 'production', 'pbs', 'main', 'acme'), ('b', 'beta', 'pbs', 'main', 'beta')`)
 	return b
 }
