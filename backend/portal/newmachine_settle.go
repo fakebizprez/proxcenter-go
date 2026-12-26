@@ -115,14 +115,18 @@ func (d vdc) left() string {
 	add(d.Quota.MaxRAMMB, d.Usage.UsedRAMMB, func(mb float64) string { return roomWord(mb) + " of memory" })
 	add(d.Quota.MaxStorageMB, d.Usage.UsedStorageMB, func(mb float64) string { return roomWord(mb) + " of storage" })
 	add(d.Quota.MaxVMs, d.Usage.UsedVMs, func(n float64) string { return count(n, "machine") })
-	switch n := len(parts); n {
+	return areLeft(parts)
+}
+
+// areLeft says that this much is left of the limits.
+func areLeft(parts []string) string {
+	switch len(parts) {
 	case 0:
 		return ""
 	case 1:
 		return parts[0] + " left."
-	default:
-		return strings.Join(parts[:n-1], ", ") + " and " + parts[n-1] + " are left."
 	}
+	return listed(parts) + " are left."
 }
 
 // fits reports whether so much is left, as far as anybody knows. The route decides.

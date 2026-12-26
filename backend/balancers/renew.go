@@ -273,7 +273,7 @@ func (w *work) handOver(ctx context.Context, m *machine) (next bool, err error) 
 	g := w.Seen.Machines[m.Corner]
 	other, there := w.Seen.Machines[corners[1-m.at()]]
 	if !there || other.How != serves {
-		if m.State == ready && slices.Contains([]string{serves, silent, unseen}, g.How) {
+		if m.State == ready && (g.unheard || slices.Contains([]string{serves, silent, unseen}, g.How)) {
 			return false, fmt.Errorf("No other machine of the balancer serves, so the machine %d stays. It is %s", m.VMID, g)
 		}
 		return false, nil

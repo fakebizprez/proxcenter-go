@@ -161,6 +161,8 @@ func (d *database) stateOf(s *sight, w *k8sruns.View) (state, problem string, ha
 		}
 	}
 	switch {
+	case d.gone:
+		return "deleting", "", nil
 	case d.Kept != nil && w != nil && w.Status == k8sruns.Running:
 		return "deleting", "", nil
 	case d.Kept != nil && d.Purged != nil:

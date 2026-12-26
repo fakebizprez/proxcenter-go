@@ -103,29 +103,38 @@ func listDatabases(c *api.Call, v vdc.Place) error {
 	}{of, shown, lets, ahead}})
 }
 
-// showDatabase answers with a database, and returns it.
-func showDatabase(c *api.Call, status int, where in, id string) (*database, error) {
-	d, err := where.one(c.Context(), c.DB, id, "")
+// show answers with a database as whoever looks there reads it, and returns it.
+func (w in) show(c *api.Call, status int, id string) (*database, error) {
+	d, err := w.one(c.Context(), c.DB, id, "")
 	if err != nil {
 		return nil, err
+	}
+	return d, w.answer(c, status, d)
+}
+
+// begun answers for a deletion that began. It can be over by now and have taken the row
+// away. Then the answer has the database as d is, and not that there is none.
+func (w in) begun(c *api.Call, d *database) (*database, error) {
+	now, err := w.one(c.Context(), c.DB, d.ID, "")
+	if err == errNoDatabase {
+		last := *d
+		last.gone, now, err = true, &last, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return now, w.answer(c, http.StatusAccepted, now)
+}
+
+func (w in) answer(c *api.Call, status int, d *database) error {
+	if w == inPlatform(w.id) {
+		return answerInside(c, status, d)
 	}
 	shown, err := views(c.Context(), c.Kit, d.VDC, []*database{d})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return d, c.JSON(status, data{shown[0]})
-}
-
-// show answers with a database as whoever looks there reads it, and returns it.
-func (w in) show(c *api.Call, status int, id string) (*database, error) {
-	if w == inPlatform(w.id) {
-		d, err := w.one(c.Context(), c.DB, id, "")
-		if err != nil {
-			return nil, err
-		}
-		return d, answerInside(c, status)
-	}
-	return showDatabase(c, status, w, id)
+	return c.JSON(status, data{shown[0]})
 }
 
 func getDatabase(c *api.Call, v vdc.Place) error {
@@ -164,5 +173,5 @@ func continueWork(c *api.Call, v vdc.Place) (*database, error) {
 	if err := goOn(c, d); err != nil {
 		return nil, err
 	}
-	return showDatabase(c, http.StatusAccepted, inVDC(v.ID), d.ID)
+	return inVDC(v.ID).show(c, http.StatusAccepted, d.ID)
 }

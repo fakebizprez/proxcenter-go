@@ -90,6 +90,7 @@ type Guest struct {
 	Kind, Node, Status string
 	Config             obj
 	Pool               string // see Cluster.Pool
+	Hidden             bool   // the account may not see it, so no list has it
 	// Silent says that its guest agent does not answer. Dies says that it stops
 	// right after its start. Stubborn says that it does not shut down. Fixed says
 	// that its hardware changes only at its next start. Until then it also keeps a
@@ -471,6 +472,9 @@ func (c *Cluster) resources(kind string) []any {
 	out := []any{}
 	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
 		g := c.guests[id]
+		if g.Hidden {
+			continue
+		}
 		cpus, memory, disk := g.size()
 		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": memory, "maxcpu": cpus, "maxdisk": disk, "uptime": g.uptime(), "template": 0}
 		if held := g.Config["lock"]; held != nil {
@@ -864,6 +868,9 @@ func (c *Cluster) guest(method, path string, vmid int, g *Guest, form url.Values
 	}
 	switch method + " " + path {
 	case "GET config":
+		if g.Hidden {
+			return refuse(403, "Permission check failed (/vms/%d, VM.Audit)", vmid)
+		}
 		config := maps.Clone(g.Config)
 		if on(form.Get("current")) {
 			config = maps.Clone(g.now())

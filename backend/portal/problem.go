@@ -51,6 +51,7 @@ type problem struct {
 	instead string // what the button says that takes a new key
 	retry   string // the address that reads again
 	number  string // under which the log has what the page does not show
+	answer  []byte // of the route, see tells
 	id      string // of what is in the way, when the route names it
 }
 
@@ -182,7 +183,7 @@ func (t thing) String() string {
 // refused puts the answer of a route into words.
 func (v *visit) refused(q question, a *api.Answered) *problem {
 	var said struct {
-		Error, Code, Way, ID                string
+		Error, Code, Way, ID, Field         string
 		Look                                thing
 		Seen                                string
 		Changes, Wakes, Effects, Violations []string
@@ -200,7 +201,7 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	if said.Seen == "" {              // some routes answer a question with all of how a thing is
 		said.Seen, said.Changes, said.Wakes = said.Data.Seen, said.Data.Changes, said.Data.Wakes
 	}
-	no := &problem{status: a.Status, code: said.Code, retry: v.here(), keyed: q.key, said: said.Error, id: said.ID}
+	no := &problem{status: a.Status, code: said.Code, retry: v.here(), keyed: q.key, said: said.Error, id: said.ID, answer: a.Body}
 	known, found := v.wordsFor(said.Code+" "+said.Way, said.Code, said.Error)
 	denied, isRight := strings.CutPrefix(said.Error, "Permission denied: ")
 
@@ -265,6 +266,8 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 		}
 		if len(no.fields) > 0 || len(said.Details.FormErrors) > 0 {
 			no.say = strings.Join(sentences(said.Details.FormErrors), " ")
+		} else if said.Field != "" {
+			no.fields[said.Field], no.say = no.say, ""
 		}
 	default:
 		v.failure(no, q, a.Status, said.Error)
@@ -290,6 +293,9 @@ func (v *visit) refused(q question, a *api.Answered) *problem {
 	v.changed = v.changed || !q.reads() && no.used
 	return no
 }
+
+// tells reads what else the route said, for an area that knows its answer.
+func (no *problem) tells(out any) { _ = json.Unmarshal(no.answer, out) } // what does not fit stays empty
 
 // later says when somebody can try again.
 func later(a *api.Answered) string {

@@ -247,6 +247,7 @@ The original has none. A balancer stands in the network of a tenant and on the i
 | An address goes to somebody else while a machine still has it. | The machine loses its cards before it goes, and the addresses go back only when every machine is gone. |
 | An old file of the configuration, or a copy of the server, changes the machines that serve. | Everything rests after an import until the provider has compared the rows with the machines. |
 | A change that forgets the listeners closes all ports, or a listener without networks is open to everybody. | What is left out of a change stays, and a listener without networks is refused. |
+| Somebody who may only look lets the machines run any number of commands. | Of many who ask how the targets are, one asks the machines, every ten seconds at most. |
 
 ## Phase 3
 
