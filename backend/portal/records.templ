@@ -39,7 +39,12 @@ templ recordsPart(v *visit, d domain, sets []recordSet, noSets *problem, may boo
 func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) {
 	for _, r := range sets {
 		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{r.named(""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
-		if may && r.Writable {
+		if may && r.Follows != nil {
+			row.Acts = []ui.Button{{Word: "Let go", To: r.at(v, d, "let-go"), Asks: true}}
+			if r.Follows.State == "changed" && v.mayFollow() {
+				row.Acts = append(row.Acts, ui.Button{Word: "Follow again", To: d.followAt(v, r.Name)})
+			}
+		} else if may && r.Writable {
 			if r.stays() == "" {
 				row.Cells[0] = r.named(r.at(v, d))
 				row.Acts = append(row.Acts, ui.Button{Word: "Change", To: r.at(v, d)})
@@ -81,9 +86,15 @@ templ (r recordSet) list() {
 			<span class="quiet small">{ "Switched off: " }</span>
 			@ui.Mono(r.Off...)
 		}
-		if why := r.stays(); why != "" {
+		if r.Follows != nil {
+			@r.follows()
+		} else if why := r.stays(); why != "" {
 			<br/>
 			<span class="quiet small">{ why }</span>
+		}
+		if r.Warning != "" {
+			<br/>
+			<span class="small">{ r.Warning }</span>
 		}
 	</span>
 }
@@ -95,6 +106,14 @@ templ newRecordPage(v *visit, d domain) {
 			@v.field(ui.Field{Name: "name", Label: "Name", Mono: true, Hint: "What stands before ." + d.Shown + ", such as www. Write @ for " + d.Shown + " itself, or * for all names that have no records.", Required: true, Complete: "off"})
 			@v.pick(ui.Pick{Name: "type", Label: "Type", Choices: v.kindsToPick(), Required: true, Few: 5, Rest: "More types"})
 			@v.field(ttlField(0))
+		}
+	}
+	if v.mayFollow() {
+		@ui.Part{Title: "Or follow a public address"}.With() {
+			<p>A record that follows one of your public addresses is written for you, and goes when you give the address back.</p>
+			<p>
+				@ui.Button{Word: "Follow a public address", To: d.followAt(v, "")}
+			</p>
 		}
 	}
 }
@@ -132,6 +151,14 @@ templ setPage(v *visit, d domain, set recordSet, f setForm) {
 				</div>
 			}
 			@f.ttl
+		}
+	}
+	if set.Type == "A" && v.mayFollow() {
+		@ui.Part{Title: "Or follow a public address"}.With() {
+			<p>Then the record is written for you, and goes when you give the address back.</p>
+			<p>
+				@ui.Button{Word: "Follow a public address", To: d.followAt(v, set.Name)}
+			</p>
 		}
 	}
 }

@@ -138,6 +138,12 @@ func TestOpenRefuses(t *testing.T) {
 			t.Errorf("%s: %d %s", name, r.Code, r.Body)
 		}
 	}
+	// A form shows what is wrong at the field where somebody typed it.
+	for field, open := range map[string][]object{"open.1.ports": opens("tcp|443", "tcp|70000"), "open.0.proto": opens("gre"), "open.2.from": opens("icmp", "udp|53", "tcp|443|web"), "open.0.note": opens("tcp|443||a\nb"), "open": opens(many...)} {
+		if r := s.ask("ann", "PUT", at, object{"open": open}); r.text("field") != field {
+			t.Errorf("the field is %q, want %q: %s", r.text("field"), field, r.Body)
+		}
+	}
 	s.on(id, 100, "public")
 	body := object{"open": opens("tcp|443")}
 	for user, status := range map[string]int{"olga": 403, "vic": 403, "bob": 404, "root": 200, "ann": 200} {

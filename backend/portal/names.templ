@@ -1,0 +1,66 @@
+package portal
+
+import "github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+
+// reversePart shows the name of an address on its page. unread says that it could not be
+// read.
+templ reversePart(v *visit, a publicIP, r reverse, unread bool) {
+	{{ may := v.may(changeDNS) && !unread && !r.Paused }}
+	@ui.Part{Title: "Reverse name", Under: "What the address is called. Mail servers look at it.", Acts: reverseActs(v, a, r, may)}.With() {
+		if unread {
+			<p class="quiet">The DNS server does not answer now.</p>
+		} else {
+			if len(r.Names) == 0 {
+				<p class="quiet">It has none.</p>
+			} else {
+				<p>
+					@ui.Mono(r.Names...)
+				</p>
+			}
+			switch r.State {
+				case "due":
+					<p>It is not written yet. That is done as soon as the DNS server takes it.</p>
+				case "changed":
+					<p>Somebody changed it elsewhere since you set it.</p>
+			}
+			if r.Paused {
+				<p class="quiet">The provider has paused the DNS server, so it cannot be changed now.</p>
+			}
+		}
+	}
+}
+
+func reverseActs(v *visit, a publicIP, r reverse, may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	out := []ui.Button{{Word: "Change the name", To: a.nameAt(v)}}
+	if len(r.Names) == 0 {
+		out[0].Word = "Set the name"
+	}
+	if r.State != "" {
+		out = append(out, ui.Button{Word: "Delete the name", To: a.nameAt(v, "delete"), Asks: true})
+	}
+	return out
+}
+
+templ reversePage(v *visit, a publicIP, r reverse) {
+	@ui.Head{Title: "Reverse name of " + a.Address, Back: a.link(v)}
+	@ui.Part{Title: "The name", Under: "It goes when you give the address back."}.With() {
+		@ui.Form{Post: v.sends("", v.saw("seen", r.Seen)), Wrong: v.wrong(), Do: ui.Button{Word: "Set it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at(v)}}.With() {
+			@v.field(ui.Field{Name: "name", Label: "Name", Value: r.names(), Mono: true, Hint: "The whole name, such as mail.example.org. It has to lead to " + a.Address + " already.", Required: true, Complete: "off"})
+		}
+	}
+}
+
+templ reverseGonePage(v *visit, a publicIP, r reverse) {
+	@ui.Question{
+		Title:   "Delete the name of " + a.Address + "?",
+		Back:    a.link(v),
+		Changes: ui.Changes{{Is: templ.Join(ui.Mono(r.names()), ui.Text(" goes")), Sign: ui.Goes}, {Is: ui.Text("Other mail servers may refuse mail from this address then.")}},
+		Post:    v.sends("", ui.Value{Name: "seen", Value: r.Seen}),
+		Wrong:   v.wrong(),
+		Do:      ui.Button{Word: "Delete it", Look: ui.Danger},
+		Leave:   ui.Link{Word: "Keep it", To: a.at(v)},
+	}.With()
+}

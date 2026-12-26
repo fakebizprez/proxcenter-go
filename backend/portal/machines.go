@@ -36,7 +36,7 @@ func init() {
 // onMachine is a page about one machine. at is what comes after its address.
 func onMachine(g page) page {
 	g.at = strings.TrimSuffix(oneAddress+"/"+g.at, "/")
-	g.asks = append([]string{"GET /api/v1/vms", "GET " + guestRoute + "/config", "GET " + guestRoute + "/status"}, g.asks...)
+	g.asks = append([]string{"GET /api/v1/vms", "GET " + ipsRoute, "GET " + guestRoute + "/config", "GET " + guestRoute + "/status"}, g.asks...)
 	return g
 }
 

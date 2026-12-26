@@ -46,6 +46,7 @@ code, .mono { font-family: var(--mono); font-size: .9375em; overflow-wrap: anywh
 .whole { white-space: nowrap }
 .quiet { color: var(--ink-2) }
 .notes { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 60rem }
+.lines { white-space: pre-wrap; overflow-wrap: anywhere; margin: .75rem 0; padding: .625rem .75rem; background: var(--sunk); border: 1px solid var(--line) }
 .columns { columns: 11rem }
 .small { font-size: .875rem }
 .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap }
@@ -54,8 +55,8 @@ code, .mono { font-family: var(--mono); font-size: .9375em; overflow-wrap: anywh
 .skip { position: absolute; left: .5rem; top: -4rem; z-index: 9; padding: .5rem .75rem; background: var(--ink); color: var(--sheet) }
 .skip:focus { top: .5rem }
 /* Links that are a target of their own take 24 px, though they look smaller */
-.brand, .crumb, .send > a, .ledger a.name { position: relative }
-.brand::after, .crumb::after, .send > a::after, .ledger a.name::after { content: ""; position: absolute; inset: -.25rem 0 }
+.brand, .crumb, .send > a, .ledger a.name, .facts a.name { position: relative }
+.brand::after, .crumb::after, .send > a::after, .ledger a.name::after, .facts a.name::after { content: ""; position: absolute; inset: -.25rem 0 }
 
 /* The frame */
 .frame { display: grid; grid-template: "mast mast" auto "menu main" 1fr / 13rem minmax(0, 1fr); min-height: 100vh }
@@ -132,6 +133,7 @@ button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default }
 .facts dt, .facts dd { border-bottom: 1px solid var(--line) }
 .facts dt:last-of-type, .facts dd:last-of-type { border-bottom: 0 }
 .facts + .ledger, .facts + p, .facts + .limits, .ledger + .ledger { margin-top: 1rem } .steps + *, .ledger + .acts { margin-top: .75rem }
+.acts + .facts { margin-top: .75rem }
 
 /* Usage against a limit, as a ruler */
 .limits { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem 2rem }

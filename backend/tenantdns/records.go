@@ -5,9 +5,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
+	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
+	"github.com/fakebizprez/proxcenter-go/backend/publicips/held"
 )
 
 const (
@@ -36,6 +38,10 @@ type set struct {
 	// Writable is false for what belongs to the provider, and Why says so.
 	Writable bool   `json:"writable"`
 	Why      string `json:"why"`
+	// Warning is about an address that somebody else can have.
+	Warning string `json:"warning"`
+	// Follows is what the set follows, or nil.
+	Follows *followed `json:"follows"`
 	// Seen stands for the set as it is. A change has to send it back.
 	Seen string `json:"seen"`
 }
@@ -78,11 +84,65 @@ func show(r rrset, zone string) set {
 	return out
 }
 
-// single is show for a set without the others of its zone, so it says where it is.
-func single(r rrset, zone string) set {
-	s := show(r, zone)
-	s.Zone = zone
-	return s
+// showAll is show for sets of a zone, with what they follow and what to know of their
+// addresses.
+func (d desk) showAll(z zone, sets []rrset) ([]set, error) {
+	linked, err := links(d.Context(), d.DB, `zone_id = $1`, z.ID)
+	if err != nil {
+		return nil, err
+	}
+	out, addresses := []set{}, []string{}
+	for _, r := range sets {
+		s := show(r, z.Name)
+		if s.isAddress() {
+			addresses = append(addresses, s.Records...)
+		}
+		if i := slices.IndexFunc(linked, func(l link) bool { return l.Name == canon(r.Name) && l.Type == r.Type }); i >= 0 {
+			if s.Follows, err = linked[i].shown(d.Context(), d.Kit, r); err != nil {
+				return nil, err
+			}
+			s.Writable, s.Why = false, followsWords
+		}
+		out = append(out, s)
+	}
+	strange, err := held.Strange(d.Context(), d.DB, z.VDC, addresses)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if out[i].isAddress() {
+			out[i].warn(strange)
+		}
+	}
+	return out, nil
+}
+
+func (s set) isAddress() bool { return s.Type == "A" || s.Type == "AAAA" }
+
+// warn says which addresses of a set the vDC does not have.
+func (s *set) warn(strange []string) {
+	if not := slices.DeleteFunc(slices.Clone(s.Records), func(a string) bool { return !slices.Contains(strange, a) }); len(not) > 0 {
+		s.Warning = "This virtual datacenter does not have " + strings.Join(not, ", ") + ". Whoever has or gets that public address answers for this name."
+	}
+}
+
+// single is showAll for a set without the others of its zone, so it says where it is.
+func (d desk) single(z zone, r rrset) (set, error) {
+	all, err := d.showAll(z, []rrset{r})
+	if err != nil {
+		return set{}, err
+	}
+	all[0].Zone = z.Name
+	return all[0], nil
+}
+
+// answerSet shows a set as it is now.
+func (d desk) answerSet(z zone, r rrset) error {
+	s, err := d.single(z, r)
+	if err != nil {
+		return err
+	}
+	return d.JSON(http.StatusOK, s)
 }
 
 // seen returns a digest of a set. PowerDNS keeps no order, so the order does not
@@ -216,11 +276,10 @@ func listRecords(d desk, z zone) error {
 		return err
 	}
 	z.Problem = ""
-	sets := []set{}
-	for _, r := range there.Sets {
-		if len(r.Records) > 0 { // a comment can be all that is left
-			sets = append(sets, show(r, z.Name))
-		}
+	// A comment can be all that is left of one.
+	sets, err := d.showAll(z, slices.DeleteFunc(there.Sets, func(r rrset) bool { return len(r.Records) == 0 }))
+	if err != nil {
+		return err
 	}
 	slices.SortFunc(sets, func(a, b set) int {
 		top := func(s set) int { return cmp.Compare(strings.Count(s.Name, "@"), 0) }
@@ -268,7 +327,7 @@ func showSet(d desk, z zone) error {
 	if err != nil {
 		return err
 	}
-	return d.JSON(http.StatusOK, single(there.set(name, of), z.Name))
+	return d.answerSet(z, there.set(name, of))
 }
 
 // lookFirst refuses a change by somebody who has not seen the set as it is.
@@ -277,19 +336,22 @@ func lookFirst(now set) error {
 		"error": "These records are not as you have seen them. Look at them again before you change them.", "code": "LOOK_FIRST", "set": now}}
 }
 
+var errFollows = coded(http.StatusConflict, "DNS_FOLLOWS", followsWords)
+
 // edit is a change of one set, after everything about the zone was checked.
 type edit struct {
 	desk
+	pen
 	zone   zone
-	client *client
-	server server
 	there  *remote
 	before rrset
+	link   *link // what the set follows, or nil
 }
 
 // begin waits for the turn of a change, reads the zone and compares the set with
-// what the caller has seen. Call end when the change is over.
-func (d desk) begin(z zone, seen string) (e *edit, end func(), err error) {
+// what the caller has seen. Only a change of what a set follows may touch one that
+// follows something. Call end when the change is over.
+func (d desk) begin(z zone, seen string, follows bool) (e *edit, end func(), err error) {
 	name, of, err := d.setOf(z)
 	if err != nil {
 		return nil, nil, err
@@ -320,26 +382,54 @@ func (d desk) begin(z zone, seen string) (e *edit, end func(), err error) {
 		return nil, nil, errPaused
 	}
 	before := there.set(name, of)
-	shown := single(before, z.Name)
-	if !shown.Writable {
-		return nil, nil, coded(http.StatusBadRequest, "DNS_NOT_WRITABLE", shown.Why)
+	if plain := show(before, z.Name); !plain.Writable {
+		return nil, nil, coded(http.StatusBadRequest, "DNS_NOT_WRITABLE", plain.Why)
 	}
-	if seen != shown.Seen {
+	if seen != before.seen() {
+		shown, err := d.single(now[0], before)
+		if err != nil {
+			return nil, nil, err
+		}
 		return nil, nil, lookFirst(shown)
 	}
-	return &edit{d, now[0], c, s, there, before}, over, nil
+	linked, err := links(d.Context(), d.DB, `zone_id = $1 AND name = $2 AND type = $3`, z.ID, name, of)
+	if err != nil {
+		return nil, nil, err
+	}
+	e = &edit{desk: d, pen: pen{d.Kit, s, c, z.Name, z.ID + " " + name}, zone: now[0], there: there, before: before}
+	if len(linked) > 0 {
+		if !follows {
+			return nil, nil, errFollows
+		}
+		e.link = &linked[0]
+	}
+	return e, over, nil
 }
 
 func setRecords(d desk, z zone) error {
 	var in struct {
 		TTL     int
 		Records []string
+		Follow  json.RawMessage
 		Seen    string
 	}
 	if err := read(d.Call, &in); err != nil {
 		return err
 	}
-	e, end, err := d.begin(z, in.Seen)
+	if in.Follow != nil && string(in.Follow) == "null" && in.Records == nil {
+		return d.letGo(z, in.Seen)
+	}
+	if in.Follow != nil && string(in.Follow) != "null" {
+		var to struct{ Kind, ID string }
+		if json.Unmarshal(in.Follow, &to) != nil || to.Kind == "" || to.ID == "" {
+			return bad("Say with a kind and an id what these records shall follow")
+		}
+		if in.Records != nil {
+			return bad("Give either the records, or what they shall follow")
+		}
+		return d.follow(z, in.Seen, in.TTL, to.Kind, to.ID)
+	}
+	e, end, err := d.begin(z, in.Seen, false)
 	if err != nil {
 		return err
 	}
@@ -352,7 +442,7 @@ func setRecords(d desk, z zone) error {
 }
 
 func removeRecords(d desk, z zone) error {
-	e, end, err := d.begin(z, d.R.URL.Query().Get("seen"))
+	e, end, err := d.begin(z, d.R.URL.Query().Get("seen"), false)
 	if err != nil {
 		return err
 	}
@@ -451,47 +541,34 @@ func (z remote) fits(want rrset) error {
 	return nil
 }
 
-// write puts a set in the place of the one before. Without records it deletes it.
+// write puts a set in the place of the one before, and answers with it. Without records
+// it deletes it.
 func (e *edit) write(want rrset) error {
-	if want.seen() == e.before.seen() {
-		return e.JSON(http.StatusOK, single(e.before, e.zone.Name))
+	now, err := e.put(e.Context(), e.before, want)
+	if err != nil {
+		return err
 	}
-	change, action := map[string]any{"name": want.Name, "type": want.Type, "changetype": "REPLACE", "ttl": want.TTL, "records": want.Records}, "update"
-	if len(want.Records) == 0 {
-		change, action = map[string]any{"name": want.Name, "type": want.Type, "changetype": "DELETE"}, "delete"
+	if want.seen() != e.before.seen() {
+		e.record(now, nil)
 	}
-	err := e.client.send(e.Context(), http.MethodPatch, e.client.at(e.zone.Name), map[string]any{"rrsets": []any{change}}, nil)
-	after, looked := e.client.zone(e.Context(), e.zone.Name)
-	switch {
-	case err == nil:
-	case maybeDone(err):
-		if looked != nil || after == nil || after.set(canon(want.Name), want.Type).seen() != want.seen() {
-			e.Log.Warn("nobody knows whether a record was written", "zone", e.zone.Name, "name", want.Name, "error", err)
-			workshopOf(e.Kit).setUnsure(e.zone.ID + " " + canon(want.Name))
-			return errUnsure
-		}
-	case answered(err) == http.StatusUnprocessableEntity:
-		var f *failure
-		_ = errors.As(err, &f)
-		return coded(http.StatusBadRequest, "DNS_REFUSED", "The DNS server refuses this: "+f.said)
-	default:
-		return e.away(e.server, err)
-	}
-	now := want
-	if looked == nil && after != nil {
-		now = after.set(canon(want.Name), want.Type)
-	}
-	e.record(action, now)
-	return e.JSON(http.StatusOK, single(now, e.zone.Name))
+	return e.answerSet(e.zone, now)
 }
 
 // record writes the set before and after into the audit log.
-func (e *edit) record(action string, after rrset) {
-	entry := audit.Entry{Action: action, Category: "dns", ResourceType: "dns_record", ResourceID: e.zone.ID, ResourceName: canon(after.Name) + " " + after.Type,
-		Details: map[string]any{"zone": e.zone.Name, "vdcId": e.zone.VDC, "before": brief(e.before), "after": brief(after)}}
-	if err := e.Audit.RecordFor(e.Context(), e.DB, e.place.Tenant, entry); err != nil {
+func (e *edit) record(after rrset, more map[string]any) {
+	if err := e.Audit.RecordFor(e.Context(), e.DB, e.desk.place.Tenant, e.zone.setEntry(e.before, after, more)); err != nil {
 		e.Log.Error("cannot write the audit row of a DNS record", "zone", e.zone.Name, "error", err)
 	}
+}
+
+func (z zone) setEntry(before, after rrset, more map[string]any) audit.Entry {
+	action := "update"
+	if len(after.Records) == 0 {
+		action = "delete"
+	}
+	details := map[string]any{"zone": z.Name, "vdcId": z.VDC, "before": brief(before), "after": brief(after)}
+	maps.Copy(details, more)
+	return audit.Entry{Action: action, Category: "dns", ResourceType: "dns_record", ResourceID: z.ID, ResourceName: canon(after.Name) + " " + after.Type, Details: details}
 }
 
 // brief is a set for the audit log, which need not hold a whole page of text.

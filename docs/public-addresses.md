@@ -169,7 +169,7 @@ The job reads the cards that are attached too. It writes only when something is 
 
 ## When something goes wrong
 
-- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it was not done, the address waits for a person, because Proxmox may still do it. If it surely was not, what was prepared goes, the address is `held`, `problems` says why, and so does a row in the audit log. When the card is there already, it stays, and a person decides.
+- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it was not done, the address waits for a person, because Proxmox may still do it. If it surely was not, what was prepared goes, the address is `held`, `problems` says at which guest and why, and so does a row in the audit log. When the card is there already, it stays, and a person decides.
 - A guest can say no and still have the change waiting for its next start, as Proxmox does when it cannot unplug a card. So after a refusal the server looks at both configurations before it believes it.
 - When the server stops, the job looks at every card on which nobody works any more. All there: `attached`. Nothing there: `held`. Something in between: the page shows it, and a person goes on or takes it off. Whoever works on a card shows a sign of life in the row. It counts for two minutes, and until then a request gets `PUBLIC_IP_BUSY`. A private gateway comes back only when its line is still the one we wrote. Otherwise it is named.
 - Errors for a tenant name no node, and nothing is said about a guest that left the vDC but that it did.
@@ -213,13 +213,15 @@ func Named(kind, sql string) // from an init: the query for the name of an owner
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 4}` | the grant |
 | GET `…/{id}/addresses?ip=&at=` | | who has the addresses of the pool now. With `at` (RFC 3339) who had them at that time. With `ip` alone every holder there was, the last one first, also from before this pool. At most 1000, and `more` says that there are others. `cards` has the guests that have a card for the address, as they were seen last, with `state` and `problems`. Only the provider gets to know the machines of a balancer |
 | POST `…/{id}/look`, POST `…/{id}/addresses/{ipId}/settle` | the second one: `{"address": "203.0.113.10"}`, typed once more | what was found, and the address |
-| GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […]}`, or the new one |
+| GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […], "notes": [{"type", "vmid", "name", "about", "message"}]}`, or the new one |
 | GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}`. A part that is missing stays as it is | the address |
 | GET `…/{ipId}/plan?type=&vmid=&way=` | | `{"address", "guest", "effects": ["RESTART", …], "wakes": […], "seen": "…"}`. It changes nothing: `walls.Look` says what `walls.Allow` would do |
 | POST `…/{ipId}/attach` | `{"type": "qemu", "vmid": 101, "way": "public", "open": […], "seen": "…"}` | 202 and the address |
 | POST `…/{ipId}/detach` | | 202 and the address |
 
 An address is `{"id", "address", "pool", "poolName", "note", "state", "guest": "web-01", "on": {"type", "node", "vmid", "card"}, "holder", "way", "open", "alsoOpen", "effects", "byHand", "problems", "takenAt", "restsUntil"}` under `data`. `guest`, `on`, `holder`, `way` and `byHand` can be null. `byHand` is `{"address", "prefix", "gateway", "dns", "mac", "lines"}`, for a machine without cloud-init and for a way out of its own. `RESTART` and `NEW_HOST_KEYS` leave `effects` once the machine was started after the card came. A list asks the cluster once for all guests, and a single address also reads the rules of its guest for `alsoOpen`. When the cluster does not answer, both show what was seen last and say so in `problems`. One that rests is in the list too, with the end of its rest, so that the tenant can take it back. `used` is what counts for the limit. `seen` covers the digest of `walls.Look` and the effects. Without it, or when something has changed since, an attachment answers 409 `LOOK_FIRST` with the plan, as walls do. The POSTs that make a pool or take an address know the key of `docs/safe-retries.md`.
+
+`notes` is what the tenant should know about copies and restored guests (`public_ip_notes`), for who may see the addresses of this vDC. `about` is `card`, `way` or `start`. The same texts are alerts, but those need a right on the whole tenant and come a minute later. A value that is wrong is a 400 with the `field`, such as `open.0.ports` for the first opening. A restore whose backup cannot be read is a 503 `BACKUP_UNREADABLE`, and nothing was done. Whether the provider has opened public addresses for a vDC, or some are left there, stands in `offers` of `GET vdcs` as `public-ips`, so that the portal knows it without a request more.
 
 A refusal has a `code` beside its text. Those of the tenant's routes say nothing about others, and not why an address is not to be had:
 
@@ -238,6 +240,19 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `PUBLIC_IP_RULES` (502) | the openings are stored, and the firewall of the guest does not have them all |
 | `CHANGED` | somebody else changed the pool since it was read. Otherwise an address that was reserved meanwhile would go to a tenant |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
+
+## The pages of the portal
+
+`backend/portal/publicips.go` has the area `/portal/public-ips`, and `publicips_steps.go` what people do there. It is in the menu when `offers` of the vDC has `public-ips`.
+
+- **One step at a time.** An address is taken, put on a machine and opened on pages of their own. So nobody opens anything by putting an address somewhere, and nothing is open when it arrives unless somebody has opened it before. After taking one from the page of a machine, the question about that machine comes next.
+- **The question before.** The page asks `plan` and says each code of `effects` in a sentence, what wakes up in the firewall, and who reaches what: “The whole internet reaches TCP 443 of web-01.” What is open is a part of that. When it has changed since, or `seen` is another one, the question comes again as it is now.
+- **What is open** has a line for each opening. An empty source is the whole internet, and the page says so. Opening a port for signing in or for a database to everybody, or a hundred ports and more, is a question first. The list of these ports is `delicate` in `publicips.go`. ProxCenter only asks: a jump host is a good reason.
+- **What somebody still has to do** stands on the page of the address: restart the machine from here, type in what `byHand` says, or paste the lines for a way out of its own. It never says that an address works, because nobody can see that from here.
+- **Giving back** asks for the address typed once more, and says that DNS records would lead to its next holder. Those that follow the address, and its reverse name, go by themselves (`docs/tenant-dns.md`). An address that rests stands in the list with a button to take it back.
+- **A machine** has a part with its address and what is open. Its public card has no buttons among the networks. Before it is deleted, copied, replaced or goes back to a snapshot, the question says what becomes of the address. The first page of the portal has a part only while something is wrong.
+- **What Proxmox said** about a step that failed is not on a page, because it can name hosts. There is a number instead, under which the log has it. The words of Proxmox that the portal knows are told as everywhere.
+- **An address of a load balancer** names it, and nothing can be changed there but the note.
 
 ## The page of the app
 
@@ -288,11 +303,16 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Left out on purpose
 
+- IPv6, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
+- Copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and no address.
+
 - IPv6, reverse DNS, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
 - An address for the copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and the public card stays behind, see “No other way in”.
 - Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
 
 ## Build order
+
+**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages of the portal are there too. That of the app is not: `docs/self-service.md` has it in its stage 5.
 
 **State:** steps 1 to 9 are built, and of step 10 the meter, what tokens and AI agents can do, and the page of the app, against the stand-in only. That of the portal is not there yet: `docs/self-service.md` has it in its stage 4.
 

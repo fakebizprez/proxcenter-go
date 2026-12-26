@@ -103,7 +103,7 @@ It takes two new files, and the name of the entry as `Token` in its route. The s
 | Costs | `costs:read` | `get_costs` |
 | Public addresses | `publicips:read` `publicips:write`, and `vms:write` to put one on a guest or take it off | `list_public_ips` `reserve_public_ip` `assign_public_ip`* `take_off_public_ip`* `release_public_ip`* |
 | Load balancers | `balancers:read` `balancers:write` | `list_balancers` `get_balancer` `create_balancer`* `change_balancer`* `delete_balancer`* |
-| DNS | `dns:read` `dns:write` | `list_dns_zones` `list_dns_records` `set_dns_record`* `delete_dns_record`* `delete_dns_zone`* |
+| DNS | `dns:read` `dns:write` | `list_dns_zones` `list_dns_records` `set_dns_record`* `delete_dns_record`* `delete_dns_zone`* `follow_public_ip`* `let_go_dns_record`* `get_reverse_name` `set_reverse_name`* `delete_reverse_name`* |
 | Databases | `databases:read` `databases:write` | `list_databases` `get_database` `create_database`* `change_database`* `delete_database`* |
 | Walls of a guest | the scopes that read a guest, and `walls:write` | `get_guest_walls` `set_guest_walls`* |
 

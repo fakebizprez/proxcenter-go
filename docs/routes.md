@@ -46,7 +46,8 @@ Node has nothing like these:
 - `admin/dns-servers`: GET, POST, `admin/dns-servers/{id}`: GET, PUT, DELETE, and `admin/dns-servers/{id}/test`: POST. The PowerDNS servers of the provider, with `admin.settings.view` to look and `admin.settings` to change. See `docs/tenant-dns.md`
 - `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
-- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
+- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE. With `follow`, a set follows a public address or a balancer
+- `vdcs/{id}/dns/reverse/{address}`: GET, PUT, DELETE. The reverse name of a public address that the vDC has
 - `admin/database-platforms`: GET, POST, see `docs/databases.md`
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
@@ -79,7 +80,7 @@ For the portal, some routes do more than those of Node:
 - PUT `connections/{id}/guests/{type}/{node}/{vmid}/config` takes `seen`, the digest of the configuration that somebody saw. If it is another one now, it answers 409 and changes nothing.
 - GET `connections/{id}/guests/{type}/{node}/{vmid}/status` answers `paused: true` for a machine that was paused. Its `status` stays `running`, as Proxmox has it.
 - GET `vdcs` and GET `admin/vdcs/{id}/usage` keep the figures of before while a cluster does not answer, with their `lastSyncedAt`. Node writes zeros then. A vDC that was never counted has no `usage`.
-- GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `balancers`, `dns` and `databases`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
+- GET `vdcs` and GET `admin/vdcs/{id}` have in `offers` what the provider has opened for a vDC besides machines and networks. So far that is `public-ips`, `balancers`, `dns` and `databases`. Without any, there is no such field. The list is in `backend/vdc/offers.go`.
 
 ## Requests that can be sent again
 

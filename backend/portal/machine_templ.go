@@ -657,6 +657,7 @@ func diskRows(v *visit, m machine) (rows []ui.Row) {
 func untilNext() templ.Component { return ui.State(ui.Busy, "Until the next start") }
 
 func cardRows(v *visit, m machine) (rows []ui.Row) {
+	public := v.ipOn(m)
 	for _, c := range m.cards() {
 		state, act := ui.State(ui.On, "Plugged in"), ui.Button{Word: "Unplug", Post: v.seen(m, m.page("cards", c.Key, "off"))}
 		if c.Unplugged {
@@ -667,7 +668,9 @@ func cardRows(v *visit, m machine) (rows []ui.Row) {
 		}
 		address := c.address()
 		row := ui.Row{Of: c.Key, Cells: []templ.Component{ui.Name("", c.Key, ""), v.toNetwork(c.Network), address, state}}
-		if v.mayTo(m, configure) {
+		if public != nil && public.On.Card == c.Key { // it goes with its address, and nothing else changes it
+			row.Cells[1] = ui.Name(public.at(v), "Public address", "")
+		} else if v.mayTo(m, configure) {
 			row.Acts = []ui.Button{{Word: "Change", To: m.page("cards", c.Key)}, act, {Word: "Remove", To: m.page("cards", c.Key, "delete"), Asks: true}}
 		}
 		rows = append(rows, row)
@@ -737,7 +740,7 @@ func notesPart(v *visit, m machine, n notes, no *problem) templ.Component {
 					var templ_7745c5c3_Var26 string
 					templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(n.Content)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 224, Col: 32}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `machine.templ`, Line: 227, Col: 32}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 					if templ_7745c5c3_Err != nil {

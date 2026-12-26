@@ -30,32 +30,36 @@ const (
 func init() {
 	one := "GET " + zoneRoute
 	add(area{path: "dns", title: "DNS", menu: network, order: 50, needs: "dns.view", when: func(v *visit) bool { return slices.Contains(v.vdc.Offers, "dns") },
-		pages: append([]page{
+		pages: slices.Concat([]page{
 			{show: domains, asks: []string{"GET " + zonesRoute}},
 			{at: "{vdc}/new", show: askDomain, send: makeDomain, asks: []string{"GET " + zonesRoute, "POST " + zonesRoute}},
 			{at: "{vdc}/{zone}", show: oneDomain, send: checkDomain, asks: []string{one, "GET " + setsRoute, "POST " + zoneRoute + "/prove", "POST " + zoneRoute + "/look"}},
 			{at: "{vdc}/{zone}/file", show: domainFile, asks: []string{one, "GET " + zoneRoute + "/file"}},
 			{at: "{vdc}/{zone}/delete", show: askDomainGone, send: deleteDomain, asks: []string{one, "DELETE " + zoneRoute}},
-		}, setPages()...), words: map[string]words{
-			"DNS_NOT_ALLOWED":  noDNS,
-			"DNS_LIMIT":        {say: "You have as many domains as you may have here.", do: "Delete one, or ask the provider for more. Names that are held for you count too.", sure: true},
-			"DNS_TOO_MANY":     {sure: true},
-			"DNS_NOT_PROVEN":   {sure: true},
-			"DNS_PROOF_OVER":   {say: "Its time is over.", do: "Ask for the domain again. You get another record.", sure: true},
-			"DNS_POINTS_HERE":  {say: "The domain points to the name servers here already, so nobody can publish the record.", do: "Ask the provider to give the domain to you.", sure: true},
-			"DNS_NOT_FOUND":    {sure: true},
-			"DNS_BUSY":         {say: "Work on this domain still goes on.", do: "Look again in two minutes.", sure: true},
-			"DNS_PAUSED":       {sure: true, kind: asPaused},
-			"DNS_NO_ANSWER":    {say: "The DNS server does not answer.", do: "Try again in some minutes.", sure: true, kind: asPaused},
-			"DNS_NOT_SURE":     {say: "Nobody knows yet whether this was done, because the DNS server gave no answer.", do: "Look again in two minutes.", kind: asPage},
-			"DNS_NOT_MADE":     {say: "The domain could not be made.", do: "Try again. If it stays so, ask the provider."},
-			"DNS_NOT_REMOVED":  {say: "The domain was not deleted.", do: "Try again. If it stays so, ask the provider."},
-			"DNS_ZONE_MISSING": {say: "The domain is not on the DNS server any more.", do: "Nobody gets an answer for it from there. Deleting it here takes only the entry away.", sure: true},
-			"DNS_ZONE_FOREIGN": {say: "Somebody replaced this domain on the DNS server by another one.", do: "It is neither shown nor changed here. Ask the provider.", sure: true},
-			"DNS_NOT_THERE":    {say: "This domain is not on the name servers yet.", sure: true, kind: asPage},
-			"DNS_NOT_WRITABLE": {sure: true, kind: asPage},
-			"LOOK_FIRST":       {say: "Somebody changed these records meanwhile.", do: "Look what is there now, and send the form once more.", sure: true, kind: asChanged},
-		}})
+		}, setPages(), followPages()), words: dnsWords})
+}
+
+// dnsWords are for all pages about names.
+var dnsWords = map[string]words{
+	"DNS_NOT_ALLOWED":  noDNS,
+	"DNS_LIMIT":        {say: "You have as many domains as you may have here.", do: "Delete one, or ask the provider for more. Names that are held for you count too.", sure: true},
+	"DNS_TOO_MANY":     {sure: true},
+	"DNS_NOT_PROVEN":   {sure: true},
+	"DNS_PROOF_OVER":   {say: "Its time is over.", do: "Ask for the domain again. You get another record.", sure: true},
+	"DNS_POINTS_HERE":  {say: "The domain points to the name servers here already, so nobody can publish the record.", do: "Ask the provider to give the domain to you.", sure: true},
+	"DNS_NOT_FOUND":    {sure: true},
+	"DNS_BUSY":         {say: "Work on this domain still goes on.", do: "Look again in two minutes.", sure: true},
+	"DNS_PAUSED":       {sure: true, kind: asPaused},
+	"DNS_NO_ANSWER":    {say: "The DNS server does not answer.", do: "Try again in some minutes.", sure: true, kind: asPaused},
+	"DNS_NOT_SURE":     {say: "Nobody knows yet whether this was done, because the DNS server gave no answer.", do: "Look again in two minutes.", kind: asPage},
+	"DNS_NOT_MADE":     {say: "The domain could not be made.", do: "Try again. If it stays so, ask the provider."},
+	"DNS_NOT_REMOVED":  {say: "The domain was not deleted.", do: "Try again. If it stays so, ask the provider."},
+	"DNS_ZONE_MISSING": {say: "The domain is not on the DNS server any more.", do: "Nobody gets an answer for it from there. Deleting it here takes only the entry away.", sure: true},
+	"DNS_ZONE_FOREIGN": {say: "Somebody replaced this domain on the DNS server by another one.", do: "It is neither shown nor changed here. Ask the provider.", sure: true},
+	"DNS_NOT_THERE":    {say: "This domain is not on the name servers yet.", sure: true, kind: asPage},
+	"DNS_NOT_WRITABLE": {sure: true, kind: asPage},
+	"DNS_FOLLOWS":      {say: "These records follow something, so nobody edits them.", do: "Let go of it first.", sure: true, kind: asPage},
+	"LOOK_FIRST":       {say: "Somebody changed these records meanwhile.", do: "Look what is there now, and send the form once more.", sure: true, kind: asChanged},
 }
 
 var noDNS = words{say: "The provider has not opened DNS for this virtual datacenter.", do: "Ask the provider for it.", sure: true, kind: asPage}

@@ -62,10 +62,15 @@ func remove(v *visit) templ.Component {
 	if !v.named(m.Name) {
 		return v.page.show(v)
 	}
-	if _, no := ask[none](v, del(m.path()...)); no != nil {
+	answer, no := ask[struct{ PublicAddress string }](v, del(m.path()...))
+	if no != nil {
 		return v.again(no)
 	}
-	return v.done(address("machines"), m.Name+" is being deleted.", "It is in the list until that is done.")
+	more := "It is in the list until that is done."
+	if ip := answer.PublicAddress; ip != "" {
+		more += " You still have its public address " + ip + ", and it costs until you give it back."
+	}
+	return v.done(address("machines"), m.Name+" is being deleted.", more)
 }
 
 // protect keeps a machine from being deleted, by anybody, until the same button

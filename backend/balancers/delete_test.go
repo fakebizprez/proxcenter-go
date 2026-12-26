@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns/dnstest"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
@@ -301,5 +303,38 @@ func TestDeleteLostAnswer(t *testing.T) {
 			}
 			s.equal("the machines", s.lab.Numbers(), "[105 106 107 205 9000 9001]")
 		})
+	}
+}
+
+// A record can follow a balancer. It is due to go with it, also when the tenant keeps the
+// address of the balancer.
+func TestRecordFollowsBalancer(t *testing.T) {
+	s := newStage(t)
+	pool := s.opens()
+	dns := dnstest.New(t)
+	tenantdns.Register(s.Kit)
+	server := s.want(201, "root", "POST", "/admin/dns-servers", object{"name": "Main", "apiUrl": dns.URL, "apiKey": dns.Key, "nameServers": []string{"ns1.provider.com"},
+		"soa": object{"contact": "hostmaster@provider.com"}, "parents": []string{"cust.net"}}).text("id")
+	s.want(200, "root", "PUT", "/admin/dns-servers/"+server+"/grants/v1", object{"most": 1, "parents": []string{"cust.net"}})
+	record := "/vdcs/v1/dns/zones/" + s.want(201, "ann", "POST", "/vdcs/v1/dns/zones", object{"name": "shop.cust.net"}).text("id") + "/records/A/www"
+
+	held := s.want(201, "ann", "POST", "/vdcs/v1/public-ips", object{"pool": pool}).body
+	b := s.make(asked("", object{"publicPool": nil, "publicAddressId": held["id"]}))
+	follow := func(id string) reply {
+		t.Helper()
+		return s.ask("ann", "PUT", record, object{"follow": object{"kind": "balancer", "id": id}, "seen": s.want(200, "ann", "GET", record, nil).text("seen")})
+	}
+	if r := follow("none"); r.Code != 400 {
+		t.Errorf("one that is not there: %d %s", r.Code, r.Body)
+	}
+	if r := follow(b.text("id")); r.Code != 200 || r.body["follows"].(object)["address"] != held["address"] || r.body["follows"].(object)["name"] != "web" {
+		t.Fatalf("%d %s", r.Code, r.Body)
+	}
+	if got := dns.Contents("shop.cust.net", "www.shop.cust.net", "A"); len(got) != 1 || got[0] != held["address"] {
+		t.Errorf("the record is %q", got)
+	}
+	s.away(b.text("id"), "web")
+	if r := s.want(200, "ann", "GET", record, nil); r.body["follows"].(object)["state"] != "due" || r.body["follows"].(object)["address"] != "" {
+		t.Errorf("after the balancer is gone: %s", r.Body)
 	}
 }

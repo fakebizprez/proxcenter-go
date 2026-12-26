@@ -284,8 +284,12 @@ func (e *engine) list(c *api.Call, v vdc.Place) error {
 	if err != nil {
 		return err
 	}
+	told, err := notices(c.Context(), c.DB, v)
+	if err != nil {
+		return err
+	}
 	e.today(c.Context(), v, has)
-	return c.JSON(http.StatusOK, data{object{"pools": may, "addresses": has}})
+	return c.JSON(http.StatusOK, data{object{"pools": may, "addresses": has, "notes": told}})
 }
 
 func (e *engine) show(c *api.Call, v vdc.Place) error {

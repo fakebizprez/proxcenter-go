@@ -20,6 +20,7 @@
 //   - renew.go puts new machines in the place of old ones, and remove.go takes one away.
 //     delete.go lets a whole balancer go
 //   - certificates.go has the certificates of a tenant, and meter.go what counts for its costs
+//   - follow.go lets DNS records follow a balancer
 //   - provider.go is what the provider sees of all balancers, and compare.go lets it look
 //     before anything goes on after an import
 package balancers
@@ -31,6 +32,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/once"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -60,6 +62,7 @@ func Register(k *api.Kit) {
 	forTenants(k)
 	addAlerts(k)
 	measure(k)
+	tenantdns.Follow(k, tenantdns.Source{Kind: dnsKind, Find: findForDNS})
 	k.Background(newJob(k).run)
 }
 

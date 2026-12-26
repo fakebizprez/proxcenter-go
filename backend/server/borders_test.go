@@ -147,7 +147,8 @@ func newBorder(t *testing.T) *border {
 	s.want(200, "root", "PUT", "/admin/balancer-platforms/c1", object{"offered": true, "nodes": []string{"pvesecret1", "pvesecret2"}, "storage": "disks", "images": "local", "snippets": "local", "pool": "pxc-balancers", "firstNumber": 9000, "most": 3, "network": object{"bridge": "vmbr0"}})
 	s.pool, _ = s.want(201, "root", "POST", "/admin/public-ip-pools", object{"name": "Main", "connectionId": "c1", "network": "vmbr1", "vlan": 200, "cidr": "203.0.113.0/24", "gateway": "203.0.113.1", "first": "203.0.113.10", "last": "203.0.113.20"})["id"].(string)
 	names := dnstest.New(t)
-	s.dns, _ = s.want(201, "root", "POST", "/admin/dns-servers", object{"name": "Main", "apiUrl": names.URL, "apiKey": names.Key, "nameServers": []string{"ns1.provider.com"}, "soa": object{"contact": "hostmaster@provider.com"}, "parents": []string{"cust.net"}})["id"].(string)
+	s.dns, _ = s.want(201, "root", "POST", "/admin/dns-servers", object{"name": "Main", "apiUrl": names.URL, "apiKey": names.Key, "nameServers": []string{"ns1.provider.com"}, "soa": object{"contact": "hostmaster@provider.com"}, "parents": []string{"cust.net"}, "reverseZones": []string{"113.0.203.in-addr.arpa"}})["id"].(string)
+	names.Put("113.0.203.in-addr.arpa", "")
 	k8stest.New(t).Register(t, k, "k1")
 	apitest.Exec(t, k,
 		`INSERT INTO backup_targets (id, tenant_id, name, endpoint, bucket, access_key, secret_key_enc, updated_at) VALUES ('store', 'default', 'store', '127.0.0.1:9', 'bucketsecret', 'key', 'x', now())`,
@@ -193,6 +194,9 @@ func newBorder(t *testing.T) *border {
 // wordOf is what the things of a vDC are called.
 var wordOf = map[string]string{"v1": "acmesecret", "v2": "beta"}
 
+// addressOf is the public address of a vDC. The first who asks gets the lowest one.
+var addressOf = map[string]string{"v1": "203.0.113.10", "v2": "203.0.113.11"}
+
 // request is one that a tenant can send. scope is the part of the scopes of tokens that lets
 // one send it, or empty where none does.
 type request struct {
@@ -212,7 +216,7 @@ func (s *border) requests(vdc, of string) []request {
 	case "v2":
 		vmid, net, ip, zone = 106, "back", s.ip[of], s.zone[of]
 	}
-	name := wordOf[of]
+	name, reverse := wordOf[of], at+"/dns/reverse/"+cmp.Or(addressOf[of], "203.0.113.19")
 	address, balancer, certificate, zoneAt, database := at+"/public-ips/"+ip, at+"/balancers/bal-"+of, at+"/balancer-certificates/cert-"+of, at+"/dns/zones/"+zone, at+"/databases/db-"+of
 	fresh := object{"platform": "p", "name": "fresh", "version": "18", "size": "small", "storageGb": 20, "instances": 1, "allowed": object{"addresses": []string{ip}, "networks": []string{net}}}
 	again := object{"platform": "p", "name": "again", "version": "18", "size": "small", "storageGb": 20, "instances": 1, "from": object{"database": "db-" + of}}
@@ -248,6 +252,9 @@ func (s *border) requests(vdc, of string) []request {
 		{"PUT", zoneAt + "/records/A/www", object{"records": []string{"50.0.0.1"}, "seen": "x"}, "dns"},
 		{"DELETE", zoneAt + "/records/A/www?seen=x", nil, "dns"},
 		{"DELETE", zoneAt + "?name=" + name + ".cust.net", nil, "dns"},
+		{"GET", reverse, nil, "dns"},
+		{"PUT", reverse, object{"name": "www.example.org", "seen": "x"}, "dns"},
+		{"DELETE", reverse + "?seen=x", nil, "dns"},
 		{"GET", at + "/databases", nil, "databases"},
 		{"POST", at + "/databases", fresh, "databases"},
 		{"POST", at + "/databases", again, "databases"},
@@ -377,7 +384,7 @@ func TestBorders(t *testing.T) {
 
 	t.Run("nothing in all that can be read", func(t *testing.T) {
 		values := map[string]string{"{id}": "c1 v1 v2", "{node}": "pvesecret1", "{type}": "qemu", "{vmid}": "105", "{connectionId}": "c1", "{vmType}": "qemu", "{vnet}": "front", "{storage}": "disks",
-			"{balancer}": "bal-v1", "{ipId}": s.ip["v1"], "{database}": "db-v1", "{zoneId}": s.zone["v1"]}
+			"{balancer}": "bal-v1", "{ipId}": s.ip["v1"], "{database}": "db-v1", "{zoneId}": s.zone["v1"], "{address}": addressOf["v1"]}
 		read := 0
 		for _, route := range s.k.ReadRoutes() {
 			if strings.HasSuffix(route, "/stream") || strings.HasSuffix(route, "/live") {
