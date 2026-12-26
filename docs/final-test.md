@@ -142,7 +142,7 @@ Start with a cluster that holds only test guests.
 
 - The app in a real window: the keychain, the file dialogs, the window for single sign-on, the terminal window, copying a link or an address, and "Forgot password?", which opens the browser. All its pages were tested without a window.
 - A real mail server, directory, identity provider or certificate authority.
-- The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on.
+- The portal with a real identity provider: the way there from the link, the way back, and the sign-out, where the header `Refresh` leads on. Also open `/portal/sign-in/with/{provider}` from a letter, once signed out, where a page has to ask first, and once signed in, where nothing may change.
 - The portal with a screen reader, in Firefox and in Safari, and with many people at once: each open page asks four to ten routes every 15 seconds.
 - The portal's pages for load balancers with a real cluster: make one with a public address and two targets, one of them switched off, and compare what the page says with what comes back from the internet. Follow the work on the page while it goes on: it takes minutes there, and moments with the stand-ins.
 - The portal's pages for networks, backups and activity with a real cluster and a real Backup Server. Make a network there and a backup job for a virtual datacenter, let the job run at its time, and compare the runs, the check of the backups and the history of tasks with Proxmox.

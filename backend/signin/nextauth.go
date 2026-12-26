@@ -413,6 +413,15 @@ const pieceSize = 4096 - 163
 // keepSession sets the cookies for a session token and drops those of the one
 // before.
 func (x *exchange) keepSession(claims map[string]any) error {
+	// An identity provider can send a name of any length.
+	switch name := claims["name"].(type) {
+	case string:
+		claims["name"] = cut(name, session.LongestName)
+	case *string:
+		if name != nil {
+			claims["name"] = cut(*name, session.LongestName)
+		}
+	}
 	life := x.Sessions.Absolute()
 	token, err := x.Sessions.Seal("", claims, life)
 	if err != nil {

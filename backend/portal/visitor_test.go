@@ -1,6 +1,7 @@
 package portal_test
 
 import (
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -214,6 +215,21 @@ func TestFormOfAnotherTenant(t *testing.T) {
 	b.Open("/portal/tenants").Press("Enter of Beta AG")
 	b.Post("/portal/test-stars", "number", "101", "tenant", "beta").Has("It has a star.")
 	stars(2)
+}
+
+// TestFormOfAnotherPerson has two people at one computer. What the first one left open
+// does nothing for the second one.
+func TestFormOfAnotherPerson(t *testing.T) {
+	s := portaltest.New(t)
+	b, second := s.As(portaltest.Operator), s.As(portaltest.Admin)
+	name, star := b.Open("/portal/account/name"), b.Open("/portal/test-stars/production/one")
+	b.SetCookie(&http.Cookie{Name: s.Kit.Sessions.CookieName(), Value: second.Cookie(s.Kit.Sessions.CookieName()), Path: "/"})
+	name.Press("Change it", "name", "typed by the operator").Is(409).Has("This form belongs to somebody else", "You are signed in as admin@example.test now", "Nothing was sent.").Lacks("operator@example.test")
+	star.Press("Give it a star", "number", "100").Is(409).Has("Nothing was sent.")
+	if n := s.Count(`SELECT (SELECT count(*) FROM users WHERE name LIKE 'typed%') + (SELECT count(*) FROM favorites)`); n != 0 {
+		t.Errorf("%d things were done", n)
+	}
+	b.Open("/portal/account/name").Press("Change it", "name", "Ada").Is(200).Has("Your name is “Ada” now.")
 }
 
 // TestTwoTabs has tabs of one browser with different virtual datacenters. The browser

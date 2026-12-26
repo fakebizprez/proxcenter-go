@@ -298,3 +298,92 @@ func TestCloseEndsStreams(t *testing.T) {
 		t.Errorf("closing takes %v", took)
 	}
 }
+
+// TestUnfinishedBodies has clients that begin to send something and stop. Whatever the
+// server does with it, their connection ends. One that goes on sending, or waits for an
+// answer, is left alone.
+func TestUnfinishedBodies(t *testing.T) {
+	const patience = 400 * time.Millisecond
+	ended := make(chan error, 1)
+	e := newEdge(nil, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/refused":
+			w.WriteHeader(http.StatusForbidden)
+			return
+		case "/late":
+			time.Sleep(2 * patience) // it is busy, and the client has sent everything
+		}
+		raw, err := io.ReadAll(r.Body)
+		if r.URL.Path == "/slow" { // work that goes on after the body
+			select {
+			case <-r.Context().Done():
+				err = r.Context().Err()
+			case <-time.After(2 * patience):
+			}
+		}
+		ended <- err
+		_, _ = io.WriteString(w, strconv.Itoa(len(raw)))
+	})
+	e.patience = patience
+	server := httptest.NewUnstartedServer(nil)
+	server.Config = e.server(e.Plain())
+	server.Start()
+	defer server.Close()
+	open := func(t *testing.T, head string) net.Conn {
+		conn, err := net.Dial("tcp", server.Listener.Addr().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = conn.Close() })
+		_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+		if _, err := io.WriteString(conn, "POST "+head); err != nil {
+			t.Fatal(err)
+		}
+		return conn
+	}
+	for name, head := range map[string]string{
+		"read":     "/read HTTP/1.1\r\nHost: px\r\nContent-Length: 1000000\r\n\r\na=",
+		"chunks":   "/read HTTP/1.1\r\nHost: px\r\nTransfer-Encoding: chunked\r\n\r\n2\r\na=\r\n",
+		"not read": "/refused HTTP/1.1\r\nHost: px\r\nContent-Length: 1000\r\n\r\na=",
+	} {
+		t.Run(name, func(t *testing.T) {
+			start := time.Now()
+			if _, err := io.ReadAll(open(t, head)); err != nil {
+				t.Errorf("the connection stays open: %v", err)
+			}
+			if took := time.Since(start); took < patience/2 || took > 5*time.Second {
+				t.Errorf("it ended after %s", took)
+			}
+			if strings.HasPrefix(head, "/read") {
+				if err := <-ended; err == nil {
+					t.Error("half a body counts as a whole one")
+				}
+			}
+		})
+	}
+	t.Run("one that goes on", func(t *testing.T) {
+		const parts = 16
+		conn := open(t, "/read HTTP/1.1\r\nHost: px\r\nConnection: close\r\nContent-Length: "+strconv.Itoa(parts<<10)+"\r\n\r\n")
+		for range parts {
+			time.Sleep(patience / 8)
+			if _, err := conn.Write(make([]byte, 1<<10)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if raw, err := io.ReadAll(conn); err != nil || !strings.HasSuffix(string(raw), strconv.Itoa(parts<<10)) {
+			t.Errorf("%q %v", raw, err)
+		}
+		<-ended
+	})
+	for _, path := range []string{"/slow", "/late"} {
+		t.Run("work that takes longer "+path, func(t *testing.T) {
+			raw, err := io.ReadAll(open(t, path+" HTTP/1.1\r\nHost: px\r\nConnection: close\r\nContent-Length: 2\r\n\r\na="))
+			if err != nil || !strings.HasSuffix(string(raw), "\r\n2") {
+				t.Errorf("%q %v", raw, err)
+			}
+			if err := <-ended; err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
