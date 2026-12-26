@@ -227,7 +227,7 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 - An address and a pool are looked up together with the vDC of the path. One of another vDC gets the answer of one that does not exist. `plan` needs the same as attaching: `publicip.manage`, `vm.config.nic` on the guest, and the guest in the pool of this vDC. Any other number gets the answer of a guest that does not exist, before anything about it is read. Its `wakes` would show firewall rules of somebody else.
 - The provider can do the same for any vDC. Pools need `admin.settings.view` to look and `admin.settings.vdcs` to change, as vDCs do. A new look at the cluster counts as a change.
 - A tenant needs no right on the firewall for this. The openings are its rules. Who has `vm.firewall` (`docs/portal.md`) can write other rules of the guest, but never touch ours or write our mark.
-- API tokens: own entries as in `docs/mcp.md`, with the scopes `publicips:read` and `publicips:write`. Attaching and detaching by token also need `vms:write`. Their entries have `otherPermissions: ["vm.config.nic"]`, so the maker of the token is checked for that on each call too.
+- API tokens: own entries as in `docs/mcp.md`, with the scopes `publicips:read` and `publicips:write`. Attaching and detaching by token also need `vms:write`. Their entries have `otherPermissions: ["vm.config.nic"]`, so the maker of the token is checked for that on each call too. AI agents have `list_public_ips`, `reserve_public_ip`, `assign_public_ip`, `take_off_public_ip` and `release_public_ip`. The last three ask first. `assign_public_ip` looks with `plan`, so its question names what else happens, and it sends the `seen` of that answer. It also changes the ports of an address that is on the guest already.
 
 ## What is stored
 
@@ -258,7 +258,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Build order
 
-**State:** steps 1 to 9 are built, against the stand-in only.
+**State:** steps 1 to 9 are built, and of step 10 the meter and what tokens and AI agents can do, against the stand-in only. The pages of the app and of the portal are not there yet.
 
 First comes the groundwork of `docs/self-service.md`: the permissions with their roles, the scopes, the second lists of `backend/apitoken`, `ourPermissions`, `backend/once`, `vdc.May` and `vdc.Uses`. This feature finds them there and only adds its entries. Two tests in `backend/vdc` belong to the groundwork. `TestMay`: a right on the tenant, the connection, the pool of the vDC, the pool of another one, and one guest, another tenant, the provider, a vDC that does not exist, and a token for another connection. `TestUses`: nothing, a name for each `of`, and a lookup that fails. Then come the walls of `docs/guest-walls.md` with their stand-in, and the meters of `docs/tenant-costs.md`. The tests are in `backend/publicips` on `apitest` and `harness/lab`, unless a package is named.
 

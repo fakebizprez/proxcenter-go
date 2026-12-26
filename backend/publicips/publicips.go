@@ -88,19 +88,20 @@ func Register(k *api.Kit) {
 	k.Path(one+"/addresses", map[string]api.Route{"GET": {Do: provider(seesPools, whoHadIt)}})
 	k.Path(one+"/addresses/{ipId}/settle", map[string]api.Route{"POST": {Do: provider(changesPools, e.settleAddress), Audit: row("public_ip", "ipId")}})
 	k.Path(mine, map[string]api.Route{
-		"GET": {Do: at(view, e.list)},
-		"POST": {Do: at(manage, takeAddress), Audit: row("public_ip", ""),
+		"GET": {Do: at(view, e.list), Token: "vdc-public-ips"},
+		"POST": {Do: at(manage, takeAddress), Token: "vdc-public-ip-take", Audit: row("public_ip", ""),
 			Once: &once.Route{Right: manage, Makes: makes("public address", "address")}},
 	})
 	k.Path(mine+"/{ipId}", map[string]api.Route{
-		"GET":    {Do: at(view, e.show)},
-		"PUT":    {Do: at(manage, e.change), Audit: row("public_ip", "ipId")},
-		"DELETE": {Do: at(manage, giveBack), Audit: row("public_ip", "ipId")},
+		"GET":    {Do: at(view, e.show), Token: "vdc-public-ip-get"},
+		"PUT":    {Do: at(manage, e.change), Token: "vdc-public-ip-update", Audit: row("public_ip", "ipId")},
+		"DELETE": {Do: at(manage, giveBack), Token: "vdc-public-ip-release", Audit: row("public_ip", "ipId")},
 	})
-	k.Path(mine+"/{ipId}/plan", map[string]api.Route{"GET": {Do: at(manage, e.foresee)}})
-	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Audit: row("public_ip", "ipId")}})
-	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Audit: row("public_ip", "ipId")}})
+	k.Path(mine+"/{ipId}/plan", map[string]api.Route{"GET": {Do: at(manage, e.foresee), Token: "vdc-public-ip-plan"}})
+	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Token: "vdc-public-ip-attach", Audit: row("public_ip", "ipId")}})
+	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Token: "vdc-public-ip-detach", Audit: row("public_ip", "ipId")}})
 	alerts.Also(k, "public-addresses", findings(k))
+	measure(k)
 	k.Background(e.watch)
 	k.Background(newJob(k).run)
 }

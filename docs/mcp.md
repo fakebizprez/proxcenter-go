@@ -77,6 +77,7 @@ A guest is named by one text, `connection:type:node:number`, as `list_guests` gi
 | Guests | `list_guests` `get_guest` `get_guest_status` `get_guest_notes` `list_snapshots` `list_guest_tasks` `get_guest_firewall` | `start_guest` `shut_down_guest`* `reboot_guest`* `stop_guest`* `create_snapshot` `delete_snapshot`* `roll_back_snapshot`* `change_guest` `set_guest_tags`* `grow_disk` `migrate_guest`* `delete_guest`* `back_up_guest` |
 | New guests | `list_images` `list_blueprints` `get_deployment` `get_free_guest_number` | `clone_guest` `deploy_blueprint` |
 | Virtual datacenters | `list_vdcs` `list_vdc_networks` `list_network_addresses` | `create_vdc_network` `delete_vdc_network`* |
+| Public addresses | `list_public_ips` | `reserve_public_ip` `assign_public_ip`* `take_off_public_ip`* `release_public_ip`* |
 | Clusters | `get_inventory` `list_storage` `list_backups` `list_backup_jobs` `get_task` | |
 | Kubernetes | `list_kubernetes_clusters` `get_kubernetes_cluster` `list_kubernetes_objects` `list_kubernetes_events` | |
 | Provider | `list_tenants` `get_showback_report` | |
@@ -172,7 +173,7 @@ The row says the rest in fields:
 
 Whatever the routes of a feature have that agents must not use gets its reason in the same file, with `without`.
 
-`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there, and one that changes something needs a call in `TestChangesReachProxmox`, which misses each argument that was never given.
+`TestRows` checks every row, and makes each mistake once itself. The entry is there, and each part of the path has one argument or a fixed value. Every DELETE asks, and so does every tool with a field that opens ports, puts a public address on something, lets networks in or sets tags. A question names every argument that is no part of the path, and never a secret one. Whoever may use the tool may also use the entry it looks with. The route of a row with `new` takes the key of `docs/safe-retries.md`, or the row says in `noKey` why not. `TestMakersTakeTheKey` calls each tool with a key twice, and `TestEveryToolHasItsRoute` in `backend/server` looks for the route of each and uses those that read. A new tool that reads needs its arguments there, and one that changes something needs a call in `TestChangesReachProxmox`, which misses each argument that was never given. A feature that needs a stage of its own for that has a test of its own, such as `TestPublicIPTools`, and names it in `elsewhere`.
 
 The entry that a question looks with must be open to the scope that changes, and not only to the one that reads. Node's entries for guests are like that too.
 
