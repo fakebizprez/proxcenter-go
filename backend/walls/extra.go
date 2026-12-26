@@ -8,13 +8,16 @@ import (
 	"net/http"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/guests"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
+	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
 
 // This file is about extra addresses: those that a person allows a card besides
@@ -57,7 +60,7 @@ func address(text string) (netip.Addr, error) {
 
 // wanted turns what a person asks for into what the cards need, and refuses what a
 // card cannot have.
-func (w *work) wanted(all []extra) (out []claim, err error) {
+func (w *work) wanted(ctx context.Context, c *api.Call, all []extra) (out []claim, err error) {
 	per := map[string]int{}
 	for _, e := range all {
 		if err := checkNote(e.Note); err != nil {
@@ -74,19 +77,69 @@ func (w *work) wanted(all []extra) (out []claim, err error) {
 		if n == nil || n.Public {
 			return nil, bad("The addresses of the network of %s are not managed here, so it needs no extra ones", e.Card)
 		}
-		c := claim{Connection: w.g.Conn.ID, VMID: w.g.VMID, Card: e.Card, Subnet: n.Subnet, Who: For{Kind: Person}, Net: only(ip), Note: e.Note}
-		if slices.ContainsFunc(out, func(o claim) bool { return o.Card == c.Card && o.Net == c.Net }) {
+		one := claim{Connection: w.g.Conn.ID, VMID: w.g.VMID, Card: e.Card, Subnet: n.Subnet, Who: For{Kind: Person}, Net: only(ip), Note: e.Note}
+		if slices.ContainsFunc(out, one.like) {
 			continue
 		}
-		if err := w.free(c); err != nil {
+		if err := w.free(one); err != nil {
+			return nil, err
+		}
+		if err := w.mayShare(ctx, c, one); err != nil {
 			return nil, err
 		}
 		if per[e.Card]++; per[e.Card] > mostExtra {
 			return nil, bad("A card has at most %d extra addresses", mostExtra)
 		}
-		out = append(out, c)
+		out = append(out, one)
 	}
 	return out, nil
+}
+
+// like reports whether two claims of one guest are for the same address at the same
+// card.
+func (c claim) like(o claim) bool { return c.Card == o.Card && c.Net == o.Net }
+
+// mayShare refuses an extra address that another guest has, unless the caller may change
+// the wall of that one too. One that the guest has already stays.
+func (w *work) mayShare(ctx context.Context, c *api.Call, one claim) error {
+	if slices.ContainsFunc(w.extras(), one.like) {
+		return nil
+	}
+	for _, o := range w.claims {
+		if o.of(w.g) || o.Who.Kind != Person || o.Net != one.Net || o.Subnet != one.Subnet {
+			continue
+		}
+		if may, err := w.mayChange(ctx, c, o); err != nil {
+			return err
+		} else if !may {
+			return taken(one)
+		}
+	}
+	return nil
+}
+
+// mayChange reports whether the caller may change the wall of the guest that has a claim.
+func (w *work) mayChange(ctx context.Context, c *api.Call, of claim) (bool, error) {
+	conn, err := c.PVE(of.Connection)
+	if err == nil {
+		var r *row
+		if r, err = rowOf(ctx, w.k.DB, Guest{Conn: conn, VMID: of.VMID}); err == nil && r != nil {
+			number := strconv.Itoa(of.VMID)
+			var node string
+			if node, err = guests.Locate(ctx, w.k.Proxmox, conn, r.Kind, number); err == nil && node != "" {
+				_, err = w.allowed(c, manage, conn.ID, r.Kind, node, number)
+				return err == nil, notRefused(err)
+			}
+		}
+	}
+	return false, notRefused(err)
+}
+
+func notRefused(err error) error {
+	if api.IsRefusal(err) || errors.Is(err, proxmox.ErrNotFound) {
+		return nil
+	}
+	return err
 }
 
 // free refuses an extra address that somebody else has, or that is not one for
@@ -100,10 +153,14 @@ func (w *work) free(c claim) error {
 	case "":
 		return nil
 	case "taken":
-		return conflict("ADDRESS_TAKEN", fmt.Sprintf("%s cannot have %s, because %s", c.Card, c.Net.Addr(), because[why]), nil)
+		return taken(c)
 	default:
 		return bad("%s cannot have %s, because %s", c.Card, c.Net.Addr(), because[why])
 	}
+}
+
+func taken(c claim) error {
+	return conflict("ADDRESS_TAKEN", fmt.Sprintf("%s cannot have %s, because %s", c.Card, c.Net.Addr(), because["taken"]), nil)
 }
 
 func (w *work) isExtra(c claim) bool { return c.of(w.g) && c.Who.Kind == Person }
@@ -117,7 +174,7 @@ func (w *work) extras() []claim {
 // away stop at once, and not only after the next start.
 func (w *work) swap(next []claim) {
 	for _, had := range w.extras() {
-		if !slices.ContainsFunc(next, func(c claim) bool { return c.Card == had.Card && c.Net == had.Net }) {
+		if !slices.ContainsFunc(next, had.like) {
 			w.dropped = append(w.dropped, had.Net)
 		}
 	}

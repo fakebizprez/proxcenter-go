@@ -45,14 +45,17 @@ func Register(k *api.Kit) {
 // guestOf finds the guest of a path for a caller who holds a permission on it. It
 // may have moved to another node since the caller looked.
 func (d *desk) guestOf(c *api.Call, permission string) (g Guest, err error) {
-	kind, node, number := c.Param("type"), c.Param("node"), c.Param("vmid")
+	return d.allowed(c, permission, c.Param("id"), c.Param("type"), c.Param("node"), c.Param("vmid"))
+}
+
+func (d *desk) allowed(c *api.Call, permission, connection, kind, node, number string) (g Guest, err error) {
 	if err := tenant.CheckGuestPath(kind, node, number); err != nil {
 		return g, err
 	}
-	if err := c.Can(permission, authz.VM(c.Param("id"), node, kind, number)); err != nil {
+	if err := c.Can(permission, authz.VM(connection, node, kind, number)); err != nil {
 		return g, err
 	}
-	if g.Conn, err = c.PVE(c.Param("id")); err != nil {
+	if g.Conn, err = c.PVE(connection); err != nil {
 		return g, err
 	}
 	g.Kind, g.Node = kind, node

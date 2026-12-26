@@ -51,7 +51,7 @@ func (o order) switches() *bool {
 
 // aim goes on as if the wall were as somebody wants it, and returns how it is to
 // be. extra is nil when those addresses stay as they are.
-func (w *work) aim(ctx context.Context, o order) (want settings, extra []claim, err error) {
+func (w *work) aim(ctx context.Context, c *api.Call, o order) (want settings, extra []claim, err error) {
 	want = w.has()
 	is, _ := w.managed(w.Config)
 	if on := o.switches(); on != nil {
@@ -64,7 +64,7 @@ func (w *work) aim(ctx context.Context, o order) (want settings, extra []claim, 
 		if len(*o.Spoofing.Extra) > 0 && !want.Spoofing {
 			return want, nil, bad("Extra addresses only count for a guest that is held to its own ones. Switch that on as well")
 		}
-		if extra, err = w.wanted(*o.Spoofing.Extra); err != nil {
+		if extra, err = w.wanted(ctx, c, *o.Spoofing.Extra); err != nil {
 			return want, nil, err
 		}
 		extra = append([]claim{}, extra...)
@@ -138,7 +138,7 @@ func (d *desk) update(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	want, _, err := w.aim(ctx, o)
+	want, _, err := w.aim(ctx, c, o)
 	if err != nil {
 		return err
 	}
@@ -158,7 +158,7 @@ func (d *desk) update(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	want, extra, err := w.aim(ctx, o)
+	want, extra, err := w.aim(ctx, c, o)
 	if err != nil {
 		return err
 	}
