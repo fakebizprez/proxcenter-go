@@ -40,6 +40,15 @@ func IDOf(ctx context.Context, db authz.Querier, vdc string, a netip.Addr) (id s
 	return id, nil
 }
 
+// Gone returns those of some ids of public addresses that nobody has any more.
+func Gone(ctx context.Context, db authz.Querier, all []string) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT a FROM unnest($1::text[]) a WHERE NOT EXISTS (SELECT FROM public_ips i WHERE i.id = a AND i.given_back_at IS NULL)`, all)
+	if err != nil {
+		return nil, fmt.Errorf("look for public addresses that are gone: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // Strange returns those of some addresses that somebody else can have or get: they are in a
 // pool, and the virtual datacenter does not have them.
 func Strange(ctx context.Context, db authz.Querier, vdc string, all []string) ([]string, error) {

@@ -234,14 +234,16 @@ func setName(n named) error {
 	if !n.leads(host) {
 		return coded(http.StatusConflict, "DNS_NOT_POINTING", "The name "+host+" does not lead to "+n.address.String()+". Make an A record for it first. Others can take a while to see a new one.")
 	}
-	p, before, earlier, end, err := n.begin(in.Seen)
+	p, before, _, end, err := n.begin(in.Seen)
 	if err != nil {
 		return err
 	}
 	defer end()
 	l := link{ID: ids.UUID(), Server: n.server.ID, Reverse: n.zone, VDC: n.place.ID, Name: n.record, Type: "PTR", Kind: PublicIP, Target: n.id, Content: host + ".", Seen: before.seen(),
 		TTL: min(max(cmp.Or(before.TTL, usualRecordTTL), n.server.TTL.Least), n.server.TTL.Most)}
-	if err := n.Tx(func(tx pgx.Tx) error {
+	want := l.wanted(before, &n.address)
+	var earlier *link // also that of a holder before, whose name still has to go
+	if err := n.Tx(func(tx pgx.Tx) (err error) {
 		// The provider may have closed the zone meanwhile, and nobody gives the address back
 		// until the row is there.
 		if err := alone(n.Context(), tx); err != nil {
@@ -257,11 +259,12 @@ func setName(n named) error {
 		} else if at == nil {
 			return missing("public address")
 		}
-		return l.wish(n.Context(), tx)
+		earlier, err = l.wish(n.Context(), tx, want)
+		return err
 	}); err != nil {
 		return err
 	}
-	now, err := l.write(n.Context(), p, before, l.wanted(before, &n.address), earlier)
+	now, err := l.write(n.Context(), p, before, want, earlier)
 	if err != nil {
 		return err
 	}
