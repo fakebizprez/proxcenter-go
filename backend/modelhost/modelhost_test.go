@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
+	"strings"
 	"testing"
 )
 
@@ -67,5 +69,24 @@ func TestARedirectDoesNotTakeTheKey(t *testing.T) {
 	if res, err := Client.Get(loop.URL); err == nil {
 		_ = res.Body.Close()
 		t.Error("followed redirects without an end")
+	}
+}
+
+// Another package can use the way to these servers, and refuse more.
+func TestDial(t *testing.T) {
+	s := httptest.NewServer(http.NotFoundHandler())
+	defer s.Close()
+	at := s.Listener.Addr().String()
+	c, err := Dialer(nil).DialContext(t.Context(), "tcp", at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = c.Close()
+	no, asked := errors.New("not there"), netip.Addr{}
+	if _, err := Dialer(func(ip netip.Addr) error { asked = ip; return no }).DialContext(t.Context(), "tcp", strings.Replace(at, "127.0.0.1", "localhost", 1)); !errors.Is(err, no) || !asked.IsLoopback() {
+		t.Errorf("%v was dialed: %v", asked, err)
+	}
+	if _, err := Dialer(func(netip.Addr) error { return nil }).DialContext(t.Context(), "tcp", "169.254.169.254:80"); !errors.Is(err, ErrForbidden) {
+		t.Errorf("a cloud was dialed: %v", err)
 	}
 }
