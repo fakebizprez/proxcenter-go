@@ -758,7 +758,9 @@ func (c *Cluster) backUp(node string, form url.Values, trouble Trouble) any {
 	return c.task(node, "vzdump", vmid, trouble, func() {
 		for _, id := range all {
 			n, _ := strconv.Atoi(id)
-			c.archived(n, storage, form.Get("notes-template"))
+			if g := c.guests[n]; g != nil {
+				c.archived(n, storage, strings.ReplaceAll(form.Get("notes-template"), "{{guestname}}", g.name()))
+			}
 		}
 	}, nil)
 }
