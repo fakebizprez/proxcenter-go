@@ -47,13 +47,24 @@ type data struct {
 	Data any `json:"data"`
 }
 
-// Register adds the routes.
+// row is how the audit log names what a route changes.
+func row(kind, param string) *audit.Route {
+	return &audit.Route{Category: "balancer", ResourceType: kind, ResourceParam: param}
+}
+
+// Register adds the routes, the runs and the job.
 func Register(k *api.Kit) {
 	addRuns(k)
-	const settings = "/api/v1/admin/balancer-platforms"
-	row := func(kind, param string) *audit.Route {
-		return &audit.Route{Category: "balancer", ResourceType: kind, ResourceParam: param}
-	}
+	forProvider(k)
+	forTenants(k)
+	k.Background(newJob(k).run)
+}
+
+func forProvider(k *api.Kit) {
+	const (
+		settings = "/api/v1/admin/balancer-platforms"
+		all      = "/api/v1/admin/balancers"
+	)
 	k.Path(settings, map[string]api.Route{"GET": {Do: provider(seesSettings, listPlatforms)}})
 	k.Path(settings+"/{connection}", map[string]api.Route{"PUT": {Do: provider(changesSettings, putPlatform), Audit: row("balancer_platform", "connection")}})
 	k.Path(settings+"/{connection}/prepare", map[string]api.Route{
@@ -61,7 +72,17 @@ func Register(k *api.Kit) {
 		"POST": {Do: provider(changesSettings, prepare), Audit: row("balancer_platform", "connection")},
 	})
 	k.Path(settings+"/{connection}/prepare/{action}", map[string]api.Route{"POST": {Do: provider(changesSettings, prepareOn), Audit: row("balancer_platform", "connection")}})
-	const mine = "/api/v1/vdcs/{id}/balancers"
+	k.Path(all, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
+	k.Path(all+"/{balancer}", map[string]api.Route{"GET": {Do: provider(seesSettings, showAny)}})
+	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
+}
+
+func forTenants(k *api.Kit) {
+	const (
+		mine         = "/api/v1/vdcs/{id}/balancers"
+		one          = mine + "/{balancer}"
+		certificates = "/api/v1/vdcs/{id}/balancer-certificates"
+	)
 	k.Path(mine, map[string]api.Route{
 		"GET": {Do: in(view, listBalancers)},
 		"POST": {Do: in(manage, createBalancer), Audit: row("balancer", ""),
@@ -69,17 +90,27 @@ func Register(k *api.Kit) {
 				return once.Thing{Kind: "load balancer", Name: body.String("name")}
 			}}},
 	})
-	k.Path(mine+"/{balancer}", map[string]api.Route{
+	k.Path(one, map[string]api.Route{
 		"GET": {Do: in(view, showBalancer)},
 		"PUT": {Do: in(manage, changeBalancer), Audit: row("balancer", "balancer")},
 	})
-	k.Path(mine+"/{balancer}/health", map[string]api.Route{"GET": {Do: in(view, showHealth)}})
-	k.Background(newJob(k).run)
-	k.Path(mine+"/{balancer}/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: row("balancer", "balancer")}})
-	const every = "/api/v1/admin/balancers"
-	k.Path(every, map[string]api.Route{"GET": {Do: provider(seesSettings, listAll)}})
-	k.Path(every+"/{balancer}", map[string]api.Route{"GET": {Do: provider(seesSettings, showAny)}})
-	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
+	k.Path(one+"/health", map[string]api.Route{"GET": {Do: in(view, showHealth)}})
+	on := row("balancer", "balancer")
+	on.Action = "continue"
+	k.Path(one+"/continue", map[string]api.Route{"POST": {Do: in(manage, goOn), Audit: on}})
+
+	// Somebody may put a key into the wrong field, so no row has what was sent.
+	bring, change := row("balancer_certificate", ""), row("balancer_certificate", "certificate")
+	bring.OmitRequestBody, change.OmitRequestBody = true, true
+	k.Path(certificates, map[string]api.Route{
+		"GET": {Do: in(view, listCertificates)},
+		"POST": {Do: in(manage, createCertificate), Audit: bring,
+			Once: &once.Route{Right: manage, Makes: func(*http.Request, loose.Object) once.Thing { return once.Thing{Kind: "certificate"} }}},
+	})
+	k.Path(certificates+"/{certificate}", map[string]api.Route{
+		"PUT":    {Do: in(manage, changeCertificate), Audit: change},
+		"DELETE": {Do: in(manage, removeCertificate), Audit: row("balancer_certificate", "certificate")},
+	})
 }
 
 // provider lets in who works for the provider and holds a permission everywhere.

@@ -52,7 +52,11 @@ func TestWho(t *testing.T) {
 	} {
 		s.user(user, on[0], on[1], on[2], on[3])
 	}
-	id := s.make(asked(pool, object{"name": "shop"})).text("id")
+	if err := s.Keys.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	cert := s.want(201, "ann", "POST", certificates, paperOf(t, nil, "www.example.test").body("shop")).text("id")
+	id := s.make(asked(pool, object{"name": "shop", "listeners": []object{door(), door(object{"port": 443, "protocol": "https", "certificates": []string{cert}})}})).text("id")
 
 	const ok, no, none = 200, 403, 404
 	for user, want := range map[string][3]int{ // looking, changing, and what the provider sees
@@ -73,6 +77,10 @@ func TestWho(t *testing.T) {
 		check("change", s.ask(user, "PUT", mine+"/"+id, object{"version": 1, "name": ""}), want[1], 400)
 		check("the health", s.ask(user, "GET", mine+"/"+id+"/health", nil), want[0])
 		check("go on", s.ask(user, "POST", mine+"/"+id+"/continue", nil), want[1], 409)
+		check("the certificates", s.ask(user, "GET", certificates, nil), want[0])
+		check("bring one", s.ask(user, "POST", certificates, object{}), want[1], 400)
+		check("change one", s.ask(user, "PUT", certificates+"/"+cert, object{}), want[1], 400)
+		check("delete one", s.ask(user, "DELETE", certificates+"/"+cert, nil), want[1], 409)
 		check("all balancers", s.ask(user, "GET", every, nil), want[2])
 		check("the log", s.ask(user, "GET", every+"/"+id, nil), want[2])
 	}
