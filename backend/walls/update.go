@@ -1,13 +1,17 @@
 package walls
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
@@ -23,6 +27,7 @@ type order struct {
 	} `json:"spoofing"`
 	Outbound *outbound `json:"outbound"`
 	Seen     string    `json:"seen"`
+	Look     bool      `json:"look"` // only say what would change
 }
 
 type outbound struct {
@@ -31,8 +36,8 @@ type outbound struct {
 	Allowed *[]way          `json:"allowed"`
 }
 
-func readOrder(r *http.Request) (o order, err error) {
-	d := json.NewDecoder(r.Body)
+func readOrder(r io.Reader) (o order, err error) {
+	d := json.NewDecoder(r)
 	d.DisallowUnknownFields()
 	if err := d.Decode(&o); err != nil || d.More() {
 		return o, bad("The request body is not what a wall can be changed with")
@@ -41,6 +46,32 @@ func readOrder(r *http.Request) (o order, err error) {
 		return o, bad("Say what should change")
 	}
 	return o, nil
+}
+
+// orderIn reads an order from the query of a GET, such as ?outbound.blocked=true. Each value
+// is what the body of a PUT has there. It returns nil when there is none.
+func orderIn(q url.Values) (*order, error) {
+	body := map[string]map[string]json.RawMessage{}
+	for name := range q {
+		part, field, _ := strings.Cut(name, ".")
+		if part != "spoofing" && part != "outbound" || name == "outbound" { // which is the short form, see show
+			continue
+		}
+		if body[part] == nil {
+			body[part] = map[string]json.RawMessage{}
+		}
+		body[part][field] = json.RawMessage(q.Get(name))
+	}
+	if len(body) == 0 {
+		return nil, nil
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, bad("The query is not what a wall can be changed with")
+	}
+	o, err := readOrder(bytes.NewReader(raw))
+	o.Look = true
+	return &o, err
 }
 
 // switches returns the first protection as somebody wants it, or nil.
@@ -118,15 +149,31 @@ func conflict(code, message string, a any) error {
 	return &api.Refusal{Status: http.StatusConflict, Body: body}
 }
 
+// told is how the guest is, after aim, with what an order would change.
+func (w *work) told(c *api.Call, q question) (answer, error) {
+	if err := w.stored(context.WithoutCancel(c.Context())); err != nil {
+		return answer{}, err
+	}
+	return w.answer(c, q)
+}
+
 func (d *desk) update(c *api.Call) error {
 	g, err := d.guestOf(c, manage)
 	if err != nil {
 		return err
 	}
-	o, err := readOrder(c.R)
+	o, err := readOrder(c.R.Body)
+	if o.Look {
+		audit.HasRow(c.Context()) // it needs none
+	}
 	if err != nil {
 		return err
 	}
+	return d.carryOut(c, g, o)
+}
+
+// carryOut does what somebody ordered, or only says what that would change.
+func (d *desk) carryOut(c *api.Call, g Guest, o order) error {
 	infra, err := c.Infra()
 	if err != nil {
 		return err
@@ -147,6 +194,16 @@ func (d *desk) update(c *api.Call) error {
 	var stops []string
 	if want.Spoofing {
 		stops = w.stops(ctx) // which may take long, so nobody waits for it
+	}
+	if o.Look {
+		if name := w.foreign(); name != "" {
+			return conflict("LIST_IN_THE_WAY", inTheWay{name}.Error(), nil)
+		}
+		a, err := w.told(c, w.ask(want, stops))
+		if err != nil {
+			return err
+		}
+		return c.JSON(http.StatusOK, data{a})
 	}
 	w, free, done, err := d.enter(ctx, g, nil, func(w *work) (subnets []string) {
 		for _, n := range w.nets {
@@ -169,10 +226,7 @@ func (d *desk) update(c *api.Call) error {
 		return conflict("LIST_IN_THE_WAY", inTheWay{name}.Error(), nil)
 	}
 	if o.Seen != q.Seen && (o.Seen != "" || len(q.Wakes) > 0) {
-		if err := w.stored(ctx); err != nil {
-			return err
-		}
-		a, err := w.answer(c, q)
+		a, err := w.told(c, q)
 		if err != nil {
 			return err
 		}

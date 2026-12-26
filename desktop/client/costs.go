@@ -70,7 +70,9 @@ func (c *Client) SetPrices(ctx context.Context, p Prices) error {
 
 // Cost is what one resource of a datacenter cost.
 type Cost struct {
-	Kind     string  `json:"sku"`       // vcpu, ram, storage or vm
+	Kind     string  `json:"sku"`       // vcpu, ram, storage, vm or the name of a meter
+	Title    string  `json:"title"`     // of a meter
+	Unit     string  `json:"unit"`      // of its quantity
 	Storage  string  `json:"storageId"` // that has its own price
 	Quantity float64 `json:"quantity"`
 	Cost     float64 `json:"cost"`

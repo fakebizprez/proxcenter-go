@@ -137,7 +137,13 @@ func (c *Client) SaveVDC(ctx context.Context, v VDC) error {
 // DeleteVDC deletes a datacenter with its networks. The server refuses while it
 // has guests. warnings say what stays behind on a Backup Server.
 func (c *Client) DeleteVDC(ctx context.Context, v VDC) (warnings []string, err error) {
-	a, err := Send[data[struct{ Warnings []string }]](ctx, c, http.MethodDelete, v.path(), nil)
+	a, err := Send[struct {
+		Data       struct{ Warnings []string }
+		NotApplied bool
+	}](ctx, c, http.MethodDelete, v.path(), nil)
+	if err == nil && a.NotApplied {
+		err = ErrNotApplied
+	}
 	return a.Data.Warnings, err
 }
 
@@ -962,6 +968,7 @@ func (c *Client) SetMeasuring(ctx context.Context, m Measuring) error {
 type Past struct {
 	ID         string    `json:"vdcId"`
 	Name       string    `json:"vdcName"`
+	Tenant     string    `json:"tenantId"`
 	TenantName string    `json:"tenantName"`
 	First      time.Time `json:"firstSampledAt"`
 	Last       time.Time `json:"lastSampledAt"`

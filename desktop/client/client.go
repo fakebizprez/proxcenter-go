@@ -33,11 +33,13 @@ const (
 // Client is the connection to one server, with its sign-in. Others can stand by
 // for it, see charge.go.
 type Client struct {
-	base   atomic.Pointer[url.URL]
-	jar    *cookiejar.Jar
-	http   *http.Client
-	moving sync.Mutex
-	known  []*url.URL // where the server in charge may be
+	base     atomic.Pointer[url.URL]
+	jar      *cookiejar.Jar
+	http     *http.Client
+	moving   sync.Mutex
+	known    []*url.URL    // where the server in charge may be
+	patience time.Duration // how long SendOnce asks
+	turn     atomic.Pointer[turn]
 }
 
 // ErrAddress says that the address of a server cannot be used.
@@ -58,8 +60,9 @@ func New(server, fingerprint string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Client{jar: jar, known: []*url.URL{{Scheme: u.Scheme, Host: u.Host}}}
+	c := &Client{jar: jar, known: []*url.URL{{Scheme: u.Scheme, Host: u.Host}}, patience: asksFor}
 	c.base.Store(c.known[0])
+	c.turn.Store(newTurn())
 	c.http = &http.Client{Jar: jar, Transport: &lanes{fingerprint: fingerprint, to: map[string]*http.Transport{}}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	return c, nil
 }
@@ -115,6 +118,8 @@ type Error struct {
 	Body    json.RawMessage // the whole answer
 	// Location is where the server sends a browser instead.
 	Location string
+	header   http.Header
+	cut      bool // the end of the answer is missing
 }
 
 func (e *Error) Error() string {
@@ -144,6 +149,9 @@ type request struct {
 	accept       string
 	token        string            // of the first setup
 	header       map[string]string // more of them
+	// lost is for a request with a key, which can be sent again. It hears each
+	// time an answer got lost, also when the request went on to another server.
+	lost func()
 }
 
 // do sends a request. An answer other than success is an *Error.
@@ -166,9 +174,9 @@ func (c *Client) do(ctx context.Context, q request) (*http.Response, error) {
 		return res, nil
 	}
 	defer func() { _ = res.Body.Close() }()
-	e := &Error{Status: res.StatusCode, Location: res.Header.Get("Location")}
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-	e.Body = raw
+	e := &Error{Status: res.StatusCode, Location: res.Header.Get("Location"), header: res.Header}
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	e.Body, e.cut = raw, err != nil
 	var said struct {
 		Error, Message, Code, URL any
 		Details                   struct {
@@ -216,7 +224,11 @@ func (c *Client) send(ctx context.Context, to *url.URL, q request) (*http.Respon
 	for name, v := range q.header {
 		r.Header.Set(name, v)
 	}
-	return c.http.Do(r)
+	res, err := c.http.Do(r)
+	if err != nil && q.lost != nil && !unsent(err) {
+		q.lost()
+	}
+	return res, err
 }
 
 // Get reads a path into a T.
@@ -255,14 +267,24 @@ func answer[T any](ctx context.Context, c *Client, q request) (out T, err error)
 
 // decode reads an answer into a T.
 func decode[T any](res *http.Response, path string) (out T, err error) {
-	defer func() { _ = res.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
+	raw, err := whole(res)
 	if err != nil {
 		return out, err
 	}
-	if len(raw) > maxAnswer {
-		return out, errors.New("the answer of the server is too large")
+	return parse[T](raw, path)
+}
+
+// whole reads an answer to its end.
+func whole(res *http.Response) ([]byte, error) {
+	defer func() { _ = res.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
+	if err == nil && len(raw) > maxAnswer {
+		err = errors.New("the answer of the server is too large")
 	}
+	return raw, err
+}
+
+func parse[T any](raw []byte, path string) (out T, err error) {
 	if len(raw) == 0 {
 		return out, nil
 	}

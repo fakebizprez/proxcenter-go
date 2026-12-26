@@ -379,7 +379,7 @@ func (a *App) deploying(opened *ui.Signal[*making], done func()) {
 			ui.Row().Style(buttons).Children(func() { ui.Button("Close").OnClick(func() { opened.Set(nil) }) })
 			return
 		}
-		disc, first_ := m.image.Disc(), labels[0]
+		once, disc, first_ := a.once(), m.image.Disc(), labels[0]
 		for _, l := range labels {
 			if places[l] == [2]string{m.Cluster, m.Node} {
 				first_ = l
@@ -494,23 +494,12 @@ func (a *App) deploying(opened *ui.Signal[*making], done func()) {
 				if len(all) > 1 {
 					said = fmt.Sprintf("%d guests are being made", len(all))
 				}
-				started := 0
 				a.change(said, func(ctx context.Context, c *client.Client) error {
-					ids, err := c.NextIDs(ctx, all[0].Cluster, len(all))
-					if err != nil {
-						return err
+					made, err := c.Deploy(ctx, once, all...)
+					if err != nil && len(all) > 1 {
+						return fmt.Errorf("%d of %d guests are being made, and then it stopped: %w", len(made), len(all), err)
 					}
-					for i, o := range all {
-						o.Number = ids[i]
-						if _, err := c.Deploy(ctx, o); err != nil {
-							if started > 0 {
-								return fmt.Errorf("%d of %d guests are being made, and the others are not: %w", started, len(all), err)
-							}
-							return err
-						}
-						started++
-					}
-					return nil
+					return err
 				}, done)
 			})
 		})

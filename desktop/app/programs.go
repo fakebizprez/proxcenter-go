@@ -124,6 +124,17 @@ func whenever(at *time.Time, none string) string {
 var lifetimes = []int{30, 90, 365, 0}
 
 func (a *App) tokens(p client.Program, back func()) {
+	forAgents := ui.NewSignal[*client.Token](nil)
+	ui.DynamicOn(forAgents.Get, func(v *client.Token) {
+		if v != nil {
+			a.agents(*v, func() { forAgents.Set(nil) })
+			return
+		}
+		a.tokenList(p, func(v client.Token) { forAgents.Set(&v) }, back)
+	})
+}
+
+func (a *App) tokenList(p client.Program, agents func(client.Token), back func()) {
 	l := load(a, 0, func(ctx context.Context, c *client.Client) ([]client.Token, error) { return c.Tokens(ctx, p.ID) })
 	q := questions()
 	chosen, making := ui.NewSignal(""), ui.NewSignal(false)
@@ -146,6 +157,7 @@ func (a *App) tokens(p client.Program, back func()) {
 		ui.Button("Back").OnClick(back)
 		ui.Text(p.Name).Style(title, push)
 		ui.Button("Make a token").OnClick(func() { making.Set(true) })
+		ui.Button("AI agents").Disabled(none).OnClick(func() { agents(*current.Peek()) })
 		ui.Button("Replace").Disabled(none).OnClick(func() {
 			if v := current.Peek(); v != nil {
 				one := *v

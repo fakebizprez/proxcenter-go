@@ -92,6 +92,7 @@ type data struct {
 
 // answer is how the wall of a guest is.
 type answer struct {
+	Name string `json:"name"` // of the guest
 	// The state of each protection is in the words of State below. Somebody can break one
 	// of them while the other one still holds.
 	Spoofing struct {
@@ -151,6 +152,17 @@ type refusalView struct {
 const untilRestart = "until-restart"
 
 func (d *desk) show(c *api.Call) error {
+	o, err := orderIn(c.R.URL.Query())
+	if err != nil {
+		return err
+	}
+	if o != nil {
+		g, err := d.guestOf(c, manage)
+		if err != nil {
+			return err
+		}
+		return d.carryOut(c, g, *o)
+	}
 	g, err := d.guestOf(c, view)
 	if err != nil {
 		return err
@@ -205,7 +217,7 @@ const nodeIsOff = "The node of the guest is off or does not answer. The wall fol
 // unseen is how a guest was the last time, for one whose node is off. It sends
 // nothing now, and its wall follows when it is back.
 func (r *row) unseen() answer {
-	a := answer{State: waiting, Problems: []string{nodeIsOff}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
+	a := answer{Name: r.Name, State: waiting, Problems: []string{nodeIsOff}, Cards: []cardView{}, Changes: []string{}, Wakes: []string{}}
 	a.outbound(r.settings, r.Servers)
 	if a.Spoofing.On = r.Spoofing; !r.any() {
 		a.State = Open
@@ -232,7 +244,7 @@ func (a *answer) outbound(s settings, servers []server) {
 func (a *answer) is(s states) { a.Spoofing.State, a.Outbound.State = s.Spoofing, s.Outbound }
 
 func (w *work) answer(c *api.Call, q question) (answer, error) {
-	a := answer{Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen, ClusterFirewall: map[bool]string{true: "on", false: "off"}[w.Cluster]}
+	a := answer{Name: nameIn(w.g.Kind, w.Config), Changes: q.Changes, Wakes: q.Wakes, Seen: q.Seen, ClusterFirewall: map[bool]string{true: "on", false: "off"}[w.Cluster]}
 	have := w.has()
 	now := w.plan(w.Config, w.Runs, have)
 	a.Spoofing.On, a.Spoofing.Extra = have.Spoofing, shown(w.g, w.claims)

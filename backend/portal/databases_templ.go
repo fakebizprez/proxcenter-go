@@ -974,18 +974,19 @@ func (d database) sizeActs(v *visit, may bool) []ui.Button {
 }
 
 func (d database) sizeFacts() ui.Facts {
-	size, instances := "Processors and memory", "Instances"
-	if d.hasStopped() && d.doesWork("size") {
-		size = "You asked for"
+	size, instances := d.Size, d.Instances
+	if d.Has != nil {
+		size, instances = d.Has.Size, d.Has.Instances
 	}
-	if d.hasStopped() && d.doesWork("instances") {
-		instances = "Instances you asked for"
-	}
-	run := strconv.Itoa(d.Instances)
-	if d.Serving != nil && d.Instances > 1 {
+	run := strconv.Itoa(instances)
+	if d.Serving != nil && instances > 1 {
 		run = strconv.Itoa(*d.Serving) + " of " + run + " serve"
 	}
-	return ui.Facts{{Name: size, Is: ui.Text(d.Size.Name + ": " + d.Size.words())}, {Name: "Storage", Is: ui.Text(strconv.Itoa(d.StorageGB) + " GiB")}, {Name: instances, Is: ui.Text(run)}, {Name: "Made", Is: d.origin()}}
+	all := ui.Facts{{Name: "Processors and memory", Is: ui.Text(size.Name + ": " + size.words())}, {Name: "Instances", Is: ui.Text(run)}}
+	if size.Name != d.Size.Name || instances != d.Instances {
+		all = append(all, ui.Fact{Name: "You asked for", Is: ui.Text(d.Size.Name + ": " + d.Size.words() + ", " + count(d.Instances, "instance"))})
+	}
+	return append(all, ui.Fact{Name: "Storage", Is: ui.Text(strconv.Itoa(d.StorageGB) + " GiB")}, ui.Fact{Name: "Made", Is: d.origin()})
 }
 
 // origin is when it was made, and from what.
@@ -1029,7 +1030,7 @@ func madeFrom(d database) templ.Component {
 			var templ_7745c5c3_Var33 string
 			templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs("It began with the backups of a database that is gone, ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 331, Col: 62}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 332, Col: 62}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 			if templ_7745c5c3_Err != nil {
@@ -1043,7 +1044,7 @@ func madeFrom(d database) templ.Component {
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs("It began with the backups of " + d.Source.Name + ", ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 333, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 334, Col: 60}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var34))
 			if templ_7745c5c3_Err != nil {
@@ -1058,7 +1059,7 @@ func madeFrom(d database) templ.Component {
 			var templ_7745c5c3_Var35 string
 			templ_7745c5c3_Var35, templ_7745c5c3_Err = templ.JoinStringErrs("in their newest state.")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 336, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 337, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var35))
 			if templ_7745c5c3_Err != nil {
@@ -1068,7 +1069,7 @@ func madeFrom(d database) templ.Component {
 			var templ_7745c5c3_Var36 string
 			templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs("as it was at ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 338, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 339, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 			if templ_7745c5c3_Err != nil {
@@ -1186,7 +1187,7 @@ func anyMoment(since time.Time) templ.Component {
 		var templ_7745c5c3_Var40 string
 		templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs("Any moment since ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 375, Col: 23}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 376, Col: 23}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 		if templ_7745c5c3_Err != nil {
@@ -1419,7 +1420,7 @@ func loginPage(v *visit, d database, l login) templ.Component {
 			var templ_7745c5c3_Var47 string
 			templ_7745c5c3_Var47, templ_7745c5c3_Err = templruntime.NewAttributeExpression(d.at(v, "certificate")).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 442, Col: 35}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `databases.templ`, Line: 443, Col: 35}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var47)
 			if templ_7745c5c3_Err != nil {

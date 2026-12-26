@@ -225,6 +225,9 @@ func TestResume(t *testing.T) {
 	if status != http.StatusOK || l.states() != "100 paused, 101 paused, 102 paused, 103 open, 120 paused" || l.Seen == "" || !strings.Contains(fmt.Sprint(l.of(100).Problems), "not looked") {
 		t.Fatalf("right after the import: %d %q %s", status, l.states(), text)
 	}
+	if !l.of(100).Unseen || !l.of(120).Unseen || l.of(103).Unseen {
+		t.Errorf("whom nobody has looked at yet: %+v", l.Guests)
+	}
 	if status, text, _ = s.lists("root", "PUT", ofProvider, `{"resume":true,"seen":"`+l.Seen+`"}`); status != http.StatusConflict || !strings.Contains(text, "NOT_LOOKED_YET") || states() != rest {
 		t.Errorf("before the job has looked: %d %s, now %s", status, text, states())
 	}
@@ -233,7 +236,7 @@ func TestResume(t *testing.T) {
 		t.Fatalf("the job did %q, and the rows are %s", changes, states())
 	}
 	_, _, l = s.lists("root", "GET", ofProvider, "")
-	if web, app, box := l.of(100), l.of(102), l.of(101); !strings.Contains(fmt.Sprint(web.Changes), "10.0.0.5") || !strings.Contains(fmt.Sprint(app.Changes), "may not send from 10.0.0.8/29") || len(box.Changes) != 0 || web.State != paused || !box.Blocked {
+	if web, app, box := l.of(100), l.of(102), l.of(101); !strings.Contains(fmt.Sprint(web.Changes), "10.0.0.5") || !strings.Contains(fmt.Sprint(app.Changes), "may not send from 10.0.0.8/29") || len(box.Changes) != 0 || web.State != paused || !box.Blocked || web.Unseen || box.Unseen {
 		t.Errorf("the list shows %+v", l.Guests)
 	}
 	if _, text, l := s.lists("root", "GET", "/api/v1/admin/vdcs/w/walls", ""); l.states() != "200 paused" {

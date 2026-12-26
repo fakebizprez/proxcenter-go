@@ -86,7 +86,7 @@ The provider's report puts today's prices on every month. For a tenant that woul
 
 The tenant's answer is a type of its own, filled field by field. It is not the provider's answer with fields taken out.
 
-- The price of a line is what this vDC pays. Nothing says that it was agreed, or what the general price is. Kinds that the vDC did not use have no line, so their prices do not show. Only an offer, such as the sizes of a database, names a price before anything is used, see `Prices`.
+- The price of a line is what this vDC pays. Nothing says that it was agreed, or what the general price is. Kinds that the vDC did not use have no line, so their prices do not show. Only an offer, such as the sizes of a database, names a price before anything is used, see `Prices`. Whoever may order it reads that price, also without `costs.view`. Whoever may only look at what is there does not.
 - Not in it: prices and names of other tenants, the names of the connection, its nodes and its pool, and who changed a price. The id of a storage is in it, because tenants see that in their list of vDCs already. There is no field for a private remark of the provider: what is not stored cannot leak.
 
 ## Meters
@@ -220,7 +220,7 @@ First comes the groundwork of `docs/self-service.md`. This feature needs from it
 
 Each step starts with the test that fails. All are in `backend/showback` on `apitest`, unless a package is named.
 
-Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other features. Until then the page “Costs” of the app does not know meters or tenants, and the routes are the only way to set them.
+All steps are built.
 
 1. **Migration and switch.** `TestShown`: off by default, an unknown tenant, the provider's own tenant, a month that is none, a note that is too long, and everyone who may not. `TestRoundTrip` in `backend/configbackup` gets the three tables.
 2. **This month.** `TestTotalIsTheProviders`: the same samples through both routes, with a storage that has its own price and one that holds more than the vDC. Then `TestStorageByPolicy`.
@@ -233,4 +233,4 @@ Steps 1 to 11 are built. Step 12 comes with the provider's pages of the other fe
 9. **File.** `TestCostsFile`: the sum of its lines, and a name that starts like a formula.
 10. **Budget.** `TestUsedPercent`, and `TestBudgetLetters` with `apitest.MailServer`: 79, 80 and 100 percent, a new month, a mail server that is off, another currency, and who gets the letter. `TestLetterPastAMailboxThatIsGone`. `TestLetterAboutTheEndOfAMonth`: a level that is reached after the last pass. `TestMetersDoNotWaitForLetters` and `TestSilentMailServer`: one that takes the connection and says nothing. `TestLeaseIsTakenAgain`: another process gets the lease between two vDCs.
 11. **API tokens.** `TestCostsWithAToken`: a token with the scope, one without, one of another tenant, one for another connection, and a maker who lost the right. `backend/apitoken/ours_costs.go` adds the entries of the two GET routes to the second list, and `TestOwnEntries` checks them by itself. The maker must hold `costs.view` too, on each call. Then `docs/routes.md`, `docs/final-test.md` and the line about `showback` in `CLAUDE.md`.
-12. **The app.** The page “Costs” gets what the provider decides here. `TestTenantCosts` in `desktop/client`, and `TestCostsForTenants` in `desktop/app`: the switch with its month and note for each tenant, what is wrong, the prices of the meters, the view that a tenant gets, and working a month out again, with both totals. The page for tenants is in `docs/portal.md`.
+12. **The app.** The page “Costs” has a second tab, “What tenants see”: what is wrong, the switch with its month and note for each tenant, the view that a tenant gets, and working a month out again, with both totals. The view has the vDCs of the tenant and the deleted ones that still have usage samples, and says so when the tenant does not see that month. “Prices of services” beside “Prices” has the meters. `TestTenantCosts` in `desktop/client` and `TestCostsForTenants` in `desktop/app` use a server with a meter of its own (`servertest.StartMetered`). `TestRunningMonth` has the forecast, the budget and graphics cards. A small quantity shows with as many digits as say something: an address for a day is 0.0329 months, and has a cost beside it. The page for tenants is in `docs/portal.md`.

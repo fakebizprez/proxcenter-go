@@ -87,8 +87,9 @@ func (w *watch) pass(ctx context.Context, at time.Time) error {
 		if err != nil {
 			return fmt.Errorf("find what the tenant %s has: %w", t, err)
 		}
-		holds, ripe := map[string]input{}, map[string]bool{}
+		holds, ripe, inUse := map[string]input{}, map[string]bool{}, map[string]bool{}
 		for _, r := range byTenant[t] {
+			inUse[r.ID] = true
 			for _, c := range clusters {
 				if ids, all := infra.Connections(); !all && !ids.Has(c.id) {
 					continue
@@ -103,7 +104,7 @@ func (w *watch) pass(ctx context.Context, at time.Time) error {
 				}
 			}
 		}
-		opened, ended, err := w.store(ctx, t, fromRule, at, holds, ripe, byTenant[t], clusters)
+		opened, ended, err := w.store(ctx, t, fromRule, at, holds, ripe, func(print string) bool { return inUse[ruleOf(print)] && silent(print, clusters) })
 		if err != nil {
 			return fmt.Errorf("store the alerts of the tenant %s: %w", t, err)
 		}
@@ -337,14 +338,10 @@ func reaches(value float64, operator string, limit float64) bool {
 	return false
 }
 
-// store opens and keeps the alerts of rules that hold, and ends the others. Only
-// one that is ripe, which means it held long enough, opens. It returns the alerts
-// that opened and ended and that nobody silenced.
-func (w *watch) store(ctx context.Context, owner, from string, at time.Time, holds map[string]input, ripe map[string]bool, rules []rule, clusters []cluster) (opened, ended []alert, err error) {
-	inUse := map[string]bool{}
-	for _, r := range rules {
-		inUse[r.ID] = true
-	}
+// store opens and keeps the alerts of rules that hold, and ends the others, unless
+// nobody can tell whether they hold (unsure). Only one that is ripe, which means it held
+// long enough, opens. It returns the alerts that opened and ended and that nobody silenced.
+func (w *watch) store(ctx context.Context, owner, from string, at time.Time, holds map[string]input, ripe map[string]bool, unsure func(print string) bool) (opened, ended []alert, err error) {
 	err = pgx.BeginFunc(ctx, w.kit.DB, func(tx pgx.Tx) error {
 		if err := lockAlerts(ctx, tx, owner); err != nil {
 			return err
@@ -389,7 +386,7 @@ func (w *watch) store(ctx context.Context, owner, from string, at time.Time, hol
 		}
 		for print, a := range there {
 			_, on := holds[print]
-			if on || a.Status != "active" && a.Status != "acknowledged" || inUse[ruleOf(print)] && silent(print, clusters) {
+			if on || a.Status != "active" && a.Status != "acknowledged" || unsure(print) {
 				continue
 			}
 			if _, err := tx.Exec(ctx, `UPDATE frontend_alerts SET status = 'resolved', resolved_at = $2, updated_at = $2 WHERE id = $1`, a.ID, at); err != nil {

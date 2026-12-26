@@ -97,6 +97,7 @@ func (c *Client) SignInDirectory(ctx context.Context, name, password, code strin
 }
 
 func (c *Client) signIn(ctx context.Context, how string, fields url.Values, code string) (*User, error) {
+	c.EndTurn()
 	if code != "" {
 		fields.Set("totpCode", code)
 	}
@@ -166,6 +167,7 @@ func (c *Client) FinishSSO(ctx context.Context, j Journey, address string) (*Use
 	if at.RawQuery != "" {
 		path += "?" + at.RawQuery
 	}
+	c.EndTurn()
 	res, err := c.do(ctx, request{method: http.MethodGet, path: path, accept: "text/html"})
 	var moved *Error
 	switch {
@@ -208,6 +210,7 @@ func (c *Client) User(ctx context.Context) (*User, error) {
 
 // SignOut ends the session.
 func (c *Client) SignOut(ctx context.Context) error {
+	c.EndTurn()
 	_, err := c.form(ctx, "/api/auth/signout", url.Values{})
 	return err
 }
@@ -220,7 +223,10 @@ type Cookie = http.Cookie
 func (c *Client) Cookies() []*http.Cookie { return c.jar.Cookies(c.base.Load()) }
 
 // Restore signs in with cookies that were kept.
-func (c *Client) Restore(kept []*http.Cookie) { c.restore(c.base.Load(), kept) }
+func (c *Client) Restore(kept []*http.Cookie) {
+	c.EndTurn()
+	c.restore(c.base.Load(), kept)
+}
 
 func (c *Client) restore(at *url.URL, kept []*http.Cookie) {
 	for _, k := range kept {

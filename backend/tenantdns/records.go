@@ -27,7 +27,8 @@ const (
 
 // set is all records of one name and type, as a person reads them.
 type set struct {
-	Name    string   `json:"name"` // without the domain, @ for the domain itself
+	Zone    string   `json:"zone,omitempty"` // of one that is shown alone
+	Name    string   `json:"name"`           // without the domain, @ for the domain itself
 	Type    string   `json:"type"`
 	TTL     int      `json:"ttl"`
 	Records []string `json:"records"`
@@ -75,6 +76,13 @@ func show(r rrset, zone string) set {
 	slices.Sort(out.Records)
 	slices.Sort(out.Off)
 	return out
+}
+
+// single is show for a set without the others of its zone, so it says where it is.
+func single(r rrset, zone string) set {
+	s := show(r, zone)
+	s.Zone = zone
+	return s
 }
 
 // seen returns a digest of a set. PowerDNS keeps no order, so the order does not
@@ -260,7 +268,7 @@ func showSet(d desk, z zone) error {
 	if err != nil {
 		return err
 	}
-	return d.JSON(http.StatusOK, show(there.set(name, of), z.Name))
+	return d.JSON(http.StatusOK, single(there.set(name, of), z.Name))
 }
 
 // lookFirst refuses a change by somebody who has not seen the set as it is.
@@ -312,7 +320,7 @@ func (d desk) begin(z zone, seen string) (e *edit, end func(), err error) {
 		return nil, nil, errPaused
 	}
 	before := there.set(name, of)
-	shown := show(before, z.Name)
+	shown := single(before, z.Name)
 	if !shown.Writable {
 		return nil, nil, coded(http.StatusBadRequest, "DNS_NOT_WRITABLE", shown.Why)
 	}
@@ -446,7 +454,7 @@ func (z remote) fits(want rrset) error {
 // write puts a set in the place of the one before. Without records it deletes it.
 func (e *edit) write(want rrset) error {
 	if want.seen() == e.before.seen() {
-		return e.JSON(http.StatusOK, show(e.before, e.zone.Name))
+		return e.JSON(http.StatusOK, single(e.before, e.zone.Name))
 	}
 	change, action := map[string]any{"name": want.Name, "type": want.Type, "changetype": "REPLACE", "ttl": want.TTL, "records": want.Records}, "update"
 	if len(want.Records) == 0 {
@@ -474,7 +482,7 @@ func (e *edit) write(want rrset) error {
 		now = after.set(canon(want.Name), want.Type)
 	}
 	e.record(action, now)
-	return e.JSON(http.StatusOK, show(now, e.zone.Name))
+	return e.JSON(http.StatusOK, single(now, e.zone.Name))
 }
 
 // record writes the set before and after into the audit log.

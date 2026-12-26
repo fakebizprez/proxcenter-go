@@ -1,6 +1,11 @@
 package client
 
-import "context"
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+)
 
 // Inventory is every cluster, node, guest and Backup Server the user may see.
 type Inventory struct {
@@ -71,6 +76,25 @@ type Guest struct {
 	MaxDisk   float64 `json:"maxdisk"`
 	Uptime    float64 `json:"uptime"`
 	HAState   string  `json:"hastate"`
+}
+
+// UnmarshalJSON also takes the number of a guest as a text. The server sends it so to
+// everybody but a super admin, as the original did.
+func (g *Guest) UnmarshalJSON(raw []byte) error {
+	type plain Guest
+	v := struct {
+		*plain
+		VMID Loose `json:"vmid"`
+	}{plain: (*plain)(g)}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	n, err := strconv.Atoi(string(v.VMID))
+	if err != nil {
+		return fmt.Errorf("a guest has the number %q", v.VMID)
+	}
+	g.VMID = n
+	return nil
 }
 
 // Backups is a Proxmox Backup Server.

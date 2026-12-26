@@ -362,7 +362,7 @@ func TestDatabasesPage(t *testing.T) {
 		s.Exec(`UPDATE database_grants SET vcpus = 400, memory_mb = 1000000`)
 		b.Open(shop+"/size").Press("Change the size", "size", "huge").Is(200)
 		o.over()
-		page := b.Open(shop).Has("The last work stopped", "3 of 3 instances serve", "There is no room for this size at the moment.", "Look for room", "Failed").Lacks("Does not answer").Lacks(inside...)
+		page := b.Open(shop).Has("The last work stopped", "3 of 3 instances serve", "There is no room for this size at the moment.", "Look for room", "Failed", "Processors and memory large: 4 cores, 8 GiB of memory", "You asked for huge: 16 cores, 64 GiB of memory, 3 instances").Lacks("Does not answer").Lacks(inside...)
 		b.Open(databases).Has("The last work stopped", "3 of 3 instances serve")
 		s.As(portaltest.Viewer).Open(shop).Has("The last work stopped").Withholds("Go on")
 		s.As(portaltest.Viewer).Post(shop+"/continue", "tenant", "acme").Is(403)
@@ -591,6 +591,19 @@ func TestDatabasesInTrouble(t *testing.T) {
 		b.Open(shop).Is(200).Has("The last work stopped", "The server stopped while it was at work.", "Cut off", "It serves").Offers("Go on", "Show the password").Press("Go on").Is(200)
 		o.over()
 		b.Open(shop).Has("Ready")
+	})
+
+	s.Run("no room for three", func(s *portaltest.Stage) {
+		const node = "/api/v1/nodes/node-of-provider-3"
+		was := o.kube.Object(node)
+		o.kube.Put(s.T, node, "")
+		b.Open(shop+"/instances").Press("Change the instances", "instances", "3").Is(200)
+		o.over()
+		b.Open(shop).Has("The last work stopped", "It serves", "Instances 1 ", "You asked for small: 1 core, 2 GiB of memory, 3 instances").Lacks("1 of 3")
+		o.kube.Put(s.T, node, was)
+		b.Open(shop+"/instances").Press("Change the instances", "instances", "1").Is(200)
+		o.over()
+		b.Open(shop).Has("Ready").Lacks("You asked for")
 	})
 
 	s.Run("a deletion while it is made", func(s *portaltest.Stage) {

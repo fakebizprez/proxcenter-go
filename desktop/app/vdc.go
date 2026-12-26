@@ -483,8 +483,8 @@ func (a *App) vdc(v client.VDC, back func()) {
 		ui.Text(func() string { return "for " + v.TenantName + ", on " + a.clusterName(v.Cluster) }).Style(muted, push, single)
 	})
 	tab := ui.NewSignal(0)
-	ui.Tabs(tab, "Use", "Its networks", "Its guests", "Its backups", "Its graphics cards").Style(s.Padding(0, 12))
-	ui.TabPanels(tab, func() { a.vdcUse(v) }, func() { a.vdcNetworks(v) }, func() { a.vdcGuests(v) }, func() { a.vdcBackups(v) }, func() { a.vdcCards(v) }).Style(s.Grow(1), s.Align(s.Stretch))
+	ui.Tabs(tab, "Use", "Its networks", "Its guests", "Its walls", "Its backups", "Its graphics cards").Style(s.Padding(0, 12))
+	ui.TabPanels(tab, func() { a.vdcUse(v) }, func() { a.vdcNetworks(v) }, func() { a.vdcGuests(v) }, func() { a.vdcWalls(v) }, func() { a.vdcBackups(v) }, func() { a.vdcCards(v) }).Style(s.Grow(1), s.Align(s.Stretch))
 }
 
 var spans = []struct {

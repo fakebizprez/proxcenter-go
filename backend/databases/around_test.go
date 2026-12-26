@@ -73,6 +73,12 @@ func TestCount(t *testing.T) {
 	s.deleted(id, "name=shop&without=lastBackup")
 	s.kube.Close()
 	expect("after a deletion", "one:1 one:2 one:20")
+	// Nor from the moment that its deletion began, however long that takes.
+	apitest.Exec(t, s.k, `UPDATE databases SET kept_until = NULL WHERE id = '`+id+`' AND deleted_at IS NOT NULL`)
+	if d := s.row(id); d.Kept != nil || d.Deleted == nil {
+		t.Fatalf("it is not being deleted: %+v", d)
+	}
+	expect("while it is being deleted", "one:1 one:2 one:20")
 
 	// The page of the provider knows the meters.
 	showback.Register(s.k)
@@ -128,24 +134,33 @@ func TestSizePrices(t *testing.T) {
 
 func TestAlerts(t *testing.T) {
 	s := serving(t)
-	w := watching(s.k)
+	var w *watch
 	later := time.Duration(0)
-	w.now = func() time.Time { return time.Now().Add(later) }
-	// told returns what the provider and the tenant hear, by the first part of the key.
+	starts := func() { // or another server takes over
+		w = watching(s.k)
+		w.now = func() time.Time { return time.Now().Add(later) }
+	}
+	starts()
+	open := map[string]bool{} // alerts, as backend/alerts has them
+	// told returns the alerts that the provider and the tenant have after a look, by the
+	// first part of the key.
 	told := func() (provider, tenant []string) {
 		t.Helper()
 		found, err := w.findings(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
+		stay := map[string]bool{}
 		for who, all := range found {
 			for _, f := range all {
-				what, _, _ := strings.Cut(f.Key, ":")
+				if f.Unsure {
+					stay[who+" "+f.Key] = open[who+" "+f.Key]
+					continue
+				}
+				stay[who+" "+f.Key] = true
 				switch who {
 				case "default":
-					provider = append(provider, what)
 				case "acme":
-					tenant = append(tenant, what)
 					if text := f.Message + f.Source + f.Name; strings.Contains(text, "one") || strings.Contains(text, "n1") || strings.Contains(text, "Rival") || !strings.Contains(f.Message, "shop") || f.Source != "Main" {
 						t.Errorf("the tenant reads %+v", f)
 					}
@@ -155,6 +170,15 @@ func TestAlerts(t *testing.T) {
 				if f.Message == "" || f.Severity != "crit" && f.Severity != "warn" || f.ID == "" || f.Name == "" || f.Source == "" {
 					t.Errorf("%+v", f)
 				}
+			}
+		}
+		open = stay
+		for key, is := range open {
+			who, key, _ := strings.Cut(key, " ")
+			if what, _, _ := strings.Cut(key, ":"); is && who == "default" {
+				provider = append(provider, what)
+			} else if is {
+				tenant = append(tenant, what)
 			}
 		}
 		slices.Sort(provider)
@@ -182,10 +206,27 @@ func TestAlerts(t *testing.T) {
 	expect("down for nine minutes", "", "")
 	later = 11 * time.Minute
 	expect("down for eleven minutes", "down", "down")
+	starts()
+	expect("down, after a restart", "down", "down")
+	later += 9 * time.Minute
+	expect("down, and nobody knows for how long", "down", "down")
+	later += 2 * time.Minute
+	expect("down for eleven minutes since the restart", "down", "down")
+	s.kube.Refuse("GET /apis/postgresql.cnpg.io/v1/clusters", http.StatusServiceUnavailable)
+	starts()
+	expect("away since the restart", "down", "down")
+	later += 11 * time.Minute
+	expect("away for eleven minutes since the restart", "away down", "down")
+	starts()
+	expect("away, after another restart", "away down", "down")
+	s.kube.Refuse("GET /apis/postgresql.cnpg.io/v1/clusters", 0)
+	expect("down after all that", "down", "down")
 	for i := range 3 {
 		s.pg.Return(fmt.Sprintf("n%d", i+1))
 	}
 	expect("it answers", "", "")
+	starts()
+	expect("it answers after a restart", "", "")
 	later += 9 * time.Minute
 	expect("and goes on to answer", "", "")
 
@@ -201,6 +242,9 @@ func TestAlerts(t *testing.T) {
 	for i := range 3 {
 		s.kube.Answer(fmt.Sprintf("GET /api/v1/nodes/n%d/proxy/stats/summary", i+1), nil)
 	}
+	open = map[string]bool{"default disk:" + id: true, "acme disk:" + id: true}
+	expect("a disk that no node measures", "disk", "disk")
+	open = map[string]bool{}
 
 	// The backups, and the log.
 	later = 47 * time.Hour
@@ -236,6 +280,10 @@ func TestAlerts(t *testing.T) {
 		s.kube.Put(t, fmt.Sprintf("/api/v1/nodes/n%d", i+1), strings.Replace(aNode(fmt.Sprintf("n%d", i+1), fmt.Sprintf("pve%d", i+1), ""), `"status":{`, `"status":{"allocatable":{"cpu":"1","memory":"64Gi"},`, 1))
 	}
 	expect("without room", "room", "")
+	s.kube.Refuse("GET /apis/postgresql.cnpg.io/v1/clusters", http.StatusServiceUnavailable)
+	starts()
+	expect("away without room", "room", "")
+	s.kube.Refuse("GET /apis/postgresql.cnpg.io/v1/clusters", 0)
 	for i := range 3 {
 		s.kube.Put(t, fmt.Sprintf("/api/v1/nodes/n%d", i+1), aNode(fmt.Sprintf("n%d", i+1), fmt.Sprintf("pve%d", i+1), ""))
 	}
@@ -255,6 +303,13 @@ func TestAlerts(t *testing.T) {
 	s.deleted(id, "name=shop&without=lastBackup")
 	later += time.Hour
 	expect("a deleted one", "", "")
+
+	// A platform that lost its sizes, such as in a file that somebody edited, says nothing
+	// about room, and does not end the server.
+	apitest.Exec(t, s.k, `DELETE FROM database_sizes`)
+	expect("without sizes", "", "")
+	apitest.Exec(t, s.k, `INSERT INTO database_sizes VALUES ('p', 'small', 1, 2048)`, `UPDATE database_platforms SET instances = '{}'`)
+	expect("without a number of instances", "", "")
 }
 
 // A token reaches the databases of its tenant with the scopes for them, and no more than

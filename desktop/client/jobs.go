@@ -143,8 +143,12 @@ func (c *Client) JobStorages(ctx context.Context, cluster string) ([]string, err
 }
 
 // AddJob makes a backup job. The settings have the names of the API.
-func (c *Client) AddJob(ctx context.Context, cluster string, settings map[string]any) error {
-	_, err := Send[struct{}](ctx, c, http.MethodPost, jobs(cluster), settings)
+func (c *Client) AddJob(ctx context.Context, o *Once, cluster string, settings map[string]any) error {
+	what := "the new backup job"
+	if name, _ := settings["comment"].(string); name != "" {
+		what = "the backup job “" + name + "”"
+	}
+	_, err := SendOnce[struct{}](ctx, c, o, what, jobs(cluster), settings)
 	return err
 }
 

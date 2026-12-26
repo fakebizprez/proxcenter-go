@@ -11,7 +11,10 @@ import (
 
 // tell sends a change whose answer says nothing the caller needs.
 func (c *Client) tell(ctx context.Context, method, path string, body any) error {
-	_, err := Send[struct{}](ctx, c, method, path, body)
+	a, err := Send[struct{ NotApplied bool }](ctx, c, method, path, body)
+	if err == nil && a.NotApplied {
+		return ErrNotApplied
+	}
 	return err
 }
 

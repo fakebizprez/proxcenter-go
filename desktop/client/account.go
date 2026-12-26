@@ -139,6 +139,7 @@ func (c *Client) OwnTenants(ctx context.Context) ([]Named, error) {
 // WorkIn makes another tenant the one the user works in, here and wherever else
 // they are signed in.
 func (c *Client) WorkIn(ctx context.Context, tenant string) error {
+	c.EndTurn()
 	_, err := Send[struct{}](ctx, c, http.MethodPost, "/api/v1/auth/switch-tenant", map[string]string{"tenantId": tenant})
 	return err
 }

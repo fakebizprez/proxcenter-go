@@ -101,6 +101,12 @@ type database struct {
 	Version, Newer       string
 	Size                 databaseSize
 	StorageGB, Instances int
+	// Has is what the cluster has. Size and Instances are what somebody asked for last, and
+	// can have found no room. It is nil before anything did.
+	Has *struct {
+		Size      databaseSize
+		Instances int
+	}
 	Serving              *int // nil while nobody can look
 	Host, User, Database string
 	Port                 int
@@ -278,15 +284,19 @@ func (d database) serves() string {
 	if d.State != "failed" && d.State != "changing" || d.isBeingMade() || d.isKept() {
 		return ""
 	}
+	of := d.Instances
+	if d.Has != nil {
+		of = d.Has.Instances
+	}
 	switch n := d.serving(); {
 	case d.Serving == nil:
 		return "Nobody can see at the moment whether it serves"
 	case n == 0:
 		return "No instance serves"
-	case n == 1 && d.Instances == 1:
+	case n == 1 && of == 1:
 		return "It serves"
 	default:
-		return strconv.Itoa(n) + " of " + count(d.Instances, "instance") + " serve"
+		return strconv.Itoa(n) + " of " + count(of, "instance") + " serve"
 	}
 }
 
