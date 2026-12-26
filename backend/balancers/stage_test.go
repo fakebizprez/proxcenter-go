@@ -8,6 +8,8 @@ import (
 	"net/netip"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/api/apitest"
 	"github.com/fakebizprez/proxcenter-go/backend/principal"
@@ -38,6 +40,7 @@ func newStage(t *testing.T) *stage {
 	t.Helper()
 	k := apitest.New(t)
 	s := &stage{T: t, Kit: k, lab: lab.New(t, "pve1", nil)}
+	Register(k)
 	if err := seed.Run(t.Context(), k.DB); err != nil {
 		t.Fatal(err)
 	}
@@ -107,6 +110,19 @@ func (s *stage) role(id string, permissions ...string) {
 func (s *stage) call(user, tenant string) *api.Call {
 	return &api.Call{Kit: s.Kit, W: httptest.NewRecorder(), R: httptest.NewRequestWithContext(s.Context(), "POST", "/", nil),
 		Caller: principal.Principal{Kind: principal.Session, UserID: user, Tenant: tenant, Connections: principal.Connections{All: true}}}
+}
+
+// names returns the texts of a query, in order.
+func (s *stage) names(sql string) (out []string) {
+	s.Helper()
+	rows, err := s.DB.Query(s.Context(), sql+" ORDER BY 1")
+	if err == nil {
+		out, err = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if err != nil {
+		s.Fatalf("%s: %v", sql, err)
+	}
+	return out
 }
 
 type reply struct {

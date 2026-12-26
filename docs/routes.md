@@ -32,6 +32,9 @@ Node has nothing like these:
 
 - `connections/{id}/guests/{type}/{node}/{vmid}/walls`: GET, PUT, see `docs/guest-walls.md`
 - `vdcs/{id}/walls`: GET, the walls of the guests of a virtual datacenter
+- `admin/balancer-platforms`: GET, what the provider set for load balancers on each cluster, see `docs/load-balancers.md`
+- `admin/balancer-platforms/{connection}`: PUT
+- `admin/balancer-limits/{vdc}`: PUT, how many load balancers one virtual datacenter may have
 - `admin/vdcs/{id}/walls`: GET, PUT, the same for the provider, with the switch for new guests and the go-ahead after an import
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.

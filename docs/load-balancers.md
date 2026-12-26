@@ -72,6 +72,21 @@ The Ubuntu 24.04 image that `backend/k8sbuild` uses has neither HAProxy nor the 
 
 The timers are off so that no upgrade restarts HAProxy at a bad time. So **security updates come only with a new template**. The provider's page shows its age. When a new one is ready, the balancers show “A newer version is there”, and a person renews them.
 
+**What the provider sets** for a cluster, with `PUT A/balancer-platforms/{connection}`:
+
+```json
+{"offered": true, "nodes": ["pve1", "pve2"], "storage": "disks", "images": "local", "snippets": "local", "pool": "pxc-balancers", "firstNumber": 9000, "most": 3,
+ "network": {"bridge": "vmbr0", "vlan": 0, "address": "10.9.0.5/24", "gateway": "10.9.0.1", "dns": ["10.9.0.1"]}, "aptProxy": "http://proxy.example.com:3128", "ownTemplates": []}
+```
+
+- Every node named has the three storages, for disks, for images to import, and for snippets. The last one is a folder on the nodes.
+- The pool is none of a vDC, and its name does not begin with `vdc-`, because `backend/vdcadmin` gives such names to the pools of later vDCs. It stays while a template or a machine of ours is in it.
+- `network` is one of the provider with a way into the internet, for making the template. Without an `address` the machine asks for one. A network of a vDC is refused.
+- `aptProxy` has no name and no password, because it stands in a file on the node.
+- `ownTemplates` are templates that the provider made, with the guest agent switched on and in no vDC. They are only written down.
+- The list says for each cluster whether it is `ready`, and `why` not. A node is ready when a template is there, or one is on a shared storage.
+- While balancers rest after an import, the settings cannot be changed either.
+
 ## Making one
 
 The request checks everything, takes the public address (`publicips.Take`), and stores the rows and the run in one transaction. The address comes from the pool that the request names, or is one that the vDC holds already and no guest has. The run does the rest, and each step first looks at what is there:

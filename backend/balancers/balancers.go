@@ -8,6 +8,45 @@
 //
 //   - listener.go has what a tenant may ask for
 //   - words.go has the only way to write a line, and config.go the two files
+//   - targets.go says what may be a target
+//   - scripts.go has what the machines run, and machine.go how the server asks for it
+//   - platforms.go has the settings of the provider
 package balancers
 
+import (
+	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/audit"
+)
+
 type object = map[string]any
+
+// The permissions of the provider.
+const (
+	seesSettings    = "admin.settings.view"
+	changesSettings = "admin.settings.vdcs"
+)
+
+type data struct {
+	Data any `json:"data"`
+}
+
+// Register adds the routes.
+func Register(k *api.Kit) {
+	const settings = "/api/v1/admin/balancer-platforms"
+	row := func(kind, param string) *audit.Route {
+		return &audit.Route{Category: "balancer", ResourceType: kind, ResourceParam: param}
+	}
+	k.Path(settings, map[string]api.Route{"GET": {Do: provider(seesSettings, listPlatforms)}})
+	k.Path(settings+"/{connection}", map[string]api.Route{"PUT": {Do: provider(changesSettings, putPlatform), Audit: row("balancer_platform", "connection")}})
+	k.Path("/api/v1/admin/balancer-limits/{vdc}", map[string]api.Route{"PUT": {Do: provider(changesSettings, setLimit), Audit: row("balancer_limit", "vdc")}})
+}
+
+// provider lets in who works for the provider and holds a permission everywhere.
+func provider(permission string, do func(*api.Call) error) func(*api.Call) error {
+	return func(c *api.Call) error {
+		if err := c.ProviderAdmin(permission); err != nil {
+			return err
+		}
+		return do(c)
+	}
+}

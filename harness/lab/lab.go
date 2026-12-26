@@ -169,6 +169,7 @@ type Cluster struct {
 	typed   map[int][]uint32
 	down    map[string]bool
 	held    map[string]int // who has a public address, see inside.go
+	more    []obj          // storages, see storages.go
 	tb      testing.TB
 }
 
@@ -508,7 +509,7 @@ func (c *Cluster) stores() []obj {
 		}
 		out = append(out, s)
 	}
-	return out
+	return append(out, c.more...)
 }
 
 func (c *Cluster) do(method string, path []string, form url.Values, trouble Trouble) any {
@@ -642,7 +643,7 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 	case call == "GET storage":
 		out := []any{}
 		for _, s := range c.stores() {
-			if want := form.Get("content"); want == "" || slices.Contains(strings.Split(s["content"].(string), ","), want) {
+			if want := form.Get("content"); at(s, node) && (want == "" || slices.Contains(strings.Split(s["content"].(string), ","), want)) {
 				out = append(out, s)
 			}
 		}
@@ -673,6 +674,10 @@ func (c *Cluster) node(method, node string, path []string, form url.Values, trou
 			}
 		}
 		return out.String()
+	case len(path) == 3 && path[0] == "storage" && method+" "+path[2] == "POST download-url":
+		return c.download(node, path[1], form, trouble)
+	case len(path) >= 3 && path[0] == "storage" && path[2] == "content" && c.added(path[1]) != nil && method == "GET":
+		return c.volumes(path[1])
 	case len(path) >= 3 && path[0] == "storage" && path[2] == "content":
 		return c.content(method, path[1], strings.Join(path[3:], "/"), form)
 	case call == "POST qemu", call == "POST lxc":
