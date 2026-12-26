@@ -37,36 +37,25 @@ type room struct {
 		QuotaMB         *float64
 	}
 	ISOLibraries  []struct{ StorageID string }
-	VNets         []vnet
-	SharedBridges []struct{ Bridge, Label string }
 	ComputePolicy struct{ CPUModelMode string }
-}
-
-// vnet is a network of a virtual datacenter.
-type vnet struct {
-	ID, PVEName, DisplayName string
-	Subnet                   *struct {
-		CIDR, Gateway string
-		IPAMEnabled   bool
-	}
 }
 
 // managed reports whether the server gives out the addresses of a network. There is
 // no DHCP in it then.
-func (n vnet) managed() bool { return n.Subnet != nil && n.Subnet.IPAMEnabled }
+func (n vdcNetwork) managed() bool { return n.Subnet != nil && n.Subnet.IPAMEnabled }
 
-// networks are those that a new machine can join: the own ones, and those that the
+// joinable are the networks for a new machine: the own ones, and those that the
 // provider shares.
-func (r room) networks() []vnet {
-	all := slices.Clone(r.VNets)
-	for _, b := range r.SharedBridges {
-		all = append(all, vnet{PVEName: b.Bridge, DisplayName: cmp.Or(b.Label, b.Bridge)})
+func (d vdc) joinable() []vdcNetwork {
+	all := slices.Clone(d.Networks)
+	for _, b := range d.Shared {
+		all = append(all, vdcNetwork{Key: b.Bridge, Name: cmp.Or(b.Label, b.Bridge)})
 	}
 	return all
 }
 
-// place is a storage for disks. left is nil without a limit of its own.
-type place struct {
+// diskPlace is a storage for disks. left is nil without a limit of its own.
+type diskPlace struct {
 	id, name string
 	left     *float64 // in MiB
 }
@@ -74,12 +63,12 @@ type place struct {
 // places are the storages for the disk of a machine, the usual one first. The list
 // of storages has none that several virtual datacenters share, and that is most of
 // them, so they come from here.
-func (d vdc) places() (out []place) {
+func (d vdc) places() (out []diskPlace) {
 	add := func(id, name string, most *float64) {
-		if id == "" || slices.ContainsFunc(out, func(p place) bool { return p.id == id }) {
+		if id == "" || slices.ContainsFunc(out, func(p diskPlace) bool { return p.id == id }) {
 			return
 		}
-		p := place{id: id, name: cmp.Or(name, id)}
+		p := diskPlace{id: id, name: cmp.Or(name, id)}
 		if most != nil && d.Usage != nil {
 			n := max(0, *most-d.Usage.UsedStorageByStorage[id])
 			p.left = &n
@@ -496,39 +485,39 @@ func (w wish) size(o *order, cores, memory, disk int) {
 	}
 }
 
-func (w wish) storage() place {
+func (w wish) storage() diskPlace {
 	all := w.vdc.places()
 	if len(all) == 0 {
 		w.refuse("storage", "Your provider has not given "+w.vdc.Name+" a storage for disks.")
-		return place{}
+		return diskPlace{}
 	}
 	chosen := w.typed("storage")
 	if chosen == "" {
 		return all[0]
 	}
-	i := slices.IndexFunc(all, func(p place) bool { return p.id == chosen })
+	i := slices.IndexFunc(all, func(p diskPlace) bool { return p.id == chosen })
 	if i < 0 {
 		w.refuse("storage", notThere)
-		return place{}
+		return diskPlace{}
 	}
 	return all[i]
 }
 
-func (w wish) network(needed bool) vnet {
-	chosen, all := w.typed("network"), w.vdc.networks()
+func (w wish) network(needed bool) vdcNetwork {
+	chosen, all := w.typed("network"), w.vdc.joinable()
 	if chosen == "" && !needed {
-		return vnet{}
+		return vdcNetwork{}
 	}
-	i := slices.IndexFunc(all, func(n vnet) bool { return n.PVEName == chosen })
+	i := slices.IndexFunc(all, func(n vdcNetwork) bool { return n.Key == chosen })
 	if i < 0 {
 		w.refuse("network", notThere)
-		return vnet{}
+		return vdcNetwork{}
 	}
 	return all[i]
 }
 
 // copied settles a machine that starts as a copy of an image.
-func (o *order) copied(w wish, all offers, storage place, network vnet) {
+func (o *order) copied(w wish, all offers, storage diskPlace, network vdcNetwork) {
 	var (
 		b    blueprint
 		m    systemImage
@@ -584,7 +573,7 @@ func (o *order) copied(w wish, all offers, storage place, network vnet) {
 	if o.cores != whole(hardware["cores"], 0)*whole(hardware["sockets"], 1) {
 		hardware["cores"], hardware["sockets"] = o.cores, 1
 	}
-	hardware["memory"], hardware["diskSize"], hardware["networkBridge"] = o.memory, strconv.Itoa(o.disk)+"G", network.PVEName
+	hardware["memory"], hardware["diskSize"], hardware["networkBridge"] = o.memory, strconv.Itoa(o.disk)+"G", network.Key
 
 	o.plan.Image = true
 	body := map[string]any{"connectionId": o.plan.Connection, "node": o.plan.Node, "storage": storage.id, "vmid": o.plan.Number, "vmName": o.name, "imageSlug": m.Slug, "hardware": hardware}
@@ -617,8 +606,8 @@ func (o *order) copied(w wish, all offers, storage place, network vnet) {
 }
 
 // disc settles a machine with an empty disk.
-func (o *order) disc(w wish, storage place, network vnet) {
-	p := blank.Plan{Kind: "qemu", Name: o.name, Storage: storage.id, Source: w.typed("disc"), Bridge: network.PVEName, Windows: w.typed("windows") != ""}
+func (o *order) disc(w wish, storage diskPlace, network vdcNetwork) {
+	p := blank.Plan{Kind: "qemu", Name: o.name, Storage: storage.id, Source: w.typed("disc"), Bridge: network.Key, Windows: w.typed("windows") != ""}
 	if p.Source != "" {
 		discs, _ := w.discs(o.plan.Node)
 		if !slices.Contains(discs, p.Source) {
@@ -647,7 +636,7 @@ func (o *order) disc(w wish, storage place, network vnet) {
 	o.fact("Size", ui.Text(machineSize(o.cores, o.memory)))
 	o.disks(w, storage)
 	if network.managed() {
-		o.fact("Network", ui.Text(network.DisplayName+". A free address of "+network.Subnet.CIDR+" is reserved, and you see it next."))
+		o.fact("Network", ui.Text(network.Name+". A free address of "+network.Subnet.CIDR+" is reserved, and you see it next."))
 	} else {
 		o.where(network)
 	}
@@ -657,7 +646,7 @@ func (o *order) disc(w wish, storage place, network vnet) {
 	o.plan.Body, _ = json.Marshal(body)
 }
 
-func (o *order) disks(w wish, storage place) {
+func (o *order) disks(w wish, storage diskPlace) {
 	text := strconv.Itoa(o.disk) + " GiB"
 	if len(w.vdc.places()) > 1 {
 		text += " on " + storage.name
@@ -673,20 +662,20 @@ func (o *order) start(starts bool, on, off string) {
 }
 
 // where says which network it joins, and how it gets an address.
-func (o *order) where(n vnet) {
+func (o *order) where(n vdcNetwork) {
 	switch {
-	case n.PVEName == "":
+	case n.Key == "":
 		o.fact("Network", ui.Text("No network"))
 	case n.managed():
-		o.fact("Network", ui.Text(n.DisplayName+", with a free address of "+n.Subnet.CIDR))
+		o.fact("Network", ui.Text(n.Name+", with a free address of "+n.Subnet.CIDR))
 	default:
-		o.fact("Network", ui.Text(n.DisplayName+". It asks there for an address."))
+		o.fact("Network", ui.Text(n.Name+". It asks there for an address."))
 	}
 }
 
 // typedIn is where for a system that somebody installs by hand. The server wants to
 // know its address before that.
-func (o *order) typedIn(w wish, n vnet, body map[string]any) {
+func (o *order) typedIn(w wish, n vdcNetwork, body map[string]any) {
 	if !n.managed() {
 		o.where(n)
 		return
@@ -700,7 +689,7 @@ func (o *order) typedIn(w wish, n vnet, body map[string]any) {
 		return
 	}
 	body["staticIp"] = free.Data.IP
-	o.fact("Network", ui.Text(n.DisplayName))
+	o.fact("Network", ui.Text(n.Name))
 	o.fact("Address", ui.Text(free.Data.IP+"/"+strconv.Itoa(free.Data.Prefix)+", with the gateway "+free.Data.Gateway+". Type them in while you install the system."))
 }
 

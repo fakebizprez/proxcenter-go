@@ -67,6 +67,8 @@ type vdc struct {
 	Connection string `json:"connectionId"`
 	Pool       string `json:"pvePoolName"`
 	Nodes      []string
+	Networks   []vdcNetwork                     `json:"vnets"`
+	Shared     []struct{ Bridge, Label string } `json:"sharedBridges"`
 	Enabled    bool
 	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
 	Usage      *struct {
@@ -74,6 +76,17 @@ type vdc struct {
 		UsedStorageByStorage                         map[string]float64
 	}
 	room // for new machines
+}
+
+// vdcNetwork is a network of a virtual datacenter. Machines know it by Key.
+type vdcNetwork struct {
+	ID     string
+	Key    string `json:"pveName"`
+	Name   string `json:"displayName"`
+	Subnet *struct {
+		CIDR, Gateway string
+		IPAMEnabled   bool
+	}
 }
 
 // cookie is the value of the cookie from which the routes know the open one.

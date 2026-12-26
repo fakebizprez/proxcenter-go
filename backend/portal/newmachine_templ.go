@@ -225,7 +225,7 @@ func newMachinePage(v *visit, o offers) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = v.pick(ui.Pick{Name: "network", Label: "Network", Required: true, Choices: networkChoices(v.vdc.networks(), o.from == withNothing)}).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = v.pick(ui.Pick{Name: "network", Label: "Network", Required: true, Choices: networkChoices(v.vdc.joinable(), o.from == withNothing)}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -421,7 +421,7 @@ func diskField(o offers) ui.Field {
 	return f
 }
 
-func storageChoices(all []place) (out []ui.Choice) {
+func storageChoices(all []diskPlace) (out []ui.Choice) {
 	for i, p := range all {
 		c := ui.Choice{Value: p.id, Word: p.name, Chosen: i == 0}
 		if p.left != nil {
@@ -432,9 +432,9 @@ func storageChoices(all []place) (out []ui.Choice) {
 	return out
 }
 
-func networkChoices(all []vnet, none bool) (out []ui.Choice) {
+func networkChoices(all []vdcNetwork, none bool) (out []ui.Choice) {
 	for i, n := range all {
-		c := ui.Choice{Value: n.PVEName, Word: n.DisplayName, Under: "The machine asks there for an address.", Chosen: i == 0}
+		c := ui.Choice{Value: n.Key, Word: n.Name, Under: "The machine asks there for an address.", Chosen: i == 0}
 		if n.managed() {
 			c.Under = "The machine gets a free address."
 			if none {

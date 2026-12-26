@@ -29,7 +29,7 @@ const (
 // never worked out again, so the same form sent twice makes one machine.
 //
 // The networks, storages and limits of the virtual datacenter come with the list of
-// them, which every page has already, see room.
+// them, which every page has already.
 func init() {
 	const connection = "/api/v1/connections/{id}"
 	lists := []string{"GET /api/v1/templates/catalog", "GET /api/v1/templates/blueprints"}
@@ -59,7 +59,7 @@ func askMachine(v *visit) templ.Component {
 	if v.form.Has("plan") {
 		return review(v, from, "")
 	}
-	if len(v.vdc.networks()) == 0 && from != withNothing {
+	if len(v.vdc.joinable()) == 0 && from != withNothing {
 		return noNetworkPage(v)
 	}
 	o, no := v.offers(from)
@@ -153,13 +153,13 @@ func makeMachine(v *visit) templ.Component {
 	if p.Image {
 		made, no := ask[data[struct{ DeploymentID string }]](v, post("/api/v1/templates/deploy").with(p.Body).once())
 		if no != nil {
-			return v.notMade(p, no)
+			return v.machineNotMade(p, no)
 		}
 		return v.goTo(address("machines", "new", "made", made.Data.DeploymentID))
 	}
 	made, no := ask[struct{ AllocatedIPs []string }](v, post("/api/v1/connections/", p.Connection, "/guests/", "qemu", "/", p.Node).with(p.Body).once())
 	if no != nil {
-		return v.notMade(p, no)
+		return v.machineNotMade(p, no)
 	}
 	more := "It takes a few seconds."
 	if len(made.AllocatedIPs) > 0 {
@@ -180,11 +180,11 @@ func (v *visit) stillUnsure() []ui.Value {
 	return nil
 }
 
-// notMade is again for a machine. Once nobody knew whether the one with this number
+// machineNotMade is again for a machine. Once nobody knew whether the one with this number
 // was made, a number that is taken is most likely that of this machine. Then the page
 // offers no other number, because that would make a second one. settle keeps to the
 // number until then.
-func (v *visit) notMade(p plan, no *problem) templ.Component {
+func (v *visit) machineNotMade(p plan, no *problem) templ.Component {
 	number := strconv.Itoa(p.Number)
 	if no.taken && v.typed(unsure) == number {
 		return v.failed(&problem{status: http.StatusConflict, say: "There is a machine with the number " + number + " already.",
@@ -273,7 +273,7 @@ func (v *visit) addressOf(m making) string {
 	if i < 0 {
 		return ""
 	}
-	n := slices.IndexFunc(v.vdcs[i].VNets, func(n vnet) bool { return n.PVEName == m.Config.Hardware.NetworkBridge && n.managed() })
+	n := slices.IndexFunc(v.vdcs[i].Networks, func(n vdcNetwork) bool { return n.Key == m.Config.Hardware.NetworkBridge && n.managed() })
 	if n < 0 {
 		return ""
 	}
@@ -283,7 +283,7 @@ func (v *visit) addressOf(m making) string {
 			VMID int
 			VM   *struct{ Name string } // only of this cluster and pool
 		}
-	}]](v, get("/api/v1/vdcs/", v.vdcs[i].ID, "/vnets/", v.vdcs[i].VNets[n].ID, "/ipam"))
+	}]](v, get("/api/v1/vdcs/", v.vdcs[i].ID, "/vnets/", v.vdcs[i].Networks[n].ID, "/ipam"))
 	if no != nil {
 		return ""
 	}
@@ -333,9 +333,9 @@ func (m making) steps() (out ui.Steps) {
 	return out
 }
 
-// ends are what a record says about its end that people can do something about. All
+// whyNot is what a record says about its end that people can do something about. All
 // else can name hosts, as words of Proxmox do.
-var ends = []sentenceLike{
+var whyNot = []sentenceLike{
 	{regexp.MustCompile(`(VM|CT) \d+ already exists`), words{say: numberTaken.say, do: "Make another one, and it gets another number."}},
 	{regexp.MustCompile(`^IP (\S+) is not available`), words{say: "The address $1 is taken by now.", do: "Make another one, and it gets another address."}},
 	{regexp.MustCompile(`^Subnet \S+ is full`), words{say: "There is no free address left in the network.", do: "Choose another one, or delete a machine there."}},
@@ -356,7 +356,7 @@ func (v *visit) explain(m *making) {
 	default:
 		m.now = m.Name + " is there with the number " + number + ", but it is not set up. Delete it before you make another one."
 	}
-	w, known := inWords(append(slices.Clone(ends), proxmox...), m.Error)
+	w, known := inWords(append(slices.Clone(whyNot), proxmox...), m.Error)
 	if !known {
 		hidden := v.hides("a machine was not finished, and a page of the portal says so", "deployment", v.param("deployment"), "step", m.Step, "text", m.Error)
 		w = words{say: "Something went wrong.", do: "If you ask the provider, name the number " + hidden + "."}
