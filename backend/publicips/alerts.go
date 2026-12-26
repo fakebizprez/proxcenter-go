@@ -30,26 +30,36 @@ type misfit struct {
 }
 
 func (m misfit) finding(alert string) (tenant string, f alerts.Finding) {
-	guest := called(m.VMID, m.Name)
-	f = alerts.Finding{Key: m.ID + ":" + alert, Severity: "warn", Source: m.Cluster, Kind: m.Kind, ID: strconv.Itoa(m.VMID), Name: cmp.Or(m.Name, strconv.Itoa(m.VMID))}
-	switch alert {
-	case cardGone:
-		f.Message = fmt.Sprintf("The guest %s does not have the card of the public address %s any more. Put the address on it again, or take it off.", guest, m.Address)
-	case rulesGone:
+	f = alerts.Finding{Key: m.ID + ":" + alert, Severity: "warn", Message: m.says(alert), Source: m.Cluster, Kind: m.Kind, ID: strconv.Itoa(m.VMID), Name: cmp.Or(m.Name, strconv.Itoa(m.VMID))}
+	if alert == rulesGone || alert == wallGone {
 		f.Severity = "crit"
-		f.Message = fmt.Sprintf("The firewall of the guest %s does not have the rules of the public address %s any more. Put the address on it again.", guest, m.Address)
-	case wallGone:
-		f.Severity = "crit"
-		f.Message = fmt.Sprintf("Nothing holds the guest %s to its public address %s any more. Put the address on it again.", guest, m.Address)
-	case guestLeft:
-		f.Message = fmt.Sprintf("The guest %s has the public address %s of the virtual datacenter %s, and is not in it any more. Take the address off.", guest, m.Address, m.VDC)
-	case numberTaken:
-		f.Message = fmt.Sprintf("The number of the guest %s with the public address %s of the virtual datacenter %s may belong to another guest by now, and nobody can prove it. Look at it, and settle the address when no guest uses it.", guest, m.Address, m.VDC)
 	}
 	if m.Owned || alert == guestLeft || alert == numberTaken {
 		return authz.DefaultTenant, f
 	}
 	return m.Tenant, f
+}
+
+// says puts an alert into words, with what a person can do. Nobody can put the address of a
+// balancer on its machines by hand.
+func (m misfit) says(alert string) string {
+	guest, again, orOff := called(m.VMID, m.Name), "Put the address on it again", ", or take it off"
+	if m.Owned {
+		again, orOff = "Renew the load balancer", ""
+	}
+	switch alert {
+	case cardGone:
+		return fmt.Sprintf("The guest %s does not have the card of the public address %s any more. %s%s.", guest, m.Address, again, orOff)
+	case rulesGone:
+		return fmt.Sprintf("The firewall of the guest %s does not have the rules of the public address %s any more. %s.", guest, m.Address, again)
+	case wallGone:
+		return fmt.Sprintf("Nothing holds the guest %s to its public address %s any more. %s.", guest, m.Address, again)
+	case guestLeft:
+		return fmt.Sprintf("The guest %s has the public address %s of the virtual datacenter %s, and is not in it any more. Take the address off.", guest, m.Address, m.VDC)
+	case numberTaken:
+		return fmt.Sprintf("The number of the guest %s with the public address %s of the virtual datacenter %s may belong to another guest by now, and nobody can prove it. Look at it, and settle the address when no guest uses it.", guest, m.Address, m.VDC)
+	}
+	return ""
 }
 
 // findings returns what does not fit, by the tenant that should know.

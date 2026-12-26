@@ -287,16 +287,33 @@ func lookAndAnswer(c *api.Call, status int, id string) error {
 	return answerPool(c, status, id)
 }
 
+var errChanged = refuse(http.StatusConflict, "CHANGED", "Somebody else changed this pool since you opened it. Close it without saving, and open it again.")
+
+// changePool stores all settings of a pool anew. The caller names the time of the change
+// that it has seen, so that nobody undoes what somebody else did meanwhile.
 func changePool(c *api.Call) error {
-	s, err := readSettings(c)
-	if err != nil {
+	var in struct {
+		settings
+		Updated time.Time `json:"updatedAt"`
+	}
+	if err := read(c, &in); err != nil {
 		return err
 	}
+	if err := in.check(); err != nil {
+		return err
+	}
+	if in.Updated.IsZero() {
+		return wrong("updatedAt", "Name updatedAt as it was when you read the pool")
+	}
+	s := in.settings
 	c.R = c.R.WithContext(context.WithoutCancel(c.Context()))
 	ctx := c.Context()
 	old, err := poolByID(ctx, c.DB, c.Param("id"), "")
 	if err != nil {
 		return err
+	}
+	if !in.Updated.Equal(old.Updated) {
+		return errChanged
 	}
 	if s.Connection != old.Connection {
 		return wrong("connectionId", "A pool stays on its cluster")
@@ -319,7 +336,7 @@ func changePool(c *api.Call) error {
 				return err
 			}
 			if !is.Updated.Equal(old.Updated) {
-				return refuse(http.StatusConflict, "CHANGED", "Somebody else changed this pool just now. Load it again")
+				return errChanged
 			}
 			if err := p.keeps(ctx, tx, old); err != nil {
 				return err

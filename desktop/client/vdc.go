@@ -506,7 +506,7 @@ var blocked = map[string]string{
 	"LXC_NOT_SUPPORTED": "Only virtual machines can move.", "NOT_IN_VDC": "It is in no virtual datacenter.", "NO_OTHER_VDC": "The tenant has no virtual datacenter on another cluster.",
 	"TARGET_VDC_UNKNOWN": "The other datacenter is gone.", "GUEST_LOCKED": "Another task is at work on it ({lock}).", "SNAPSHOTS_PRESENT": "Delete its {count} snapshots first.",
 	"HA_MANAGED": "High availability manages it. Take it out first.", "REPLICATION_CONFIGURED": "It is replicated to another node. End that first.", "SITE_RECOVERY_JOB": "Site recovery protects it. End that first.",
-	"PUBLIC_ADDRESS":   "It has a public address, which stays with its cluster. Take that off first.",
+	"PUBLIC_ADDRESS":   "It has a public address, which stays with its cluster. Take the address off first.",
 	"MOVE_IN_PROGRESS": "It is moving already.", "TOO_MANY_MOVES": "At most {max} guests of a tenant move at once. Wait for one to end.", "SELF_SERVICE_DISABLED": "Only the provider moves guests.",
 	"CPU_MODEL_NOT_ALLOWED": "The processor model {model} is not allowed there.", "VMID_TAKEN_ON_TARGET": "Its id {vmid} is taken on the other cluster.",
 	"NO_TARGET_NODE": "No node of the other datacenter has room for it.", "QUOTA_EXCEEDED": "It would go over the limits of the other datacenter.",

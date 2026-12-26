@@ -176,6 +176,7 @@ func (a *App) copying(r Row, open *ui.Signal[bool], ref func() client.Ref) {
 		valid := func() bool { return hostName.MatchString(strings.TrimSpace(name.Get())) }
 		ui.Text("Copy “" + r.Name + "”").Style(title)
 		ui.Field("Name of the copy", func() { ui.TextInput(name).Focus() }).Description("Letters, numbers and dashes.")
+		ui.Text("A public address stays with “" + r.Name + "”. The copy gets none.").Style(muted)
 		if r.Template {
 			ui.Checkbox(full, "Copy the disks too")
 			ui.Text("Without that, the copy is made at once but needs the template as long as it exists.").Style(muted)

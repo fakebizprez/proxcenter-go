@@ -98,7 +98,11 @@ func (e *engine) stillThere(ctx context.Context, p plug) (string, error) {
 	case err != nil:
 		return "the guest cannot be read: " + problem(err), nil
 	case w.there():
-		return "", refuse(http.StatusConflict, "PUBLIC_IP_ON_GUEST", fmt.Sprintf("The guest %s still has the card. Take the address off instead.", called(p.VMID, p.Name)))
+		instead := "Take the address off instead."
+		if p.Owned {
+			instead = "Renew or delete the load balancer instead."
+		}
+		return "", refuse(http.StatusConflict, "PUBLIC_IP_ON_GUEST", fmt.Sprintf("The guest %s still has the card. %s", called(p.VMID, p.Name), instead))
 	case !w.known():
 		return "another guest has the number, or it has lost what it was known by", nil
 	}
