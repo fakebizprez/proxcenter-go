@@ -289,6 +289,12 @@ func TestForeignDatabases(t *testing.T) {
 	if _, err := f.install("root", databases(map[string]any{"range": "10.0.0.64/28", "cidr": "10.0.0.0/24"})); code(err) != "pool_required" {
 		t.Errorf("a range for the MetalLB of others: %s", code(err))
 	}
+	const controller = "/apis/apps/v1/namespaces/lb/deployments/controller"
+	f.kube.Put(t, controller, `{"kind":"Deployment","apiVersion":"apps/v1","spec":{"template":{"spec":{"containers":[{"name":"controller","image":"quay.io/metallb/controller:v0.13.12"}]}}}}`)
+	if _, err := f.install("root", want); code(err) != "metallb_too_old" {
+		t.Errorf("a MetalLB that does not know the annotations: %s", code(err))
+	}
+	f.kube.Put(t, controller, "")
 	f.done(f.install("root", want))
 	if p := f.kube.Paths("pxc-databases"); len(p) > 0 {
 		t.Errorf("the MetalLB of others got %v", p)

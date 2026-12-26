@@ -107,6 +107,11 @@ func databaseProblems(c *api.Call, cl *k8s.Cluster, d *k8sinfra.Detection, brick
 		if !slices.ContainsFunc(pools.Items, func(p any) bool { return k8s.Name(p) == o.Pool }) {
 			return []error{bad("unknown_pool")}, nil
 		}
+		if knows, _, err := MetalLBKnows(c.Context(), client); err != nil {
+			return nil, errUnreachable
+		} else if !knows {
+			return []error{conflict("metallb_too_old")}, nil
+		}
 		return nil, nil
 	case o.Range == "":
 		return []error{bad("range_required")}, nil
