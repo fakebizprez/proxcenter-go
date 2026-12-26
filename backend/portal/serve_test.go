@@ -2,6 +2,9 @@ package portal_test
 
 import (
 	"flag"
+	"fmt"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -16,7 +19,8 @@ var serve = flag.Duration("serve", 0, "how long TestServe keeps the portal runni
 //	go test ./backend/portal -v -timeout 2h -run TestServe -serve 1h
 //
 // It writes down the address. It has to be opened as it stands there, because the
-// cookies belong to it.
+// cookies belong to it. The cluster with the databases needs a private address of this
+// computer, and without one the test is skipped.
 func TestServe(t *testing.T) {
 	if *serve == 0 {
 		t.Skip("only with -serve")
@@ -43,8 +47,19 @@ func TestServe(t *testing.T) {
 	s.Lab.Change(100, func(g *lab.Guest) {
 		g.Snapshots = []lab.Snapshot{{Name: "before-update", Description: "Goes when the shop runs.", Time: yesterday, Config: g.Config}}
 	})
+	// The proof for example.org is published, and that for any other domain is not.
+	names := openDNS(s)
+	names.lets(portaltest.Production, 5)
+	names.lets(portaltest.Staging, 5)
+	names.has(portaltest.Production, "shop", "shop.cust.net", records("shop.cust.net", "A", "203.0.113.10"), records("shop.cust.net", "MX", "10 mx1.example.com.", "20 mx2.example.com."),
+		records("shop.cust.net", "TXT", `"v=spf1 mx include:_spf.example.com -all"`), records("mail._domainkey.shop.cust.net", "TXT", `"v=DKIM1; k=rsa; p=`+strings.Repeat("MIIBIjANBgkqhkiG9w0B", 11)+`"`),
+		records("www.shop.cust.net", "CNAME", "shop.cust.net."), records("*.shop.cust.net", "A", "203.0.113.11", "off 203.0.113.12"), records("_sip._tcp.shop.cust.net", "SRV", "10 5 5060 sip.example.com."))
+	names.delegate("example.org", "ns.hoster.net", "_proxcenter-challenge.example.org TXT proxcenter-verification=0123456789abcdef")
+	names.delegate("late.org", "ns.hoster.net")
+	s.Exec(`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, proof, until, created_at) VALUES ('example', '` + names.id + `', 'production', 'example.org', 'pxc-example', 'waiting', 'proof', 'proxcenter-verification=0123456789abcdef', now() + interval '7 days', now())`)
 	servesWalls(s)
 	servesCosts(s)
+	servesDatabases(s)
 	s.Person("long", "acme", "role_tenant_viewer")
 	s.Exec(`UPDATE users SET name = 'Maximiliane von Hohenstein-Rothenburg ob der Tauber', email = 'maximiliane.von.hohenstein-rothenburg@subsidiary.example-company.test' WHERE id = 'long'`)
 	for _, email := range []string{"ann@example.com", portaltest.Mail(portaltest.Owner)} {
@@ -54,6 +69,42 @@ func TestServe(t *testing.T) {
 	s.Background()
 	t.Logf("open %s/portal for %s, and sign in as %s with the password “%s”. The others are in portaltest.", s.URL, *serve, portaltest.Mail(portaltest.Admin), portaltest.Password)
 	time.Sleep(*serve)
+}
+
+// servesDatabases makes databases in the states that a page has: one that serves with a
+// disk that is nearly full, one that serves and whose last work stopped, one that was never
+// made, one that is deleted, and one with the longest name. After that the operator works
+// only every ten seconds, so that somebody sees how a page follows the work.
+func servesDatabases(s *portaltest.Stage) {
+	o := openDatabases(s)
+	o.lets(portaltest.Production, 8)
+	s.Exec(`INSERT INTO meter_prices (meter, vdc_id, price, monthly, updated_at) VALUES ('database-vcpu', '', 0.0123, false, now()), ('database-ram', '', 0.00217, false, now()), ('database-storage', '', 0.0973, true, now())`,
+		`UPDATE database_grants SET vcpus = 100, memory_mb = 524288`, `UPDATE database_platforms SET lets_addresses = true`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, note, taken_at, busy) VALUES ('way-out', '203.0.113.10', 'pool', 'Pool', 'production', 'Production', 'acme', 'Acme GmbH', 'BC:24:11:00:0A:01', 'the way out of the shop', now(), true)`)
+	b := s.As(portaltest.Admin)
+	o.made(b, portaltest.Production, "shop", "allowed", "network:front")
+	for i := range 3 {
+		o.kube.Answer(fmt.Sprintf("GET /api/v1/nodes/node-of-provider-%d/proxy/stats/summary", i+1), func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = fmt.Fprintf(w, `{"pods":[{"podRef":{"name":"%s-1","namespace":"%s"},"volume":[{"usedBytes":87,"capacityBytes":100,"pvcRef":{"name":"x"}}]}]}`, o.row("shop", "object"), o.row("shop", "namespace"))
+		})
+	}
+	s.Exec(`UPDATE databases SET image = replace(image, ':18.7-', ':18.6-') WHERE name = 'shop'`)
+	for _, name := range []string{"reports", "archive", "a-name-that-is-as-long-as-one-may-have-0"} {
+		o.made(b, portaltest.Production, name, "size", "large", "instances", "3")
+	}
+	page := func(name string) string { return databases + "/production/" + o.row(name, "id") }
+	b.Open(page("reports")+"/size").Press("Change the size", "size", "huge")
+	b.Open(databases+"/production/new").Press("Make the database", "name", "never-made", "size", "huge")
+	o.over()
+	b.Open(page("archive")+"/delete").Press("Delete archive", "name", "archive")
+	o.over()
+	go func() {
+		for s.Context().Err() == nil {
+			o.Rest(true)
+			time.Sleep(10 * time.Second)
+			o.Rest(false)
+		}
+	}()
 }
 
 // servesWalls gives three machines rules and walls: one that has everything, one whose

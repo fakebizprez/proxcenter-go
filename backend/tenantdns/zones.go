@@ -191,8 +191,8 @@ type shownProblem struct {
 	Text string `json:"text"`
 }
 
-func shownZone(z zone, nameServers []string) map[string]any {
-	out := map[string]any{"id": z.ID, "name": z.Name, "unicode": z.Name, "state": z.State, "basis": z.Basis, "proof": nil, "problem": nil, "nameServers": nameServers, "createdAt": z.Created}
+func shownZone(z zone, on server) map[string]any {
+	out := map[string]any{"id": z.ID, "name": z.Name, "unicode": z.Name, "state": z.State, "basis": z.Basis, "proof": nil, "problem": nil, "nameServers": on.NameServers, "paused": on.Paused, "createdAt": z.Created}
 	if u, err := idna.Lookup.ToUnicode(z.Name); err == nil {
 		out["unicode"] = u
 	}
@@ -218,7 +218,7 @@ func (d desk) answer(status int, id string) error {
 	if err != nil {
 		return err
 	}
-	return d.JSON(status, shownZone(all[0], s.NameServers))
+	return d.JSON(status, shownZone(all[0], s))
 }
 
 func listZones(d desk) error {
@@ -255,7 +255,7 @@ func listZones(d desk) error {
 		return err
 	}
 	for _, z := range all {
-		out.Zones = append(out.Zones, shownZone(z, p.NameServers))
+		out.Zones = append(out.Zones, shownZone(z, p.server))
 	}
 	return d.JSON(http.StatusOK, out)
 }

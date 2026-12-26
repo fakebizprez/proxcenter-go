@@ -32,7 +32,7 @@ func (no *problem) read(list []reading) *problem {
 		}
 		say := string(r.like.ExpandString(nil, r.say, no.said, m))
 		if no.kind, no.say, no.do = asForm, say, r.do; len(r.fields) > 0 {
-			no.say, no.fields = "", map[string]string{}
+			no.say, no.do, no.fields = "", "", map[string]string{}
 			for _, name := range r.fields {
 				no.fields[name] = strings.TrimSpace(say + " " + r.do)
 			}
@@ -49,6 +49,19 @@ func (no *problem) lost(where ui.Link) *problem {
 		no.do, no.link = "Look under “"+where.Word+"” before you try again."+no.askWith(), where
 	}
 	return no
+}
+
+// back gives a refusal without a way out a link to the thing, and one that is only for
+// the moment the link that tries again.
+func (no *problem) back(v *visit, where ui.Link) *problem {
+	switch {
+	case no == nil || no.link.To != "":
+	case no.kind == asPaused && v.form == nil:
+		no.link = ui.Link{Word: "Try again", To: v.here()}
+	case no.kind == asPage:
+		no.link = where
+	}
+	return no.lost(where)
 }
 
 // listed joins names as a sentence does: "a, b and c".
