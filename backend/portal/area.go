@@ -39,6 +39,9 @@ type area struct {
 
 	pages []page
 	words map[string]words
+	// lost says what to do when nobody knows whether a change was made. Without it,
+	// that is to look at the area itself. See also problem.lost.
+	lost string
 
 	// These are parts on pages of others: on that of one machine, and on the
 	// first one. They may ask what any page of the area asks, and asks besides.
@@ -73,10 +76,10 @@ const (
 	compute  menu = "Compute"
 	network  menu = "Network"
 	services menu = "Services"
-	account  menu = "Account"
+	ofTenant menu = "Tenant" // not “Account”, which is that of the person
 )
 
-var groups = []menu{first, compute, network, services, account}
+var groups = []menu{first, compute, network, services, ofTenant}
 
 // tenants says who has an area.
 type tenants int

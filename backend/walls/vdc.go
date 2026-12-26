@@ -42,15 +42,18 @@ type listing struct {
 }
 
 type guestView struct {
-	VMID     int      `json:"vmid"`
-	Type     string   `json:"type"`
-	Name     string   `json:"name"`
-	Node     string   `json:"node"`
-	Status   string   `json:"status"`
-	State    string   `json:"state"` // as in the answer for one guest
-	Spoofing bool     `json:"spoofing"`
-	Blocked  bool     `json:"blocked"`
-	Problems []string `json:"problems"`
+	VMID     int    `json:"vmid"`
+	Type     string `json:"type"`
+	Name     string `json:"name"`
+	Node     string `json:"node"`
+	Status   string `json:"status"`
+	State    string `json:"state"` // as in the answer for one guest
+	Spoofing bool   `json:"spoofing"`
+	Blocked  bool   `json:"blocked"`
+	// AddressState and OutboundState are how each of the two protections is.
+	AddressState  string   `json:"addressState"`
+	OutboundState string   `json:"outboundState"`
+	Problems      []string `json:"problems"`
 	// Changes is what the server would change if walls did not rest. Unseen says that
 	// nobody knows it yet. Such a wall rests on when the others go on.
 	Changes   []string `json:"changes"`
@@ -89,7 +92,7 @@ func (d *desk) list(ctx context.Context, db authz.Querier, p vdc.Place, there ce
 		if at.Pool != p.Pool && (r == nil || !slices.Contains(needing, vmid) && !r.in(subnets)) || at.Template && r == nil {
 			continue
 		}
-		v := guestView{VMID: vmid, Type: at.Kind, Name: at.Name, State: Open, Problems: []string{}, Changes: []string{}}
+		v := guestView{VMID: vmid, Type: at.Kind, Name: at.Name, State: Open, AddressState: Open, OutboundState: Open, Problems: []string{}, Changes: []string{}}
 		if r != nil {
 			r.fill(&v, there.online[at.Node], slices.Contains(featured, vmid))
 			if r.State == paused {
@@ -130,29 +133,33 @@ func (r *row) fill(v *guestView, online, featured bool) {
 			}
 		}
 	}
+	is := func(s states) { v.State, v.AddressState, v.OutboundState = s.Whole, s.Spoofing, s.Outbound }
 	idle := r.made() && !r.any() && !featured
 	switch {
 	case r.Shown != nil:
-		v.State = r.Shown.State
+		is(states{r.Shown.State, r.Shown.Spoofing, r.Shown.Outbound})
 		v.Changes = append(v.Changes, r.Shown.Changes...)
 		add(r.Shown.Problems...)
 	case r.State == paused:
 		add("The server has not looked at this guest since the import. It does so within a few minutes.")
 		if !idle {
-			v.State, v.Unseen = paused, true
+			v.Unseen = true
+			is(r.all(paused))
 		}
 	case r.begun():
-		v.State = waiting
-	case r.Spoofing:
-		v.State = held
-		for _, l := range r.Lists {
-			if l.How == Wide {
-				v.State = Wide
-			}
+		is(r.all(waiting))
+	case r.any():
+		s := r.all(plan{Lists: r.Lists}.hold())
+		if s.Outbound = Open; r.Blocked {
+			s.Outbound = blocked
 		}
+		if !r.Spoofing {
+			s.Whole = Open
+		}
+		is(s)
 	}
 	if add(r.Problem); !online && !idle && r.State != paused {
-		v.State = waiting
+		is(r.all(waiting))
 		add(nodeIsOff)
 	}
 }

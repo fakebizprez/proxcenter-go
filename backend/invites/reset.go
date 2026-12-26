@@ -45,6 +45,47 @@ func stale(ctx context.Context, db authz.Querier, a account, print string) (stri
 // time of a guessWindow.
 const mostGuessed = 5
 
+const resetHeader = "X-Reset-Token"
+
+// owner finds the account whose password a link sets, and the print of the one it
+// has. For a link that sets none, the error is the answer.
+func (o *office) owner(c *api.Call, link string) (a account, print string, err error) {
+	ctx, user := c.Context(), ""
+	err = c.DB.QueryRow(ctx, `SELECT user_id, password_print FROM password_resets WHERE token_hash = $1 AND expires_at > $2`, link, now()).Scan(&user, &print)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, "", o.unknown(c)
+	}
+	if err != nil {
+		return a, "", fmt.Errorf("look up a link for a new password: %w", err)
+	}
+	if err := a.scan(c.DB.QueryRow(ctx, accountSQL+`WHERE id = $1`, user)); errors.Is(err, pgx.ErrNoRows) {
+		return a, "", o.unknown(c) // deleted at this moment, with its link
+	} else if err != nil {
+		return a, "", fmt.Errorf("look up a user: %w", err)
+	}
+	reason, err := stale(ctx, c.DB, a, print)
+	if err == nil && reason != "" {
+		err = o.dead(c, a, reason)
+	}
+	return a, print, err
+}
+
+// unknown answers a link that nobody has, or not any more.
+func (o *office) unknown(c *api.Call) error {
+	return o.wrong(c, audit.Entry{Action: doneAction, Category: accounts}, errPasswordLink)
+}
+
+// whose tells for which account a link is, so that the page can say it. Somebody
+// can have several letters, and any site can open a link of its own in their
+// browser. It changes nothing.
+func (o *office) whose(c *api.Call) error {
+	a, _, err := o.owner(c, hashOf(c.R.Header.Get(resetHeader)))
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": map[string]string{"email": a.email}})
+}
+
 // reset sets a new password with the link of a letter. It signs nobody in, and
 // the second factor stays.
 func (o *office) reset(c *api.Call) error {
@@ -55,26 +96,12 @@ func (o *office) reset(c *api.Call) error {
 	if err := decode(c, &in); err != nil {
 		return err
 	}
-	ctx, link, row := c.Context(), hashOf(in.Token), audit.Entry{Action: doneAction, Category: accounts}
-	var user, print string
-	err := c.DB.QueryRow(ctx, `SELECT user_id, password_print FROM password_resets WHERE token_hash = $1 AND expires_at > $2`, link, now()).Scan(&user, &print)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return o.wrong(c, row, errPasswordLink)
-	}
+	ctx, link := c.Context(), hashOf(in.Token)
+	a, print, err := o.owner(c, link)
 	if err != nil {
-		return fmt.Errorf("look up a link for a new password: %w", err)
-	}
-	var a account
-	if err := a.scan(c.DB.QueryRow(ctx, accountSQL+`WHERE id = $1`, user)); errors.Is(err, pgx.ErrNoRows) {
-		return o.wrong(c, row, errPasswordLink) // deleted at this moment, with its link
-	} else if err != nil {
-		return fmt.Errorf("look up a user: %w", err)
-	}
-	if reason, err := stale(ctx, c.DB, a, print); err != nil {
 		return err
-	} else if reason != "" {
-		return o.dead(c, a, reason)
 	}
+	user := a.id
 	if err := signin.CheckNewPassword(ctx, c.DB, "password", in.Password); err != nil {
 		return err
 	}
@@ -130,7 +157,7 @@ func (o *office) reset(c *api.Call) error {
 	})
 	switch {
 	case errors.Is(err, errTaken):
-		return o.wrong(c, row, errPasswordLink)
+		return o.unknown(c)
 	case reason != "":
 		return o.dead(c, a, reason)
 	case err != nil:
@@ -138,7 +165,7 @@ func (o *office) reset(c *api.Call) error {
 	}
 	later := &api.Call{Kit: c.Kit, R: audit.Later(c.R)}
 	o.after.Go(func() { o.tellChanged(later, a) })
-	return c.JSON(http.StatusOK, map[string]any{"data": map[string]bool{"ok": true}})
+	return c.JSON(http.StatusOK, map[string]any{"data": map[string]any{"ok": true, "email": a.email}})
 }
 
 // dead answers a link that does not count any more. The rows about one account

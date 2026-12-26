@@ -19,7 +19,7 @@ import (
 // What runs comes from one route and what has ended from another: only the archive
 // goes back further than the last few tasks of each host. Neither page names a host.
 func init() {
-	add(area{path: "activity", title: "Activity", menu: account, order: 40, needs: "connection.view", in: customers, pages: []page{
+	add(area{path: "activity", title: "Activity", menu: ofTenant, order: 40, needs: "connection.view", in: customers, pages: []page{
 		{show: activity, asks: []string{"GET /api/v1/events", "GET /api/v1/events/archive"}},
 		{at: "audit", show: auditLog, asks: []string{"GET /api/v1/audit", "GET /api/v1/audit/retention"}},
 	}})
@@ -157,6 +157,7 @@ type call struct {
 	Method, Route string
 	Status        int  `json:"httpStatus"`
 	Named         bool `json:"nameFromServer"`
+	Params        struct{ VMID, ConnectionID string }
 	Request       struct{ Name, DisplayName, Comment string }
 	Role          string `json:"role_name"`
 }
@@ -185,7 +186,7 @@ func (l logged) who() (name, with string) {
 var auditActions = map[string]string{
 	"login": "Sign in", "login_failed": "Sign-in refused", "login_locked": "Locked after wrong passwords", "login_unlocked": "Unlocked again", "logout": "Sign out",
 	"2fa_login_failed": "Wrong code of a second factor", "2fa_enrolled": "Set up a second factor", "2fa_disabled": "Switch off a second factor", "2fa_recovery_regenerated": "Make new recovery codes",
-	"session_revoked_single": "End a session", "sessions_revoked": "End other sessions", "sessions_revoked_all": "End all sessions", "session_ended": "Session ended",
+	"session_revoked_single": "End a session of somebody", "sessions_revoked": "End all sessions of somebody", "sessions_revoked_all": "End the sessions of everybody", "session_ended": "Session ended",
 	"rbac_role_assigned": "Give a role", "rbac_role_revoked": "Take away a role", "rbac_assignment_updated": "Change a role of somebody", "rbac_role_created": "Make a role", "rbac_role_updated": "Change a role", "rbac_role_deleted": "Delete a role",
 	"apitoken.create": "Make an API token", "apitoken.rotate": "Replace the secret of an API token", "apitoken.delete": "Delete an API token", "apitoken.write": "Change something with an API token", "apitoken.denied": "API token refused",
 	"tenant.switch": "Enter the tenant", "tenant.add_user": "Add somebody to the tenant", "tenant.remove_user": "Take somebody out of the tenant", "tenant.update": "Change the tenant",
@@ -206,6 +207,10 @@ var auditThings = map[string]string{
 	"dns_zone": "a DNS zone", "dns_record": "a DNS record", "balancer": "a load balancer", "vdc_budget": "a budget",
 }
 
+// firewallRule is a rule of a machine. Its row has the place of the rule for an id, which
+// says nothing later, so the page shows the machine.
+var firewallRule = regexp.MustCompile(`/firewall/vms(/[^/]+){4}/rules/[^/]+$`)
+
 // auditCalls are requests whose row says something else than what happened: it has the
 // method for the action, and when nothing was made, the thing that it would be in.
 var auditCalls = []struct {
@@ -218,6 +223,10 @@ var auditCalls = []struct {
 	{"PUT", regexp.MustCompile(`/evpn-networks/[^/]+$`), "Choose where a network is", false},
 	{"POST", regexp.MustCompile(`/backup-jobs$`), "Make a backup job", true},
 	{"POST", regexp.MustCompile(`/backup-jobs/[^/]+$`), "Run a backup job", false},
+	{"POST", regexp.MustCompile(`/firewall/vms(/[^/]+){4}$`), "Add a firewall rule", false},
+	{"PUT", regexp.MustCompile(`/firewall/vms(/[^/]+){4}$`), "Change the firewall of a machine", false},
+	{"PUT", firewallRule, "Change a firewall rule", false},
+	{"DELETE", firewallRule, "Delete a firewall rule", false},
 }
 
 // what says what somebody did, as well as the row tells.
@@ -259,10 +268,17 @@ var machineKey = regexp.MustCompile(`^([^:]+):(?:[^:]+:)?(?:qemu|lxc):(?:[^:]+:)
 func (l logged) subject(v *visit) (s subject) {
 	c := l.call()
 	s = subject{name: l.Name, id: l.ID}
+	cluster, number := "", ""
 	if m := machineKey.FindStringSubmatch(l.ID); m != nil {
-		s.id = m[2]
-		if i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == m[1] }); i >= 0 && len(v.vdcs) > 1 {
-			s.id += " in " + v.vdcs[i].Name
+		cluster, number = m[1], m[2]
+	} else if strings.Contains(c.Route, "/firewall/vms/") {
+		cluster, number = c.Params.ConnectionID, c.Params.VMID
+	}
+	if number != "" {
+		s.id = number
+		there := slices.DeleteFunc(slices.Clone(v.vdcs), func(d vdc) bool { return d.Connection != cluster })
+		if len(there) == 1 && len(v.vdcs) > 1 { // of several, nobody knows here which one it is in
+			s.id += " in " + there[0].Name
 		}
 	}
 	for _, r := range auditCalls {

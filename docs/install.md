@@ -93,6 +93,8 @@ After the update, a super admin opens the page "Rights" of the app. It names eac
 | `costs.manage` `publicip.manage` `balancer.manage` `dns.manage` `database.manage` `vm.firewall` | Tenant Admin |
 | `vm.walls` | Tenant Admin, VM Admin |
 
+**Look at the firewall rules of guests.** With `vm.firewall`, a Tenant Admin changes the rules of the guests in the virtual datacenters of the tenant, and says what happens to what no rule fits. That includes the rules that you wrote there by hand, because nothing tells them from those of the tenant. If one of them has to stay, write it into a zone, or into the firewall of the cluster or of the node, before you update. Whoever wants none of this copies the role, takes `vm.firewall` out of the copy, and gives that one.
+
 ## The app
 
 `packaging/app.sh` builds `desktop/build/darwin-arm64/ProxCenter.app` and a disk image. `-platform darwin/universal` also runs on Macs with Intel.
