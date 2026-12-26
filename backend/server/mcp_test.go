@@ -97,6 +97,7 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		`INSERT INTO vdc_vnets (id, vdc_id, pve_name, display_name, vxlan_tag) VALUES ('net', 'v', 'net', 'Net', 1)`,
 		`INSERT INTO vdc_subnets (id, vnet_id, cidr, gateway) VALUES ('s', 'net', '10.0.0.0/28', '10.0.0.1')`,
 		`INSERT INTO balancers (id, vdc_id, network_id, public_ip_id, name, size, machines, listeners, state, created_at, updated_at) VALUES ('b', 'v', 'net', 'ip', 'web', 'small', 1, '[]', 'serving', now(), now())`,
+		`INSERT INTO public_ips (id, address, pool_id, pool_name, vdc_id, vdc_name, tenant_id, tenant_name, mac, taken_at, busy) VALUES ('ip', '203.0.113.10', 'p', 'Main', 'v', 'V', 'default', 'Provider', 'BC:24:11:00:00:01', now(), true)`,
 		`INSERT INTO deployments (id, tenant_id, connection_id, node, vmid, config, status, created_at, updated_at) VALUES ('d', 'default', 'c1', 'a', 100, '{}', 'completed', now(), now())`,
 		`INSERT INTO databases (id, vdc_id, tenant_id, platform_id, cluster_id, namespace, name, object, image, size, vcpus, memory_mb, storage_gb, storage_class, instances, created_at)
 			VALUES ('db', 'v', 'default', 'p', 'k1', 'pxc-db-x', 'shop', 'db-x', 'x', 'small', 1, 2048, 20, 'fast', 1, now())`)
@@ -109,7 +110,8 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		}
 		return out.ID
 	}
-	names := made("POST", "/admin/dns-servers", `{"name":"Main","apiUrl":"`+dns.URL+`","apiKey":"`+dns.Key+`","nameServers":["ns1.provider.com"],"soa":{"contact":"hostmaster@provider.com"},"parents":["cust.net"]}`)
+	names := made("POST", "/admin/dns-servers", `{"name":"Main","apiUrl":"`+dns.URL+`","apiKey":"`+dns.Key+`","nameServers":["ns1.provider.com"],"soa":{"contact":"hostmaster@provider.com"},"parents":["cust.net"],"reverseZones":["113.0.203.in-addr.arpa"]}`)
+	dns.Put("113.0.203.in-addr.arpa", "")
 	made("PUT", "/admin/dns-servers/"+names+"/grants/v", `{"most":1,"parents":["cust.net"]}`)
 	zone := made("POST", "/vdcs/v/dns/zones", `{"name":"shop.cust.net"}`)
 	token, secret, err := k.Tokens.Create(t.Context(), "default", apitoken.Request{Name: "agent", Scopes: slices.Sorted(maps.Keys(scopes)),
@@ -159,7 +161,7 @@ func TestEveryToolHasItsRoute(t *testing.T) {
 		"get_guest": guest, "get_guest_status": guest, "get_guest_notes": guest, "list_snapshots": guest, "list_guest_tasks": guest, "get_guest_firewall": guest, "get_guest_walls": guest,
 		"get_deployment": {"deployment": "d"}, "get_free_guest_number": {"connection": "c1"},
 		"get_costs": {"vdc": "v"}, "list_public_ips": {"vdc": "v"}, "list_balancers": {"vdc": "v"}, "get_balancer": {"vdc": "v", "balancer": "b"}, "list_vdc_networks": {"vdc": "v"}, "list_network_addresses": {"vdc": "v", "network": "net"},
-		"list_dns_zones": {"vdc": "v"}, "list_dns_records": {"vdc": "v", "zone": zone}, "list_databases": {"vdc": "v"}, "get_database": {"vdc": "v", "database": "db"},
+		"list_dns_zones": {"vdc": "v"}, "list_dns_records": {"vdc": "v", "zone": zone}, "get_reverse_name": {"vdc": "v", "address": "203.0.113.10"}, "list_databases": {"vdc": "v"}, "get_database": {"vdc": "v", "database": "db"},
 		"list_backups": {"server": "pbs"}, "list_backup_jobs": {"connection": "c1"}, "get_task": {"connection": "c1", "node": "a", "task": upid},
 		"get_kubernetes_cluster": {"cluster": "k1"}, "list_kubernetes_objects": {"cluster": "k1", "kind": "pod"}, "list_kubernetes_events": {"cluster": "k1"},
 	}

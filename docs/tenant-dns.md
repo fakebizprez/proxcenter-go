@@ -87,29 +87,34 @@ All below `/api/v1/servers/{serverId}`, with `X-API-Key`:
 - **`seen`.** Reading a set gives a digest. A change must send it back. When the set has changed since, or `seen` is missing, the answer is 409 `LOOK_FIRST` with the set as it is now, as walls do. The order of the records does not count, because PowerDNS keeps none. The audit row has the set before and after.
 - Records that are switched off are shown apart, as `off`. They stay when a set changes, unless the same record is sent, which switches it on. Deleting the set deletes them too. PowerDNS takes only one alias at a name, also when that one is off. So another alias is refused there until the set is deleted, and the answer says so.
 - Two changes of one zone wait for each other, in the memory of the server that is in charge, as PowerDNS has no write on a condition.
-- An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name. This comes with the step for following, because it needs the pools.
+- An A or AAAA record on an address of the provider's pools that this vDC does not hold is shown with a warning. Whoever gets that address next would answer for the name. Each set has it as `warning`. A set that follows an address has no such trouble, because its record goes with the address.
 
 **Records are not stored in ProxCenter.** PowerDNS has them, and every page reads them there. So there is nothing that could drift apart, except the zones themselves and the names that follow something.
 
 ## Names that follow an address or a balancer
 
-Instead of an address, a tenant can choose one of its public addresses or balancers for an A record. The record changes with it, and goes when the address is given back. This is off unless somebody chooses it.
+Instead of an address, a tenant can choose one of its public addresses or balancers for an A record. The record changes with it, and goes when the address is given back. This is off unless somebody chooses it. The code is in `backend/tenantdns/follow.go`.
 
 ```go
 // Source is a kind of thing with a public address that records can follow.
 type Source struct {
 	Kind string // "public-ip" or "balancer". It is stored, so it never changes.
 	// Find returns the address and the name of one that this vDC has, or nil when it is gone.
+	// In a transaction it locks the row, so that the thing stays until that ends.
 	Find func(ctx context.Context, db authz.Querier, vdc, id string) (*netip.Addr, string, error)
 }
 
 func Follow(k *api.Kit, s Source)                                       // while the routes are registered
 func Changed(ctx context.Context, tx pgx.Tx, kind, id string) error     // in the transaction that changes or deletes it
-func Settle(ctx context.Context, k *api.Kit, kind, id string)           // right after it. The job does what it could not
+func Settle(k *api.Kit)                                                 // right after it. It wakes the job and does not wait
 ```
 
-- The row says what we wrote. Only that is changed or taken out, and only while the set still is exactly that. Otherwise it shows as a conflict, and a person decides.
-- Such a set cannot be edited by hand. The page says what it follows, and offers to let go of it. Then it stays as it is. `Changed` only marks rows. So giving back an address never waits for a DNS server.
+- **The row has the digest of the set we may change**: what we wrote last, or what the person saw who chose this. Only that is changed or taken out, and only while the set still is exactly that. Otherwise it shows as `changed`, and a person decides: for the address once more, or against it. Records that the provider switched off stay.
+- **The wish is stored before anything is written.** So the job finishes what a crash or a lost answer interrupted. When PowerDNS surely refused, the row before comes back, or none. The transaction that stores it locks the address, so nobody gives that back meanwhile.
+- **`Changed` only counts up** in the rows, in the transaction of the change. So giving back an address never waits for a DNS server, and a change that comes while the job writes is not lost. While the server is paused, or somebody replaced the zone, nothing is written.
+- Such a set cannot be edited by hand (`DNS_FOLLOWS`). The page says what it follows, and offers to let go of it. Then it stays as it is.
+- An address that is taken back from its rest is a new row. The record is gone by then, or the job takes it out, and nothing brings it back.
+- A public address registers in `backend/publicips`, and says `Changed` in the one place that ends its time. A balancer registers in `backend/balancers/follow.go`. It keeps its address as long as it is there, so only its deletion says something. When the tenant had the address before the balancer, a record that follows the balancer goes, and one that follows the address stays.
 
 ## The pages of the portal
 
@@ -127,13 +132,20 @@ They are in `backend/portal/dns.go` and `records.go`, and say “domain” where
 
 ## Reverse names
 
-The tenant can set the name of a public address it holds, which mail servers need. The provider lists the reverse zones of its own on the server where that is allowed. Only whole IPv4 zones of `/24` and larger, only one PTR record, and only when the name already points to that address. Otherwise somebody could give their address the name of a bank. The record goes when the address is given back. This is the last step, and nothing else needs it.
+The tenant can set the name of a public address it holds, which mail servers need. The provider lists the reverse zones of its own on the server where that is allowed (`reverseZones`). Only whole IPv4 zones of `/24`, `/16` and `/8`, only one PTR record, and only when the name already points to that address. Otherwise somebody could give their address the name of a bank. The code is in `backend/tenantdns/reverse.go`.
+
+- **The record is a row like one that follows an address**, only that it has a name in the place of the address. So it goes when the address is given back, and all of the section above holds. When the provider has changed it meanwhile, it stays, and our row goes.
+- **It needs no grant.** Whoever has the address can name it, also with a domain that is served elsewhere. `dns.view` and `dns.manage` count.
+- **Our own resolver says where a name points.** That is less strict than a proof, because little can be won: a mail server looks for itself whether the name leads back. A name that does not exist and one that leads elsewhere get the same words, `DNS_NOT_POINTING`. It is not checked again later.
+- **An address has one place.** Two reverse zones with the same addresses are refused, also on two servers. A zone cannot be taken off the list, nor the server deleted, while names of tenants are in it.
+- **A name that the provider wrote** can be replaced by the holder of the address, and not deleted. It does not come back by itself.
+- The test of the server says when such a zone is missing, is a copy, has a longer zone beside it, or a serial that does not grow. Without the zone, or without a setting, the answer is `DNS_NO_REVERSE`.
 
 ## Routes
 
 | Route | Request | Answer |
 |---|---|---|
-| GET, POST `/api/v1/admin/dns-servers` | name, apiUrl, apiKey, serverId, ca, nameServers, kind, `soa` with contact, refresh, retry, expire and minimum, `ttl` with least and most, parents, reserved, holdDays | `{"servers": […]}`, with `hasKey`, never the key |
+| GET, POST `/api/v1/admin/dns-servers` | name, apiUrl, apiKey, serverId, ca, nameServers, kind, `soa` with contact, refresh, retry, expire and minimum, `ttl` with least and most, parents, reserved, holdDays, reverseZones | `{"servers": […]}`, with `hasKey`, never the key |
 | GET, PUT, DELETE `…/{id}` | the same, `paused` | the server with its grants, the last look and its problem |
 | POST `…/{id}/test` | | `{"version", "checks": [{"id", "state", "text"}]}` |
 | PUT, DELETE `…/{id}/grants/{vdcId}` | `{"most": 5, "parents": ["example.net"]}` | the grant |
@@ -145,12 +157,12 @@ The tenant can set the name of a public address it holds, which mail servers nee
 | POST `…/{zoneId}/look` | | `{"pointsHere": false, "found": ["ns1.other.example"]}` |
 | GET `…/{zoneId}/records`, GET `…/{zoneId}/file` | | `{"zone", "sets"}`, or the text of the zone |
 | GET, PUT, DELETE `…/{zoneId}/records/{type}/{name}` | `{"ttl": 300, "records": ["203.0.113.10"], "seen"}`, or `{"follow": {"kind", "id"}, "seen"}`. DELETE: `?seen=` | the set. One that is empty is an answer, not a 404 |
-| GET, PUT, DELETE `/api/v1/vdcs/{id}/dns/reverse/{address}` | `{"name", "seen"}` | the reverse name |
+| GET, PUT, DELETE `/api/v1/vdcs/{id}/dns/reverse/{address}` | `{"name", "seen"}`. DELETE: `?seen=` | `{"address", "record", "names", "state", "paused", "seen"}`. An address that the vDC does not have is a 404 |
 
-- `follow`, `follows` and the routes for reverse names come with their steps, 13 and 14 of the build order. Until then a set has only records.
-- `contact` of the SOA is an e-mail address. All its times have usual values. In a PUT, `ttl`, `parents`, `reserved`, `holdDays` and `paused` keep their value when they are not sent. An empty list empties it. The reverse zones come with the last step, as `reverseZones` and a column of their own.
-- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem": {"code", "text"}, "nameServers", "paused", "createdAt"}`. `paused` says that the provider lets nobody change anything on its server. `basis` is `proof`, `parent` or `provider`. `proof` is there while the zone waits for one, and `problem` when there is one. Asking again for a name that waits gives the same zone with the same value. A set is `{"name", "type", "ttl", "records", "off", "writable", "why", "seen"}`, and `follows` later. Read alone it also has `zone`, the name of its zone, so that a question before a change can say where it is. The field is called `records`, because the audit log hides everything called `values`.
-- A refusal has a `code` beside `error`: `DNS_NOT_ALLOWED` (the vDC has no server), `DNS_NAME_TAKEN`, `DNS_LIMIT`, `DNS_TOO_MANY` (10 names wait), `DNS_TOO_SOON` (429, with `Retry-After`), `DNS_NOT_PROVEN`, `DNS_PROOF_OVER`, `DNS_POINTS_HERE`, `DNS_NOT_FOUND` (`look` could not find out the name servers of the domain), `DNS_PAUSED`, `DNS_BUSY`, `DNS_NO_ANSWER` (502, nothing was changed), `DNS_NOT_SURE` (502), `DNS_NOT_MADE` and `DNS_NOT_REMOVED` (502, PowerDNS refused), `DNS_ZONE_MISSING` and `DNS_ZONE_FOREIGN`. For records there are `LOOK_FIRST`, `DNS_NOT_THERE` (the zone still waits), `DNS_NOT_WRITABLE` and `DNS_REFUSED` with the words of PowerDNS. A name that is no domain, or a label with a wrong form, gives 400 with the reason.
+- `{"follow": {"kind": "public-ip", "id"}, "seen"}` has a set follow something, with an own `ttl` if wanted. For a public address the id can be the address itself. `{"follow": null, "seen"}` without records lets go. `follows` of a set is null or `{"kind", "id", "name", "address", "state"}`, and the state is `ok`, `due` (not written yet), `changed` (by hand) or `gone` (after an import). `state` of a reverse name is the same, and empty when it was not set here.
+- `contact` of the SOA is an e-mail address. All its times have usual values. In a PUT, `ttl`, `parents`, `reserved`, `holdDays`, `reverseZones` and `paused` keep their value when they are not sent. An empty list empties it.
+- A zone is `{"id", "name", "unicode", "state", "basis": "proof", "proof": {"record", "value", "until"}, "problem": {"code", "text"}, "nameServers", "paused", "createdAt"}`. `paused` says that the provider lets nobody change anything on its server. `basis` is `proof`, `parent` or `provider`. `proof` is there while the zone waits for one, and `problem` when there is one. Asking again for a name that waits gives the same zone with the same value. A set is `{"name", "type", "ttl", "records", "off", "writable", "why", "warning", "follows", "seen"}`. Read alone it also has `zone`, the name of its zone, so that a question before a change can say where it is. The field is called `records`, because the audit log hides everything called `values`.
+- A refusal has a `code` beside `error`: `DNS_NOT_ALLOWED` (the vDC has no server), `DNS_NAME_TAKEN`, `DNS_LIMIT`, `DNS_TOO_MANY` (10 names wait), `DNS_TOO_SOON` (429, with `Retry-After`), `DNS_NOT_PROVEN`, `DNS_PROOF_OVER`, `DNS_POINTS_HERE`, `DNS_NOT_FOUND` (`look` could not find out the name servers of the domain), `DNS_PAUSED`, `DNS_BUSY`, `DNS_NO_ANSWER` (502, nothing was changed), `DNS_NOT_SURE` (502), `DNS_NOT_MADE` and `DNS_NOT_REMOVED` (502, PowerDNS refused), `DNS_ZONE_MISSING` and `DNS_ZONE_FOREIGN`. For records there are `LOOK_FIRST`, `DNS_NOT_THERE` (the zone still waits), `DNS_FOLLOWS`, `DNS_NOT_WRITABLE` and `DNS_REFUSED` with the words of PowerDNS. A name that is no domain, or a label with a wrong form, gives 400 with the reason.
 - Making a server, a zone and a vouched zone knows the key of `docs/safe-retries.md`, and calls `once.Changed` before PowerDNS is asked. `prove` needs none, because a second one finds the zone. PUT and DELETE of records have `seen`.
 
 ## Who
@@ -158,7 +170,7 @@ The tenant can set the name of a public address it holds, which mail servers nee
 - Two permissions in the category `dns`, `dns.view` and `dns.manage` (dangerous), checked with `vdc.May`. It asks for the connection of the vDC together with its pool, so a role for this vDC alone counts too. Tenant Admin gets both, Tenant Operator and Tenant Viewer the first. A right on one guest is not enough. A vDC of another tenant, one that the provider switched off and one that does not exist give the same 404.
 - The provider can do the same for any vDC. Servers need `admin.settings.view` to look and `admin.settings` to change. Grants, vouching and ending a hold need `admin.settings.vdcs`.
 - Every change is in the audit log, category `dns`: `dns_server`, `dns_grant`, `dns_zone`, `dns_record`. The test and the look leave no row, because they change nothing.
-- API tokens: `backend/apitoken/ours_dns.go` adds the entries to the second list, as in `docs/mcp.md`. The scopes `dns:read` and `dns:write` are there from the groundwork. The routes below `/api/v1/admin` get no entry. `look` needs `dns:write`, because a scope that only reads takes nothing but GET. AI agents get the five tools of `docs/mcp.md`. There is none for a new zone, because a person shows that a domain is theirs and enters the name servers.
+- API tokens: `backend/apitoken/ours_dns.go` adds the entries to the second list, as in `docs/mcp.md`. The scopes `dns:read` and `dns:write` are there from the groundwork. The routes below `/api/v1/admin` get no entry. `look` needs `dns:write`, because a scope that only reads takes nothing but GET. AI agents get the tools of `docs/mcp.md`. There is none for a new zone, because a person shows that a domain is theirs and enters the name servers.
 - A tenant never sees the address of the API, what PowerDNS says about itself, or another holder. A person reviews `proof.go`, the rules for names, and everything that deletes a zone.
 
 ## What is stored
@@ -170,7 +182,7 @@ Migration `20261226080000_tenant_dns.sql`, all times in UTC:
 | `dns_servers` | the settings above, `api_key_enc`, paused, last look, problem, and what the last comparison found |
 | `dns_grants` | vDC (one server each), server, limit, parents |
 | `dns_zones` | server, vDC, name, mark, state, basis, proof value and its end, last look, when the request went out, problem, made by whom |
-| `dns_links` | zone or reverse zone, name, type, kind and id of what it follows, what we wrote, whether it is due, problem. It comes with the step for following, in a migration of its own |
+| `dns_links` | zone or reverse zone, name, type, TTL, kind and id of what it follows, the digest of the set we may change, how often something changed and how far we have followed. In the migration `20261226170000_dns_links.sql` |
 | `dns_freed` | the held names: a name below a parent domain, its former tenant and vDC, until when. It has no foreign key, so a row stays when they are deleted |
 
 Zones and grants go with their vDC. A server can be deleted while there are only waiting zones and held names: the grants and the waiting zones go with it, the held names stay. All tables go into the backup of the configuration, in the section `tenants`. The key is moved to a new data key by itself, because its table is in that list. **After an import every server is paused**, as replication is. A copy of ProxCenter that is only a test would otherwise delete the real zones, because it has the same marks. Nothing is written to a paused server until the provider has seen the comparison and switched it on.
@@ -178,7 +190,7 @@ Zones and grants go with their vDC. A server can be deleted while there are only
 ## When something goes wrong
 
 - **No answer from PowerDNS.** A refused connection and a 4xx changed nothing. After anything else the server looks. A zone with our mark is made. A set that is as asked is written. Otherwise the answer is 502 `DNS_NOT_SURE`, and because the request may still arrive, that name cannot be changed for two minutes. For a record, the server only has that in memory. A second creation is safe: PowerDNS says 409, and the mark says whether it is ours.
-- **The server stops halfway.** A job (lease `tenant-dns`) looks each minute at rows that are `making` or `removing` for longer than a minute. It only finds out and writes down the result: a zone that is not there two minutes after the request went out goes back to `waiting`, and one that is still there back to `active`, each with its problem. It never creates or deletes a zone by itself. With the step for following it also writes the records that are due. It touches nothing, not even its lease, while there is no DNS server.
+- **The server stops halfway.** A job (lease `tenant-dns`) looks each minute at rows that are `making` or `removing` for longer than a minute. It only finds out and writes down the result: a zone that is not there two minutes after the request went out goes back to `waiting`, and one that is still there back to `active`, each with its problem. It never creates or deletes a zone by itself. The only thing it writes are the records that follow something and are due, also at once when `Settle` wakes it. It touches nothing, not even its lease, while there is no DNS server.
 - **Each hour** the job reads the list of each server once and compares, also of one that is paused. After a list it could not read it tries again each minute, and what it found before still counts. The rows are read before and after the list, and only what is `active` in both can be missing, foreign or in the way of another zone. So nothing is said about a zone that its tenant deletes at this moment. What it finds is shown, and the provider gets an alert (`alerts.Also`), also when a server does not answer:
 
 | Found | Then |
@@ -226,5 +238,5 @@ First comes the groundwork of `docs/self-service.md`: the permissions with their
 10. **Job.** `TestLooks`: each line of the table, a list that breaks off, a server that stopped in `making` and `removing`, and nothing sent to PowerDNS but questions. `TestDNSAlerts`.
 11. **Vouch.** `TestVouch`: a zone that exists, one with a foreign mark, a copy of a zone elsewhere, both also in the place of a zone we made, a name of another vDC, one that is held for another tenant, a vDC of another server, a server that is paused, the serial after a change, and no reason. `TestRealPowerDNSSecond`: two real servers with the kind `Master`, where the second one fetches each change, also of a zone made with `pdnsutil`.
 12. **Tokens and tools.** The entries in `backend/apitoken/ours_dns.go`, which `TestOwnEntries` checks by itself, those in `TestOnceRoutes` of `backend/server`, and the rows in `backend/mcp` with `TestDNSTools`. Then the harness, `docs/routes.md`, `docs/final-test.md` and `CLAUDE.md`. After that the page “DNS servers” of the app: `TestDNSServers` in `desktop/client` and `TestDNSServersPage` in `desktop/app`, against the stand-in. It has the servers with their test and the pause after an import, who may use one, all domains with what does not fit, vouching, deleting with the name typed, and the held names. Then `TestDNSPage` and `TestDNSRecordsPage` in `backend/portal`, which are done.
-13. **Follow.** `TestFollow`: an address that changes, one that goes, a set changed by hand, a DNS server that is off. Then the calls in `backend/publicips` and `backend/balancers`.
-14. **Reverse names.** `TestReverse`: an address of another vDC, a name that points elsewhere, an address that was given back.
+13. **Follow.** `TestFollow`: an address that changes, also while the job writes, one that goes, a set changed by hand, a DNS server that is off or paused, lost answers, and an address that goes back while somebody chooses it. `TestStrangeAddress` for the warning. `TestRecordsFollow` in `backend/publicips` and `TestRecordFollowsBalancer` in `backend/balancers` for the calls there, and `TestFollowPages` in `backend/portal`.
+14. **Reverse names.** `TestReverse`: an address of another vDC, a name that points elsewhere, one of the provider, an address that was given back, its next holder, and the settings. `TestReverseNamePages` in `backend/portal`.

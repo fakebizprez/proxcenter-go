@@ -14,6 +14,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 )
 
@@ -87,6 +88,14 @@ func deleteMachines(r *k8sruns.Run, step string) error {
 // forget gives the addresses back and deletes the row of the balancer, once nothing of its
 // machines is left. Before that, two machines could have one address.
 func (w *work) forget(ctx context.Context) error {
+	if err := w.forgotten(ctx); err != nil {
+		return err
+	}
+	tenantdns.Settle(w.Kit)
+	return nil
+}
+
+func (w *work) forgotten(ctx context.Context) error {
 	return pgx.BeginFunc(ctx, w.DB, func(tx pgx.Tx) error {
 		// Whoever makes something in the virtual datacenter locks it first, too.
 		if _, err := tx.Exec(ctx, `SELECT FROM vdcs WHERE id = $1 FOR KEY SHARE`, w.VDC); err != nil {
@@ -117,6 +126,6 @@ func (w *work) forget(ctx context.Context) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM balancers WHERE id = $1`, w.ID); err != nil {
 			return fmt.Errorf("forget a balancer: %w", err)
 		}
-		return nil
+		return tenantdns.Changed(ctx, tx, dnsKind, w.ID)
 	})
 }

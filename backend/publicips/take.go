@@ -17,6 +17,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/audit"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
+	"github.com/fakebizprez/proxcenter-go/backend/tenantdns"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
@@ -212,12 +213,16 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 	return c.JSON(http.StatusCreated, data{a})
 }
 
-// rest ends the time of an address, and says until when nobody else gets it.
+// rest ends the time of an address, and says until when nobody else gets it. The DNS
+// records that follow it are due to go then, so call tenantdns.Settle after the transaction.
 func rest(ctx context.Context, tx pgx.Tx, id, by string) (until *web.Time, state string, err error) {
 	at := now()
 	if err := tx.QueryRow(ctx, `UPDATE public_ips i SET given_back_at = $2, given_back_by = nullif($3, ''), rest_until = r.until, busy = r.until > $2
 		FROM (SELECT $2::timestamp + make_interval(hours => coalesce((SELECT p.rest_hours FROM public_ip_pools p JOIN public_ips i ON i.pool_id = p.id WHERE i.id = $1), $4)) AS until) r WHERE i.id = $1 RETURNING i.rest_until`,
 		id, at, by, restsFor).Scan(&until); err != nil {
+		return nil, "", err
+	}
+	if err := tenantdns.Changed(ctx, tx, tenantdns.PublicIP, id); err != nil {
 		return nil, "", err
 	}
 	if until.After(at) {
@@ -259,5 +264,6 @@ func giveBack(c *api.Call, v vdc.Place) error {
 	}); err != nil {
 		return err
 	}
+	tenantdns.Settle(c.Kit)
 	return c.JSON(http.StatusOK, data{a})
 }

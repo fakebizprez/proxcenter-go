@@ -561,8 +561,10 @@ func (d desk) onServer(c *client, p *permit, z zone) (there []remote, adopt *rem
 
 // away is the answer when nothing was changed because the DNS server cannot be
 // asked. A tenant does not learn what is wrong with it.
-func (d desk) away(s server, err error) error {
-	d.Log.Warn("a DNS server cannot be used", "server", s.Name, "error", err)
+func (d desk) away(s server, err error) error { return away(d.Kit, s, err) }
+
+func away(k *api.Kit, s server, err error) error {
+	k.Log.Warn("a DNS server cannot be used", "server", s.Name, "error", err)
 	return errAway
 }
 

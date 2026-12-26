@@ -47,7 +47,8 @@ Node has nothing like these:
 - `admin/dns-servers`: GET, POST, `admin/dns-servers/{id}`: GET, PUT, DELETE, and `admin/dns-servers/{id}/test`: POST. The PowerDNS servers of the provider, with `admin.settings.view` to look and `admin.settings` to change. See `docs/tenant-dns.md`
 - `admin/dns-servers/{id}/grants/{vdcId}`: PUT, DELETE, `admin/dns-servers/{id}/zones`: GET, POST, and `admin/dns-servers/{id}/held/{name}`: DELETE. Who may use a server, a zone on the word of the provider, and the end of a hold, with `admin.settings.vdcs`
 - `vdcs/{id}/dns/zones`: GET, POST, `vdcs/{id}/dns/zones/{zoneId}`: GET, DELETE, with `prove` and `look` (POST) and `file` (GET) below it. With `dns.view` and `dns.manage` over the whole vDC
-- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE
+- `vdcs/{id}/dns/zones/{zoneId}/records`: GET, and `vdcs/{id}/dns/zones/{zoneId}/records/{type}/{name}`: GET, PUT, DELETE. With `follow`, a set follows a public address or a balancer
+- `vdcs/{id}/dns/reverse/{address}`: GET, PUT, DELETE. The reverse name of a public address that the vDC has
 
 Node has nothing like these:
 

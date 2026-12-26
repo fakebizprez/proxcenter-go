@@ -243,7 +243,7 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 - **The question before.** The page asks `plan` and says each code of `effects` in a sentence, what wakes up in the firewall, and who reaches what: “The whole internet reaches TCP 443 of web-01.” What is open is a part of that. When it has changed since, or `seen` is another one, the question comes again as it is now.
 - **What is open** has a line for each opening. An empty source is the whole internet, and the page says so. Opening a port for signing in or for a database to everybody, or a hundred ports and more, is a question first. The list of these ports is `delicate` in `publicips.go`. ProxCenter only asks: a jump host is a good reason.
 - **What somebody still has to do** stands on the page of the address: restart the machine from here, type in what `byHand` says, or paste the lines for a way out of its own. It never says that an address works, because nobody can see that from here.
-- **Giving back** asks for the address typed once more, and says that DNS records would lead to its next holder. An address that rests stands in the list with a button to take it back.
+- **Giving back** asks for the address typed once more, and says that DNS records would lead to its next holder. Those that follow the address, and its reverse name, go by themselves (`docs/tenant-dns.md`). An address that rests stands in the list with a button to take it back.
 - **A machine** has a part with its address and what is open. Its public card has no buttons among the networks. Before it is deleted, copied, replaced or goes back to a snapshot, the question says what becomes of the address. The first page of the portal has a part only while something is wrong.
 - **What Proxmox said** about a step that failed is not on a page, because it can name hosts. There is a number instead, under which the log has it. The words of Proxmox that the portal knows are told as everywhere.
 - **An address of a load balancer** names it, and nothing can be changed there but the note.
@@ -281,7 +281,7 @@ Read in the source of Proxmox, and still to be seen on a real cluster: that the 
 
 ## Left out on purpose
 
-- IPv6, reverse DNS, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
+- IPv6, moving an address between vDCs, and a second public address on one guest. Address translation on a gateway, which would leave guests as they are, needs a router we do not have.
 - Copies that `docs/replication.md` and `docs/site-recovery.md` make on another cluster. They get the networks of the plan there, and no address.
 - Changing routes inside a running machine, because nothing signs in to it. Changes made in Proxmox itself cannot be stopped, only found.
 

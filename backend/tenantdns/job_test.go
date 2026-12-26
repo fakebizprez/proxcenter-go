@@ -231,7 +231,7 @@ func TestFindingsMeanwhile(t *testing.T) {
 // A provider without a DNS server has a job that touches nothing.
 func TestNoServerNoLease(t *testing.T) {
 	s := newStage(t)
-	if err := tend(t.Context(), s.Kit, nil); err != nil {
+	if err := tend(t.Context(), s.Kit, nil, look); err != nil {
 		t.Error(err)
 	}
 	if n := one[int](s, `SELECT count(*) FROM scheduler_leases`); n != 0 {

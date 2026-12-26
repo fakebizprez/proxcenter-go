@@ -252,20 +252,25 @@ func TestDNSServersRest(t *testing.T) {
 	}
 	apitest.Exec(t, k,
 		`INSERT INTO vdcs (id, tenant_id, connection_id, name, slug, pve_pool_name) VALUES ('v', 'default', 'a', 'Shop', 'shop', 'vdc-shop')`,
-		`INSERT INTO dns_servers (id, name, api_url, api_key_enc, server_id, name_servers, kind, soa, ttl, hold_days, created_at, updated_at) VALUES ('d', 'Main', 'http://10.0.0.1', '`+key+`', 'localhost', '{ns1.example.net}', 'Native', '{}', '{}', 90, now(), now())`,
+		`INSERT INTO dns_servers (id, name, api_url, api_key_enc, server_id, name_servers, kind, soa, ttl, hold_days, reverse_zones, created_at, updated_at) VALUES ('d', 'Main', 'http://10.0.0.1', '`+key+`', 'localhost', '{ns1.example.net}', 'Native', '{}', '{}', 90, '{113.0.203.in-addr.arpa}', now(), now())`,
 		`INSERT INTO dns_grants (vdc_id, server_id, most, created_at, updated_at) VALUES ('v', 'd', 3, now(), now())`,
 		`INSERT INTO dns_zones (id, server_id, vdc_id, name, mark, state, basis, until, created_at) VALUES ('z', 'd', 'v', 'example.org', 'pxc-z', 'active', 'proof', now(), now())`,
-		`INSERT INTO dns_freed (name, server_id, tenant_id, vdc_id, until, created_at) VALUES ('shop.example.net', 'd', 'gone', 'gone', now(), now())`)
+		`INSERT INTO dns_freed (name, server_id, tenant_id, vdc_id, until, created_at) VALUES ('shop.example.net', 'd', 'gone', 'gone', now(), now())`,
+		`INSERT INTO dns_links (id, server_id, zone_id, reverse_zone, vdc_id, name, type, kind, target, ttl, seen, asked, done, created_at) VALUES ('l', 'd', 'z', '', 'v', 'www.example.org', 'A', 'public-ip', 'ip', 300, 'x', 2, 1, now()),
+			('r', 'd', NULL, '113.0.203.in-addr.arpa', 'v', '10.113.0.203.in-addr.arpa', 'PTR', 'public-ip', 'ip', 300, 'x', 1, 1, now())`)
 	c := apitest.Call(t, k, `{"passphrase": "`+pass+`"}`)
 	if err := export(c); err != nil {
 		t.Fatal(err)
 	}
-	apitest.Exec(t, k, `DELETE FROM dns_zones`, `DELETE FROM dns_grants`, `DELETE FROM dns_servers`, `DELETE FROM dns_freed`)
+	apitest.Exec(t, k, `DELETE FROM dns_links`, `DELETE FROM dns_zones`, `DELETE FROM dns_grants`, `DELETE FROM dns_servers`, `DELETE FROM dns_freed`)
 	if err := restore(send(t, k, c.W.(*httptest.ResponseRecorder).Body.Bytes())); err != nil {
 		t.Fatal(err)
 	}
 	if got := one[string](t, k, `SELECT z.name || ' ' || z.mark || ' ' || g.most || ' ' || s.paused || ' ' || f.name FROM dns_zones z JOIN dns_servers s ON s.id = z.server_id JOIN dns_grants g USING (vdc_id), dns_freed f`); got != "example.org pxc-z 3 true shop.example.net" {
 		t.Errorf("restored %q", got)
+	}
+	if got := one[string](t, k, `SELECT string_agg(l.id || ' ' || l.asked || l.done || ' ' || coalesce(l.zone_id, s.reverse_zones[1]), ', ' ORDER BY l.id) FROM dns_links l JOIN dns_servers s ON s.id = l.server_id`); got != "l 21 z, r 11 113.0.203.in-addr.arpa" {
+		t.Errorf("restored the records that follow as %q", got)
 	}
 	if plain, err := k.Keys.Decrypt(one[string](t, k, `SELECT api_key_enc FROM dns_servers`)); err != nil || plain != "pdns-secret" {
 		t.Errorf("the key: %q, %v", plain, err)
