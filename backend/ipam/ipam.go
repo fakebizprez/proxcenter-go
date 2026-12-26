@@ -204,6 +204,11 @@ func (p Pool) Reserve(ctx context.Context, s *Subnet, card Card) (ip string, cre
 		}
 		return address(n), true, nil
 	}
+	for _, server := range s.DNS { // whoever is to have one of these asks for it
+		if n, ok := parse(server); ok {
+			used[n] = true
+		}
+	}
 	for range 20 { // others may take the same one meanwhile
 		rows, err := p.DB.Query(ctx, `SELECT ip_int FROM vdc_ipam_allocations WHERE subnet_id = $1`, s.ID)
 		if err != nil {

@@ -511,6 +511,7 @@ func makeJob(v *visit) templ.Component {
 		return v.again(no)
 	}
 	wish["selectionMode"], wish["pool"], wish["enabled"] = "pool", v.vdc.Pool, true
+	wish["notesTemplate"] = "{{guestname}}" // or the list of backups knows only numbers
 	if _, no := ask[none](v, post("/api/v1/connections/", v.vdc.Connection, "/backup-jobs").with(wish).once()); no != nil {
 		return v.again(no.lost(v.back()))
 	}
