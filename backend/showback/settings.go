@@ -55,6 +55,11 @@ type settings struct {
 	VDCs     []vdcRates    `json:"vdcRates"`     // agreed with one tenant
 }
 
+// priced reports whether there is any price at all.
+func (s settings) priced() bool {
+	return s.Rates != rates{} || len(s.Storages) > 0 || slices.ContainsFunc(s.VDCs, func(r vdcRates) bool { return r.rates != rates{} })
+}
+
 const settingsKey = "vdc.showback"
 
 var currencies = []string{"EUR", "USD", "GBP", "CHF", "CAD", "AUD", "JPY", "CNY", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "BRL", "INR", "KRW", "TRY", "ZAR", "MXN"}

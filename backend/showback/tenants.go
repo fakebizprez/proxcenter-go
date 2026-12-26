@@ -15,6 +15,8 @@ import (
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
+	"github.com/fakebizprez/proxcenter-go/backend/gpu"
+	"github.com/fakebizprez/proxcenter-go/backend/vdc"
 	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
@@ -63,7 +65,7 @@ func decode(c *api.Call, v any) error {
 // isMonth reports whether a text is a month such as 2026-12.
 func isMonth(s string) bool {
 	_, err := time.Parse(monthOf, s)
-	return err == nil && monthForm.MatchString(s)
+	return err == nil && monthForm.MatchString(s) && s >= "2000"
 }
 
 // listTenants answers with every tenant that can have virtual datacenters.
@@ -77,21 +79,61 @@ func listTenants(c *api.Call) error {
 		choice
 		ChangedAt *web.Time `json:"changedAt"`
 		ChangedBy *string   `json:"changedBy"`
+		Closed    []string  `json:"closedMonths"` // that can be worked out again
 	}
-	rows, err := c.DB.Query(c.Context(), `SELECT t.id, t.name, coalesce(s.shown, false), s.since, coalesce(s.note, ''), s.updated_at, u.email
+	rows, err := c.DB.Query(c.Context(), `SELECT t.id, t.name, coalesce(s.shown, false), s.since, coalesce(s.note, ''), s.updated_at, u.email, ARRAY(SELECT DISTINCT month FROM cost_months WHERE tenant_id = t.id ORDER BY month DESC)
 		FROM tenants t LEFT JOIN tenant_cost_settings s ON s.tenant_id = t.id LEFT JOIN users u ON u.id = s.updated_by
 		WHERE t.operating_model = 'iaas' ORDER BY lower(t.name), t.id`)
 	if err != nil {
 		return fmt.Errorf("list who sees costs: %w", err)
 	}
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (out row, err error) {
-		err = r.Scan(&out.ID, &out.Name, &out.Shown, &out.Since, &out.Note, &out.ChangedAt, &out.ChangedBy)
+		err = r.Scan(&out.ID, &out.Name, &out.Shown, &out.Since, &out.Note, &out.ChangedAt, &out.ChangedBy, &out.Closed)
 		return out, err
 	})
 	if err != nil {
 		return fmt.Errorf("list who sees costs: %w", err)
 	}
-	return c.JSON(http.StatusOK, data{map[string]any{"tenants": append([]row{}, all...)}})
+	wrong, err := problems(c.Context(), c.Kit)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{map[string]any{"tenants": append([]row{}, all...), "problems": wrong}})
+}
+
+type problem struct {
+	Code string `json:"code"`
+	Text string `json:"text"`
+}
+
+// problems names what keeps the costs from being right, for the provider only.
+func problems(ctx context.Context, k *api.Kit) ([]problem, error) {
+	v, err := pricing(ctx, k)
+	if err != nil {
+		return nil, err
+	}
+	sampling, err := vdc.LoadSampling(ctx, k.DB)
+	if err != nil {
+		return nil, err
+	}
+	cards, err := gpu.StateOf(ctx, k, clock())
+	if err != nil {
+		return nil, err
+	}
+	out := []problem{}
+	add := func(is bool, code, text string) {
+		if is {
+			out = append(out, problem{code, text})
+		}
+	}
+	add(!v.settings.priced() && len(v.meterPrices) == 0 && !cards.Priced, "NO_PRICES", "There are no prices yet, so tenants see quantities and no costs.")
+	add(cards.Priced && cards.Currency != v.settings.Currency, "CARDS_IN_ANOTHER_CURRENCY",
+		fmt.Sprintf("The prices of graphics cards are in %s and the others in %s. Tenants see the hours of cards and not what they cost.", cards.Currency, v.settings.Currency))
+	add(!sampling.Enabled, "NOT_MEASURED", "The usage of virtual datacenters is not being measured, so nothing new is counted.")
+	const short = "%s is kept for %d days. No month can be closed with less than %d, so a new price would change months that are over."
+	add(sampling.RetentionDays < leastDays, "HISTORY_TOO_SHORT", fmt.Sprintf(short, "The usage history", sampling.RetentionDays, leastDays))
+	add(cards.Days < leastDays, "CARD_HISTORY_TOO_SHORT", fmt.Sprintf(short, "The usage of graphics cards", cards.Days, leastDays))
+	return out, nil
 }
 
 // saveTenant decides whether a tenant sees its costs.

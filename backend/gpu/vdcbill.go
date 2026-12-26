@@ -109,6 +109,7 @@ func readHours(ctx context.Context, k *api.Kit, from, to time.Time, vdc string) 
 type State struct {
 	Counting bool // it is on, and the counter ran lately
 	Days     int  // for how long the hours are kept
+	Priced   bool // any model has a price
 	Currency string
 }
 
@@ -124,5 +125,5 @@ func StateOf(ctx context.Context, k *api.Kit, now time.Time) (State, error) {
 	}
 	last, err := time.Parse(time.RFC3339, loose.Text(v))
 	late := max(time.Hour, 2*time.Duration(s.Interval)*time.Minute)
-	return State{s.Enabled && err == nil && now.Sub(last) <= late, s.Retention, s.Currency}, nil
+	return State{s.Enabled && err == nil && now.Sub(last) <= late, s.Retention, len(s.Prices) > 0, s.Currency}, nil
 }

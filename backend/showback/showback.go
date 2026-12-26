@@ -35,6 +35,9 @@ func Register(k *api.Kit) {
 	k.Path("/api/v1/admin/showback/tenants/{tenantId}", map[string]api.Route{
 		"PUT": {Do: saveTenant, Audit: &audit.Route{Category: "settings", ResourceType: "tenant_costs", ResourceParam: "tenantId"}},
 	})
+	k.Path("/api/v1/admin/showback/tenants/{tenantId}/months/{month}/rework", map[string]api.Route{
+		"POST": {Do: rework, Audit: &audit.Route{Category: "settings", Action: "rework", ResourceType: "tenant_costs", ResourceParam: "tenantId"}},
+	})
 	k.Path("/api/v1/admin/showback/meters", map[string]api.Route{
 		"GET": {Do: readMeters},
 		"PUT": {Do: saveMeters, Audit: &audit.Route{Category: "settings", ResourceType: "meter_prices"}},

@@ -79,7 +79,7 @@ func workOut(ctx context.Context, k *api.Kit, id, month string) (statement, erro
 	if err != nil {
 		return statement{}, err
 	}
-	out := statement{currency: v.settings.Currency, until: v.until}
+	out := statement{currency: v.settings.Currency, until: v.until, entries: []entry{}}
 	for _, c := range v.charges() {
 		e := entry{Day: c.start.Format(time.DateOnly), Kind: c.sku, Name: c.kind.title, Storage: c.storage, Unit: c.kind.unit, Quantity: c.quantity}
 		if c.priced {
@@ -306,10 +306,11 @@ type (
 		Costs map[string]float64 `json:"costs"`
 	}
 	costMonth struct {
-		Month    string   `json:"month"`
-		Total    *float64 `json:"total,omitempty"`
-		Currency string   `json:"currency"`
-		Closed   bool     `json:"closed"`
+		Month      string   `json:"month"`
+		Total      *float64 `json:"total,omitempty"`
+		Currency   string   `json:"currency"`
+		Closed     bool     `json:"closed"`
+		Incomplete bool     `json:"incomplete,omitempty"`
 	}
 	costs struct {
 		VDC        string      `json:"vdcId"`
@@ -519,7 +520,7 @@ func readCosts(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	s, err := workOut(c.Context(), c.Kit, p.ID, month)
+	s, err := statementOf(c.Context(), c.Kit, p, month)
 	if err != nil {
 		return err
 	}
@@ -527,8 +528,12 @@ func readCosts(c *api.Call) error {
 	if err != nil {
 		return err
 	}
+	months, err := monthsBefore(c.Context(), c.Kit, p, shown, running)
+	if err != nil {
+		return err
+	}
 	out := costs{VDC: p.ID, Name: p.Name, Month: month, Closed: s.closed, Incomplete: s.incomplete, Currency: s.currency, Note: shown.Note, Total: s.total,
-		NoPrice: s.noPrice(), Lines: s.lines(items), Days: s.days(), Months: []costMonth{}}
+		NoPrice: s.noPrice(), Lines: s.lines(items), Days: s.days(), Months: months}
 	if !s.until.IsZero() {
 		out.Until = &web.Time{Time: s.until}
 	}

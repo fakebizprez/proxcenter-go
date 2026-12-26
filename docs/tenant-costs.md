@@ -53,7 +53,7 @@ Nothing here asks Proxmox. Every figure comes from what the server has counted a
 ```
 
 - **A field that is left out is unknown, not zero.** A line without a price has no `price` and no `cost`, and `noPrice` names its kind. The total holds only what has a price, as in the provider's report. When nothing has a price, `total` and `forecast` are left out, and also when nobody measured the vDC in that month. One that was measured and held nothing has a total of 0.
-- `items` are left out for a caller who may not see the guests of the vDC. `incomplete` is true when the history of that month is not whole any more.
+- `items` are left out for a caller who may not see the guests of the whole vDC, which is `vm.view`. For a meter it is the right that the meter names. `incomplete` is true when the history of that month is not whole any more.
 - A deleted vDC still answers, for the tenant it had last.
 
 `GET /api/v1/vdcs/{id}/costs/export?month=` is the same as a CSV file: day, vDC, kind, name, quantity, unit, price, cost. It has a line for each kind and day. It is not the FOCUS file of the provider, because that one has the list price beside the agreed one, and names the connection and the pool. Texts that a spreadsheet would run as a formula get a quote in front.
@@ -64,7 +64,7 @@ Cost so far, plus the hours left in the month times what the vDC costs in an hou
 
 - “Now” is the newest sample of the usage. For cards and meters it is the last full hour.
 - It is not “so far, divided by the days, times the days of the month”. That is wrong for weeks after somebody adds or deletes a large guest.
-- It is left out when the vDC is not being measured: no sample for three intervals, or a counter that has not run for an hour.
+- It is left out when the vDC is not being measured: no sample for three intervals, or a counter that has not run for an hour. A counter only matters when the vDC had something in it this month.
 - `approximate` says what makes it rough: `cards`, because a stopped guest pays another price, and `noPrice`. A deleted vDC adds nothing more, and a month that is over has no forecast.
 
 ## Months that are over
@@ -73,7 +73,9 @@ The provider's report puts today's prices on every month. For a tenant that woul
 
 - Until then the month is worked out anew each time and has `closed: false`. The three days are for the provider to correct a price. One that changes during a month counts for the whole of that month, and the page with the prices says so.
 - Months before the one the provider chose are never shown. If the provider chooses an earlier month, the job closes it at today's prices.
-- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 when the usage history of that month is not whole any more, because the result would be too small. With a usage history that is kept for less than 35 days no month can be closed, and the provider's page says so.
+- A month in which nothing has a price stays open, or a provider who turns this on before setting prices would have to work each month out again.
+- `months` has every closed month, and the last one also while it is open. An older one that is still open is not in the list, but can be asked for.
+- `rework` works a closed month out again at today's prices and replaces it. The answer and the audit log have the total of each vDC before and after. It is refused with 409 and the code `HISTORY_NOT_WHOLE` when the history of that month is not whole any more, because the result would be too small. That is so when the usage or the hours of cards are kept for a shorter time, and also when less of anything but storage is counted than before: then somebody kept them for a shorter time once. With a history of either that is kept for less than 35 days no month can be closed, and the provider's page says so.
 
 ## What never leaves the server
 
@@ -144,7 +146,7 @@ A tenant sets one amount for each vDC and month. When 80 percent are used, and a
 | POST `admin/showback/tenants/{tenantId}/months/{month}/rework` | the same |
 | GET, PUT `admin/showback/meters`: the meters with their prices | the same |
 
-The list of tenants also names what is wrong: no prices, another currency for cards, a history that is too short, or measuring that is off.
+The list of tenants has those that can have vDCs, with the months that can be worked out again. It also names what is wrong, as `problems` with a code and a text: `NO_PRICES`, `CARDS_IN_ANOTHER_CURRENCY`, `NOT_MEASURED`, `HISTORY_TOO_SHORT` and `CARD_HISTORY_TOO_SHORT`.
 
 ## Who
 
