@@ -37,13 +37,14 @@ var knownPermission = "permission_id IN (SELECT id FROM rbac_permissions)"
 // features Node does not have.
 var sections = []section{
 	{"connections", append(append([]table{{name: "Connection", after: []string{"tenants"}}},
-		plain("ManagedHost", "provider_connections", "sdn_vlan_zones", "sdn_evpn_zones", "sdn_evpn_zone_members", "storage_policies", "datacenters", "connection_green_config", "node_green_config")...),
+		plain("ManagedHost", "provider_connections", "sdn_vlan_zones", "sdn_evpn_zones", "sdn_evpn_zone_members", "storage_policies", "datacenters", "connection_green_config", "node_green_config", "balancer_platforms", "balancer_templates")...),
 		table{name: "license_mappings", imported: "license_id IN (SELECT id FROM licenses)"})},
 	{"tenants", append(append([]table{{name: "tenants", kept: "id = 'default'"}}, // a trigger forbids to delete the provider
 		plain("vdcs", "vdc_nodes", "vdc_storages", "vdc_iso_libraries", "vdc_quotas", "vdc_shared_bridges", "vdc_vnets", "vnet_firewall_waits", "vdc_vlan_pools", "vdc_storage_policies", "tenant_networks", "tenant_network_members", "vdc_subnets", "vdc_ipam_allocations",
 			"tenant_cost_settings", "vdc_budgets", "meter_prices")...),
 		table{name: "vdc_pbs_namespaces", after: []string{"Connection"}}, table{name: "vdc_pbs_pve_storages"},
-		table{name: "vdc_walls"}, table{name: "guest_walls"}, table{name: "guest_wall_addresses"})},
+		table{name: "vdc_walls"}, table{name: "guest_walls"}, table{name: "guest_wall_addresses"},
+		table{name: "balancer_limits"}, table{name: "balancers"}, table{name: "balancer_machines"}, table{name: "balancer_certificates"})},
 	{"access", slices.Concat(plain("users", "user_tenants", "user_totp_recovery_codes", "rbac_roles"),
 		[]table{{name: "rbac_role_permissions", imported: knownPermission}, {name: "rbac_user_roles"}, {name: "rbac_user_permissions", imported: knownPermission}},
 		plain("api_tokens", "api_token_mcp", "ldap_config", "oidc_config", "security_policies"))},

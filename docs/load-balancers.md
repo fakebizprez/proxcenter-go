@@ -166,10 +166,12 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 | `balancer_platforms`, `balancer_limits` | the settings of a cluster with `paused`, and how many a vDC may have |
 | `balancer_templates` | node, number, identifiers, versions, whether it is ours |
 | `balancers` | vDC, network, public address, the two private ones, size, listeners as JSON, version, state, what was seen last, when it first served |
-| `balancer_machines` | balancer, a or b, node, number, name, mark, SMBIOS identifier, state, SHA-256 of what it runs |
+| `balancer_machines` | balancer, a or b, node, number, name, mark, SMBIOS identifier, state, SHA-256 of what it runs. The row stays when an import takes its balancer away, so it still proves that the machine is ours |
 | `balancer_certificates` | vDC, name, chain, encrypted key, names, end. Listeners refer to the pair of vDC and identifier |
 
 All are in the backup of the configuration, and the key is in the list of `backend/upkeep`. The machines need no backup.
+
+Balancers and certificates go with their vDC, and settings and templates with their cluster, because an import replaces those. Nobody can delete them while something is there, see “What still holds something”.
 
 **After an import every platform is paused**, beside `pauseReplication` in `backend/configbackup/engine.go`. That holds also for a file from before balancers, because it replaces the vDCs and their addresses. A test copy of ProxCenter, or an old file, would otherwise send old listeners to machines that serve, or delete them, because it has the same marks. While it is paused, the job only reads, no run starts, and each change of a balancer, a certificate or a template answers 409 `BALANCERS_PAUSED`. The provider first sees a comparison: rows without a machine, machines in our pool with our mark and without a row, private addresses that are no longer reserved, and machines that run something else than is stored. Then it lets the platform go on. Until then the tenant reads in `why` that the provider has to look first. A machine without a row is only listed. Nobody else gets its public address, because the look of `docs/public-addresses.md` also reads the filter of `net1`.
 
