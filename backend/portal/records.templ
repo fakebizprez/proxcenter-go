@@ -41,6 +41,9 @@ func recordRows(v *visit, d domain, sets []recordSet, may bool) (rows []ui.Row) 
 		row := ui.Row{Of: r.Name + " " + r.Type, Cells: []templ.Component{r.named(""), r.kind(), r.list(), ui.Text(strconv.Itoa(r.TTL))}}
 		if may && r.Follows != nil {
 			row.Acts = []ui.Button{{Word: "Let go", To: r.at(v, d, "let-go"), Asks: true}}
+			if r.Follows.State == "changed" && v.mayFollow() {
+				row.Acts = append(row.Acts, ui.Button{Word: "Follow again", To: d.followAt(v, r.Name)})
+			}
 		} else if may && r.Writable {
 			if r.stays() == "" {
 				row.Cells[0] = r.named(r.at(v, d))

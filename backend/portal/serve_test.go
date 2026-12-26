@@ -61,6 +61,7 @@ func TestServe(t *testing.T) {
 	servesWalls(s)
 	servesCosts(s)
 	servesPublicIPs(s)
+	servesNames(names)
 	servesDatabases(s)
 	s.Person("long", "acme", "role_tenant_viewer")
 	s.Exec(`UPDATE users SET name = 'Maximiliane von Hohenstein-Rothenburg ob der Tauber', email = 'maximiliane.von.hohenstein-rothenburg@subsidiary.example-company.test' WHERE id = 'long'`)
@@ -153,6 +154,22 @@ func servesPublicIPs(s *portaltest.Stage) {
 		`UPDATE public_ips SET problem = 'The address could not be put on the guest web-01 (100). Proxmox says: hotplug problem' WHERE id = '`+stopped[len(ours)+1:]+`'`,
 		`INSERT INTO public_ip_notes (connection_id, vmid, about, kind, name, tenant_id, message, created_at) VALUES ('lab', 101, 'start', 'qemu', 'db-01', 'acme', 'The restored guest db-01 (101) was not started: Work on this address still goes on.', now())`)
 	publicips.Taking = 12 * time.Second
+}
+
+// servesNames has a record that follows a public address, one that somebody changed by hand,
+// a reverse name of the tenant and one of the provider.
+func servesNames(d *nameServers) {
+	const zone, page = "shop.cust.net", domains + "/production/shop"
+	d.admin("PUT", "/admin/dns-servers/"+d.id, map[string]any{"name": "Box 7", "apiUrl": d.URL, "nameServers": []string{"ns1.provider.com", "ns2.provider.com"},
+		"soa": map[string]string{"contact": "hostmaster@provider.com"}, "reverseZones": []string{"113.0.203.in-addr.arpa"}})
+	d.Put("113.0.203.in-addr.arpa", "", records("11.113.0.203.in-addr.arpa", "PTR", "host-11.provider.com."))
+	d.world.Host("mail."+zone, "203.0.113.10")
+	b := d.s.As(portaltest.Admin)
+	for _, name := range []string{"api", "old"} {
+		b.Open(page+"/follow").Press("Follow it", "name", name).At(page)
+	}
+	d.Change(zone, "old."+zone, "A", "198.51.100.20")
+	b.Open(publicIPs).Follow("203.0.113.10").Follow("Set the name").Press("Set it", "name", "mail."+zone).Is(200)
 }
 
 // servesCosts lets the tenant see what it had since two months ago.

@@ -55,7 +55,7 @@ func TestFollowPages(t *testing.T) {
 
 	// Somebody changes it by hand, and then a person lets go.
 	d.Change(zone, "www."+zone, "A", "198.51.100.9")
-	question := b.Open(page).Has("Somebody changed these records elsewhere").Follow("Let go of www A").At(page + "/records/A/www/let-go")
+	question := b.Open(page).Has("Somebody changed these records elsewhere").Offers("Follow again of www A").Withholds("Follow again of api A").Follow("Let go of www A").At(page + "/records/A/www/let-go")
 	question.Has("Let go of the public address 203.0.113.10?", "stay as they are now").Press("Let go").Is(200).At(page).Has("follow nothing any more").Offers("Change of www A")
 	is("www", "[198.51.100.9]")
 	b.Open(page + "/records/A/www/let-go").Is(404)
