@@ -64,6 +64,6 @@ func (r row) compare(other row) int {
 		}
 		return 0
 	}
-	return cmp.Or(place(r.kind)-place(other.kind), unnamed(r)-unnamed(other), loose.Compare(r.storage, other.storage), loose.Compare(r.name, other.name),
+	return cmp.Or(rank(r.kind)-rank(other.kind), unnamed(r)-unnamed(other), loose.Compare(r.storage, other.storage), loose.Compare(r.name, other.name),
 		cmp.Compare(r.kind, other.kind), cmp.Compare(r.state, other.state), cmp.Compare(r.price, other.price))
 }

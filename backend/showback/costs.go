@@ -353,7 +353,7 @@ func inCents(n *float64) *float64 {
 // order is that of the lines. The meters come after these.
 var order = []string{"vcpu", "ram", "storage", cardKind, "vm"}
 
-func place(kind string) int {
+func rank(kind string) int {
 	if i := slices.Index(order, kind); i >= 0 {
 		return i
 	}
@@ -368,7 +368,7 @@ func (s statement) noPrice() []string {
 			out = append(out, e.Kind)
 		}
 	}
-	slices.SortFunc(out, func(a, b string) int { return cmp.Or(place(a)-place(b), cmp.Compare(a, b)) })
+	slices.SortFunc(out, func(a, b string) int { return cmp.Or(rank(a)-rank(b), cmp.Compare(a, b)) })
 	return out
 }
 
