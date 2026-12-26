@@ -13,6 +13,7 @@ type action struct {
 	word        string // of its button
 	said        string // what is happening then, after the name of the machine
 	loses       string // what makes it a question first
+	asks        string // the question, with the name of the machine
 }
 
 const follows = "This page follows it."
@@ -23,8 +24,8 @@ var (
 	reboot   = action{name: "reboot", right: "vm.restart", word: "Restart", said: " is being restarted."}
 	suspend  = action{name: "suspend", right: "vm.suspend", word: "Pause it", said: " is being paused."}
 	resume   = action{name: "resume", right: "vm.suspend", word: "Go on", said: " goes on."}
-	stop     = action{name: "stop", right: "vm.stop", word: "Switch it off at once", said: " is being switched off.", loses: "It stops as if somebody pulled the plug. What it has not written to its disk is lost."}
-	reset    = action{name: "reset", right: "vm.restart", word: "Reset it", said: " is being reset.", loses: "It starts anew as if somebody pressed the button at the front. What it has not written to its disk is lost."}
+	stop     = action{name: "stop", right: "vm.stop", word: "Switch it off at once", said: " is being switched off.", asks: "Switch %s off at once?", loses: "It stops as if somebody pulled the plug. What it has not written to its disk is lost."}
+	reset    = action{name: "reset", right: "vm.restart", word: "Reset it", said: " is being reset.", asks: "Reset %s?", loses: "It starts anew as if somebody pressed the button at the front. What it has not written to its disk is lost."}
 )
 
 var powerPages = powerPagesOf(start, shutdown, reboot, suspend, resume, stop, reset)
@@ -98,7 +99,7 @@ func offered(v *visit, m machine) (usual, seldom []ui.Button) {
 		if !m.container() {
 			add(&seldom, reset)
 		}
-	case m.Status == "stopped":
+	case m.Status == "stopped" && !m.held():
 		add(&usual, start)
 	}
 	return usual, seldom

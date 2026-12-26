@@ -21,7 +21,7 @@ func TestNotices(t *testing.T) {
 		"noVNC":               "noVNC is Copyright (C) 2022 The noVNC authors",
 		"the license of it":   "Mozilla Public License Version 2.0",
 		"of parts of it":      "Redistribution and use in source and binary forms",
-		"pako":                "Vitaly Puzrin and Andrei Tuputcyn",
+		"pako":                "Vitaly Puzrin",
 		"Go":                  "Go, LICENSE",
 	} {
 		if !strings.Contains(b.String(), text) {

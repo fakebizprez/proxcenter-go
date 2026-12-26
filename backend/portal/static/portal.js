@@ -142,12 +142,14 @@ const seconds = (parts) => Math.min(...parts.map((p) => Number(p.dataset.live)))
 const inUse = (part) => part.contains(document.activeElement);
 const states = (part) => every(".state", part).map((s) => s.textContent.trim()).join(", ");
 
-function stale(part, was) {
-  if (part.querySelector(":scope > .stale")) return;
-  const line = document.createElement("p");
-  line.className = "stale quiet";
-  line.textContent = `This is how it was at ${clock.format(was)}. ${over ? "You are signed out. Load the page again." : "The server does not answer."}`;
-  part.prepend(line);
+// old is one line above everything, which stays in sight.
+const old = document.createElement("p");
+old.className = "stale";
+function stale(was) {
+  if (old.isConnected) return;
+  old.textContent = `This is how it was at ${clock.format(was)}. ${over ? "You are signed out. Load the page again." : "The server does not answer."}`;
+  document.querySelector("main").prepend(old);
+  says(old.textContent);
 }
 
 let last = new Date();
@@ -162,10 +164,10 @@ async function refresh() {
     over = answer.redirected;
     if (!answer.ok || over) throw new Error("another page came");
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+    old.remove();
     for (const part of parts) {
       const fresh = page.getElementById(part.id);
       if (!fresh || inUse(part)) continue;
-      part.querySelector(":scope > .stale")?.remove();
       part.dataset.live = fresh.dataset.live;
       if (fresh.innerHTML === served.get(part)) continue;
       const before = states(part);
@@ -178,7 +180,7 @@ async function refresh() {
     // The work has ended. What takes long to read is worth it now.
     if (busy && seconds(parts) >= 15 && document.activeElement === document.body && !document.querySelector("dialog[open]")) location.reload();
   } catch {
-    for (const part of parts) stale(part, last);
+    stale(last);
   } finally {
     reading = false;
     next = Date.now() + 1000 * seconds(parts);

@@ -71,7 +71,7 @@ func screenPage(v *visit, m machine, p pass) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"></div><p class=\"quiet\" id=\"screen-state\" role=\"status\">Connecting…</p><div id=\"screen-tools\" hidden><div class=\"acts\"><button type=\"button\" id=\"screen-reset\">Press Ctrl+Alt+Del</button> <button type=\"button\" id=\"screen-full\">Full screen</button></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\"></div><p class=\"quiet\" id=\"screen-state\" role=\"status\">Connecting…</p><div class=\"tools\" id=\"screen-tools\" hidden><div class=\"acts\"><button type=\"button\" id=\"screen-reset\">Press Ctrl+Alt+Del</button> <button type=\"button\" id=\"screen-full\">Full screen</button></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

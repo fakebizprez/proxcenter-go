@@ -36,7 +36,9 @@ func TestClusterAway(t *testing.T) {
 	}) {
 		t.Helper()
 		answer := apitest.Ask(t, k, "root", "GET", "/api/v1/vdcs?targetVdcId=v1", "")
-		var list struct{ Data []struct{ Usage json.RawMessage } }
+		var list struct {
+			Data []struct{ Usage json.RawMessage }
+		}
 		if err := json.Unmarshal(answer.Body.Bytes(), &list); err != nil || len(list.Data) != 1 {
 			t.Fatalf("%d %s", answer.Code, answer.Body)
 		}

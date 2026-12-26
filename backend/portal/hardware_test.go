@@ -184,7 +184,7 @@ func TestTasksOfAMachine(t *testing.T) {
 	b.Open(web).Has("Nothing has been done with it lately.")
 	admin := s.As(portaltest.Admin)
 	admin.Open(web).Press("Restart")
-	page := b.Open(web).Has("Restart", "Done")
+	page := b.Open(web).Has("Restart", "Done").Lacks("1970", "minutes")
 	if strings.Contains(page.HTML, "UPID") || strings.Contains(page.HTML, "root@pam") {
 		t.Errorf("the page tells how Proxmox calls it: %s", page)
 	}

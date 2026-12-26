@@ -227,6 +227,10 @@ func part[T any](v *visit, all []T, size int) ([]T, ui.Pages) {
 	return all[min(at*size, len(all)):p.To], p
 }
 
+// held reports whether something else is being done with a machine. One that
+// sleeps is locked too, but a start wakes it.
+func (m machine) held() bool { return m.Lock != "" && m.Lock != "suspended" }
+
 // state is how a machine is, in one word.
 func (m machine) state() templ.Component {
 	busy := map[string]string{"backup": "Being backed up", "snapshot": "Snapshot being made", "snapshot-delete": "Snapshot being deleted", "rollback": "Going back",
@@ -302,7 +306,7 @@ func machineRows(v *visit, list []machine) (rows []ui.Row) {
 		if b, may := v.screenButton(m); may {
 			row.Acts = append(row.Acts, b)
 		}
-		if m.Status == "stopped" && m.Lock == "" && !m.Template && v.mayTo(m, "vm.start") {
+		if m.Status == "stopped" && !m.held() && !m.Template && v.mayTo(m, "vm.start") {
 			row.Acts = append(row.Acts, ui.Button{Word: "Start", Post: v.sends(m.page("start"))})
 		}
 		rows = append(rows, row)

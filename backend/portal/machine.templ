@@ -1,6 +1,7 @@
 package portal
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
@@ -11,7 +12,7 @@ import (
 templ machinePage(v *visit, m machine, p machineParts) {
 	{{
 		usual, seldom := offered(v, m)
-		busy := m.Lock != "" || slices.ContainsFunc(p.tasks, work.runs)
+		busy := m.held() || slices.ContainsFunc(p.tasks, work.runs)
 	}}
 	@ui.Live{ID: "now", Busy: busy}.With() {
 		@ui.Head{Title: m.Name, Back: v.back(), Under: facts(m, p), Acts: usual}
@@ -207,7 +208,7 @@ templ notesPart(v *visit, m machine, n notes, no *problem) {
 // powerPage asks before a machine loses what it has not written down.
 templ powerPage(v *visit, m machine, a action) {
 	@ui.Question{
-		Title:   a.word + ": " + m.Name + "?",
+		Title:   fmt.Sprintf(a.asks, m.Name),
 		Back:    m.link(m.Name),
 		Changes: ui.Changes{{Is: ui.Text(a.loses), Sign: ui.Goes}},
 		Post:    v.sends(""),

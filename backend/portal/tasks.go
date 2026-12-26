@@ -13,9 +13,9 @@ import (
 // work is something that Proxmox did or does.
 type work struct {
 	Type   string
-	Status string // running, success, warning or error
-	Text   string `json:"statusText"`
-	Start  float64
+	Status string  // running, success, warning or error
+	Text   string  `json:"statusText"`
+	Start  float64 `json:"starttime"`
 	End    float64 `json:"endtime"`
 }
 

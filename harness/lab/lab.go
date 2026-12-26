@@ -361,6 +361,9 @@ func (c *Cluster) resources(kind string) []any {
 	for _, id := range slices.Sorted(maps.Keys(c.guests)) {
 		g := c.guests[id]
 		row := obj{"id": g.Kind + "/" + strconv.Itoa(id), "type": g.Kind, "vmid": id, "node": g.Node, "status": g.Status, "name": g.name(), "maxmem": 1 << 30, "maxcpu": 1, "maxdisk": 4 << 30, "uptime": g.uptime(), "template": 0}
+		if held := g.Config["lock"]; held != nil {
+			row["lock"] = held
+		}
 		if g.Status == "running" {
 			row["mem"] = 1 << 29
 		}

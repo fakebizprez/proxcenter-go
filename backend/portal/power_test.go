@@ -43,7 +43,7 @@ func TestPower(t *testing.T) {
 
 	s.Run("at once", func(s *portaltest.Stage) {
 		b := s.As(portaltest.Operator)
-		page := b.Open(web).Follow("Switch it off at once").At(web+"/stop").Has("as if somebody pulled the plug", "is lost")
+		page := b.Open(web).Follow("Switch it off at once").At(web+"/stop").Has("Switch web-01 off at once?", "as if somebody pulled the plug", "is lost")
 		page.Follow("Leave it as it is").At(web)
 		did(s)
 		page.Press("Switch it off at once").At(web).Has("web-01 is being switched off.", "Off")
@@ -72,7 +72,14 @@ func TestPower(t *testing.T) {
 		page.Press("Start").Is(500).Has("This machine runs already")
 		s.Lab.Change(101, func(g *lab.Guest) { g.Config["lock"] = "backup" })
 		b.Open(db).Has("Being backed up")
-		s.Lab.Change(101, func(g *lab.Guest) { delete(g.Config, "lock"); g.Status = "stopped" })
+		s.Lab.Change(101, func(g *lab.Guest) { g.Status = "stopped" })
+		b.Open(db).Has("Being backed up").Withholds("Start")
+		// One that went to sleep goes on with a start.
+		s.Lab.Change(101, func(g *lab.Guest) { g.Config["lock"] = "suspended" })
+		if asleep := b.Open(db).Offers("Start"); strings.Contains(asleep.HTML, `data-live="3"`) {
+			s.Error("a machine that sleeps is read as if something went on")
+		}
+		s.Lab.Change(101, func(g *lab.Guest) { delete(g.Config, "lock") })
 		page = b.Open(db)
 		s.Lab.Change(101, func(g *lab.Guest) { g.Config["lock"] = "backup" })
 		page.Press("Start").Is(500).Has("This machine is busy with something else: backup", "Wait until that has ended")
