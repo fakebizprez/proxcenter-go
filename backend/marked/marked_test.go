@@ -99,6 +99,67 @@ func TestRemove(t *testing.T) {
 	}
 }
 
+// Somebody can copy the notes of a machine to another one. Its name and its identity are
+// compared too, once they are known.
+// A machine that is about to go is switched off at once, and no other one.
+func TestStop(t *testing.T) {
+	k, c, _, m := started(t)
+	ours := mark.Notes("Leave it.", "")
+	for name, tt := range map[string]struct {
+		notes, status, want string
+		foreign             bool
+		trouble             *lab.Trouble
+	}{
+		"ours":               {ours, "running", "stopped", false, nil},
+		"off already":        {ours, "stopped", "stopped", false, nil},
+		"another one":        {"my notes", "running", "running", true, nil},
+		"the answer is lost": {ours, "running", "stopped", false, &lab.Trouble{Lost: true}},
+	} {
+		c.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
+			if method == "POST" {
+				return tt.trouble
+			}
+			return nil
+		}
+		c.Put(9000, lab.Guest{Kind: "qemu", Status: tt.status, Stubborn: true, Config: config(tt.notes)})
+		own := m
+		if err := own.Stop(t.Context(), k.Proxmox); errors.Is(err, ErrForeign) != tt.foreign || !tt.foreign && err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+		if got := c.Guest(9000).Status; got != tt.want {
+			t.Errorf("%s: it is %s", name, got)
+		}
+	}
+	c.Trouble = nil
+	c.Drop(9000)
+	if err := m.Stop(t.Context(), k.Proxmox); err != nil {
+		t.Errorf("one that is gone: %v", err)
+	}
+}
+
+func TestIdentityToo(t *testing.T) {
+	k, c, _, m := started(t)
+	m.Name, m.Identity = "ours", "AA-1"
+	config := func(name, uuid string) map[string]any {
+		return map[string]any{"name": name, "smbios1": "uuid=" + uuid, "description": m.Mark.Line()}
+	}
+	for name, one := range map[string]struct {
+		config  map[string]any
+		foreign bool
+	}{
+		"ours":            {config("ours", "aa-1"), false},
+		"another name":    {config("theirs", "aa-1"), true},
+		"another machine": {config("ours", "bb-2"), true},
+		"no identity":     {map[string]any{"name": "ours", "description": m.Mark.Line()}, true},
+	} {
+		c.Put(9000, lab.Guest{Kind: "qemu", Config: one.config})
+		own := m
+		if err := own.Remove(t.Context(), k.Proxmox, false); errors.Is(err, ErrForeign) != one.foreign || (c.Guest(9000) == nil) == one.foreign {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestRestore(t *testing.T) {
 	k, c, vault, m := started(t)
 	saved := map[string]any{"name": "web", "description": "old", "onboot": 1, "protection": 1, "tags": "prod", "scsi0": "old:vm-100-disk-0,size=4G", "ide2": "local:iso/debian.iso,media=cdrom", "net0": "virtio=BC:24:11:00:00:01,bridge=vmbr5"}
@@ -221,6 +282,18 @@ func TestNotes(t *testing.T) {
 	}
 	if (Mark{Kind: Copy}).On((Mark{Kind: Copy}).Line()) {
 		t.Error("an empty mark matches")
+	}
+}
+
+func TestOf(t *testing.T) {
+	want := Mark{Template, "p-1", "r 2"}
+	if got, is := Of("\n" + want.Notes("x", "y") + "\n"); !is || got != want {
+		t.Errorf("%+v, %t", got, is)
+	}
+	for _, notes := range []any{nil, 1, "", "my notes", "proxcenter-copy", "proxcenter-copy plan=1", "copy plan=1 run=2", "x\n" + want.Line(), "proxcenter-copy plan= run=2"} {
+		if got, is := Of(notes); is {
+			t.Errorf("%q has the mark %+v", notes, got)
+		}
 	}
 }
 

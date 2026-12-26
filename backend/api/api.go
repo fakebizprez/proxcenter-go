@@ -335,8 +335,13 @@ type Refusal struct {
 }
 
 func (r *Refusal) Error() string {
-	if e, ok := r.Body.(web.Error); ok {
-		return e.Error
+	switch body := r.Body.(type) {
+	case web.Error:
+		return body.Error
+	case map[string]any:
+		if text, ok := body["error"].(string); ok {
+			return text
+		}
 	}
 	return fmt.Sprintf("refused with status %d", r.Status)
 }

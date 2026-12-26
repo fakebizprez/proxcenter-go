@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -65,6 +67,10 @@ func (c *Call) Read(address string, out any) error {
 	}
 	return nil
 }
+
+// ReadRoutes returns the paths that a signed-in user can read, for a test that looks for
+// something in all of them.
+func (k *Kit) ReadRoutes() []string { return slices.Sorted(maps.Keys(k.reads)) }
 
 // IsRefusal reports whether an error says that the caller may not do
 // something, or that it is not there.

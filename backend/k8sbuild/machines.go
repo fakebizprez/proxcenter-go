@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,19 +17,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/fakebizprez/proxcenter-go/backend/cloudimage"
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sfind"
 	"github.com/fakebizprez/proxcenter-go/backend/k8sruns"
 	"github.com/fakebizprez/proxcenter-go/backend/nodessh"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
-)
-
-// The image of every machine. A new one means a new checksum.
-const (
-	imageURL  = "https://cloud-images.ubuntu.com/releases/noble/release-20261213/ubuntu-24.04-server-cloudimg-amd64.img"
-	imageSum  = "ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2"
-	imageFile = "ubuntu-24.04-server-cloudimg-amd64-20261213.qcow2" // Proxmox does not import a file named .img
 )
 
 // user is who ProxCenter is on the machines. cloud-init lets it use sudo.
@@ -166,41 +159,15 @@ func (s *site) images(all []*machine) error {
 			continue
 		}
 		seen[m.Node] = true
-		if err := s.image(m.Node); err != nil {
+		if err := s.maker().Image(m.Node, s.layout.Images); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *site) volume() string { return s.layout.Images + ":import/" + imageFile }
-
-func (s *site) image(node string) error {
-	at := "/nodes/" + url.PathEscape(node) + "/storage/" + url.PathEscape(s.layout.Images)
-	has := func() (bool, error) {
-		files, err := proxmox.Get[[]struct{ VolID string }](s.Context(), s.Proxmox, s.conn, at+"/content?content=import")
-		return slices.ContainsFunc(files, func(f struct{ VolID string }) bool { return f.VolID == s.volume() }), err
-	}
-	if there, err := has(); there || err != nil {
-		if there {
-			s.Say("%s has the image.", node)
-		}
-		return err
-	}
-	s.Say("%s downloads %s.", node, imageURL)
-	raw, err := s.pve(http.MethodPost, at+"/download-url", proxmox.Form{{"content", "import"}, {"filename", imageFile}, {"url", imageURL}, {"checksum", imageSum}, {"checksum-algorithm", "sha256"}})
-	if refused, ok := errors.AsType[*proxmox.StatusError](err); ok && refused.Status == http.StatusForbidden {
-		return fmt.Errorf("Proxmox does not let the account of the connection download to “%s”. It needs Datastore.AllocateTemplate on /storage/%s, and Sys.AccessNetwork on /nodes/%s or Sys.Audit and Sys.Modify on /", s.layout.Images, s.layout.Images, node)
-	}
-	if err != nil && !proxmox.MaybeDone(err) {
-		return err
-	}
-	if err == nil {
-		if err := s.done(node, raw, 30*time.Minute); err != nil {
-			return err
-		}
-	}
-	return s.Until(time.Minute, s.net.Pause, "the image did not arrive on "+node, has)
+func (s *site) maker() cloudimage.Maker {
+	return cloudimage.Maker{Run: s.Run, Conn: s.conn, Pause: s.net.Pause}
 }
 
 // guest is a machine as Proxmox has it now.
@@ -367,7 +334,7 @@ func (s *site) create(m *machine) error {
 	form := proxmox.Form{
 		{"vmid", strconv.Itoa(m.VMID)}, {"name", m.Name}, {"tags", "proxcenter;" + s.layout.Name}, {"description", "Node of the Kubernetes cluster " + s.layout.Name + ", made by ProxCenter"},
 		{"smbios1", "uuid=" + m.UUID}, {"ostype", "l26"}, {"cores", strconv.Itoa(size.Cores)}, {"sockets", "1"}, {"cpu", "x86-64-v2-AES"}, {"memory", strconv.Itoa(size.Memory)},
-		{"scsihw", "virtio-scsi-single"}, {"scsi0", s.layout.Storage + ":0,import-from=" + s.volume() + ",discard=on,iothread=1"}, {"ide2", s.layout.Storage + ":cloudinit"}, {"boot", "order=scsi0"},
+		{"scsihw", "virtio-scsi-single"}, {"scsi0", s.layout.Storage + ":0,import-from=" + cloudimage.Volume(s.layout.Images) + ",discard=on,iothread=1"}, {"ide2", s.layout.Storage + ":cloudinit"}, {"boot", "order=scsi0"},
 		{"serial0", "socket"}, {"vga", "serial0"}, {"agent", "enabled=1"}, {"onboot", "1"}, {"net0", card},
 		{"ciuser", user}, {"sshkeys", proxmox.Escape(keys)}, {"ipconfig0", "ip=" + m.Address + prefix + ",gw=" + s.layout.Gateway}, {"nameserver", strings.Join(s.layout.DNS, " ")}, {"ciupgrade", "0"},
 	}
@@ -473,30 +440,11 @@ func firstStart(k keyPair) string {
 	return "#cloud-config\nssh_deletekeys: true\nssh_genkeytypes: []\nssh_keys:\n  ed25519_private: |\n    " + strings.ReplaceAll(strings.TrimSpace(k.Private), "\n", "\n    ") + "\n  ed25519_public: " + k.Public + "\n"
 }
 
-// snippet writes that file to a node, or deletes it. Proxmox has no other way in
-// than SSH. The key goes in as input, never in the command.
-func (s *site) snippet(m *machine, node string, write bool) error {
-	config, err := proxmox.Get[map[string]any](s.Through(), s.Proxmox, s.conn, "/storage/"+url.PathEscape(s.layout.Snippets))
-	if err != nil {
-		return err
-	}
-	root, _ := config["path"].(string)
-	folder := "snippets"
-	dirs, _ := config["content-dirs"].(string)
-	for part := range strings.SplitSeq(dirs, ",") {
-		if own, ok := strings.CutPrefix(strings.TrimSpace(part), "snippets="); ok {
-			folder = own
-		}
-	}
-	if root == "" {
-		return fmt.Errorf("the storage “%s” has no folder on the node", s.layout.Snippets)
-	}
-	put, remove, err := nodessh.SnippetCommands(path.Join(root, folder), snippetOf(m))
-	if err != nil {
-		return err
-	}
-	command := nodessh.Command{Op: nodessh.OpSnippet, Line: remove}
-	if write {
+// snippet writes that file to a node, or deletes it.
+func (s *site) snippet(m *machine, node string, write bool) (err error) {
+	if !write {
+		err = s.maker().Remove(node, s.layout.Snippets, snippetOf(m))
+	} else {
 		var keys firstKeys
 		if err := s.Secret(&keys); err != nil {
 			return err
@@ -505,24 +453,12 @@ func (s *site) snippet(m *machine, node string, write bool) error {
 		if !ok {
 			return errors.New("the run has no host key for it")
 		}
-		command.Line, command.Stdin = put, firstStart(k)
+		err = s.maker().Write(node, s.layout.Snippets, snippetOf(m), firstStart(k))
 	}
-	conn := nodessh.Connection{ID: s.conn.ID, BaseURL: s.conn.BaseURL, BehindProxy: s.conn.BehindProxy}
-	at, err := s.SSHNodes.Endpoint(s.Context(), conn, node)
-	if err != nil {
-		return err
+	if no := (*cloudimage.NoSSH)(nil); errors.As(err, &no) {
+		return fmt.Errorf("%w, or build the cluster without a storage for snippets", err)
 	}
-	if err := s.SSH.VerifyTarget(s.Context(), conn, node, at.Target); err != nil {
-		return err
-	}
-	result, err := s.SSH.Run(s.Through(), s.conn.ID, at.Target, command)
-	if err != nil {
-		return err
-	}
-	if !result.Success {
-		return fmt.Errorf("ProxCenter cannot write to the node %s over SSH: %s. Set up SSH in the connection, or build the cluster without a storage for snippets", node, cmp.Or(result.Error, "no answer"))
-	}
-	return nil
+	return err
 }
 
 // boot waits until the machines have started, pins their host keys and takes the
