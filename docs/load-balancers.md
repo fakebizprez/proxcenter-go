@@ -41,7 +41,7 @@ A balancer must never become a way into the network of the provider. So a target
 
 A guest of another vDC, one without a card in the network, one that the caller does not see and one that does not exist get the same 400. Names are not accepted, so nothing looks one up. The network needs a subnet whose addresses ProxCenter manages, a `/29` or larger, with two free ones. It may not overlap the public network or a range that `k8s.Blocked` refuses.
 
-The rules are checked when somebody saves, and again each time the configuration is built. Then a target that breaks one is left out. One whose guest cannot be read stays, because its node may only be off. That holds for saving too, when the guest was a target before: otherwise nobody could change anything while a node is off. When the list of guests cannot be read, nothing is built.
+The rules are checked when somebody saves, and again each time the configuration is built. Then a target that breaks one is left out. One whose guest cannot be read stays, because its node may only be off. That holds for saving too, when the guest was a target before: otherwise nobody could change anything while a node is off. In the same way a target that nobody touched stays as it is stored when it breaks a rule by now, for instance because its guest was deleted. The machines do not get it, and a page can take it away. With another port or weight it is checked as a new one. When the list of guests cannot be read, nothing is built.
 
 A target keeps its number while it is the same guest or the same address. Another guest or another address under an old identifier gets a new number. The firewall of Proxmox is the second wall: a machine can open connections only to that subnet, through its private card.
 
@@ -158,11 +158,11 @@ Everything else is shown with a button: a machine that is off or gone, a file th
 
 ## Routes
 
-`V` is `/api/v1/vdcs/{id}/balancers`, `C` is `/api/v1/vdcs/{id}/balancer-certificates` and `A` is `/api/v1/admin`. Certificates and limits are not below `balancers`, because Go's `ServeMux` refuses `certificates/{certificate}` beside `{balancer}/health`, and `limits/{vdc}` beside `{balancer}/start`. Answers are in `data`. An old `version` gets 409 `CHANGED`, a second work on the same balancer 409 `BUSY`, and one that never served 409 `NOT_MADE`. When the cluster does not answer, a tenant gets 503 `CLUSTER_AWAY` and nothing of its words. POST `V` and POST `C` take an `Idempotency-Key` (`docs/safe-retries.md`).
+`V` is `/api/v1/vdcs/{id}/balancers`, `C` is `/api/v1/vdcs/{id}/balancer-certificates` and `A` is `/api/v1/admin`. Certificates and limits are not below `balancers`, because Go's `ServeMux` refuses `certificates/{certificate}` beside `{balancer}/health`, and `limits/{vdc}` beside `{balancer}/start`. Answers are in `data`. An old `version` gets 409 `CHANGED`, a second work on the same balancer 409 `BUSY`, and one that never served 409 `NOT_MADE`. A 400 names its `field`, such as `listeners[0].targets[1]`. When the cluster does not answer, a tenant gets 503 `CLUSTER_AWAY` and nothing of its words. POST `V` and POST `C` take an `Idempotency-Key` (`docs/safe-retries.md`).
 
 | Route | Who | |
 |---|---|---|
-| GET `V` | `balancer.view`, and `balancer.manage` with an order in the query | `{"balancers": […], "limit": 3, "sizes": […], "networks": […], "offered": true, "why": ""}` |
+| GET `V` | `balancer.view`, and `balancer.manage` with an order in the query | `{"balancers": […], "limit": 3, "sizes": […], "networks": […], "offered": true, "why": "", "price": {"unit": 7.3, "address": 1.46, "currency": "EUR"}}`. `price` is that of a month, for one unit of a size and for a public address. It is null without a price, and for who does not hold `costs.view` or whose tenant sees no costs |
 | POST `V` | `balancer.manage` | `{"name", "networkId", "publicPool", "machines": 2, "size": "small", "listeners": […]}`, or `publicAddressId` instead of `publicPool`. 202 with the balancer |
 | GET, PUT, DELETE `V/{balancer}` | view, manage | PUT takes `{"version", "name", "note", "listeners"}` and makes no new machine. What is left out stays as it is, so nobody closes a port by forgetting it. DELETE takes the name typed again, as `?name=`, and changes nothing when it is sent once more. Both 202 |
 | GET `V/{balancer}/health` | `balancer.view` | the state and the targets, asked now, at most every ten seconds |

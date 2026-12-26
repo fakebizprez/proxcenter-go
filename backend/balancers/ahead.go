@@ -3,6 +3,7 @@ package balancers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/netip"
 	"net/url"
@@ -12,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/apitoken"
 	"github.com/fakebizprez/proxcenter-go/backend/authz"
 	"github.com/fakebizprez/proxcenter-go/backend/publicips"
 	"github.com/fakebizprez/proxcenter-go/backend/showback"
@@ -201,6 +203,36 @@ func (l *listener) words(names map[int]string, certificates map[string]string) s
 
 // hoursOfMonth is a month as the costs count it.
 const hoursOfMonth = 730
+
+// monthly is what a month costs for one unit of a size, and for a public address, when that
+// has a price.
+type monthly struct {
+	Unit     float64  `json:"unit"`
+	Address  *float64 `json:"address,omitempty"`
+	Currency string   `json:"currency"`
+}
+
+// priceFor is what a balancer costs here, or nil when it has no price or the caller sees
+// none.
+func priceFor(c *api.Call, home vdc.Place) (*monthly, error) {
+	no := (*apitoken.Refusal)(nil)
+	if _, err := vdc.May(c, "costs.view", home.ID); api.IsRefusal(err) || errors.As(err, &no) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	prices, currency, err := showback.Prices(c.Context(), c.DB, home.ID, meterName, publicips.Meter)
+	price, known := prices[meterName]
+	if err != nil || !known {
+		return nil, err
+	}
+	out := &monthly{Unit: price * hoursOfMonth, Currency: currency}
+	if address, known := prices[publicips.Meter]; known {
+		address *= hoursOfMonth
+		out.Address = &address
+	}
+	return out, nil
+}
 
 // costsOf says what an order costs in a month, or nothing when it has no price or the tenant
 // sees none.

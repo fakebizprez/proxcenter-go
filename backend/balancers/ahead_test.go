@@ -59,8 +59,14 @@ func TestAhead(t *testing.T) {
 		o, _ := s.want(200, "ann", "GET", order(changes), nil).body["order"].(object)
 		return fmt.Sprint(o["publicAddress"], ": ", o["costs"])
 	}
+	price := func(user string) any { return s.want(200, user, "GET", mine, nil).body["price"] }
+	s.equal("the price before that", price("ann"), nil)
 	s.equal("before the tenant sees costs", costs(nil), "a new one of the pool “Main”: <nil>")
 	s.want(200, "root", "PUT", "/admin/showback/tenants/acme", object{"shown": true, "since": "2020-01"})
+	s.equal("the price of a month", price("vic"), object{"unit": 7.3, "address": 1.46, "currency": "EUR"})
+	s.role("balances", "balancer.view", "vm.view")
+	s.user("mute", "acme", "balances", "global", "")
+	s.equal("the price for who sees no costs", price("mute"), nil)
 	s.equal("a pair", costs(object{"size": "medium"}), "a new one of the pool “Main”: 29.20 EUR for a month of 730 hours, and 1.46 EUR for its public address")
 	s.equal("with an address of its own", costs(object{"publicPool": nil, "publicAddressId": held, "machines": 1}), "203.0.113.10, which the virtual datacenter has already: 7.30 EUR for a month of 730 hours")
 
