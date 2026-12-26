@@ -133,6 +133,7 @@ func (c *Client) again(t *testing.T, email string) *Client {
 	h.Jar = jar
 	out := &Client{jar: jar, http: &h, known: c.known}
 	out.base.Store(c.base.Load())
+	out.turn.Store(newTurn())
 	if _, err := out.SignIn(t.Context(), email, password, ""); err != nil {
 		t.Fatal(err)
 	}
