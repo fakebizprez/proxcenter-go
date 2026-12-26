@@ -1,0 +1,400 @@
+package portal
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/fakebizprez/proxcenter-go/backend/portal/ui"
+)
+
+templ accessKeysPage(v *visit, tokens []apiToken, noTokens *problem, programs []serviceAccount, noPrograms *problem) {
+	@ui.Head{
+		Title: "Access keys",
+		Under: []templ.Component{ui.Text("For programs that work with " + v.tenant.Name)},
+		Acts:  []ui.Button{{Word: "New token", Look: ui.Main, To: address("access-keys", "tokens", "new")}},
+	}
+	@ui.Part{Title: "Tokens", Under: "Whoever has the secret of one can do what it allows."}.With() {
+		if noTokens != nil {
+			@noTokens
+		} else if len(tokens) == 0 {
+			@ui.Empty{Title: "There is no token yet", Text: "A script or another program sends a token instead of your password. You choose what it may do and for how long."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Token"}, {Name: "Of"}, {Name: "May do"}, {Name: "Works until"}, {Name: "Last used"}}, Rows: tokenRows(tokens, true)}
+		}
+	}
+	@ui.Part{Title: "Service accounts", Under: "They stay when a person goes.", Acts: []ui.Button{{Word: "New service account", To: address("access-keys", "accounts", "new")}}}.With() {
+		if noPrograms != nil {
+			@noPrograms
+		} else if len(programs) == 0 {
+			@ui.Empty{Title: "There is no service account yet", Text: "A token of yours can do no more than you, and ends with your account. For a program that has to go on without you, make a service account with a role of its own."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Name"}, {Name: "State"}, {Name: "Roles"}, {Name: "Tokens", Number: true}, {Name: "Last used"}}, Rows: programRows(programs)}
+		}
+	}
+}
+
+func tokenRows(tokens []apiToken, whose bool) (rows []ui.Row) {
+	for _, t := range tokens {
+		cells := []templ.Component{ui.Name(t.at(), t.Name, t.Prefix+"…")}
+		if whose {
+			cells = append(cells, t.owner())
+		}
+		rows = append(rows, ui.Row{Cells: append(cells, t.scopeList(), t.until(), t.used())})
+	}
+	return rows
+}
+
+// owner is who a token acts for.
+func (t apiToken) owner() templ.Component {
+	switch {
+	case t.ProgramNamed != nil:
+		return ui.Text(t.ProgramNamed.Name)
+	case t.Maker != "":
+		return ui.Text(t.Maker)
+	}
+	return ui.Unknown()
+}
+
+// scopeList has the names of the scopes, as a program writes them.
+templ (t apiToken) scopeList() {
+	{{ shown := t.Scopes[:min(len(t.Scopes), 3)] }}
+	<span class="small">
+		<span class="mono">{ strings.Join(shown, ", ") }</span>
+		if more := len(t.Scopes) - len(shown); more > 0 {
+			<span class="quiet">and { strconv.Itoa(more) } more</span>
+		}
+	</span>
+}
+
+func (t apiToken) until() templ.Component {
+	switch {
+	case t.Expires == nil:
+		return ui.Text("It is deleted")
+	case t.ended():
+		return ui.State(ui.Wrong, "Ended")
+	}
+	return ui.Time(*t.Expires)
+}
+
+func (t apiToken) used() templ.Component {
+	if t.Used == nil {
+		return ui.Text("Never")
+	}
+	return ui.Time(*t.Used)
+}
+
+func programRows(programs []serviceAccount) (rows []ui.Row) {
+	for _, a := range programs {
+		var used templ.Component = ui.Text("Never")
+		if a.Used != nil {
+			used = ui.Time(*a.Used)
+		}
+		roles := strings.Join(a.roleNames(), ", ")
+		if roles == "" {
+			roles = "None"
+		}
+		rows = append(rows, ui.Row{Cells: []templ.Component{ui.Name(a.at(), a.Name, a.Description), a.state(), ui.Text(roles), ui.Text(strconv.Itoa(a.Tokens)), used}})
+	}
+	return rows
+}
+
+func (a serviceAccount) state() templ.Component {
+	if a.Enabled {
+		return ui.State(ui.On, "On")
+	}
+	return ui.State(ui.Off, "Off")
+}
+
+templ newTokenPage(v *visit, of serviceAccount, scopes []string) {
+	{{
+		title, back := "New token", v.back()
+		if of.ID != "" {
+			title, back = "New token for "+of.Name, ui.Link{Word: of.Name, To: of.at()}
+		}
+	}}
+	@ui.Head{Title: title, Back: back}
+	if of.ID != "" && !of.Enabled {
+		@ui.Note{Kind: ui.Care, Title: of.Name + " is switched off.", Text: "Switch it on before it gets another token."}
+	} else if of.ID != "" && len(of.Roles) == 0 {
+		@noRoleYet(v, of)
+	} else if len(scopes) == 0 {
+		@ui.Note{Kind: ui.Care, Title: "There is nothing that a token could do.", Text: "It can only have rights that hold in the whole tenant, and that you have too."}
+	} else {
+		@ui.Part{Title: "The token", Under: "It can do what you choose, and never more than " + of.orYou() + "."}.With() {
+			@ui.Form{Post: v.sends("", ui.Value{Name: "for", Value: of.ID}), Wrong: v.wrong(), Do: ui.Button{Word: "Make it"}, Beside: ui.Link{Word: "Make none", To: back.To}}.With() {
+				@v.field(ui.Field{Name: "name", Label: "Name", Hint: "What uses it, such as deploy pipeline.", Required: true, Complete: "off"})
+				@v.field(ui.Field{Name: "description", Label: "Note", Hint: "You can leave this empty."})
+				@v.field(ui.Field{Name: "days", Label: "Works for", Value: "90", Options: lifetimes})
+				for _, g := range scopeGroups {
+					if all := toChoose(g.name, scopes); len(all) > 0 {
+						@v.pick(ui.Pick{Name: g.name, Label: g.label, Hint: g.hint, Many: true, Choices: all})
+					}
+				}
+			}
+		}
+	}
+}
+
+func (a serviceAccount) orYou() string {
+	if a.ID == "" {
+		return "you"
+	}
+	return "you or " + a.Name
+}
+
+templ noRoleYet(v *visit, a serviceAccount) {
+	@ui.Note{Kind: ui.Care, Title: a.Name + " has no role yet.", Text: "It has to have one before a token of it can do anything."}
+	if v.may("admin.rbac") {
+		<p>
+			@ui.Button{Word: "Give it a role", Look: ui.Main, To: a.at("roles")}
+		</p>
+	}
+}
+
+// secretPage is the answer to a form, and the only page that has a secret.
+templ secretPage(v *visit, made issued) {
+	{{ back := v.back() }}
+	@ui.Head{Title: "Keep this secret", Back: back, Under: []templ.Component{ui.Text(made.Token.Name)}}
+	@ui.Part{Title: "The secret", Under: "It does not come again."}.With() {
+		<p>
+			@ui.Mono(made.Secret)
+			@ui.Copy{Text: made.Secret, Of: "the secret of " + made.Token.Name}
+		</p>
+		<p>Put it where the program reads it, or into a password manager. Whoever has it can do what the token allows.</p>
+	}
+	@ui.Part{Title: "How a program uses it"}.With() {
+		<p>It sends the secret with each request, for example to list your machines:</p>
+		<p>
+			@ui.Mono("curl -H \"Authorization: Bearer $TOKEN\" " + v.origin() + "/api/v1/vms")
+		</p>
+	}
+	@ui.Part{Title: "When you have kept it"}.With() {
+		<p><a href={ made.Token.at() }>{ made.Token.Name }</a></p>
+	}
+}
+
+templ tokenPage(v *visit, t apiToken) {
+	@ui.Head{Title: t.Name, Back: v.back(), Under: []templ.Component{t.state()}, Acts: []ui.Button{{Word: "Give it a new secret", To: t.at("renew")}}}
+	@ui.Part{Title: "What it is"}.With() {
+		@ui.Facts(t.facts())
+	}
+	@ui.Part{Title: "What it may do", Under: "This cannot be changed. Make another token instead."}.With() {
+		@ui.Table{Columns: []ui.Column{{Name: "It may"}, {Name: "Called", Mono: true}}, Rows: scopeRows(t.Scopes)}
+	}
+	@ui.Part{Title: "Delete"}.With() {
+		<p class="quiet">Whatever uses it is refused at once.</p>
+		<p>
+			@ui.Button{Word: "Delete the token", Look: ui.Danger, To: t.at("delete")}
+		</p>
+	}
+}
+
+func (t apiToken) state() templ.Component {
+	if t.ended() {
+		return ui.State(ui.Wrong, "Ended")
+	}
+	return ui.State(ui.On, "Works")
+}
+
+func (t apiToken) facts() (all ui.Facts) {
+	if t.Description != "" {
+		all = append(all, ui.Fact{Name: "Note", Is: ui.Text(t.Description)})
+	}
+	var of templ.Component = t.owner()
+	if t.ProgramNamed != nil {
+		of = ui.Name(serviceAccount{ID: t.Program}.at(), t.ProgramNamed.Name, "")
+	}
+	all = append(all, ui.Fact{Name: "Of", Is: of}, ui.Fact{Name: "Starts with", Is: ui.Mono(t.Prefix)}, ui.Fact{Name: "Works until", Is: t.until()}, ui.Fact{Name: "Last used", Is: t.used()})
+	if t.UsedFrom != "" {
+		all = append(all, ui.Fact{Name: "Last used from", Is: ui.Mono(t.UsedFrom)})
+	}
+	if t.ProgramNamed != nil && t.Maker != "" {
+		all = append(all, ui.Fact{Name: "Made by", Is: ui.Text(t.Maker)})
+	}
+	return append(all, ui.Fact{Name: "Made", Is: ui.Time(t.Made)},
+		ui.Fact{Name: "At most", Is: ui.Text(strconv.Itoa(t.Limit) + " requests in a minute, " + strconv.Itoa(t.WriteLimit) + " of them with a change")})
+}
+
+func scopeRows(scopes []string) (rows []ui.Row) {
+	for _, group := range scopeGroups {
+		for _, c := range toChoose(group.name, scopes) {
+			say := c.Word
+			if group.name == "read" {
+				say = "Read: " + say
+			}
+			rows = append(rows, ui.Row{Cells: []templ.Component{ui.Text(say), ui.Text(c.Value)}})
+		}
+	}
+	return rows
+}
+
+templ renewalPage(v *visit, t apiToken) {
+	@ui.Question{
+		Title: "Give " + t.Name + " a new secret?",
+		Back:  ui.Link{Word: t.Name, To: t.at()},
+		Changes: ui.Changes{
+			{Is: ui.Text("The secret of now stops working at once. Programs that have it are refused until they get the new one."), Sign: ui.Goes},
+			{Is: ui.Text("You see the new secret once, on the next page.")},
+			{Is: ui.Text("What the token may do, and until when, stays.")},
+		},
+		Post:  v.sends(""),
+		Wrong: v.wrong(),
+		Do:    ui.Button{Word: "Give it a new secret"},
+		Leave: ui.Link{Word: "Leave it as it is", To: t.at()},
+	}.With()
+}
+
+templ tokenGonePage(v *visit, t apiToken) {
+	@ui.Question{
+		Title:    "Delete " + t.Name + "?",
+		Back:     ui.Link{Word: t.Name, To: t.at()},
+		Changes:  ui.Changes{{Is: ui.Text("The token stops working at once. Programs that use it are refused."), Sign: ui.Goes}},
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Delete the token", Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: t.at()},
+		Name:     t.Name,
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+templ newProgramPage(v *visit) {
+	@ui.Head{Title: "New service account", Back: v.back()}
+	@ui.Part{Title: "The account", Under: "Nobody signs in with it. It lets programs in, with tokens of its own."}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Make it"}, Beside: ui.Link{Word: "Make none", To: v.area.address()}}.With() {
+			@programFields(v, serviceAccount{})
+		}
+	}
+}
+
+templ programFields(v *visit, a serviceAccount) {
+	@v.field(ui.Field{Name: "name", Label: "Name", Value: a.Name, Hint: "What uses it, such as backup-bot.", Required: true, Longest: 64, Complete: "off"})
+	@v.field(ui.Field{Name: "description", Label: "Note", Value: a.Description, Hint: "You can leave this empty.", Longest: 500})
+}
+
+templ programPage(v *visit, a serviceAccount, tokens []apiToken, noTokens *problem) {
+	{{ mayRole := v.may("admin.rbac") }}
+	@ui.Head{Title: a.Name, Back: v.back(), Under: []templ.Component{a.state(), ui.Text("Service account")}, Acts: a.headActs(v)}
+	@ui.Part{Title: "What it is", Acts: []ui.Button{{Word: "Change", To: a.at("change")}}}.With() {
+		@ui.Facts(a.facts())
+	}
+	@ui.Part{Title: "Roles", Under: "What it may do at most.", Acts: a.roleActs(mayRole)}.With() {
+		if len(a.Roles) == 0 {
+			<p>It has no role yet, so it may do nothing.</p>
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Role"}, {Name: "Where"}}, Rows: a.roleRows(v, mayRole)}
+		}
+	}
+	@ui.Part{Title: "Tokens", Under: "Each can do a part of what the account may."}.With() {
+		if noTokens != nil {
+			@noTokens
+		} else if len(tokens) == 0 {
+			@ui.Empty{Title: "It has no token yet", Text: "A program gets in with one."}
+		} else {
+			@ui.Table{Columns: []ui.Column{{Name: "Token"}, {Name: "May do"}, {Name: "Works until"}, {Name: "Last used"}}, Rows: tokenRows(tokens, false)}
+		}
+	}
+	@ui.Part{Title: "Delete"}.With() {
+		<p class="quiet">Its tokens go with it.</p>
+		<p>
+			@ui.Button{Word: "Delete the account", Look: ui.Danger, To: a.at("delete")}
+		</p>
+	}
+}
+
+func (a serviceAccount) headActs(v *visit) []ui.Button {
+	word, to := "Switch it off", "off"
+	if !a.Enabled {
+		word, to = "Switch it on", "on"
+	}
+	return []ui.Button{{Word: word, Post: v.sends(a.at(to))}, {Word: "New token", Look: ui.Main, To: address("access-keys", "tokens", "new") + "?for=" + a.ID}}
+}
+
+func (a serviceAccount) facts() (all ui.Facts) {
+	if a.Description != "" {
+		all = append(all, ui.Fact{Name: "Note", Is: ui.Text(a.Description)})
+	}
+	if !a.Enabled {
+		all = append(all, ui.Fact{Name: "State", Is: ui.Text("Switched off. Its tokens do not work.")})
+	}
+	return append(all, ui.Fact{Name: "Made", Is: ui.Time(a.Made)})
+}
+
+func (a serviceAccount) roleActs(may bool) []ui.Button {
+	if !may {
+		return nil
+	}
+	return []ui.Button{{Word: "Give it a role", To: a.at("roles")}}
+}
+
+func (a serviceAccount) roleRows(v *visit, may bool) (rows []ui.Row) {
+	for _, r := range a.Roles {
+		where := "All of " + v.tenant.Name
+		if r.ScopeType != "global" && r.ScopeType != "inherit" {
+			where = "Only a part, which is too little for a token"
+		}
+		row := ui.Row{Of: r.RoleName, Cells: []templ.Component{ui.Text(r.RoleName), ui.Text(where)}}
+		if may {
+			row.Acts = []ui.Button{{Word: "Take away", Post: v.sends(a.at("roles", r.ID, "end"))}}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+templ programChangePage(v *visit, a serviceAccount) {
+	@ui.Head{Title: "Change " + a.Name, Back: ui.Link{Word: a.Name, To: a.at()}}
+	@ui.Part{Title: "The account"}.With() {
+		@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Change it"}, Beside: ui.Link{Word: "Leave it as it is", To: a.at()}}.With() {
+			@programFields(v, a)
+		}
+	}
+}
+
+templ programRolePage(v *visit, a serviceAccount, roles []givenRole) {
+	{{ left := slices.DeleteFunc(slices.Clone(roles), func(r givenRole) bool { return slices.Contains(a.roleNames(), r.Name) }) }}
+	@ui.Head{Title: "A role for " + a.Name, Back: ui.Link{Word: a.Name, To: a.at()}}
+	if len(left) == 0 {
+		@ui.Note{Kind: ui.Care, Title: "There is no other role that you can give.", Text: "Ask the provider for one."}
+	} else {
+		@ui.Part{Title: "The role", Under: "It counts in all of " + v.tenant.Name + ". What a token may do of it, you choose with the token."}.With() {
+			@ui.Form{Post: v.sends(""), Wrong: v.wrong(), Do: ui.Button{Word: "Give it"}, Beside: ui.Link{Word: "Give none", To: a.at()}}.With() {
+				@v.pick(ui.Pick{Name: "role_id", Label: "Role", Choices: roleChoices(left), Required: true})
+			}
+		}
+	}
+}
+
+func roleChoices(roles []givenRole) (out []ui.Choice) {
+	for _, r := range roles {
+		out = append(out, ui.Choice{Value: r.ID, Word: r.Name, Under: r.Description})
+	}
+	return out
+}
+
+templ programGonePage(v *visit, a serviceAccount) {
+	@ui.Question{
+		Title:    "Delete " + a.Name + "?",
+		Back:     ui.Link{Word: a.Name, To: a.at()},
+		Changes:  a.goes(),
+		Post:     v.sends(""),
+		Wrong:    v.wrong(),
+		Do:       ui.Button{Word: "Delete the account", Look: ui.Danger},
+		Leave:    ui.Link{Word: "Keep it", To: a.at()},
+		Name:     a.Name,
+		Mistyped: v.mistyped(),
+	}.With()
+}
+
+func (a serviceAccount) goes() ui.Changes {
+	out := ui.Changes{{Is: ui.Text("The service account goes, with its roles."), Sign: ui.Goes}}
+	switch a.Tokens {
+	case 0:
+	case 1:
+		out = append(out, ui.Change{Is: ui.Text("Its 1 token stops working at once. Programs that use it are refused."), Sign: ui.Goes})
+	default:
+		out = append(out, ui.Change{Is: ui.Text("Its " + strconv.Itoa(a.Tokens) + " tokens stop working at once. Programs that use them are refused."), Sign: ui.Goes})
+	}
+	return out
+}
