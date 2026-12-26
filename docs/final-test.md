@@ -21,6 +21,7 @@ Read these files in this order. The first ones can do the most harm.
 | Decides what an API token opens beyond Node | `backend/apitoken/ours_*.go` |
 | Encrypts passwords and secret notes | `backend/secret`, `backend/keyring`, `desktop/client/sealed` |
 | Signs users in | `backend/signin`, `backend/session` |
+| Lets people into a tenant with a link, and sets a new password with one | `backend/invites`, `backend/signin/own.go`, `change.go` and `wayin.go`, `backend/rbac/give.go` |
 | Writes files into running guests | `backend/filerestore` |
 | Takes over the database of an existing ProxCenter | `backend/migrate` |
 | Sends reports by e-mail with the rights of their owner | `backend/reports`, `Kit.Acting` in `backend/api` |
@@ -49,6 +50,7 @@ Start with a cluster that holds only test guests.
 12. **Graphics cards:** compare the load with `nvidia-smi`.
 13. **Two servers:** stop the first one and see that the second takes over and the app follows.
 14. **Copied roles:** on an installation from before, look for roles that were copied from a built-in one, and add the new rights as "New rights" in `docs/install.md` says. Then let an administrator with such a role add a user as Tenant Viewer.
+15. **Invitations and passwords:** invite a mailbox outside of your own mail server, and ask it for a new password. Look whether the letters arrive or are taken for spam, and whether the date and the link in them are right. Then the same for an address that a tenant's identity provider knows. Its link leads to the portal.
 
 ## Never tried at all
 
@@ -65,7 +67,7 @@ These came over from the original as they were:
 - A cold migration goes on after two minutes although an ESXi host without a license still runs the machine.
 - A migration of the type `live` copies a snapshot of the running machine and then turns it off. What the machine writes in between is lost. The app says so before the start, the API does not.
 - An identity of single sign-on belongs to its connection, not to its issuer. When a connection gets another issuer that gives someone the same identifier, that person signs in to the old account. Taking the links away at a change would lock out everybody whose address the new issuer does not vouch for.
-- Changing your own password does not ask for the present one.
+- Changing your own password under “Users” does not ask for the present one. `POST /api/v1/auth/password` does.
 - Members and tenants see the names of Proxmox nodes on their volumes.
 - A storage that a Backup Server binding makes works only with port 8007.
 - The version check asks GitHub about the original project.

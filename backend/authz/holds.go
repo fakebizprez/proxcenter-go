@@ -1,6 +1,9 @@
 package authz
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // RoleScopes returns where an assignment of a role applies, given the default
 // scopes stored with the role.
@@ -43,4 +46,27 @@ func (g Grants) holds(permission string, s Scope) bool {
 		return g.Can(permission, Resource{Kind: kind, ID: s.Target})
 	}
 	return g.any(permission, func(held Scope) bool { return held.Type == ScopeGlobal || held == s && s.Target != "" })
+}
+
+// onlyLooks reports whether a permission lets somebody see things and change
+// none. Every other one counts as one that changes something, so a new one does
+// until somebody decides otherwise.
+func onlyLooks(permission string) bool {
+	return strings.HasSuffix(permission, ".view") || permission == "storage.content" || permission == "admin.audit"
+}
+
+// Changes reports whether the user holds anything, anywhere, that changes
+// something.
+func (g Grants) Changes() bool {
+	if g.superAdmin {
+		return true
+	}
+	for _, one := range g.grants {
+		for p := range one.permissions {
+			if !onlyLooks(p) {
+				return true
+			}
+		}
+	}
+	return false
 }

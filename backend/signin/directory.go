@@ -372,7 +372,8 @@ func newFromDirectory(ctx context.Context, c *api.Call, p *person, dn string) er
 }
 
 // takeOver makes an account belong to the directory. Its password goes, because it
-// would be a way around the directory, unless it is needed for emergencies.
+// would be a way around the directory, unless it is needed for emergencies, and
+// so does whoever signed in with it.
 func takeOver(ctx context.Context, c *api.Call, p *person, dn, password string, allowed bool) error {
 	last := false
 	if password != "" && !allowed {
@@ -386,6 +387,11 @@ func takeOver(ctx context.Context, c *api.Call, p *person, dn, password string, 
 		if _, err := tx.Exec(ctx, `UPDATE users SET name = $2, ldap_dn = $3, auth_provider = 'ldap', last_login_at = $4, updated_at = $4,
 			local_login_allowed = local_login_allowed OR $5, password = CASE WHEN $6 THEN NULL ELSE password END WHERE id = $1`, p.id, p.name, dn, now(), last, drop); err != nil {
 			return err
+		}
+		if drop {
+			if _, err := EndSessions(ctx, tx, p.id, "", "account taken over by the directory"); err != nil {
+				return err
+			}
 		}
 		var err error
 		member, err = adopt(ctx, tx, p.id)

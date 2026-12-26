@@ -37,7 +37,7 @@ Needed:
 | `DATABASE_URL` | `postgresql://user:password@host:5432/name`. With `?sslmode=verify-full` it checks the certificate of the database |
 | `APP_SECRET` | Protects the keys of stored secrets. It must not change |
 | `NEXTAUTH_SECRET` | Protects sessions. When it changes, everybody signs in again |
-| `NEXTAUTH_URL` | The address people use, with `https://` |
+| `NEXTAUTH_URL` | The address people use, with `https://`. The links in invitations and in letters for a new password start with it, and without `https://` none is mailed |
 
 Often useful:
 

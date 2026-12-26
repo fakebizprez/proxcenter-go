@@ -223,21 +223,29 @@ func Reauthenticate(ctx context.Context, c *api.Call, user string, hash *string,
 	password, _ := body["password"].(string)
 	typed, _ := body["totpCode"].(string)
 	typed = strings.ToUpper(strings.TrimSpace(typed))
-	result, err := throttle(c, user, "reauth", func() (bool, error) {
-		known := hash == nil || *hash == "" || CheckPassword(password, *hash)
-		if recoveryForm.MatchString(typed) {
-			id, err := findRecoveryCode(ctx, c, user, typed)
-			if err != nil || id == "" || !known {
-				return false, err
-			}
-			return spendRecoveryCode(ctx, c, id)
-		}
-		if !known {
-			return false, nil
-		}
-		return useCode(ctx, c, user, typed)
-	})
+	result, err := throttle(c, user, "reauth", func() (bool, error) { return prove(ctx, c, user, hash, password, typed, true) })
 	return result == valid, err
+}
+
+// prove checks the password, if there is one, and a code when the user has a
+// second factor: one of the app or a recovery code. A code is not spent on a
+// wrong password.
+func prove(ctx context.Context, c *api.Call, user string, hash *string, password, typed string, factor bool) (bool, error) {
+	known := hash == nil || *hash == "" || CheckPassword(password, *hash)
+	if !factor {
+		return known, nil
+	}
+	if recoveryForm.MatchString(typed) {
+		id, err := findRecoveryCode(ctx, c, user, typed)
+		if err != nil || id == "" || !known {
+			return false, err
+		}
+		return spendRecoveryCode(ctx, c, id)
+	}
+	if !known {
+		return false, nil
+	}
+	return useCode(ctx, c, user, typed)
 }
 
 // An enroll token carries the new secret, sealed, from the start of the
