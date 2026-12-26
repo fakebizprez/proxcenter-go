@@ -27,6 +27,7 @@ type order struct {
 		Allowed *[]way          `json:"allowed"`
 	} `json:"outbound"`
 	Seen string `json:"seen"`
+	Look bool   `json:"look"` // only say what would change
 }
 
 func readOrder(r *http.Request) (o order, err error) {
@@ -116,12 +117,23 @@ func conflict(code, message string, a any) error {
 	return &api.Refusal{Status: http.StatusConflict, Body: body}
 }
 
+// told is how the guest is, after aim, with what an order would change.
+func (w *work) told(c *api.Call, q question) (answer, error) {
+	if err := w.stored(context.WithoutCancel(c.Context())); err != nil {
+		return answer{}, err
+	}
+	return w.answer(c, q)
+}
+
 func (d *desk) update(c *api.Call) error {
 	g, err := d.guestOf(c, manage)
 	if err != nil {
 		return err
 	}
 	o, err := readOrder(c.R)
+	if o.Look {
+		audit.HasRow(c.Context()) // it needs none
+	}
 	if err != nil {
 		return err
 	}
@@ -146,6 +158,16 @@ func (d *desk) update(c *api.Call) error {
 	if want.Spoofing {
 		stops = w.stops(ctx) // which may take long, so nobody waits for it
 	}
+	if o.Look {
+		if name := w.foreign(); name != "" {
+			return conflict("LIST_IN_THE_WAY", inTheWay{name}.Error(), nil)
+		}
+		a, err := w.told(c, w.ask(want, stops))
+		if err != nil {
+			return err
+		}
+		return c.JSON(http.StatusOK, data{a})
+	}
 	w, free, done, err := d.enter(ctx, g, nil, func(w *work) (subnets []string) {
 		for _, n := range w.nets {
 			if (want.Spoofing || w.has().Spoofing) && n.subnet() != "" {
@@ -167,10 +189,7 @@ func (d *desk) update(c *api.Call) error {
 		return conflict("LIST_IN_THE_WAY", inTheWay{name}.Error(), nil)
 	}
 	if o.Seen != q.Seen && (o.Seen != "" || len(q.Wakes) > 0) {
-		if err := w.stored(ctx); err != nil {
-			return err
-		}
-		a, err := w.answer(c, q)
+		a, err := w.told(c, q)
 		if err != nil {
 			return err
 		}
