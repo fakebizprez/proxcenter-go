@@ -21,7 +21,11 @@ var screenPages = []page{
 	onMachine(page{at: "screen/picture", show: showPicture, asks: []string{pictureRoute}}),
 }
 
-var screenScript = static.Address("screen.js")
+var (
+	screenScript  = static.Address("screen.js")
+	screenLicense = static.Address("novnc/LICENSE.txt")
+	screenAuthors = static.Address("novnc/AUTHORS")
+)
 
 // pass opens a screen once, within half a minute, for the session that asked.
 type pass struct {

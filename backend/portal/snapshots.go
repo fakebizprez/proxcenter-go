@@ -58,7 +58,7 @@ func (v *visit) forRight(title, right string, show func(machine) templ.Component
 	case no != nil:
 		return v.failed(no)
 	case !v.mayTo(m, right):
-		return v.without(right)
+		return v.failed(v.lacks(right))
 	}
 	v.title = title
 	return show(m)

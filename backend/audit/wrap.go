@@ -31,7 +31,9 @@ type Route struct {
 	ResourceTypeParam string
 	// ResourceBodyField is the field of the body with the id, for a route that
 	// creates the resource.
-	ResourceBodyField     string
+	ResourceBodyField string
+	// ResourceNameBodyField is the field of the body with the name. It is what the
+	// request says, so a name from Called goes before it.
 	ResourceNameBodyField string
 	// OmitRequestBody keeps the body out of the row, for credentials that no key
 	// name gives away.
@@ -113,9 +115,14 @@ func (l *Log) writeRow(c call, status int, message string) {
 	if c.route.ResourceNameBodyField != "" {
 		e.ResourceName, _ = body.values[c.route.ResourceNameBodyField].(string)
 	}
+	about := scopeOf(c.r.Context()).what()
+	e.ResourceType, e.ResourceID, e.ResourceName = cmp.Or(about.kind, e.ResourceType), cmp.Or(about.id, e.ResourceID), cmp.Or(about.name, e.ResourceName)
 	e.Details = map[string]any{
 		"route": c.r.URL.EscapedPath(), "method": c.method, "httpStatus": status,
 		"params": params, "query": query(c.r.URL.RawQuery),
+	}
+	if about.name != "" {
+		e.Details["nameFromServer"] = true // and not what somebody wrote into the body
 	}
 	if c.hasBody {
 		if text := stringify(c.body, true); jsLen(text) > maxRequest {

@@ -5,11 +5,11 @@ import (
 )
 
 func init() {
-	scenarios["backup-jobs"] = clJobs()
-	scenarios["backup-job"] = clJob()
-	scenarios["backup-jobs-storage"] = clStorageJobs()
+	scenarios["backup-jobs"] = oursNames(clJobs(), []string{"add for all guests"})
+	scenarios["backup-job"] = oursNames(clJob(), []string{"change to all guests without exceptions", "change to some guests", "change to a pool", "change nothing", "delete"})
+	scenarios["backup-jobs-storage"] = oursNames(clStorageJobs(), []string{"change a job for all guests"})
 	scenarios["backup-jobs-tenant"] = clTenantJobs()
-	scenarios["backup-job-run"] = clRunJob()
+	scenarios["backup-job-run"] = oursNames(clRunJob(), []string{"run for all guests", "run while a node refuses", "run while every node refuses", "run while every node is off"})
 	scenarios["backup-job-quota"] = clQuota()
 	scenarios["backup-job-tokens"], licensed["backup-job-tokens"] = clJobTokens(), true
 }

@@ -14,7 +14,7 @@ import (
 )
 
 // Brick is something ProxCenter installs in a cluster: the storage driver (csi),
-// MetalLB (metallb) or Kyverno (kyverno).
+// MetalLB (metallb), Kyverno (kyverno) or what serves databases (databases).
 type Brick struct {
 	Brick     string          `json:"brick"`
 	Status    string          `json:"status"` // pending, installing, installed, failed or uninstalling

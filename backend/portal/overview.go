@@ -2,7 +2,6 @@ package portal
 
 import (
 	"math"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -43,17 +42,20 @@ func overview(v *visit) templ.Component {
 	)
 	parts := []func(){
 		func() { n.machines, n.partial, n.noMachines = v.list() },
-		func() {
-			now, no := ask[data[[]running]](v, get("/api/v1/tasks/running"))
-			n.work, n.noWork = now.Data, no
-		},
+		func() { n.work, n.partWork, n.noWork = v.running() },
 	}
 	if !v.live() {
 		parts = append(parts,
-			func() { n.bare, n.noBare = v.uncovered() },
+			func() {
+				found, no := v.uncovered()
+				n.bare, n.noBare = found.names(), no
+			},
 			func() { more = v.parts(func(a *area) func(*visit) templ.Component { return a.overview }) })
 	}
 	atOnce(parts...)
+	if n.noWork == nil && n.partWork && len(n.work) == 0 {
+		n.noWork = v.silent("What runs could not be read.")
+	}
 	return overviewPage(v, n, more)
 }
 
@@ -63,25 +65,10 @@ type news struct {
 	partial    bool
 	noMachines *problem
 	work       []running
+	partWork   bool // more may run than this
 	noWork     *problem
 	bare       []string // machines that no backup job covers
 	noBare     *problem
-}
-
-// uncovered are the machines that no backup job covers, by their names.
-func (v *visit) uncovered() (names []string, no *problem) {
-	answer, no := ask[data[struct {
-		Guests []struct{ Name string }
-		Errors []struct{ Error string }
-	}]](v, get("/api/v1/backups/coverage").where("connId", v.vdc.Connection))
-	if no == nil && len(answer.Data.Errors) > 0 {
-		no = &problem{status: http.StatusBadGateway, say: "Nobody knows which machines a backup job covers.", do: "The cluster does not answer right now."}
-	}
-	for _, g := range answer.Data.Guests {
-		names = append(names, g.Name)
-	}
-	slices.Sort(names)
-	return names, no
 }
 
 // summary is the line below the name of a virtual datacenter.
@@ -108,21 +95,18 @@ func (n news) rows() (rows []ui.Row) {
 		if i := slices.IndexFunc(n.machines, func(m machine) bool { return m.Connection == r.Connection && m.ID == r.Entity }); i >= 0 {
 			name = ui.Name(n.machines[i].page(), n.machines[i].Name, "")
 		}
-		rows = append(rows, ui.Row{Cells: []templ.Component{name, ui.Text(work{Type: r.Type}.deed()), ui.State(ui.Busy, "Runs"), ui.Time(r.Start)}})
+		rows = append(rows, ui.Row{Cells: []templ.Component{name, ui.Text(deed(r.Type)), ui.State(ui.Busy, "Runs"), ui.Time(r.Start)}})
 	}
 	return rows
 }
 
-// some joins names as a sentence does, and stops when it gets long.
+// some is listed for names that can be many.
 func some(names []string) string {
-	most := 6
+	const most = 6
 	if len(names) > most {
-		return strings.Join(names[:most], ", ") + " and " + strconv.Itoa(len(names)-most) + " more"
+		names = append(slices.Clone(names[:most]), strconv.Itoa(len(names)-most)+" more")
 	}
-	if n := len(names); n > 1 {
-		return strings.Join(names[:n-1], ", ") + " and " + names[n-1]
-	}
-	return strings.Join(names, "")
+	return listed(names)
 }
 
 // old reports whether the usage was counted a while ago, because its cluster did

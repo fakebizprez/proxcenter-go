@@ -72,20 +72,21 @@ type vdc struct {
 	Storages   []string
 	Networks   []vdcNetwork                     `json:"vnets"`
 	Shared     []struct{ Bridge, Label string } `json:"sharedBridges"`
-	Backups    []struct {
-		Storages []struct {
-			Connection string `json:"pveConnectionId"`
-			Name       string `json:"pveStorageName"`
-		} `json:"pveStorages"`
-	} `json:"pbsBindings"`
-	Enabled bool
-	Quota   struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs *float64 }
-	Usage   *struct {
-		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs float64
-		UsedStorageByStorage                         map[string]float64
-		LastSyncedAt                                 time.Time
+	Backups    []vault                          `json:"pbsBindings"` // see backups.go
+	Enabled    bool
+	Quota      struct{ MaxVCPUs, MaxRAMMB, MaxStorageMB, MaxVMs, MaxVNets, MaxBackups *float64 }
+	Usage      *struct {
+		UsedVCPUs, UsedRAMMB, UsedStorageMB, UsedVMs, UsedBackups float64
+		UsedStorageByStorage                                      map[string]float64
+		LastSyncedAt                                              time.Time
 	}
 	room // for new machines
+
+	// What networks can be made, see networks.go.
+	Zone       string      `json:"sdnZoneName"`
+	SharedZone string      `json:"evpnZoneId"`
+	Edge       string      `json:"edgeModel"`
+	VLANs      []vlanRange `json:"vlanPools"`
 }
 
 // vdcNetwork is a network of a virtual datacenter. Machines know it by Key.
@@ -170,11 +171,16 @@ func (v *visit) enter() (instead templ.Component, stop bool) {
 // to it.
 func (v *visit) place() (instead templ.Component, stop bool) {
 	named, onCluster := strings.Contains(v.page.at, "{vdc}"), strings.Contains(v.page.at, "{connection}")
-	wanted := v.param("vdc")
-	if !named {
-		wanted, _ = url.PathUnescape(v.cookie(tenancy.ContextCookie))
+	find := func(id string) int { return slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == id }) }
+	i := find(v.param("vdc"))
+	if made := v.madeFor(); !named && made != "" {
+		// Nothing takes the place of one that is gone, except where a form is about none.
+		i, named = find(made), v.form == nil || v.area.in == withVDCs
 	}
-	i := slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.ID == wanted })
+	if !named && i < 0 {
+		chosen, _ := url.PathUnescape(v.cookie(tenancy.ContextCookie))
+		i = find(chosen)
+	}
 	if onCluster { // a tenant has one virtual datacenter on a cluster at most
 		named = true
 		i = slices.IndexFunc(v.vdcs, func(d vdc) bool { return d.Connection == v.param("connection") })
@@ -202,6 +208,20 @@ func (v *visit) place() (instead templ.Component, stop bool) {
 		return v.failed(&problem{status: http.StatusNotFound, say: "This is gone, or it is not yours.", link: v.back()}), true
 	}
 	return nil, false
+}
+
+// madeFor is the virtual datacenter that was open when the form was made that was
+// sent, or the page that the script reads again. Another tab can have opened another
+// one since.
+func (v *visit) madeFor() string {
+	if v.form != nil {
+		return v.form.Get("in")
+	}
+	if !v.live() {
+		return ""
+	}
+	in, _ := url.PathUnescape(v.r.Header.Get("X-Portal-In"))
+	return in
 }
 
 func (v *visit) formOfAnother(id string) templ.Component {
@@ -337,15 +357,18 @@ func (v *visit) back() ui.Link { return ui.Link{Word: v.entry().title, To: v.ent
 
 // leaveFor leads to the sign-in or to the second factor, and from there back.
 func (v *visit) leaveFor(no *problem) {
-	where := "sign-in"
+	where, query := "sign-in", []string(nil)
+	if here := v.here(); here != home {
+		query = append(query, "to="+url.QueryEscape(here))
+	}
 	if no.kind == asFactor {
 		where = "second-factor"
 	} else if v.r.Method == http.MethodPost {
 		v.note(ui.Note{Kind: ui.Care, Title: "You were signed out.", Text: v.unchanged(no)})
+		query = append(query, "stay=1") // see askSignIn
 	}
-	v.to = address(where)
-	if here := v.here(); here != home {
-		v.to += "?to=" + url.QueryEscape(here)
+	if v.to = address(where); len(query) > 0 {
+		v.to += "?" + strings.Join(query, "&")
 	}
 }
 
