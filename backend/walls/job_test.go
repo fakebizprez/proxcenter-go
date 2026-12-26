@@ -500,3 +500,36 @@ func TestJobHasOneOwner(t *testing.T) {
 	look(func() bool { return strings.Contains(fmt.Sprint(s.lab.Sets(100)), "10.0.0.5") })
 	s.out("10.0.0.5", 100, lab.All)
 }
+
+// A machine without an identifier has a wall like any other, and follows a change
+// that is made here.
+func TestWithoutIdentifier(t *testing.T) {
+	s := standing(t)
+	s.lab.Change(100, func(g *lab.Guest) { delete(g.Config, "smbios1") })
+	s.on(100)
+	g := s.guest(100)
+	if is, err := Has(t.Context(), s.k, g); err != nil || !is {
+		t.Fatalf("it has a wall: %v, %v", is, err)
+	}
+	next := s.lab.Guest(100).Config
+	next["ipconfig0"] = "ip=10.0.0.5/28"
+	c, err := Begin(t.Context(), s.k, g, next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.out("10.0.0.5", 100, lab.All)
+	s.address(100, "10.0.0.5")
+	c.End(t.Context(), false, nil)
+	if changes := s.round(); len(changes) != 0 || s.stored(100) != held {
+		t.Errorf("the job did %q, and it is %s", changes, s.stored(100))
+	}
+	s.lab.Drop(100)
+	s.round()
+	if s.stored(100) != held {
+		t.Error("it was forgotten although its number was seen free only once")
+	}
+	s.round()
+	if s.stored(100) != "none" {
+		t.Errorf("after two looks it is %s", s.stored(100))
+	}
+}

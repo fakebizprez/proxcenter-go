@@ -267,7 +267,7 @@ func (w *work) adopt(ctx context.Context, want settings, agreed []string) error 
 	if w.row != nil {
 		before = w.row.Switched
 	}
-	if (w.row == nil || w.row.Identity == "") && len(before.Options) == 0 {
+	if (w.row == nil || !w.row.made()) && len(before.Options) == 0 {
 		before = w.guessed()
 	}
 	if _, err := w.k.DB.Exec(ctx, `INSERT INTO guest_walls (connection_id, vmid, kind, name, identity, spoofing, blocked, dns, allowed, switched, agreed, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, '`+waiting+`', $12, $12)

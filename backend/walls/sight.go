@@ -18,7 +18,7 @@ import (
 )
 
 // Mark starts the comment of everything that belongs to a wall.
-const Mark = "[pc-wall]"
+const Mark = firewall.WallMark
 
 func marks(comment any) bool {
 	text, _ := comment.(string)

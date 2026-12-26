@@ -62,7 +62,7 @@ The filter works only with the firewall on in the cluster, in the options of the
 - A card without `firewall=1` gets it, but only one that is held. One that may send everything needs no filter, and stays as it is. If the guest refuses what comes in or has rules, they now count for that card too. The list of changes says so, and it is never done by itself.
 - What was switched on, and the value before, is written into the database first.
 
-Later somebody may switch the firewall of that guest on, and expect that the rest is refused. So `PUT /api/v1/firewall/vms/…` with `enable=1` and no policy takes our `policy_in=ACCEPT` away again, and from then on the policy is theirs.
+Later somebody may switch the firewall of that guest on, and expect that the rest is refused. So `PUT /api/v1/firewall/vms/…` with `enable=1` and no policy takes our `policy_in=ACCEPT` away again, or puts back the policy that slept before. A draft that is published does the same. From then on the firewall and the policy are theirs: they stay as they are when the wall goes. So does a policy that somebody sets.
 
 ## Kept right
 
@@ -129,8 +129,8 @@ Read in December 2026 in the source of `pve-firewall` 6.0.9 and `proxmox-firewal
 ## Zones and the firewall pages
 
 - Zones keep their group and last rule at the end. Our rules are on top and only about what goes out, so neither moves the other.
-- When a guest leaves a zone, zones switch off the firewall that they had switched on. For a guest with a wall they set `policy_in=ACCEPT` instead, and leave its cards filtered. It is then as open as before. This is the only exception to the rule of `docs/zones.md` that zones never touch `policy_in`.
-- For a guest with a wall, the pages and routes of the firewall refuse to switch off its firewall, that of a card, or `ipfilter` and `macfilter`, and to change `policy_out` while outbound traffic is blocked. The answer is 409 and says where to do it. `firewall.Walled` looks into the database for that.
+- When a guest leaves a zone, zones switch off the firewall that they had switched on. For a guest with a wall they set `policy_in=ACCEPT` instead, and leave its cards filtered. It is then as open as before. This is the only exception to the rule of `docs/zones.md` that zones never touch `policy_in`. What zones had switched on belongs to the wall from then on (`walls.Inherit`), which gives it back when it goes.
+- For a guest with a wall, the pages and routes of the firewall refuse to switch off its firewall, that of a card, or `ipfilter` and `macfilter`, and to change `policy_out` while outbound traffic is blocked. The answer is 409 `WALLED` and says where to do it. `firewall.Walled` looks into the database for that. A draft can neither change a rule with our mark nor write one. Who changes one by its position in another way finds it put right by the job.
 - A tenant with `vm.firewall` can neither touch a rule with a mark of ours nor write a comment that starts with `[pc-` (`docs/portal.md`). So it cannot make a rule that the job takes for its own.
 - When one of the two protections goes and the other stays, only what the other does not need is given back. The filter of a restored guest goes with its lists, although nobody knows what was there before: without lists it would leave the guest no address.
 - Taking a wall away gives the options and the cards the values they had before, unless somebody changed them since. The row says so first, so that the job finishes what was cut off. The filter goes off first and the lists go after it, because a card without a list has no address at all. The firewall goes off only if we had switched it on, and the guest has no rule that is not ours. Otherwise it stays on with `policy_in=ACCEPT`, and the page says so.
@@ -193,6 +193,7 @@ func (n *New) After(r *http.Request, task string)    // the same after the answe
 func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Change, error) // before a configuration is written
 func (c *Change) End(ctx context.Context, unknown bool, failed error)                      // always, after what was reserved is taken back
 func Has(ctx context.Context, k *api.Kit, g Guest) (bool, error)
+func Inherit(ctx context.Context, k *api.Kit, g Guest, options bool, cards []string) (held bool, err error) // for zones, when a guest leaves one
 func CheckBox(ctx context.Context, k *api.Kit, g Guest, now, next map[string]any) error // 409 for a container with a foreign address
 func Refresh(ctx context.Context, k *api.Kit, g Guest) error                             // now, and not with the next round of the job
 func Room(k *api.Kit, conn proxmox.Connection) func(...) error                           // for ipam.Pool: takes a new address out of all wide lists
@@ -234,7 +235,7 @@ func Room(k *api.Kit, conn proxmox.Connection) func(...) error                  
 
 ## Build order
 
-**State:** steps 1 to 9 are built.
+**State:** steps 1 to 10 are built.
 
 Each step starts with the test that fails first. The groundwork of `docs/self-service.md` comes before: `vm.walls` with its roles, the scope `walls:write`, the second lists of `backend/apitoken`, `ourPermissions` and `backend/once`. Walls find all of that there and only add their entries for tokens.
 
@@ -247,5 +248,5 @@ Each step starts with the test that fails first. The groundwork of `docs/self-se
 7. **Kept right.** `TestFollowsTheCard`: a new address, another network, a card that comes and goes, a restart, a refused change, and an address given out beside a wide guest. Then `TestJobTouchesOnlyOurs`, also with a vDC that is disabled, `TestNumberTakenOver`, also with a container whose cards changed elsewhere, `TestCannotShedWall` (a container whose only card is replaced, a machine without `smbios1`), `TestImportWritesNothing` and `TestMoveTakesTheWall`.
 8. **Extra addresses.** `TestExtraAddress`: the gateway, another network, one that is given out, one of a balancer, and both IPAM and `ipam/next-free` skip it and the address of a container. Then `TestAllowAndRevoke`: a card that is not there yet, a guest whose protection is off, an address without a guest number, something that wakes up, a `Look` that changes nothing, and nothing passes between the two calls of `Revoke`.
 9. **Outbound.** `TestBlockOutbound`: name servers from each place, rules of people that stay, off again with everything as before. `TestHalfABlock`: a failure after each step, in both directions. `TestFollowsNameServers`, and `TestBlockedStaysBlocked` in `backend/provision` for copies and restored guests. Then `TestOutboundNeedsTheCluster`.
-10. **Neighbors.** `TestLeaveZoneKeepsWall` in `backend/zones`, and `TestWalledOptions` in `backend/firewall`: 409 for what the wall needs, and `enable=1` that takes our policy away.
+10. **Neighbors.** `TestLeaveZoneKeepsWall` in `backend/zones`, and `TestWalledOptions` and `TestPolicyBecomesTheirs` in `backend/firewall`: 409 for what the wall needs, and `enable=1` that takes our policy away.
 11. **The vDC.** `TestAutomaticOff`, and `TestListOfVDC`, also with `resume` and an old `seen`. Then the token entries, `docs/routes.md`, `docs/final-test.md`, `docs/security-fixes.md` and `CLAUDE.md`. `docs/zones.md` gets the exception: only when a guest with a wall leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see `docs/guest-walls.md`. The portal and the app come after that.

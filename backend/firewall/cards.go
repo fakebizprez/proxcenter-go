@@ -1,6 +1,7 @@
 package firewall
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -20,6 +21,11 @@ func (w *watch) setCards(r *request) error {
 		return err
 	}
 	on := loose.Truthy(in["enable"])
+	if wall, err := r.wall(); err != nil {
+		return err
+	} else if wall != nil && !on {
+		return walledRefusal(fmt.Sprintf(needsIt, "the firewall of its cards"))
+	}
 	kind, vmid := r.Param("vmType"), r.Param("vmid")
 	path := pathOf(kind, r.Param("node"), vmid) + "/config"
 	config, err := proxmox.Get[object](r.Context(), r.Proxmox, r.conn, path)

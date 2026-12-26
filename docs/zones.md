@@ -27,7 +27,7 @@ Read in the source of `pve-firewall`, and not yet proven on a real cluster:
 
 - The rules of a guest are asked from top to bottom, and the first that fits decides. Ours are at the end, so the rules people wrote keep their order and decide first. Both what they allow and what they refuse goes on as before. A new rule goes on top in Proxmox, so it also comes before ours. A new rule of ours is therefore made switched off, moved to the end, and only then switched on.
 - An ACCEPT in a group marks the packet, and the guest then accepts it. What the group does not name goes on to the next rule.
-- `policy_in` is never touched. A policy of ACCEPT cannot log, `log_level_in` only counts for DROP and REJECT, and neither can carry a mark. Our last rule does the work instead: it fits everything, logs at the level `notice`, and accepts or drops. The policy is never reached while it is there.
+- `policy_in` is never touched. A policy of ACCEPT cannot log, `log_level_in` only counts for DROP and REJECT, and neither can carry a mark. Our last rule does the work instead: it fits everything, logs at the level `notice`, and accepts or drops. The policy is never reached while it is there. There is one exception: when a guest with a wall (`docs/guest-walls.md`) leaves a zone that had switched its firewall on, zones set `policy_in` to ACCEPT, see below.
 - Watching must not open a guest that was closed. If the firewall of a guest was on already and its policy refuses, the last rule refuses too while the zone is watched.
 - Packets of connections that exist are accepted before any rule of a guest. So enforcing cuts no open connection, and refuses the next one.
 - DHCP and the neighbor discovery of IPv6 are let through before the rules, unless an option of the guest says otherwise.
@@ -39,7 +39,7 @@ The guest tells its address itself, so a guest that lies about it could pass for
 ## Firewalls that are off
 
 - **Cluster.** Zones are refused until somebody turns it on, on the page “Firewall”. It is never done from here, because it also applies the rules of the nodes.
-- **Guest.** One whose firewall is off, or off on a card, is left out and shown as not protected. A person can choose it in the list of changes, which says what else then takes effect: its own rules, and its policy for what goes out. What was switched on is written down first, in the database and in the comment of the last rule, and is switched off again when the guest leaves its zone.
+- **Guest.** One whose firewall is off, or off on a card, is left out and shown as not protected. A person can choose it in the list of changes, which says what else then takes effect: its own rules, and its policy for what goes out. What was switched on is written down first, in the database and in the comment of the last rule, and is switched off again when the guest leaves its zone. **A guest with a wall** needs its firewall. So it stays on, together with that of its cards, and `policy_in` becomes ACCEPT, so that the guest is as open for what comes in as before. The wall remembers what the zone had switched on, and gives it back when it goes. The list of changes says so.
 
 ## Addresses
 

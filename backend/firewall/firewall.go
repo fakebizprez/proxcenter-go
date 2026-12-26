@@ -111,7 +111,7 @@ func Register(k *api.Kit) {
 
 	k.Path(guest, routes{
 		"GET":  {Do: ofOwnGuest(view, level(guestPath)), Token: "fw-vm-get"},
-		"PUT":  {Do: ofOwnGuest(manage, w.after(w.options, setOptions(guestPath))), Token: "fw-vm-options-update", Audit: ofGuest},
+		"PUT":  {Do: ofOwnGuest(manage, w.after(w.options, setGuestOptions)), Token: "fw-vm-options-update", Audit: ofGuest},
 		"POST": {Do: ofOwnGuest(manage, w.after(w.rules, addRule(rulesOf(guestPath)))), Token: "fw-vm-rule-create", Audit: ofGuest},
 	})
 	k.Path(guest+"/rules/{pos}", routes{

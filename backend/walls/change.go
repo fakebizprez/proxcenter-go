@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/fakebizprez/proxcenter-go/backend/api"
+	"github.com/fakebizprez/proxcenter-go/backend/firewall"
 	"github.com/fakebizprez/proxcenter-go/backend/marked"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
 )
@@ -21,15 +22,10 @@ type Change struct {
 	done func()
 }
 
-// Has reports whether a guest is held to its addresses.
+// Has reports whether a guest has a wall.
 func Has(ctx context.Context, k *api.Kit, g Guest) (bool, error) {
-	var is bool
-	err := k.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM guest_walls w WHERE connection_id = $1 AND vmid = $2 AND kind = $3 AND gone_at IS NULL AND identity <> '' AND (spoofing OR blocked
-		OR EXISTS (SELECT 1 FROM guest_wall_addresses a WHERE a.connection_id = w.connection_id AND a.vmid = w.vmid AND a.who_kind NOT IN ('`+Person+`', '`+Itself+`'))))`, g.Conn.ID, g.VMID, g.Kind).Scan(&is)
-	if err != nil {
-		return false, fmt.Errorf("look for the wall of a guest: %w", err)
-	}
-	return is, nil
+	w, err := firewall.Walled(ctx, k.DB, g.Conn.ID, g.Kind, g.number())
+	return w != nil, err
 }
 
 // Begin gets the wall of a guest ready for the configuration that is about to be
@@ -160,4 +156,40 @@ func Refresh(ctx context.Context, k *api.Kit, g Guest) error {
 		return err
 	}
 	return deskOf(k).follow(ctx, g)
+}
+
+// Inherit keeps the firewall of a guest on that zones had switched on and would
+// switch off now, because the wall needs it. What comes in is then as open as before,
+// and the wall gives the options and the cards back when it goes. held is false for a
+// guest without a wall.
+func Inherit(ctx context.Context, k *api.Kit, g Guest, options bool, cards []string) (held bool, err error) {
+	if is, err := Has(ctx, k, g); err != nil || !is {
+		return false, err
+	}
+	d := deskOf(k)
+	defer d.lock(g.Conn.ID, g.VMID)()
+	w, err := d.open(ctx, g)
+	if err != nil {
+		return false, err
+	}
+	if w.row == nil || w.row.another(w.g.Kind, marked.Identity(w.Config)) {
+		return false, nil
+	}
+	before := object{}
+	if options {
+		before["enable"] = nil
+		if w.Options["policy_in"] != ours["policy_in"] {
+			before["policy_in"] = w.Options["policy_in"]
+		}
+	}
+	if err := w.keep(ctx, before, cards...); err != nil || !options {
+		return true, err
+	}
+	return true, w.change(ctx, func(ctx context.Context) (*firewall.Write, error) {
+		if err := w.readFirewall(ctx, w.g, w.sight); err != nil || !firewall.IsOn(w.Options) || w.Options["policy_in"] == ours["policy_in"] {
+			return nil, err
+		}
+		digest, _ := w.Options["digest"].(string)
+		return firewall.Put(w.g.wall("/options"), proxmox.Form{{"policy_in", ours["policy_in"]}}, digest), nil
+	})
 }

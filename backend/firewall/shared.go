@@ -21,6 +21,9 @@ const (
 	Mark = engineMark
 	// Prefix starts the names of their sets and groups.
 	Prefix = zonePrefix
+	// WallMark starts the comment of everything that belongs to a wall of
+	// backend/walls.
+	WallMark = "[pc-wall]"
 )
 
 // IsMarked reports whether a comment says that something belongs to the zones.

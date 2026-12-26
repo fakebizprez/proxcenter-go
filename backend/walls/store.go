@@ -50,6 +50,10 @@ type row struct {
 	Created        time.Time
 }
 
+// made reports whether the guest was there once. A new one has no identity yet, and a
+// machine without an identifier never has one.
+func (r row) made() bool { return r.Identity != "" || r.Up != nil }
+
 // switched is what was switched on in Proxmox for a wall, with the value before:
 // nil for an option that was not set.
 type switched struct {

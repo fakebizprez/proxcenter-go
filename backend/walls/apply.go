@@ -241,15 +241,18 @@ func (w *work) agreed(p plan) error {
 
 // remember writes down what is about to be switched on, with the value before.
 func (w *work) remember(ctx context.Context, form proxmox.Form, cards ...string) error {
-	s := switched{Options: maps.Clone(w.row.Switched.Options), Cards: slices.Clone(w.row.Switched.Cards)}
-	if s.Options == nil {
-		s.Options = map[string]any{}
-	}
+	before := object{}
 	for _, f := range form {
-		if _, known := s.Options[f[0]]; !known {
-			s.Options[f[0]] = w.Options[f[0]]
-		}
+		before[f[0]] = w.Options[f[0]]
 	}
+	return w.keep(ctx, before, cards...)
+}
+
+// keep stores the values that options had before the wall, unless it knows them, and
+// the cards whose firewall was off.
+func (w *work) keep(ctx context.Context, before object, cards ...string) error {
+	s := switched{Options: maps.Clone(before), Cards: slices.Clone(w.row.Switched.Cards)}
+	maps.Copy(s.Options, w.row.Switched.Options)
 	for _, card := range cards {
 		if !slices.Contains(s.Cards, card) {
 			s.Cards = append(s.Cards, card)

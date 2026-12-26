@@ -154,7 +154,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		}
 	}
 	_, automatic := w.managed(w.Config)
-	known := w.row != nil && w.row.Identity != ""
+	known := w.row != nil && w.row.made()
 	want := w.has()
 	// A copy or a restored guest that still has lists was held.
 	want.Spoofing = want.Spoofing || automatic || len(w.listed()) > 0 && w.foreign() == ""
@@ -162,7 +162,7 @@ func (w *work) protect(ctx context.Context, free func()) (bool, error) {
 		want.Blocked, want.DNS, want.Allowed = true, was.DNS, was.Allowed
 	}
 	if !want.any() {
-		if w.row != nil && w.row.Identity == "" && !w.featured() {
+		if w.row != nil && !w.row.made() && !w.featured() {
 			return false, w.forget(ctx)
 		}
 		return false, nil

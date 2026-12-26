@@ -99,7 +99,7 @@ func (d *desk) visit(ctx context.Context, conn proxmox.Connection, c census, r r
 		return nil // nobody can ask it, and it sends nothing
 	}
 	g := Guest{conn, at.Kind, at.Node, r.VMID}
-	if r.Identity == "" && r.State == waiting {
+	if !r.made() && r.State == waiting {
 		_, err := d.protect(ctx, g, true)
 		return err
 	}
@@ -120,7 +120,7 @@ func (d *desk) missing(ctx context.Context, conn proxmox.Connection, r row) erro
 	}
 	defer d.lock(r.Connection, r.VMID)()
 	switch {
-	case r.Gone == nil && r.Identity != "":
+	case r.Gone == nil && r.made():
 		_, err = d.k.DB.Exec(ctx, `UPDATE guest_walls SET gone_at = $3 WHERE connection_id = $1 AND vmid = $2 AND gone_at IS NULL`, r.Connection, r.VMID, now())
 	case r.Gone != nil, r.Created.Before(now().Add(-never)):
 		_, err = d.k.DB.Exec(ctx, `DELETE FROM guest_walls WHERE connection_id = $1 AND vmid = $2 AND identity = $3 AND gone_at IS NOT DISTINCT FROM $4`, r.Connection, r.VMID, r.Identity, r.Gone)
