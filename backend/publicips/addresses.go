@@ -210,7 +210,7 @@ func (e *engine) today(ctx context.Context, v vdc.Place, all []address) {
 			a.Guest = &name
 		}
 		up, _ := loose.Numeric(row["uptime"])
-		if since := time.Now().Add(-time.Duration(up) * time.Second); up > 0 && a.plugged != nil && since.After(a.plugged.Add(slack)) {
+		if since := time.Now().Add(-time.Duration(up) * time.Second); row["status"] == "running" && a.plugged != nil && since.After(a.plugged.Add(slack)) {
 			a.Effects = slices.DeleteFunc(a.Effects, func(code string) bool { return code == needsRestart || code == newHostKeys })
 		}
 		if len(all) > 1 || a.State != attached {

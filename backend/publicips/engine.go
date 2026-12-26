@@ -215,6 +215,30 @@ func (w *work) settle(ctx context.Context) error {
 		attached, marked.Identity(w.next), nameOf(w.Kind, w.next), w.Node, append([]string{}, effects...), w.alsoOpen(rules), at)
 }
 
+// reopen brings the rules at the guest to the openings of the address. Rules of others
+// stay where they are, also above ours.
+func (w *work) reopen(ctx context.Context) error {
+	if err := w.see(ctx); err != nil {
+		return err
+	}
+	if !w.known() {
+		return errForeign
+	}
+	if err := w.setRules(ctx, false); err != nil {
+		return err
+	}
+	rules, err := w.rules(ctx)
+	if err != nil {
+		return err
+	}
+	return w.store(ctx, `also_open = $4, node = $5, problem = '', holder = '', beat = NULL`, w.alsoOpen(rules), w.Node)
+}
+
+// known reports whether the guest with the number is still the one that got the card.
+func (w *work) known() bool {
+	return w.there() || marked.Same(w.Identity, marked.Identity(w.next))
+}
+
 var (
 	errStillThere = errors.New("the guest still has the card")
 	errForeign    = errors.New("Another guest has this number now, and it was left alone.")                                                         //nolint:staticcheck // shown to people
@@ -227,7 +251,7 @@ func (w *work) detach(ctx context.Context) error {
 	if err := w.see(ctx); err != nil {
 		return err
 	}
-	if !w.there() && !marked.Same(w.Identity, marked.Identity(w.next)) {
+	if !w.known() {
 		return errForeign
 	}
 	if lock := field(w.next, "lock"); lock != "" {

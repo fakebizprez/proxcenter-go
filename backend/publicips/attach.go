@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -210,6 +209,25 @@ func (e *engine) aim(c *api.Call, v vdc.Place, t target) (*work, error) {
 	return w, nil
 }
 
+// foresee answers GET plan. It asks for the same rights as the attachment, because it
+// shows rules of the guest.
+func (e *engine) foresee(c *api.Call, v vdc.Place) error {
+	q := c.R.URL.Query()
+	vmid, err := strconv.Atoi(q.Get("vmid"))
+	if err != nil {
+		return wrong("vmid", "Name a guest by its number")
+	}
+	w, err := e.aim(c, v, target{Type: q.Get("type"), VMID: vmid, Way: q.Get("way")})
+	if err != nil {
+		return err
+	}
+	o, err := w.outlook(c.Context())
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, data{o})
+}
+
 // owns is an address as it is stored, with its card when it has one.
 type owns struct {
 	plug
@@ -240,13 +258,16 @@ func (e *engine) address(ctx context.Context, db authz.Querier, vdc, id string) 
 	return o, err
 }
 
-var errOwned = refuse(http.StatusConflict, "PUBLIC_IP_OWNED", "Something else uses this address, such as a load balancer. It is changed there.")
+var (
+	errOwned = refuse(http.StatusConflict, "PUBLIC_IP_OWNED", "Something else uses this address, such as a load balancer. It is changed there.")
+	errRests = refuse(http.StatusConflict, "PUBLIC_IP_RESTS", "This address was given back. Take it again first.")
+)
 
 // takes refuses to put an address on a guest while it is somewhere else.
 func (o owns) takes(t target) error {
 	switch {
 	case o.rests:
-		return refuse(http.StatusConflict, "PUBLIC_IP_RESTS", "This address was given back. Take it again first.")
+		return errRests
 	case o.owner != "":
 		return errOwned
 	case o.ID == "":
@@ -449,8 +470,109 @@ func (e *engine) reaches(c *api.Call, v vdc.Place, p plug) error {
 		return err
 	case row == nil:
 		return c.Can(changesCards, authz.Resource{Kind: authz.KindConnection, ID: v.Connection, Pool: v.Pool})
-	case word(row["pool"]) != v.Pool && c.Caller.Tenant != authz.DefaultTenant:
-		return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", fmt.Sprintf("The guest %s is not in this virtual datacenter any more. Ask the provider to take the address off.", strconv.Itoa(p.VMID)))
+	}
+	if err := stays(c, v, row); err != nil {
+		return err
 	}
 	return mayChange(c, v.Connection, row)
+}
+
+// stays refuses a tenant whose guest has left the virtual datacenter.
+func stays(c *api.Call, v vdc.Place, row object) error {
+	if word(row["pool"]) == v.Pool || c.Caller.Tenant == authz.DefaultTenant {
+		return nil
+	}
+	return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", "The guest is not in this virtual datacenter any more. Ask the provider to take the address off.")
+}
+
+// change answers PUT for an address: its note and its openings. A part that is missing
+// stays as it is. Openings are written at the guest before the answer, so that nobody
+// takes a port for closed that is not.
+func (e *engine) change(c *api.Call, v vdc.Place) error {
+	var in struct {
+		Note *string    `json:"note"`
+		Open *[]opening `json:"open"`
+	}
+	if err := read(c, &in); err != nil {
+		return err
+	}
+	if in.Note == nil && in.Open == nil {
+		return wrong("", "Say what should change")
+	}
+	if in.Note != nil {
+		if err := noted(*in.Note); err != nil {
+			return err
+		}
+	}
+	var open []opening
+	if in.Open != nil {
+		var err error
+		if open, err = opened(*in.Open); err != nil {
+			return err
+		}
+	}
+	ctx, id := c.Context(), c.Param("ipId")
+	was, err := e.address(ctx, c.DB, v.ID, id)
+	if err != nil {
+		return err
+	}
+	if in.Open != nil && was.ID != "" && was.owner == "" {
+		conn, err := connection(ctx, c.Kit, was.Connection)
+		if err != nil {
+			return err
+		}
+		row, err := e.listed(ctx, conn, was.Kind, was.VMID)
+		if err == nil && row != nil {
+			err = stays(c, v, row)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	var now owns
+	if err := c.Tx(func(tx pgx.Tx) error {
+		if err := lock(ctx, tx, id); err != nil {
+			return err
+		}
+		if now, err = e.address(ctx, tx, v.ID, id); err != nil {
+			return err
+		}
+		details := object{"vdcId": v.ID, "vdc": v.Name}
+		if in.Note != nil {
+			details["note"] = *in.Note
+			if _, err := tx.Exec(ctx, `UPDATE public_ips SET note = $2 WHERE id = $1`, id, *in.Note); err != nil {
+				return err
+			}
+		}
+		if in.Open != nil {
+			switch {
+			case now.rests:
+				return errRests
+			case now.owner != "":
+				return errOwned
+			case now.ID != was.ID || now.Busy:
+				return errBusy
+			}
+			details["open"] = open
+			if _, err := tx.Exec(ctx, `UPDATE public_ips SET open = $2 WHERE id = $1`, id, open); err != nil {
+				return err
+			}
+			if now.State == attached {
+				if err := e.hold(ctx, tx, &now.plug, now.Effects); err != nil {
+					return err
+				}
+			}
+		}
+		_, err := c.Audit.RecordTx(ctx, tx, audit.Entry{Action: "update", Category: "sdn", ResourceType: "public_ip", ResourceID: id, ResourceName: now.Address.String(), Details: details})
+		return err
+	}); err != nil {
+		return err
+	}
+	if in.Open != nil && now.State == attached {
+		if err := e.run(context.WithoutCancel(ctx), now.ID, (*work).reopen); err != nil {
+			e.Log.Warn("the openings of a public address could not be written", "address", now.Address, "error", err)
+			return refuse(http.StatusBadGateway, "PUBLIC_IP_RULES", "The openings are stored, but the firewall of the guest does not have them all. Save them once more. "+problem(err))
+		}
+	}
+	return e.answer(c, v, id)
 }

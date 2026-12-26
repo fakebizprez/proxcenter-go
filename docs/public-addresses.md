@@ -74,16 +74,20 @@ What the page says before, as codes in `effects`:
 | `NOW` | A running container uses the address at once. |
 | `RESTART` | The machine uses it after a restart from here. A reboot from inside is not enough, because cloud-init reads a disc that Proxmox makes at the start. |
 | `NEW_HOST_KEYS` | cloud-init will take the machine for a new one, because Proxmox makes its identifier from these settings. It makes new SSH host keys, and sets user, password and keys again. |
-| `BY_HAND` | The machine has no cloud-init drive. Type in the address, prefix, gateway, DNS servers and MAC shown here. |
+| `BY_HAND` | The machine has no cloud-init drive. Type in the address, prefix, gateway, DNS servers and MAC shown here. The codes about the private card are left out then, because the machine does not read its settings. |
 | `PRIVATE_WAY_GOES` | The private card gives up its gateway. After taking the address off, a running machine has no way out until its next restart. |
 | `PRIVATE_DHCP` | The private card gets a way out by DHCP. That cannot be taken away from here, so choose the way out in the guest. |
 | `FIREWALL_GOES_ON` | The firewall of the guest is switched on, with the list of what else wakes up. |
+
+A guest that is off gets neither `NOW` nor `RESTART`. The codes are for a change that is still to be made: putting the address on the same guest again has none when all is there.
+
+The private card gets its gateway back when it has the same address in the same network as then, has none, and no other card has one that we did not take. Otherwise `problems` names the card and the gateway, until the address is put on a guest again.
 
 Whether a machine has cloud-init inside, or whether it did its work, is not known. The page says “should work after the restart”, never “works”.
 
 ## What comes in
 
-Up to 20 openings for each address: `tcp`, `udp` or `icmp`, ports, and a network or everybody. A change adds before it deletes. The openings follow the address to the next guest. Our rules go on top. Rules that were there before, such as “allow SSH” for the private network, do not open the public card. A rule that somebody puts above ours later counts first. If it is not limited to another card, the address shows it as `alsoOpen`. Zones (`docs/zones.md`) keep working on the other cards. For the public one, our rules decide.
+Up to 20 openings for each address: `tcp`, `udp` or `icmp`, ports, and an IPv4 network or everybody. TCP and UDP need ports, so nobody opens all of them by leaving a field empty. A change adds before it deletes, and is written at the guest before the answer, so that nobody takes a port for closed that is not. When that fails, the wish is stored, the answer is 502 `PUBLIC_IP_RULES`, and the address says so until it worked. The openings follow the address to the next guest. Our rules go on top. Rules that were there before, such as “allow SSH” for the private network, do not open the public card. A rule that somebody puts above ours later counts first. If it is not limited to another card, the address shows it as `alsoOpen`. A change of the openings leaves it there, and putting the address on the guest again puts our rules on top. Zones (`docs/zones.md`) keep working on the other cards. For the public one, our rules decide.
 
 ## No other way in
 
@@ -164,7 +168,7 @@ func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
 | GET `…/{id}/addresses?ip=&at=` | | who has the addresses of the pool now. With `at` (RFC 3339) who had them at that time. With `ip` alone every holder there was, the last one first, also from before this pool. At most 1000 |
 | POST `…/{id}/look`, POST `…/{id}/addresses/{ipId}/settle` | the second one: `{"address": "…"}` | what was found, and the address |
 | GET, POST `/api/v1/vdcs/{id}/public-ips` | `{"pool": "…", "address": "", "note": ""}` | `{"pools": [{"id", "name", "free", "most", "used"}], "addresses": […]}`, or the new one |
-| GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}` | the address |
+| GET, PUT, DELETE `…/{ipId}` | `{"note": "", "open": [{"proto", "ports", "from", "note"}]}`. A part that is missing stays as it is | the address |
 | GET `…/{ipId}/plan?type=&vmid=&way=` | | `{"effects": ["RESTART", …], "wakes": […], "seen": "…"}`. It changes nothing: `walls.Look` says what `walls.Allow` would do |
 | POST `…/{ipId}/attach` | `{"type": "qemu", "vmid": 101, "way": "public", "open": […], "seen": "…"}` | 202 and the address |
 | POST `…/{ipId}/detach` | | 202 and the address |
@@ -184,7 +188,8 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 | `PUBLIC_IP_BUSY` | a server works on it right now |
 | `PUBLIC_IP_GUEST`, `PUBLIC_IP_NODE`, `PUBLIC_IP_ELSEWHERE`, `CLUSTER_FIREWALL_OFF`, `LIST_IN_THE_WAY` | the guest cannot have an address now, or has one already, its node lacks the network, somebody else uses the address, nothing would protect the guest, or somebody made an address list for it by hand |
 | `LOOK_FIRST` | the caller has not seen what else happens, or it is different now. `data` is the plan |
-| `PUBLIC_IP_GUEST_LEFT` | the guest is not in the vDC any more, so only the provider can take the address off |
+| `PUBLIC_IP_GUEST_LEFT` | the guest is not in the vDC any more, so only the provider can take the address off or change what comes in |
+| `PUBLIC_IP_RULES` (502) | the openings are stored, and the firewall of the guest does not have them all |
 | `PUBLIC_IP_NETWORK`, `PUBLIC_IP_OVERLAP`, `PUBLIC_IP_UNREAD` (503) | a pool cannot be there: its network, its range, or a cluster that does not say enough |
 
 ## Who

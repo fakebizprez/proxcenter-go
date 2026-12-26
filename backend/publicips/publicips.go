@@ -88,8 +88,10 @@ func Register(k *api.Kit) {
 	})
 	k.Path(mine+"/{ipId}", map[string]api.Route{
 		"GET":    {Do: at(view, e.show)},
+		"PUT":    {Do: at(manage, e.change), Audit: row("public_ip", "ipId")},
 		"DELETE": {Do: at(manage, giveBack), Audit: row("public_ip", "ipId")},
 	})
+	k.Path(mine+"/{ipId}/plan", map[string]api.Route{"GET": {Do: at(manage, e.foresee)}})
 	k.Path(mine+"/{ipId}/attach", map[string]api.Route{"POST": {Do: at(manage, e.putOn), Audit: row("public_ip", "ipId")}})
 	k.Path(mine+"/{ipId}/detach", map[string]api.Route{"POST": {Do: at(manage, e.takeOff), Audit: row("public_ip", "ipId")}})
 	k.Background(e.watch)
