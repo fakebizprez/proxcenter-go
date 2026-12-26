@@ -3,6 +3,7 @@ package netguard
 import (
 	"errors"
 	"net/url"
+	"sync/atomic"
 	"testing"
 
 	"github.com/fakebizprez/proxcenter-go/backend/alerts"
@@ -14,8 +15,8 @@ import (
 // any more. Until then nobody asks the cluster.
 func TestPausedAlert(t *testing.T) {
 	g, c, conn := stage(t)
-	asked := 0
-	c.Trouble = func(string, string, url.Values) *lab.Trouble { asked++; return nil }
+	var asked atomic.Int32
+	c.Trouble = func(string, string, url.Values) *lab.Trouble { asked.Add(1); return nil }
 	find := func(want int) []alerts.Finding {
 		t.Helper()
 		all, err := g.findings(t.Context())
@@ -27,8 +28,8 @@ func TestPausedAlert(t *testing.T) {
 
 	c.Stage("zones", "lab", row{"mtu": 1400})
 	find(0)
-	if asked != 0 {
-		t.Errorf("a cluster that is not paused was asked %d times", asked)
+	if n := asked.Load(); n != 0 {
+		t.Errorf("a cluster that is not paused was asked %d times", n)
 	}
 	var paused *Paused
 	if err := g.Clear(t.Context(), conn); !errors.As(err, &paused) {

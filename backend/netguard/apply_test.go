@@ -191,7 +191,7 @@ func TestApplyDuringLook(t *testing.T) {
 	}
 }
 
-// Those who ask at once get one answer, and one look.
+// A change of several clusters is refused when one of them is paused.
 func TestClearSeveral(t *testing.T) {
 	g, c, conn := stage(t)
 	other := lab.New(t, "far1", nil)
@@ -207,6 +207,16 @@ func TestClearSeveral(t *testing.T) {
 	}
 	if g.PausedSince(far).IsZero() || !g.PausedSince(conn).IsZero() {
 		t.Error("the wrong cluster is paused")
+	}
+	// That one is paused says more than that another does not answer.
+	c.Trouble = func(string, string, url.Values) *lab.Trouble {
+		return &lab.Trouble{Status: 500, Message: "got timeout"}
+	}
+	if err := g.Clear(t.Context(), conn, far); !errors.As(err, &paused) || paused.Connection != "far" {
+		t.Errorf("one is paused and one does not answer: %v", err)
+	}
+	if err := g.Clear(t.Context(), conn); err == nil || errors.As(err, &paused) {
+		t.Errorf("one does not answer: %v", err)
 	}
 	if len(c.Changes())+len(other.Changes()) != 0 {
 		t.Error("a look changed something")

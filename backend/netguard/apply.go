@@ -14,24 +14,29 @@ import (
 // somebody else has put something aside on one of the clusters, and another error
 // when nobody can tell.
 func (g *Guard) Clear(ctx context.Context, conns ...proxmox.Connection) error {
-	var (
-		jobs []func() error
-		seen []string
-	)
+	var clusters []proxmox.Connection // each once
 	for _, conn := range conns {
-		if slices.Contains(seen, conn.BaseURL) {
-			continue
+		if !slices.ContainsFunc(clusters, func(c proxmox.Connection) bool { return c.BaseURL == conn.BaseURL }) {
+			clusters = append(clusters, conn)
 		}
-		seen = append(seen, conn.BaseURL)
+	}
+	paused, jobs := make([]*Paused, len(clusters)), []func() error{}
+	for i, conn := range clusters {
 		jobs = append(jobs, func() error {
 			l, err := g.Look(ctx, conn)
 			if err == nil && l.Paused() {
-				err = g.refuse(conn, l, false)
+				paused[i] = g.refuse(conn, l, false)
 			}
 			return err
 		})
 	}
-	return together(jobs)
+	err := together(jobs)
+	for _, p := range paused {
+		if p != nil {
+			return p
+		}
+	}
+	return err
 }
 
 // Apply makes a cluster use the changes that wait, when all of them are ours,
