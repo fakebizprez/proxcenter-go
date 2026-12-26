@@ -67,11 +67,14 @@ Later somebody may switch the firewall of that guest on, and expect that the res
 ## Kept right
 
 - **A change of a card or an address** through ProxCenter: first the new addresses are added, then the configuration is written, then the old ones go. The new identity of the guest is stored together with the new lists. If the adding fails, the configuration is not changed.
+- Two things are added only after the card has left its network: “everything” for a network that is not managed, and an address that belongs to somebody else in the network the card is still on. Otherwise a change that Proxmox refuses would open the guest for a moment.
+- The firewall of a card stays as it is with such a change, also for the provider, and a new card starts with it. Otherwise a new line for the card would shed the wall.
 - An old address stays until the guest is off or was started after the change, because a running guest still uses it. It goes at once when another guest gets it.
-- **A move** to another vDC or cluster takes the wall along. **A deletion** removes the rows.
+- **A move** to another vDC or cluster takes the wall along. Its lists are worked out anew there, and extra addresses stay only when their network is there too. When the source is kept, both have a wall.
+- **A deletion** notes the time in the row, and the job removes it once the number is free. If the deletion fails, the wall stays. Its addresses are free from the request on.
 - **A job** (lease `walls`, every five minutes) does the same for what changed elsewhere: in Proxmox, by a rollback, or in the settings of a network. It adds and takes away only entries, lists and rules with our mark, and only for guests with a wall. Options and cards that somebody switched off by hand stay so. The list shows it, and a person puts it right.
 - **The job widens nothing** because a network is no longer found. A card that has a list keeps it while its vDC is disabled or its subnet is not managed for the moment, and the page says so.
-- **A number taken over.** A machine whose identity (`marked.Identity`) is another one than stored is another guest. Its old row goes, and it counts as a guest that exists already. An empty identity proves nothing. For a container a different one alone proves nothing either, because it is only the MACs of its cards. There the row goes only when ProxCenter deleted the guest, or when the number was seen free in between. Otherwise the wall stays and is brought up to date, and the page says that the cards changed elsewhere. If nothing with our mark is left at the guest, the job only shows it.
+- **A number taken over.** A machine whose identity (`marked.Identity`) is another one than stored is another guest. Its old row goes, and it counts as a guest that exists already. An empty identity proves nothing. For a container a different one alone proves nothing either, because it is only the MACs of its cards. There the row goes only when ProxCenter deleted the guest, or when the number was seen free in between: `/cluster/nextid?vmid=` says so, because a list without a guest proves nothing. A row whose number is free goes when the job sees that a second time. Otherwise the wall stays and is brought up to date, and the page says that the cards changed elsewhere. If nothing with our mark is left at the guest, the job only shows it.
 - **Nobody sheds a wall that way.** `PUT config` refuses to delete or revert `smbios1` of a guest with a wall (409), because that is the identity of a machine.
 - **After an import of the configuration** all rows of `guest_walls` get the state `paused`, beside `pauseReplication` in `backend/configbackup/engine.go`. The addresses in the file may be old, and the server may be a test copy. So this also happens when the file brings only `vdc_ipam_allocations`. The job then reads and lists the differences, and changes nothing until the provider has seen the list of a vDC and lets it go on. What a person does to one guest still runs. The machines of a balancer go on together with it.
 
@@ -175,9 +178,26 @@ func Allow(ctx context.Context, k *api.Kit, g Guest, card string, who For, addre
 func Revoke(ctx context.Context, k *api.Kit, g Guest, who For) error
 ```
 
+Whoever makes, changes or moves a guest uses these. A `*New` and a `*Change` of nil belong to a guest without a wall, and do nothing:
+
+```go
+func Expect(ctx context.Context, k *api.Kit, g Guest, config map[string]any, from *Guest) (*New, error) // right before Proxmox is asked
+func (n *New) Failed(ctx context.Context, err error) // forgets the guest, unless it may be there
+func (n *New) Protect(ctx context.Context) error     // the guest is there
+func (n *New) After(r *http.Request, task string)    // the same after the answer, when a task has ended
+func Begin(ctx context.Context, k *api.Kit, g Guest, next map[string]any) (*Change, error) // before a configuration is written
+func (c *Change) End(ctx context.Context, unknown bool, failed error)                      // always, after what was reserved is taken back
+func Has(ctx context.Context, k *api.Kit, g Guest) (bool, error)
+func CheckBox(ctx context.Context, k *api.Kit, g Guest, now, next map[string]any) error // 409 for a container with a foreign address
+func Refresh(ctx context.Context, k *api.Kit, g Guest) error                             // now, and not with the next round of the job
+func Room(k *api.Kit, conn proxmox.Connection) func(...) error                           // for ipam.Pool: takes a new address out of all wide lists
+```
+
+`guests.MoveWall` and the deletion are in `backend/guests`, because walls build on that package.
+
 - `Protect` gives a new guest its wall, or brings the one it has up to date. `held` is false when the guest was only put in the list. A machine in no vDC, such as that of a balancer, does not get its wall from here: `Allow` holds each of its cards.
 - `Look` says what `Allow` would do, and changes nothing. `seen` is the digest that a later call is compared with: the caller looks again right before `Allow`.
-- `Allow` stores the addresses and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.
+- `Allow` stores the addresses in the place of those the same `who` had at the card, and adds them to what the card may use, as the table above says. It also works for a guest whose protection is off: its other cards then keep everything. It switches the firewall on as described above. If that wakes something up, it does nothing and returns `*Wakes` with the list, unless `who.Agreed`. It refuses the gateway, and an address another guest has, unless that is for the same `who`. An address whose row in `vdc_ipam_allocations` has no guest number is refused too, unless `who.Kind` is `balancer`. It takes the address out of the wide lists first.
 - Call `Allow` before the card is plugged in or the address is used. Call `Revoke` first when it goes: it leaves only `255.255.255.255` in the set of a public card, which stops it at once. After the card is gone and the rules of the caller are deleted, the second call takes away the set, and the firewall if nobody else needs it. Both can be called again at any time.
 
 ## When something goes wrong

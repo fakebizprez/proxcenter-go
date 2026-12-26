@@ -280,6 +280,7 @@ func TestTakeUp(t *testing.T) {
 		"nothing started":                   {status: "queued", answers: []string{tasks, `[]`}, want: `failed Interrupted before the copy started; the VM was not moved`},
 		"tasks that cannot be read":         {status: "queued", answers: []string{tasks, dropped}, want: `queued `},
 	} {
+		apitest.Exec(t, s.kit, `DELETE FROM guest_walls`, `INSERT INTO guest_walls (connection_id, vmid, kind, identity, spoofing, state, created_at, updated_at) VALUES ('one', 100, 'qemu', 'aa-1', true, 'held', now(), now())`)
 		apitest.Exec(t, s.kit, `DELETE FROM vdc_moves`, `INSERT INTO vdc_ipam_allocations (id, vdc_id, subnet_id, vnet_id, connection_id, ip, ip_int, mac, vmid) VALUES ('a', 'v1', 's1', 'n1', 'one', '10.0.0.3', 167772163, 'AA', 100) ON CONFLICT DO NOTHING`)
 		s.set("GET /one/nodes/a/qemu/100/config", config, tasks, "!no", log, "[]")
 		s.set(test.answers...)
@@ -300,6 +301,20 @@ func TestTakeUp(t *testing.T) {
 		calls := s.changes()
 		if got := s.state(t, name); got != test.want || !strings.Contains(calls, test.changes) || test.changes != "DELETE" && strings.Contains(calls, "DELETE") {
 			t.Errorf("%s: %s\n%s", name, got, calls)
+		}
+		// Its wall goes along, and the source keeps its own while it is there.
+		var walls string
+		if err := s.kit.DB.QueryRow(t.Context(), `SELECT string_agg(connection_id || ' ' || state, ', ' ORDER BY connection_id) FROM guest_walls`).Scan(&walls); err != nil {
+			t.Fatal(err)
+		}
+		want := "one held"
+		if strings.HasPrefix(test.want, "done") {
+			if want = "two waiting"; strings.Contains(test.want, "SOURCE_LEFT") {
+				want = "one held, two waiting"
+			}
+		}
+		if walls != want {
+			t.Errorf("%s: the walls are %q, want %q", name, walls, want)
 		}
 	}
 	// Who has just looked has the move for a while, so nobody else takes it up.

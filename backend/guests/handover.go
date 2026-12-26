@@ -359,6 +359,9 @@ func (i *inventory) handover(c *api.Call) error {
 		return err
 	}
 	i.forget(p.guest)
+	if err := MoveWall(p.ctx, c.DB, p.conn, p.vmid, p.to.ID, p.vmid, "", false); err != nil {
+		c.Log.Error("cannot take the wall of a guest along", "connection", p.conn, "vmid", p.vmid, "error", err)
+	}
 	details := map[string]any{"mode": "shared-storage", "sourceNode": p.node, "targetNode": p.toNode, "targetCluster": p.to.Name, "connectionId": p.conn,
 		"storages": done.Storages, "firewall": done.Firewall, "archive": done.Archive, "started": done.Start != nil}
 	if done.StartError != "" {
