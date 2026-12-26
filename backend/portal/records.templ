@@ -110,7 +110,7 @@ templ newRecordPage(v *visit, d domain) {
 	}
 	if v.mayFollow() {
 		@ui.Part{Title: "Or follow a public address"}.With() {
-			<p>A record that follows one of your public addresses is written for you, and goes when you give the address back.</p>
+			<p>A record that follows one of your public addresses or load balancers is written for you, and goes when you give the address back or delete the load balancer.</p>
 			<p>
 				@ui.Button{Word: "Follow a public address", To: d.followAt(v, "")}
 			</p>
@@ -155,7 +155,7 @@ templ setPage(v *visit, d domain, set recordSet, f setForm) {
 	}
 	if set.Type == "A" && v.mayFollow() {
 		@ui.Part{Title: "Or follow a public address"}.With() {
-			<p>Then the record is written for you, and goes when you give the address back.</p>
+			<p>Or one of your load balancers. Then the record is written for you, and goes when you give the address back or delete the load balancer.</p>
 			<p>
 				@ui.Button{Word: "Follow a public address", To: d.followAt(v, set.Name)}
 			</p>

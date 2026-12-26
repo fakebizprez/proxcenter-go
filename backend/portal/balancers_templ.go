@@ -990,7 +990,7 @@ func balancerGonePage(v *visit, b balancer) templ.Component {
 		templ_7745c5c3_Err = ui.Question{
 			Title:    "Delete " + b.Name + "?",
 			Back:     b.link(v, b.Name),
-			Changes:  b.leaves(),
+			Changes:  b.leaves(v),
 			Post:     v.sends(""),
 			Wrong:    v.wrong(),
 			Do:       ui.Button{Word: "Delete " + b.Name, Look: ui.Danger},
@@ -1006,7 +1006,7 @@ func balancerGonePage(v *visit, b balancer) templ.Component {
 }
 
 // leaves is what a deletion takes and what stays.
-func (b balancer) leaves() (out ui.Changes) {
+func (b balancer) leaves(v *visit) (out ui.Changes) {
 	var ports []string
 	for _, p := range b.Ports {
 		ports = append(ports, strconv.Itoa(p.Port))
@@ -1017,6 +1017,9 @@ func (b balancer) leaves() (out ui.Changes) {
 		out = append(out, ui.Change{Is: ui.Text("Port " + ports[0] + " of " + b.Public.Address + " closes, and open connections break."), Sign: ui.Goes})
 	default:
 		out = append(out, ui.Change{Is: ui.Text("The ports " + listed(ports) + " of " + b.Public.Address + " close, and open connections break."), Sign: ui.Goes})
+	}
+	if slices.Contains(v.vdc.Offers, "dns") {
+		out = append(out, ui.Change{Is: ui.Text("DNS records here that follow it go by themselves."), Sign: ui.Goes})
 	}
 	return append(out,
 		ui.Change{Is: ui.Text("Its machines are deleted."), Sign: ui.Goes},
