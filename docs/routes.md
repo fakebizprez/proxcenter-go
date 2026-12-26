@@ -27,9 +27,11 @@ Node has nothing like these:
 - `admin/database-platforms/check`: POST
 - `admin/database-platforms/{id}`: GET, PUT, DELETE
 - `admin/database-platforms/{id}/grants/{vdcId}`: PUT, DELETE
+- `admin/database-platforms/{id}/databases` and `admin/database-platforms/{id}/databases/{database}`: GET
 - `vdcs/{id}/databases`: GET, POST
 - `vdcs/{id}/databases/{database}`: GET
 - `vdcs/{id}/databases/{database}/continue`: POST
+- `vdcs/{id}/databases/{database}/password/show` and `…/reset`: POST
 
 The portal for tenants has pages and files below `/portal`. They are no routes of the API, and are in `docs/portal.md`.
 

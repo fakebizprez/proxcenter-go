@@ -107,7 +107,7 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 
 - **A full disk** stops PostgreSQL, and the operator then grows nothing by itself. So growing also enlarges the claims directly in that state, after checking that each one belongs to this database.
 - A newer image shows as “18.8 is there”. A person installs it. Nothing restarts by itself.
-- The password is 32 random letters and digits. It is in the cluster only, and not in our database.
+- The password is 32 random letters and digits. It is in the cluster only, and not in our database. A new one is written by the request itself and is no run, because the answer has it. When the cluster does not answer to that, nobody knows which one holds, and the answer says to look with `password/show`. There is none to show before the database was ready once, and after its deletion began.
 
 ## Backups, restore and deletion
 
@@ -139,7 +139,8 @@ One work at a time, each a run of `backend/k8sruns` with steps. A second request
 | GET, POST `A`, POST `A/check` | provider | the platforms. `check` takes the same body and only says what is wrong |
 | GET, PUT, DELETE `A/{id}` | provider | DELETE is refused while a database is there or kept, and leaves the add-on |
 | PUT, DELETE `A/{id}/grants/{vdcId}` | provider | `{"databases": 5, "vcpus": 16, "memoryMb": 65536, "storageGb": 500}`. DELETE is refused while the vDC has a database there, and takes its empty namespace away |
-| GET `A/{id}/databases/{database}` | provider | with the log of its work and its names in the cluster |
+| GET `A/{id}/databases` | provider | all databases of the platform with `owner`, `state`, `keptUntil`, and `over` when their backups were kept long enough |
+| GET `A/{id}/databases/{database}` | provider | as the tenant reads it, with `owner`, its names in the cluster, and in `run` its last work with all that the cluster said |
 | POST `A/{id}/databases/{database}/settle` | provider | `{"name", "as": "found"}` or `"gone"`, see below |
 
 ```json

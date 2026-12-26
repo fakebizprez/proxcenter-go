@@ -30,6 +30,8 @@ func registerTenant(k *api.Kit) {
 	})
 	k.Path(all+"/{database}", map[string]api.Route{"GET": {Do: sees(getDatabase)}})
 	k.Path(all+"/{database}/continue", map[string]api.Route{"POST": {Do: changes("continue", continueWork), Audit: row("continue")}})
+	k.Path(all+"/{database}/password/show", map[string]api.Route{"POST": {Do: changes("password_show", showPassword), Audit: row("password_show")}})
+	k.Path(all+"/{database}/password/reset", map[string]api.Route{"POST": {Do: changes("password_reset", resetPassword), Audit: row("password_reset")}})
 }
 
 // sees lets in who may look at the databases of the virtual datacenter in the path.

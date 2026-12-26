@@ -11,6 +11,7 @@
 //   - tenant.go has the routes of a virtual datacenter, and create.go the order of a database
 //   - work.go does the work on a database as a run with steps, and room.go looks for nodes
 //   - state.go asks a cluster how its databases are, and view.go is what a tenant reads
+//   - password.go shows the password to the tenant, and provider.go has what the provider reads
 //
 // A tenant learns nothing of the cluster, its nodes, namespaces, storage and bucket.
 package databases
@@ -56,6 +57,8 @@ func Register(k *api.Kit) {
 		"PUT":    {Do: may(settles, putGrant), Audit: row("id", "grant")},
 		"DELETE": {Do: may(settles, removeGrant), Audit: row("id", "revoke")},
 	})
+	k.Path(platforms+"/{id}/databases", map[string]api.Route{"GET": {Do: may(looks, listOfPlatform)}})
+	k.Path(platforms+"/{id}/databases/{database}", map[string]api.Route{"GET": {Do: may(looks, showInside)}})
 }
 
 // may lets only an administrator of the provider in. A change also puts the keys of a
