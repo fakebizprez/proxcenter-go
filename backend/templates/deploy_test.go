@@ -77,6 +77,8 @@ type cluster struct {
 	// number was asked about.
 	taken string
 	asked int
+	// onAsk is called when somebody asks about a number.
+	onAsk func()
 }
 
 func newCluster(t *testing.T, pool string) *cluster {
@@ -94,7 +96,11 @@ func newCluster(t *testing.T, pool string) *cluster {
 		case strings.HasSuffix(r.URL.Path, "/cluster/nextid"):
 			s.mu.Lock()
 			s.asked++
+			onAsk := s.onAsk
 			s.mu.Unlock()
+			if onAsk != nil {
+				onAsk()
+			}
 			if vmid := r.URL.Query().Get("vmid"); vmid != s.taken {
 				answer = `"` + vmid + `"`
 				break

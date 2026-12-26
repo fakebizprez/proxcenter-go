@@ -1,10 +1,12 @@
 package templates
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -126,5 +128,67 @@ func TestDeployTakenNumber(t *testing.T) {
 	defer s.mu.Unlock()
 	if s.asked != asked {
 		t.Error("without a key the number was asked about")
+	}
+}
+
+// A machine that is still being made is not there yet, so Proxmox calls its number
+// free. Of two that get the same number, one would always fail.
+func TestDeployPromisedNumber(t *testing.T) {
+	s := newCluster(t, "promised") // whose creations do not end
+	Register(s.kit)
+	apitest.Exec(t, s.kit, `UPDATE vdc_quotas SET max_vms = 50`)
+	send := func(vmid int, headers ...string) string {
+		t.Helper()
+		w := apitest.Ask(t, s.kit, "root", "POST", "/api/v1/templates/deploy",
+			`{"connectionId":"c","node":"a","storage":"fast","vmid":`+strconv.Itoa(vmid)+`,"imageSlug":"x","hardware":{"networkBridge":"net"}}`, headers...)
+		var a struct{ Code string }
+		_ = json.Unmarshal(w.Body.Bytes(), &a)
+		return strings.TrimSpace(strconv.Itoa(w.Code) + " " + a.Code)
+	}
+	const taken = "409 NUMBER_TAKEN"
+	if got := send(100, once.Header, "one"); got != "200" {
+		t.Fatal(got)
+	}
+	if got := send(100, once.Header, "two"); got != taken {
+		t.Errorf("a number that is promised: %s", got)
+	}
+	if got := send(101, once.Header, "two"); got != "200" {
+		t.Errorf("another number with the same key: %s", got)
+	}
+
+	// Others with that number are over, on another cluster, or broke off with the server.
+	apitest.Exec(t, s.kit, `INSERT INTO deployments (id, connection_id, node, vmid, status, created_at, updated_at, completed_at) VALUES
+		('over', 'c', 'a', 102, 'failed', now() AT TIME ZONE 'UTC', now(), now() AT TIME ZONE 'UTC' - interval '1 second'),
+		('elsewhere', 'other', 'a', 102, 'downloading', now() AT TIME ZONE 'UTC', now(), NULL),
+		('broke off', 'c', 'a', 102, 'downloading', now() AT TIME ZONE 'UTC' - interval '61 minutes', now(), NULL)`)
+	if got := send(102, once.Header, "three"); got != "200" {
+		t.Errorf("a number that nobody has: %s", got)
+	}
+
+	// Two at the same moment.
+	answers := make([]string, 4)
+	var all sync.WaitGroup
+	for i := range answers {
+		all.Go(func() { answers[i] = send(103, once.Header, "together-"+strconv.Itoa(i)) })
+	}
+	all.Wait()
+	if slices.Sort(answers); !slices.Equal(answers, []string{"200", taken, taken, taken}) {
+		t.Errorf("together: %q", answers)
+	}
+
+	// One that ends after Proxmox has said that the number is free.
+	s.mu.Lock()
+	s.onAsk = func() {
+		_, _ = s.kit.DB.Exec(context.Background(), `INSERT INTO deployments (id, connection_id, node, vmid, status, created_at, updated_at, completed_at) VALUES
+			('just now', 'c', 'a', 104, 'completed', now() AT TIME ZONE 'UTC', now(), now() AT TIME ZONE 'UTC') ON CONFLICT DO NOTHING`)
+	}
+	s.mu.Unlock()
+	if got := send(104, once.Header, "four"); got != taken {
+		t.Errorf("a number that was given meanwhile: %s", got)
+	}
+
+	// Without a key it is as before.
+	if got := send(100); got != "200" {
+		t.Errorf("without a key: %s", got)
 	}
 }

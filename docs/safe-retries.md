@@ -124,6 +124,7 @@ The client chooses the number of a guest, usually the next free one. A retry tha
 - With the same key and 105, it gets the first answer.
 - After a sure refusal, such as “105 is taken”, the key is free. The client may take a fresh number with the same key.
 - A deployment answers before its guest is made, so a taken number would only show when it has failed. With a key, `templates/deploy` therefore asks Proxmox about the number first, and refuses a taken one with 409 and `NUMBER_TAKEN`. Without a key it asks nothing, as before.
+- The number of a deployment under way is taken too, although Proxmox still calls it free: fetching the image can take minutes, and then one of the two would fail. The record of the deployment says so, on the same connection and for an hour at most, because that is how long one may take. A lock on the number makes the second of two at the same moment wait for the record of the first. `cluster/nextid` does not offer such a number, with a key or without one.
 - With a new key and 105, Proxmox itself refuses, because the number is in use. This is a second net, but not for a restore with `force`, which would replace the guest again.
 - With a new key and 106 there is no help. That is a new request.
 
@@ -164,6 +165,7 @@ A job in `backend/upkeep` (lease `once`) deletes rows after `expires_at` every h
 
 - Which failures may have changed something is what `proxmox.MaybeDone` assumes, and it is tested against stand-ins only. A real cluster must show it, and above all which status a proxy in front of Proxmox sends.
 - The row and what the route stores are two transactions. A server that stops between them leaves `unknown`, although the thing is there.
+- Only a deployment looks at the numbers of other deployments. A creation, a clone or a restore that was offered a number before a deployment began still gets it, and then the deployment fails: nothing is made twice, and its record says that nothing was made.
 - A deployment that was at work when the server stopped keeps its last step today, and a repeated answer leads to that record. Fixing this belongs to `backend/templates`.
 
 Left out on purpose: a list of keys, a route to free one, and a server that waits until the first request has ended. These have no key:

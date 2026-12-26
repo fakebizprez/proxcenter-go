@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -26,6 +27,13 @@ const (
 type makings struct {
 	asked   atomic.Int32
 	trouble atomic.Pointer[lab.Trouble]
+	others  sync.Map // by the call, such as "PUT /nodes/pve1/qemu/102/config"
+}
+
+// fails lets another call fail until the part of the test is over.
+func (m *makings) fails(s *portaltest.Stage, call string, t lab.Trouble) {
+	m.others.Store(call, &t)
+	s.Cleanup(func() { m.others.Delete(call) })
 }
 
 // newStage has a library of images on the cluster, an image and a blueprint that
@@ -33,6 +41,9 @@ type makings struct {
 func newStage(t *testing.T) (*portaltest.Stage, *makings) {
 	s, m := portaltest.New(t), &makings{}
 	s.Lab.Trouble = func(method, path string, _ url.Values) *lab.Trouble {
+		if t, ok := m.others.Load(method + " " + path); ok {
+			return t.(*lab.Trouble)
+		}
 		if method != "POST" || path != "/nodes/pve1/qemu" {
 			return nil
 		}
@@ -424,6 +435,40 @@ func TestPrivateKey(t *testing.T) {
 			send("blank", "size", "small").Is(503)
 			host(true)
 		})
+	}
+}
+
+// TestNumberOfNewMachine makes machines while others are being made. Each gets a
+// number of its own, also when its image takes long.
+func TestNumberOfNewMachine(t *testing.T) {
+	s, making := newStage(t)
+	allowsBlank(s, true)
+	s.Exec(`INSERT INTO custom_images (id, tenant_id, slug, name, format, source_type, download_url, is_shared, updated_at) VALUES
+		('slow', 'default', 'custom-slow', 'Slow system', 'qcow2', 'url', 'https://images.example.test/slow.qcow2', true, now())`,
+		`INSERT INTO vdc_iso_libraries (id, vdc_id, storage_id, allow_uploads) VALUES ('theirs', 'beta', 'files', false)`)
+	review := func(who, name string) *portaltest.Page {
+		return s.As(who).Open(newMachine).Press("Review it", "image", "custom-slow", "name", name, "keys", annsKey).Is(200)
+	}
+	wait := make(chan struct{})
+	making.fails(s, "POST /nodes/pve1/storage/files/download-url", lab.Trouble{Until: wait})
+	first, same := review(portaltest.Admin, "first").Has("Number 102"), review(portaltest.Admin, "same").Has("Number 102")
+	first = first.Press("Make first").Has("first is being made")
+	second := review(portaltest.Admin, "second").Has("Number 103").Press("Make second").Has("second is being made")
+	// Whoever had the page open already hears of it. The neighbor is on the same
+	// cluster, but without the network of the others.
+	same = same.Press("Make same").Is(409).Has("Make same?", "Number 104", "taken meanwhile").Lacks("102")
+	same = same.Press("Make same").Has("same is being made")
+	neighbor := review(portaltest.Neighbor, "theirs").Has("Number 105").Press("Make theirs").Has("theirs is being made")
+	s.As(portaltest.Admin).Open(fromBlank).Press("Review it", "name", "empty").Has("Number 106")
+	close(wait)
+	for page, name := range map[*portaltest.Page]string{first: "first", second: "second", same: "same", neighbor: "theirs"} {
+		ready(s, page).Has(name + " is ready")
+	}
+	for vmid, name := range map[int]string{102: "first", 103: "second", 104: "same", 105: "theirs"} {
+		config(s, vmid, map[string]string{"name": name})
+	}
+	if n := making.asked.Load(); n != 4 {
+		s.Errorf("Proxmox was asked for %d machines", n)
 	}
 }
 

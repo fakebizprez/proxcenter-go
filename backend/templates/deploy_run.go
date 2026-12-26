@@ -21,11 +21,12 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/loose"
 	"github.com/fakebizprez/proxcenter-go/backend/provision"
 	"github.com/fakebizprez/proxcenter-go/backend/proxmox"
+	"github.com/fakebizprez/proxcenter-go/backend/tenant"
 )
 
 // longest is how long a deployment may take: a download and an import wait ten
 // minutes each for their task.
-const longest = time.Hour
+const longest = tenant.LongestDeployment
 
 // runLater makes the guest after the request was answered.
 func (j *job) runLater() {
