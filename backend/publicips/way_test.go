@@ -220,6 +220,13 @@ func TestEffectsEnd(t *testing.T) {
 	list := s.want(200, "ann", "GET", mine, nil).body["addresses"].([]any)
 	same(t, "after a restart", []any{list[0].(object)["effects"], s.want(200, "ann", "GET", mine+"/"+id, nil).body["effects"]}, "[[PRIVATE_WAY_GOES FIREWALL_GOES_ON] [PRIVATE_WAY_GOES FIREWALL_GOES_ON]]")
 
+	// A card that somebody took out and that comes back waits for a restart again.
+	s.exec(`UPDATE public_ip_cards SET plugged_at = plugged_at - interval '1 hour'`)
+	s.lab.Change(100, func(g *lab.Guest) { delete(g.Config, "net1"); delete(g.Config, "ipconfig1") })
+	if a = s.on(id, 100, "public"); !strings.Contains(fmt.Sprint(a["effects"]), "RESTART") {
+		t.Errorf("a card that came back: %v", a["effects"])
+	}
+
 	s.lab.Change(100, func(g *lab.Guest) { g.Node, g.Config["name"] = "pve2", "renamed" })
 	a = s.want(200, "ann", "GET", mine+"/"+id, nil).body
 	same(t, "on another node", []any{a["guest"], a["on"].(object)["node"]}, "[renamed pve2]")

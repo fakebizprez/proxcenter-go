@@ -13,9 +13,9 @@ import (
 
 const mostTold = 1000
 
-// owned is a time in which somebody had an address, as the provider sees it. The names
+// tenure is a time in which somebody had an address, as the provider sees it. The names
 // are those of then, because the virtual datacenter and its tenant may be gone.
-type owned struct {
+type tenure struct {
 	ID          string    `json:"id"`
 	Address     string    `json:"address"`
 	PoolName    string    `json:"poolName"`
@@ -66,12 +66,12 @@ func whoHadIt(c *api.Call) error {
 	if err != nil {
 		return err
 	}
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[owned])
+	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[tenure])
 	if err != nil {
 		return err
 	}
 	if all == nil {
-		all = []owned{}
+		all = []tenure{}
 	}
 	return c.JSON(http.StatusOK, data{all})
 }

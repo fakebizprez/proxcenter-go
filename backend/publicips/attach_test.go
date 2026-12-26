@@ -7,14 +7,16 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/fakebizprez/proxcenter-go/backend/walls"
 	"github.com/fakebizprez/proxcenter-go/harness/lab"
 )
 
 func TestMain(m *testing.M) {
-	settling, taking = time.Millisecond, 50*time.Millisecond
+	settling, walls.Settling, taking = time.Millisecond, time.Millisecond, 50*time.Millisecond
 	os.Exit(m.Run())
 }
 
@@ -55,8 +57,9 @@ func (s *stage) attach(id string, vmid int, way string) reply {
 func (s *stage) until(id, state string) object {
 	s.Helper()
 	for end := time.Now().Add(20 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		idle := one[int](s, `SELECT count(*) FROM public_ip_cards WHERE holder <> ''`) == 0
 		r := s.want(200, "ann", "GET", mine+"/"+id, nil)
-		if r.text("state") == state && one[int](s, `SELECT count(*) FROM public_ip_cards WHERE holder <> ''`) == 0 {
+		if idle && r.text("state") == state {
 			return r.body
 		}
 		if time.Now().After(end) {
@@ -302,6 +305,11 @@ func TestAttachRefuses(t *testing.T) {
 			t.Errorf("%s: %d %s", name, r.Code, r.Body)
 		}
 	}
+	s.lab.Change(100, func(g *lab.Guest) { g.Config["lock"] = "backup" })
+	if r := s.ask("ann", "POST", mine+"/"+id+"/detach", nil); r.Code != 409 || r.text("code") != "PUBLIC_IP_GUEST" || s.want(200, "ann", "GET", mine+"/"+id, nil).text("state") != "attached" {
+		t.Errorf("off a guest that is worked on: %d %s", r.Code, r.Body)
+	}
+	s.lab.Change(100, func(g *lab.Guest) { delete(g.Config, "lock") })
 	s.off(id)
 	s.want(200, "ann", "DELETE", mine+"/"+id, nil)
 	if r := s.ask("ann", "POST", mine+"/"+id+"/attach", object{"type": "qemu", "vmid": 100, "way": "public"}); r.Code != 409 || r.text("code") != "PUBLIC_IP_RESTS" {
@@ -415,9 +423,18 @@ func TestWhoAttaches(t *testing.T) {
 		t.Errorf("the log has %s", got)
 	}
 
-	// A guest that left the vDC is for the provider.
+	// A guest that left the vDC is for the provider. Its tenant does not see any more what
+	// becomes of it.
 	s.on(id, 100, "public")
-	s.lab.Change(100, func(g *lab.Guest) { g.Pool = "vdc-beta-two" })
+	s.lab.Change(100, func(g *lab.Guest) { g.Pool, g.Config["name"], g.Node = "vdc-beta-two", "secret", "pve2" })
+	s.lab.Edit("guest/100", func(rows []object) []object {
+		return append([]object{{"type": "in", "action": "ACCEPT", "comment": "secret", "enable": 1}}, rows...)
+	})
+	for _, r := range []reply{s.want(200, "ann", "GET", mine, nil), s.want(200, "ann", "GET", mine+"/"+id, nil)} {
+		if text := r.Body.String(); strings.Contains(text, "secret") || strings.Contains(text, "pve2") || !strings.Contains(text, "not in this virtual datacenter any more") {
+			t.Errorf("of a guest that left its tenant sees %s", text)
+		}
+	}
 	if r := s.ask("ann", "POST", mine+"/"+id+"/detach", nil); r.Code != 409 || r.text("code") != "PUBLIC_IP_GUEST_LEFT" {
 		t.Errorf("a guest that left: %d %s", r.Code, r.Body)
 	}
@@ -429,4 +446,38 @@ func TestWhoAttaches(t *testing.T) {
 	s.exec(`UPDATE vdcs SET enabled = false WHERE id = 'v1'`)
 	s.want(none, "ann", "POST", mine+"/"+id+"/attach", body)
 	s.want(none, "ann", "POST", mine+"/"+id+"/detach", nil)
+}
+
+// Two people act at the same moment. One address is on one guest, and a guest has one.
+func TestAttachAtOnce(t *testing.T) {
+	s := newStage(t)
+	s.guests()
+	pool := s.pool(nil)
+	a, b := s.take(pool, "203.0.113.10"), s.take(pool, "203.0.113.11")
+	for name, all := range map[string][2]struct {
+		id   string
+		vmid int
+	}{"two guests for one address": {{a, 100}, {a, 101}}, "two addresses for one guest": {{a, 100}, {b, 100}}, "the same twice": {{a, 100}, {a, 100}}} {
+		var bodies [2]object
+		for i, one := range all {
+			bodies[i] = object{"type": s.lab.Guest(one.vmid).Kind, "vmid": one.vmid, "way": "public"}
+			bodies[i]["seen"] = s.want(409, "ann", "POST", mine+"/"+one.id+"/attach", bodies[i]).body["data"].(object)["seen"]
+		}
+		var codes [2]int
+		var both sync.WaitGroup
+		for i, one := range all {
+			both.Go(func() { codes[i] = s.ask("ann", "POST", mine+"/"+one.id+"/attach", bodies[i]).Code })
+		}
+		both.Wait()
+		if slices.Sort(codes[:]); codes != [2]int{202, 409} {
+			t.Errorf("%s: %v", name, codes)
+		}
+		engineOf(s.Kit).workers.Wait()
+		if n := one[int](s, `SELECT count(*) FROM public_ip_cards WHERE state = 'attached'`); n != 1 {
+			t.Errorf("%s: %d cards", name, n)
+		}
+		for _, id := range []string{a, b} {
+			s.off(id)
+		}
+	}
 }

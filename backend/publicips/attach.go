@@ -155,7 +155,7 @@ func (e *engine) aim(c *api.Call, v vdc.Place, t target) (*work, error) {
 	if err := t.check(); err != nil {
 		return nil, err
 	}
-	now, err := e.address(ctx, c.DB, v.ID, c.Param("ipId"))
+	now, err := stored(ctx, c.DB, v.ID, c.Param("ipId"))
 	if err != nil {
 		return nil, err
 	}
@@ -232,26 +232,26 @@ func (e *engine) foresee(c *api.Call, v vdc.Place) error {
 type owns struct {
 	plug
 	rests bool
-	owner string
+	owner Owner
 }
 
-// address reads an address of a virtual datacenter that somebody wants to work on.
-func (e *engine) address(ctx context.Context, db authz.Querier, vdc, id string) (o owns, err error) {
-	a, err := addressByID(ctx, db, vdc, id)
-	if err != nil {
-		return o, err
-	}
-	all, err := plugs(ctx, db, `WHERE c.ip_id = $2 ORDER BY c.created_at LIMIT 1`, id)
+// stored reads an address of a virtual datacenter that somebody wants to work on. One of
+// a tenant has one card at most.
+func stored(ctx context.Context, db authz.Querier, vdc, id string) (o owns, err error) {
+	all, err := plugs(ctx, db, `WHERE c.ip_id = $2 AND NOT c.owned`, id)
 	if err != nil {
 		return o, err
 	}
 	if len(all) > 0 {
 		o.plug = all[0]
 	}
-	o.rests = a.State == rests
 	var address string
-	err = db.QueryRow(ctx, `SELECT id, address, vdc_id, vdc_name, tenant_id, pool_id, open, owner_kind, mac FROM public_ips WHERE id = $1`, id).
-		Scan(&o.IP, &address, &o.VDC, &o.VDCName, &o.Tenant, &o.Pool, &o.Open, &o.owner, &o.MAC)
+	err = db.QueryRow(ctx, `SELECT id, address, vdc_id, vdc_name, tenant_id, pool_id, open, owner_kind, owner_id, mac, given_back_at IS NOT NULL FROM public_ips
+		WHERE vdc_id = $2 AND id = $3 AND busy AND (given_back_at IS NULL OR rest_until > $1)`, now(), vdc, id).
+		Scan(&o.IP, &address, &o.VDC, &o.VDCName, &o.Tenant, &o.Pool, &o.Open, &o.owner.Kind, &o.owner.ID, &o.MAC, &o.rests)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return o, errNoAddress
+	}
 	if err == nil {
 		err = o.Address.UnmarshalText([]byte(address))
 	}
@@ -268,7 +268,7 @@ func (o owns) takes(t target) error {
 	switch {
 	case o.rests:
 		return errRests
-	case o.owner != "":
+	case o.owner.Kind != "":
 		return errOwned
 	case o.ID == "":
 		return nil
@@ -323,13 +323,13 @@ func lookFirst(text string, o outlook) error {
 func (e *engine) putOn(c *api.Call, v vdc.Place) error {
 	var in struct {
 		target
-		Open *[]opening `json:"open"`
+		Open *[]Opening `json:"open"`
 		Seen string     `json:"seen"`
 	}
 	if err := read(c, &in); err != nil {
 		return err
 	}
-	var open []opening
+	var open []Opening
 	if in.Open != nil {
 		var err error
 		if open, err = opened(*in.Open); err != nil {
@@ -355,7 +355,7 @@ func (e *engine) putOn(c *api.Call, v vdc.Place) error {
 		if err := lock(c.Context(), tx, w.IP); err != nil {
 			return err
 		}
-		now, err := e.address(c.Context(), tx, v.ID, w.IP)
+		now, err := stored(c.Context(), tx, v.ID, w.IP)
 		if err == nil {
 			err = now.takes(in.target)
 		}
@@ -418,11 +418,11 @@ func (e *engine) accepted(c *api.Call, v vdc.Place, id string) error {
 // has.
 func (e *engine) takeOff(c *api.Call, v vdc.Place) error {
 	ctx, id := c.Context(), c.Param("ipId")
-	now, err := e.address(ctx, c.DB, v.ID, id)
+	now, err := stored(ctx, c.DB, v.ID, id)
 	if err != nil {
 		return err
 	}
-	if now.owner != "" {
+	if now.owner.Kind != "" {
 		return errOwned
 	}
 	if now.ID == "" {
@@ -435,7 +435,7 @@ func (e *engine) takeOff(c *api.Call, v vdc.Place) error {
 		if err := lock(ctx, tx, id); err != nil {
 			return err
 		}
-		now, err = e.address(ctx, tx, v.ID, id)
+		now, err = stored(ctx, tx, v.ID, id)
 		if err != nil || now.ID == "" {
 			return err
 		}
@@ -474,7 +474,10 @@ func (e *engine) reaches(c *api.Call, v vdc.Place, p plug) error {
 	if err := stays(c, v, row); err != nil {
 		return err
 	}
-	return mayChange(c, v.Connection, row)
+	if err := mayChange(c, v.Connection, row); err != nil {
+		return err
+	}
+	return unlocked(row)
 }
 
 // stays refuses a tenant whose guest has left the virtual datacenter.
@@ -482,7 +485,7 @@ func stays(c *api.Call, v vdc.Place, row object) error {
 	if word(row["pool"]) == v.Pool || c.Caller.Tenant == authz.DefaultTenant {
 		return nil
 	}
-	return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", "The guest is not in this virtual datacenter any more. Ask the provider to take the address off.")
+	return refuse(http.StatusConflict, "PUBLIC_IP_GUEST_LEFT", hasLeft)
 }
 
 // change answers PUT for an address: its note and its openings. A part that is missing
@@ -491,7 +494,7 @@ func stays(c *api.Call, v vdc.Place, row object) error {
 func (e *engine) change(c *api.Call, v vdc.Place) error {
 	var in struct {
 		Note *string    `json:"note"`
-		Open *[]opening `json:"open"`
+		Open *[]Opening `json:"open"`
 	}
 	if err := read(c, &in); err != nil {
 		return err
@@ -504,7 +507,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 			return err
 		}
 	}
-	var open []opening
+	var open []Opening
 	if in.Open != nil {
 		var err error
 		if open, err = opened(*in.Open); err != nil {
@@ -512,11 +515,11 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 		}
 	}
 	ctx, id := c.Context(), c.Param("ipId")
-	was, err := e.address(ctx, c.DB, v.ID, id)
+	was, err := stored(ctx, c.DB, v.ID, id)
 	if err != nil {
 		return err
 	}
-	if in.Open != nil && was.ID != "" && was.owner == "" {
+	if in.Open != nil && was.ID != "" && was.owner.Kind == "" {
 		conn, err := connection(ctx, c.Kit, was.Connection)
 		if err != nil {
 			return err
@@ -534,7 +537,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 		if err := lock(ctx, tx, id); err != nil {
 			return err
 		}
-		if now, err = e.address(ctx, tx, v.ID, id); err != nil {
+		if now, err = stored(ctx, tx, v.ID, id); err != nil {
 			return err
 		}
 		details := object{"vdcId": v.ID, "vdc": v.Name}
@@ -548,7 +551,7 @@ func (e *engine) change(c *api.Call, v vdc.Place) error {
 			switch {
 			case now.rests:
 				return errRests
-			case now.owner != "":
+			case now.owner.Kind != "":
 				return errOwned
 			case now.ID != was.ID || now.Busy:
 				return errBusy

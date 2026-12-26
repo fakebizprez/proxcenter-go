@@ -121,6 +121,7 @@ func TestOpen(t *testing.T) {
 func TestOpenRefuses(t *testing.T) {
 	s := newStage(t)
 	s.guests()
+	s.exec(`INSERT INTO vdc_nodes (id, vdc_id, node_name) VALUES ('n1', 'v1', 'pve1'), ('n2', 'v1', 'pve2')`)
 	pool := s.pool(nil)
 	id := s.take(pool, "203.0.113.10")
 	at := mine + "/" + id
@@ -164,7 +165,7 @@ func TestOpenRefuses(t *testing.T) {
 	s.on(id, 100, "public")
 	s.lab.Trouble = func(method, _ string, _ url.Values) *lab.Trouble {
 		if method == "POST" {
-			return &lab.Trouble{Status: 500, Message: "no space"}
+			return &lab.Trouble{Status: 500, Message: "no space on pve1"}
 		}
 		return nil
 	}
@@ -172,7 +173,7 @@ func TestOpenRefuses(t *testing.T) {
 		t.Errorf("a firewall that says no: %d %s", r.Code, r.Body)
 	}
 	s.lab.Trouble = nil
-	if a := s.until(id, "attached"); !strings.Contains(fmt.Sprint(a["problems"]), "no space") {
+	if a := s.until(id, "attached"); !strings.Contains(fmt.Sprint(a["problems"]), "no space on (host)") { // tenants hear no names of nodes
 		t.Errorf("the address says %v", a["problems"])
 	}
 	if r := s.want(200, "ann", "PUT", at, object{"open": opens("tcp|25")}); fmt.Sprint(r.body["problems"]) != "[]" {

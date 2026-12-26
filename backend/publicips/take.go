@@ -18,6 +18,7 @@ import (
 	"github.com/fakebizprez/proxcenter-go/backend/ids"
 	"github.com/fakebizprez/proxcenter-go/backend/ipam"
 	"github.com/fakebizprez/proxcenter-go/backend/vdc"
+	"github.com/fakebizprez/proxcenter-go/backend/web"
 )
 
 const (
@@ -204,6 +205,20 @@ func takeAddress(c *api.Call, v vdc.Place) error {
 	return c.JSON(http.StatusCreated, data{a})
 }
 
+// rest ends the time of an address, and says until when nobody else gets it.
+func rest(ctx context.Context, tx pgx.Tx, id, by string) (until *web.Time, state string, err error) {
+	at := now()
+	if err := tx.QueryRow(ctx, `UPDATE public_ips i SET given_back_at = $2, given_back_by = nullif($3, ''), rest_until = r.until, busy = r.until > $2
+		FROM (SELECT $2::timestamp + make_interval(hours => coalesce((SELECT p.rest_hours FROM public_ip_pools p JOIN public_ips i ON i.pool_id = p.id WHERE i.id = $1), $4)) AS until) r WHERE i.id = $1 RETURNING i.rest_until`,
+		id, at, by, restsFor).Scan(&until); err != nil {
+		return nil, "", err
+	}
+	if until.After(at) {
+		return until, rests, nil
+	}
+	return until, isOver, nil
+}
+
 // giveBack ends the time of an address. It rests then, because records and neighbors
 // still point to its old holder. Sent again, it changes nothing.
 func giveBack(c *api.Call, v vdc.Place) error {
@@ -230,17 +245,8 @@ func giveBack(c *api.Call, v vdc.Place) error {
 		if err := vdc.Free(c.Context(), tx, "address", id); err != nil {
 			return err
 		}
-		at := now()
-		if _, err := tx.Exec(c.Context(), `UPDATE public_ips i SET given_back_at = $2, given_back_by = nullif($3, ''), rest_until = r.until, busy = r.until > $2
-			FROM (SELECT $2::timestamp + make_interval(hours => coalesce((SELECT p.rest_hours FROM public_ip_pools p JOIN public_ips i ON i.pool_id = p.id WHERE i.id = $1), $4)) AS until) r WHERE i.id = $1`, id, at, author(c), restsFor); err != nil {
+		if a.Rests, a.State, err = rest(c.Context(), tx, id, author(c)); err != nil {
 			return err
-		}
-		if err := tx.QueryRow(c.Context(), `SELECT rest_until FROM public_ips WHERE id = $1`, id).Scan(&a.Rests); err != nil {
-			return err
-		}
-		a.State = rests
-		if !a.Rests.After(at) {
-			a.State = isOver
 		}
 		return logged(c, tx, "give_back", a, v)
 	}); err != nil {

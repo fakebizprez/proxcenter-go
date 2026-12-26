@@ -15,6 +15,7 @@
 //   - attach.go puts an address on a guest and takes it off, with the steps of engine.go:
 //     the wall, the rules of rules.go, and then the card of wires.go. guest.go reads the
 //     guest, and cards.go our row of its card
+//   - proof.go says what is certain about a card on which nobody works any more
 //   - history.go says who had an address, and job.go looks every hour
 //
 // The package held tells others what belongs to public addresses.

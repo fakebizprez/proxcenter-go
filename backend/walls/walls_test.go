@@ -18,7 +18,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	settling = time.Millisecond
+	Settling = time.Millisecond
 	os.Exit(m.Run())
 }
 

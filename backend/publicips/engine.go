@@ -58,7 +58,10 @@ func (e *engine) launch(id string, do func(*work, context.Context) error) {
 	})
 }
 
-const stopped = "The server stopped in the middle of it. Go on, or take the address off."
+const (
+	goOn    = " Go on, or take the address off."
+	stopped = "The server stopped in the middle of it." + goOn
+)
 
 // run does some work on a card whose row has this server as its holder. When it cannot
 // be done, the row says why, and a person goes on.
@@ -75,8 +78,9 @@ func (e *engine) run(ctx context.Context, id string, do func(*work, context.Cont
 	} else {
 		err = do(w, held)
 	}
-	if err == nil {
-		return nil
+	var gone undone
+	if err == nil || errors.As(err, &gone) {
+		return err
 	}
 	text := problem(err)
 	if held.Err() != nil {
@@ -94,7 +98,7 @@ func problem(err error) string {
 	}
 	var lost *proxmox.ConnError
 	if errors.As(err, &lost) {
-		return "The cluster did not answer. Go on, or take the address off."
+		return "The cluster did not answer." + goOn
 	}
 	return firewall.Said(err)
 }
@@ -111,6 +115,11 @@ func (w *work) store(ctx context.Context, set string, args ...any) error {
 	return nil
 }
 
+// undone is why a card did not come. Nothing of it is left, and neither is its row.
+type undone struct{ error }
+
+func (e undone) Unwrap() error { return e.error }
+
 // attach puts the address on the guest. seen is what a person has agreed to, or "" when
 // nobody was asked: then nothing else may take effect. What surely was not done is taken
 // back.
@@ -119,13 +128,14 @@ func (w *work) attach(ctx context.Context, seen string) error {
 	if err == nil || ctx.Err() != nil || w.unsure || proxmox.MaybeDone(err) {
 		return err
 	}
-	if left := w.clear(ctx, problem(err)); left != nil && !errors.Is(left, errStillThere) {
+	switch left := w.clear(ctx, problem(err)); {
+	case left == nil:
+		return undone{err}
+	case errors.Is(left, errStillThere):
+		return err
+	default:
 		return errors.Join(err, left)
-	} else if left == nil {
-		w.Log.Warn("a public address could not be put on a guest", "address", w.Address, "guest", w.VMID, "error", err)
-		return nil
 	}
-	return err
 }
 
 // looksAgain is how old a look at the cluster may be when an address is put on a guest.
@@ -211,8 +221,8 @@ func (w *work) settle(ctx context.Context) error {
 		effects = append(effects, needsRestart)
 	}
 	at := now()
-	return w.store(ctx, `state = $4, identity = $5, name = $6, node = $7, effects = $8, also_open = $9, plugged_at = coalesce(plugged_at, $10), seen_at = $10, missing_since = NULL, problem = '', holder = '', beat = NULL`,
-		attached, marked.Identity(w.next), nameOf(w.Kind, w.next), w.Node, append([]string{}, effects...), w.alsoOpen(rules), at)
+	return w.store(ctx, `state = $4, identity = $5, name = $6, node = $7, effects = $8, also_open = $9, plugged_at = CASE WHEN $11 OR plugged_at IS NULL THEN $10 ELSE plugged_at END, seen_at = $10, missing_since = NULL, problem = '', holder = '', beat = NULL`,
+		attached, marked.Identity(w.next), nameOf(w.Kind, w.next), w.Node, append([]string{}, effects...), w.alsoOpen(rules), at, w.wrote)
 }
 
 // reopen brings the rules at the guest to the openings of the address. Rules of others
@@ -239,23 +249,41 @@ func (w *work) known() bool {
 	return w.there() || marked.Same(w.Identity, marked.Identity(w.next))
 }
 
+// ErrNotYet is why an address is not off a guest yet although nothing went wrong: the
+// guest has to be off first, or it is not certain that it is gone. Detach it again later.
+var ErrNotYet = errors.New("the card is not certainly gone yet")
+
+type notYet string
+
+func (e notYet) Error() string     { return string(e) }
+func (notYet) Is(other error) bool { return other == ErrNotYet }
+
+const (
+	errWaits   = notYet("The guest cannot lose the card while it runs. The card can send nothing any more, and goes when the guest is off.")
+	errMissing = notYet("The cluster does not list this guest any more. The address is free for another one when that is certain, which takes ten minutes.")
+)
+
 var (
 	errStillThere = errors.New("the guest still has the card")
-	errForeign    = errors.New("Another guest has this number now, and it was left alone.")                                                         //nolint:staticcheck // shown to people
-	errWaits      = errors.New("The guest cannot lose the card while it runs. The card can send nothing any more, and goes when the guest is off.") //nolint:staticcheck // shown to people
+	errForeign    = errors.New("Another guest has this number now, and it was left alone.") //nolint:staticcheck // shown to people
 )
 
 // detach takes the address off the guest. First the card is stopped, which holds even
 // when it stays.
 func (w *work) detach(ctx context.Context) error {
-	if err := w.see(ctx); err != nil {
+	if err := w.see(ctx); errors.Is(err, errGone) {
+		return w.buried(ctx)
+	} else if err != nil {
 		return err
 	}
 	if !w.known() {
+		if w.foreign() {
+			return w.over(ctx, "", false)
+		}
 		return errForeign
 	}
-	if lock := field(w.next, "lock"); lock != "" {
-		return unfitting("Other work goes on at this guest (" + lock + "). Take the address off again when it has ended.")
+	if err := unlocked(w.next); err != nil {
+		return err
 	}
 	if w.there() {
 		if err := walls.Revoke(ctx, w.Kit, w.guest(), w.who(false)); err != nil {
@@ -289,17 +317,27 @@ func (w *work) clear(ctx context.Context, why string) error {
 	if err := walls.Revoke(ctx, w.Kit, w.guest(), w.who(false)); err != nil {
 		return err
 	}
-	left := why
+	return w.over(ctx, cmp.Or(why, w.left()), why != "")
+}
+
+// left says what of the guest could not come back, or "".
+func (w *work) left() string {
 	for _, g := range w.Took.Gateways {
-		left = cmp.Or(left, w.returns(w.next, g))
+		if why := w.returns(w.next, g); why != "" {
+			return why
+		}
 	}
-	return w.over(ctx, left, why != "")
+	return ""
 }
 
 // over deletes the row of the card, so that the address is free for another guest.
 func (w *work) over(ctx context.Context, left string, failed bool) error {
+	told := left
+	if w.Owned {
+		told = "" // it is about a machine that is not the tenant's, and the owner hears it
+	}
 	return pgx.BeginFunc(ctx, w.DB, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, left); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE public_ips SET problem = $2 WHERE id = $1`, w.IP, told); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `DELETE FROM public_ip_cards WHERE id = $1 AND holder = $2`, w.ID, w.holder)
@@ -309,7 +347,7 @@ func (w *work) over(ctx context.Context, left string, failed bool) error {
 		if err != nil || !failed {
 			return err
 		}
-		_, err = w.Audit.RecordTx(ctx, tx, audit.Entry{Action: "attach", Category: "sdn", ResourceType: "public_ip", ResourceID: w.IP, ResourceName: w.Address.String(), Tenant: w.Tenant, Status: audit.Failure, Error: left, Details: w.describe()})
+		_, err = w.Audit.RecordTx(ctx, tx, audit.Entry{Action: "attach", Category: "sdn", ResourceType: "public_ip", ResourceID: w.IP, ResourceName: w.Address.String(), Tenant: w.Tenant, Status: audit.Failure, Error: told, Details: w.describe()})
 		return err
 	})
 }

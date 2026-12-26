@@ -44,7 +44,7 @@ func ByHand(err error) bool {
 }
 
 func (w *work) change(ctx context.Context, next func(context.Context) (*firewall.Write, error)) error {
-	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, settling, func(ctx context.Context) (*firewall.Write, error) {
+	return firewall.Change(ctx, w.k.Proxmox, w.g.Conn, Settling, func(ctx context.Context) (*firewall.Write, error) {
 		one, err := next(ctx)
 		if one != nil {
 			w.changed = true

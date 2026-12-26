@@ -256,7 +256,7 @@ func (w *work) send(ctx context.Context, next step) error {
 		if digest := loose.Text(w.next["digest"]); digest != "" {
 			form.Add("digest", digest)
 		}
-		sent = true
+		sent, w.wrote = true, true
 		return firewall.Put(w.path("/config"), form, ""), nil
 	})
 }

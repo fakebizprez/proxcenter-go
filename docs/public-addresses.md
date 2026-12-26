@@ -123,10 +123,10 @@ Addresses, balancers, DNS zones and databases all have to say that a thing is st
 
 ## Proof before cleaning up
 
-A job (lease `public-addresses`) reads every five minutes. It changes only our own rows and never a guest. An address loses its card only when one of these is proven:
+A job (lease `public-addresses`) reads every five minutes. It changes only our own rows and never the configuration of a guest. There is one thing it does at a guest: when a person has asked to take an address off, and the card is in neither configuration any more, it deletes our rules and calls `walls.Revoke`. Otherwise both would stop the next card with that name, and nobody would come back for them. An address loses its card only when one of these is proven:
 
 - **The guest is there and has no such card.** Its identity is the stored one, it has no lock, and both configurations were read.
-- **The number is free.** `/cluster/nextid?vmid=` says so, the cluster is quorate, all nodes are online, and it was the same ten minutes before.
+- **The number is free.** `/cluster/nextid?vmid=` says so, the cluster is quorate, all nodes are online, and it was the same ten minutes before (`missing_since`). When somebody has the number in between, or nobody can say, the ten minutes start anew.
 - **The number belongs to another guest now.** Its identity was read, is not empty, and `marked.Same` says that it differs. Both configurations were read, and neither has a card with our MAC or on the network of the pool.
 
 A guest with our MAC is never another guest: a container changes its identity when its private card is replaced. An empty identity, a list without the guest, a 403, a 595, a lock, or a number “outside the allowed range” prove nothing. Then the address stays where it is, and the page says why. The provider can settle it after a look at the cluster: that needs the address typed, and is in the audit log. The deletion of a guest frees nothing by itself. It only lets the job look sooner.
@@ -135,15 +135,20 @@ The job also makes alerts of what does not fit: a public card without a row, an 
 
 ## When something goes wrong
 
-- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it surely was not, what was prepared goes, and the address is `held`.
-- When the server stops, the job looks. All there: `attached`. Nothing there: `held`. Something in between: the page shows it, and a person goes on or takes it off. A private gateway comes back only when its line is still the one we wrote. Otherwise it is named.
+- Every step looks first, changes one thing, and reads again, with the loop that `docs/guest-walls.md` moves to `backend/firewall`. So attaching again goes on where it stopped. After a failed write the server asks `proxmox.MaybeDone`. If it may have been done, it reads and does not send again. If it was not done, the address waits for a person, because Proxmox may still do it. If it surely was not, what was prepared goes, the address is `held`, `problems` says why, and so does a row in the audit log. When the card is there already, it stays, and a person decides.
+- A guest can say no and still have the change waiting for its next start, as Proxmox does when it cannot unplug a card. So after a refusal the server looks at both configurations before it believes it.
+- When the server stops, the job looks at every card on which nobody works any more. All there: `attached`. Nothing there: `held`. Something in between: the page shows it, and a person goes on or takes it off. That a server works on a card is a sign of life in the row. It counts for two minutes, and until then a request gets `PUBLIC_IP_BUSY`. A private gateway comes back only when its line is still the one we wrote. Otherwise it is named.
+- Errors for a tenant name no node, and nothing is said about a guest that left the vDC but that it did.
 
 ## For balancers
 
-`backend/balancers` calls Go functions, because its machines belong to no person. They check no permission: the calling route has done that. Each writes its audit row in the same transaction as its rows.
+`backend/balancers` calls Go functions, because its machines belong to no person. They check no permission: the calling route has done that. Each writes its audit row in the same transaction as its rows, with `audit.RecordTx`. That finds the log of the server in the context, where requests and background work have it. Without a request behind it, the row is in the log of the tenant. It names the owner and never the machine.
 
 ```go
 type Owner struct{ Kind, ID string }             // {"balancer", id}
+type Address struct{ ID, VDC, Pool string; IP netip.Addr }
+type Opening struct{ Proto, Ports, From, Note string } // as in the routes
+type Card struct{ Name, MAC string; Address netip.Prefix; Gateway netip.Addr; DNS []netip.Addr }
 type Wish struct{ VDC, ID, Pool, IP, By string } // ID is one the tenant holds already
 type Machine struct{ Connection, Kind string; VMID int; Identity string }
 type Plug struct{ Way string; Open []Opening; Shared bool }
@@ -151,12 +156,14 @@ func Take(ctx context.Context, tx pgx.Tx, w Wish, by Owner) (Address, error)
 func Attach(ctx context.Context, k *api.Kit, id string, by Owner, to Machine, p Plug) (card Card, err error)
 func Detach(ctx context.Context, k *api.Kit, id string, by Owner, from Machine) error
 func Release(ctx context.Context, tx pgx.Tx, id string, by Owner) error
+func Named(kind, sql string) // from an init: the query for the name of an owner, for the tenant's list
 ```
 
-- `Attach` does all steps from above and returns when they are done. Only the check differs, because balancers are in a pool of the provider. It does not ask whether the machine is in the vDC. It asks that the machine carries the identity its owner stored and is on the connection of the pool, and that the address belongs to this owner. Called again, it goes on, or changes only the openings. `Card` has its name and MAC, the address with its prefix, the gateway and the DNS servers.
+- `Take` of an address that this owner has already gives it once more. With `ID` it must be `held`, without a card. `Way` is `public` when it is empty, and does not matter with `Shared`.
+- `Attach` does all steps from above and returns when they are done. Only the check differs, because balancers are in a pool of the provider. It does not ask whether the machine is in the vDC. It asks that the machine carries the identity its owner stored, as `marked.Identity` gives it, and is on the connection of the pool, and that the address belongs to this owner. Nobody is asked what may wake up, so it refuses when something would. Called again, it goes on, or changes only the openings. When the machine surely could not get the card, nothing of it is left. `Card` has its name and MAC, the address with its prefix, the gateway and the DNS servers.
 - **`Shared`** is for a pair where the address wanders. The card gets no address in Proxmox, and the filter of both machines allows it. Two machines of one owner at most, each with its own MAC. Their software sees to it that only one uses the address, and that answers leave by this card.
-- `Detach` also takes a machine that is gone, if that is proven as above. `Release` is refused while a machine has a card. An address that the tenant had before is `held` again, and one that `Take` chose rests.
-- The tenant's list shows such an address with the name of the balancer. It counts for the limit, and cannot be moved or given back there. The job never frees the card of an owner, and only makes the alerts. That about a guest that left the vDC is not made for such a card, and `held.Stray`, which finds public cards without a row, does not count it.
+- `Detach` also takes a machine that is gone, if that is proven as above. `ErrNotYet` says that it is not proven yet, or that the machine must be off first: call it again later, after ten minutes for one that is gone. For a machine without a card of this address it does nothing. `Release` is refused while a machine has a card, and does nothing the second time. An address that the tenant had before is `held` again, and one that `Take` chose rests.
+- The tenant's list shows such an address with the name of the balancer, and without the machine. It counts for the limit, and cannot be moved or given back there, and neither can its openings be changed. Those that the tenant had set wait until the address is its own again. The job never frees the card of an owner or goes on with one, and only makes the alerts. That about a guest that left the vDC is not made for such a card, and `held.Stray`, which finds public cards without a row, does not count it.
 
 ## Routes
 
@@ -210,7 +217,7 @@ A refusal has a `code` beside its text. Those of the tenant's routes say nothing
 |---|---|
 | `public_ip_pools`, `public_ip_grants` | the pool with its last look and problem, and pool, vDC, limit |
 | `public_ips` | one row for each time an address was taken: pool, vDC, tenant and their names, owner, MAC, openings, why the last card never came or what it left, taken and given back when and by whom, end of the rest, and `busy`. Unique on the address where `busy`. Rows that are over stay as history, as long as the usage history |
-| `public_ip_cards` | address, connection, number, kind, identity, card, MAC, state, way, what was taken from the guest, last seen, missing since, holder and beat, and besides that the node where the guest was last, what its tenant still has to know, what else is open, and since when the card is there. Unique on the address unless it has an owner |
+| `public_ip_cards` | address, connection, number, kind, identity, card, MAC, state, way, what was taken from the guest, last seen, missing since, holder and beat, and besides that the node where the guest was last, what its tenant still has to know, what else is open, and since when the card is there. `way` is also `shared`. Unique on the address unless it has an owner |
 
 **Costs.** A meter as in `docs/tenant-costs.md`: `public-ip`, `Address-Hours`, `Networking`. `Count` returns every address that is taken and not given back, on a guest or not. Resting ones are free. Addresses of balancers count for the vDC too.
 

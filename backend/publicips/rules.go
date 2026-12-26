@@ -20,8 +20,8 @@ import (
 // last of our rules refuses the rest, and is there before the card. The openings stand
 // above it.
 
-// opening lets something in from outside.
-type opening struct {
+// Opening lets something in from outside.
+type Opening struct {
 	Proto string `json:"proto"` // tcp, udp or icmp
 	Ports string `json:"ports"` // such as 80,443,8000:8100
 	From  string `json:"from"`  // an address or a network, or "" for everybody
@@ -34,11 +34,11 @@ const (
 )
 
 // opened checks what a tenant wants to open, and writes it as Proxmox does.
-func opened(all []opening) ([]opening, error) {
+func opened(all []Opening) ([]Opening, error) {
 	if len(all) > mostOpen {
 		return nil, wrong("open", "An address has up to 20 openings")
 	}
-	out := []opening{}
+	out := []Opening{}
 	for _, o := range all {
 		o.Ports = strings.ReplaceAll(strings.ReplaceAll(o.Ports, " ", ""), "-", ":")
 		o.Note = strings.TrimSpace(o.Note)
@@ -81,12 +81,12 @@ func opened(all []opening) ([]opening, error) {
 // rule is one of ours at a card.
 type rule struct {
 	Card, Action string
-	opening      // its note is the comment
+	Opening      // its note is the comment
 }
 
-func (w *work) closing() rule { return rule{w.Card, "DROP", opening{Note: allElse}} }
+func (w *work) closing() rule { return rule{w.Card, "DROP", Opening{Note: allElse}} }
 
-func (w *work) opens(o opening) rule {
+func (w *work) opens(o Opening) rule {
 	o.Note = strings.TrimSpace(held.Mark + " " + o.Note)
 	return rule{w.Card, "ACCEPT", o}
 }
@@ -120,7 +120,7 @@ func (r rule) is(o object) bool {
 		}
 	}
 	return isOn(o["enable"]) && field(o, "type") == "in" &&
-		r == rule{field(o, "iface"), field(o, "action"), opening{field(o, "proto"), field(o, "dport"), field(o, "source"), field(o, "comment")}}
+		r == rule{field(o, "iface"), field(o, "action"), Opening{field(o, "proto"), field(o, "dport"), field(o, "source"), field(o, "comment")}}
 }
 
 func isOurs(r object) bool { return strings.HasPrefix(field(r, "comment"), held.Mark) }
@@ -150,7 +150,7 @@ func (w *work) alsoOpen(rules []object) []string {
 // nextRule is what is changed next, so that our rules are those of the openings. What
 // lets in goes above the rule that refuses, and what is not wanted any more goes last.
 // first puts that rule above everything that would let something in without us.
-func (w *work) nextRule(rules []object, open []opening, first bool) *firewall.Write {
+func (w *work) nextRule(rules []object, open []Opening, first bool) *firewall.Write {
 	at := w.closedAt(rules)
 	if at < 0 || first && len(w.alsoOpen(rules)) > 0 {
 		return firewall.Post(w.wall("/rules"), w.closing().form(), "")
@@ -161,7 +161,7 @@ func (w *work) nextRule(rules []object, open []opening, first bool) *firewall.Wr
 		}
 	}
 	for i, r := range rules {
-		wanted := i == at || i < at && slices.ContainsFunc(open, func(o opening) bool {
+		wanted := i == at || i < at && slices.ContainsFunc(open, func(o Opening) bool {
 			return w.opens(o).is(r) && !slices.ContainsFunc(rules[:i], w.opens(o).is)
 		})
 		if isOurs(r) && !wanted {

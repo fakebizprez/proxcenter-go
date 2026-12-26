@@ -43,7 +43,7 @@ type address struct {
 	On       *place    `json:"on"`
 	Holder   *string   `json:"holder"` // a part of ProxCenter that has it, by its name
 	Way      *string   `json:"way"`
-	Open     []opening `json:"open"`
+	Open     []Opening `json:"open"`
 	AlsoOpen []string  `json:"alsoOpen"` // rules of others that let something in too
 	Effects  []string  `json:"effects"`  // what the tenant still has to know
 	ByHand   *manual   `json:"byHand"`
@@ -142,7 +142,7 @@ var owners = map[string]string{}
 func Named(kind, sql string) { owners[kind] = sql }
 
 func (a *address) named(ctx context.Context, db authz.Querier) error {
-	if a.owner == "" {
+	if a.owner == "" || a.Rests != nil {
 		return nil
 	}
 	name := a.owner
@@ -176,7 +176,10 @@ func addressByID(ctx context.Context, db authz.Querier, vdc, id string) (address
 	return all[0], nil
 }
 
-const asLastSeen = "The cluster does not answer now, so this is as it was seen last."
+const (
+	asLastSeen = "The cluster does not answer now, so this is as it was seen last."
+	hasLeft    = "The guest is not in this virtual datacenter any more. Ask the provider to take the address off."
+)
 
 // today looks how the guests with some addresses are now. It asks for all guests once,
 // and for the rules of a guest only when there is a single address.
@@ -205,6 +208,11 @@ func (e *engine) today(ctx context.Context, v vdc.Place, all []address) {
 			continue
 		}
 		row := rows[at]
+		if word(row["pool"]) != v.Pool {
+			// It may be somebody else's by now, so nothing more is said about it.
+			a.Problems = append(a.Problems, hasLeft)
+			continue
+		}
 		a.On.Node = word(row["node"])
 		if name := word(row["name"]); name != "" {
 			a.Guest = &name

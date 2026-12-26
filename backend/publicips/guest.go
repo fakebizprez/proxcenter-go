@@ -41,6 +41,7 @@ type work struct {
 	sight
 	// unsure says that a change was sent and nobody could look what became of it.
 	unsure bool
+	wrote  bool // the configuration was changed
 }
 
 // open gets ready to work on a card. The row may still have to be written.
@@ -50,7 +51,10 @@ func (e *engine) open(ctx context.Context, p plug) (*work, error) {
 	if w.pool, err = poolByID(ctx, e.DB, p.Pool, ""); err != nil {
 		return nil, err
 	}
-	w.conn, err = connection(ctx, e.Kit, p.Connection)
+	if w.conn, err = connection(ctx, e.Kit, p.Connection); err == nil && !p.Owned {
+		// The tenant reads what goes wrong.
+		w.conn.HideHosts, err = e.Loader.HiddenHosts(ctx, p.Tenant)
+	}
 	return w, err
 }
 
@@ -214,13 +218,22 @@ var noGuest = refuse(http.StatusNotFound, "NOT_FOUND", "Guest not found")
 
 func unfitting(text string) error { return refuse(http.StatusConflict, "PUBLIC_IP_GUEST", text) }
 
+// unlocked refuses a guest that Proxmox changes right now, such as for a backup.
+func unlocked(guest object) error {
+	if lock := field(guest, "lock"); lock != "" {
+		return unfitting("Other work goes on at this guest (" + lock + "). Try again when it has ended.")
+	}
+	return nil
+}
+
 // fits refuses a guest that cannot have the address now.
 func (w *work) fits(ctx context.Context) error {
+	if err := unlocked(w.next); err != nil {
+		return err
+	}
 	switch {
 	case loose.Truthy(w.next["template"]):
 		return unfitting("A template cannot have a public address.")
-	case loose.Truthy(w.next["lock"]):
-		return unfitting("Other work goes on at this guest (" + loose.Text(w.next["lock"]) + "). Try again when it has ended.")
 	case w.paused:
 		return unfitting("This machine is paused. Let it go on or switch it off first.")
 	case marked.Identity(w.next) == "":
@@ -267,8 +280,12 @@ func after(config object, form proxmox.Form) object {
 	return out
 }
 
-// describe names a card for the audit log.
+// describe names a card for the audit log of the tenant. The machines of an owner are not
+// for it to see.
 func (p plug) describe() object {
+	if p.Owned {
+		return object{"vdcId": p.VDC, "vdc": p.VDCName}
+	}
 	return object{"connectionId": p.Connection, "type": p.Kind, "vmid": p.VMID, "guest": p.Name, "card": p.Card, "way": p.Way, "vdcId": p.VDC, "vdc": p.VDCName}
 }
 
